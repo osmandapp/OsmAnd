@@ -3444,8 +3444,9 @@ public class OsmandSettings {
 
 	public final CommonPreference<Integer> LOCATION_INTERPOLATION_PERCENT = new IntPreference(this, "location_interpolation_percent", 0).makeProfile().makeShared();
 
-	// Shared user choice. The current device can override it with a local fallback.
-	public final CommonPreference<Boolean> USE_OPENGL_RENDER = new BooleanPreference(this, "use_opengl_render",
+	// Shared user choice. The current device can override it with a local fallback,
+	// so other classes go through the methods below.
+	private final CommonPreference<Boolean> USE_OPENGL_RENDER = new BooleanPreference(this, "use_opengl_render",
 			Build.VERSION.SDK_INT >= Build.VERSION_CODES.P).makeGlobal().makeShared().cache();
 
 	// Device-local fallback to V1 after V2 is unavailable or repeatedly fails to initialize.
@@ -3457,11 +3458,26 @@ public class OsmandSettings {
 		return USE_OPENGL_RENDER.get() && !OPENGL_RENDER_AUTO_DISABLED.get();
 	}
 
-	// An explicit user choice clears the local fallback before retrying V2.
+	// An explicit user choice clears the local fallback before retrying V2;
+	// choosing V1 while V1 is in use writes nothing. V2 is always written: on 32-bit
+	// devices NativeCoreContext starts it only once the choice is stored.
 	public void setOpenGlRendererEnabled(boolean enabled) {
-		if (USE_OPENGL_RENDER.set(enabled)) {
+		if ((enabled || isOpenGlRendererEnabled()) && USE_OPENGL_RENDER.set(enabled)) {
 			OPENGL_RENDER_AUTO_DISABLED.set(false);
 		}
+	}
+
+	// True once V1 or V2 was chosen and stored, not only the default.
+	public boolean hasOpenGlRendererChoice() {
+		return USE_OPENGL_RENDER.isSet();
+	}
+
+	public void setOpenGlRendererDefault(boolean enabled) {
+		USE_OPENGL_RENDER.setDefaultValue(enabled);
+	}
+
+	public boolean isOpenGlRendererPreference(@NonNull OsmandPreference<?> preference) {
+		return preference == USE_OPENGL_RENDER;
 	}
 
 	public final OsmandPreference<String> CONTRIBUTION_INSTALL_APP_DATE = new StringPreference(this, "CONTRIBUTION_INSTALL_APP_DATE", null).makeGlobal();

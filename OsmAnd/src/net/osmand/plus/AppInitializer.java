@@ -682,7 +682,7 @@ public class AppInitializer implements IProgress {
 				try {
 					settings.OPENGL_RENDER_FAILED.set(settings.OPENGL_RENDER_FAILED.get() + 1);
 					NativeCoreContext.init(app);
-					settings.USE_OPENGL_RENDER.setDefaultValue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && NativeCore.is64Bit());
+					settings.setOpenGlRendererDefault(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && NativeCore.is64Bit());
 					settings.OPENGL_RENDER_FAILED.set(0);
 				} catch (Throwable throwable) {
 					LOG.error("NativeCoreContext", throwable);
