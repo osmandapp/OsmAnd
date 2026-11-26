@@ -743,8 +743,9 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	}
 
 	public void applyDisplayScaleSettings() {
-		if (!hasMapRenderer()) {
-			// v1 rendering keeps rasterized tiles of the previous magnifier
+		if (!app.useOpenGlRenderer()) {
+			// v1 rendering keeps rasterized tiles of the previous magnifier; not hasMapRenderer(): a recreated
+			// activity calls setView() before it attaches its OpenGL renderer, and clearCache() would wait for loadMap()
 			app.getResourceManager().getRenderer().clearCache();
 		}
 		setComplexZoom(getZoom(), getSettingsMapDensity());
@@ -1375,11 +1376,17 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		canvas.drawCircle(x + cachedAACanvasOffset.x, y + cachedAACanvasOffset.y, 7 * getCurrentDensity(), paintCenter);
 	}
 
+	private boolean needsRasterBuffer() {
+		// The phone has a dedicated V1 surface. Android Auto uses the same view for both engines.
+		// A detached OpenGL renderer during recreation must not start a V1 render.
+		return mapRenderer == null && (view instanceof OsmAndMapSurfaceView || (isCarView() && !isUseOpenGL()));
+	}
+
 	private void refreshBufferImage(@NonNull DrawSettings drawSettings) {
-		if (mapRenderer == null && (!baseHandler.hasMessages(BASE_REFRESH_MESSAGE) || drawSettings.isUpdateVectorRendering())) {
+		if (needsRasterBuffer() && (!baseHandler.hasMessages(BASE_REFRESH_MESSAGE) || drawSettings.isUpdateVectorRendering())) {
 			Message msg = Message.obtain(baseHandler, () -> {
 				baseHandler.removeMessages(BASE_REFRESH_MESSAGE);
-				if (mapRenderer != null) {
+				if (!needsRasterBuffer()) {
 					handler.removeMessages(MAP_FORCE_REFRESH_MESSAGE);
 					return;
 				}
