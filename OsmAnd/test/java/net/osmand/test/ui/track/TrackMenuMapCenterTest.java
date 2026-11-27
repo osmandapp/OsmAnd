@@ -1888,7 +1888,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		scenarioRule.getScenario().onActivity(activity -> {
 			View hud = activity.findViewById(R.id.measurement_buttons);
 			assertNotNull("No Plan route buttons, fragments " + activity.getSupportFragmentManager().getFragments(), hud);
-			assertTrue("The sync button of Plan route is hidden", hud.findViewById(R.id.map_center_on_track).isShown());
+			MapButton syncButton = hud.findViewById(R.id.map_center_on_track);
+			assertTrue("The sync button of Plan route is hidden", syncButton.isShown());
+			assertTrue("The sync button of Plan route has no icon", syncButton.getImageView().isShown());
 		});
 	}
 

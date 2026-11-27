@@ -112,8 +112,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Nullable
 	private GpxDataItem gpxDataItem;
 	private TrackDrawInfo trackDrawInfo;
-	private TrackMapSync mapSync;
-	private boolean fitOnFirstLayout;
 	private MapDisplayPositionManager mapDisplayPositionManager;
 	private int menuPosY;
 	private SelectedGpxFile selectedGpxFile;
@@ -175,8 +173,14 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 		return trackDrawInfo;
 	}
 
+	@Override
 	public SelectedGpxFile getSelectedGpxFile() {
 		return selectedGpxFile;
+	}
+
+	@Override
+	protected boolean usesSharedMapSync() {
+		return true;
 	}
 
 	public void setSelectedGpxFile(SelectedGpxFile selectedGpxFile) {
@@ -321,20 +325,13 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	}
 
 	@Override
-	protected void setupControlButtons(@NonNull View view) {
-		super.setupControlButtons(view);
-		if (mapSync == null) {
-			if (!(getTargetFragment() instanceof TrackMenuFragment)) {
-				app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
-				app.getMapViewTrackingUtilities().setTrackMapInSync(true);
-			}
-			mapSync = new TrackMapSync(app, () -> adjustMapPosition(getViewY()), () -> selectedGpxFile);
+	@Nullable
+	protected TrackMapSync createMapSync() {
+		if (!(getTargetFragment() instanceof TrackMenuFragment)) {
+			app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
+			app.getMapViewTrackingUtilities().setTrackMapInSync(true);
 		}
-		mapSync.attach(view.findViewById(R.id.map_center_on_track), isNightMode());
-	}
-
-	private boolean isMapSyncActive() {
-		return app.getMapViewTrackingUtilities().isTrackMapInSync();
+		return super.createMapSync();
 	}
 
 	@Override
@@ -368,7 +365,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Override
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-		fitOnFirstLayout = true;
 		requireMyActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				dismiss();
@@ -377,22 +373,8 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	}
 
 	@Override
-	public void onContextMenuStateChanged(@NonNull ContextMenuFragment fragment, int menuState, int previousMenuState) {
-		super.onContextMenuStateChanged(fragment, menuState, previousMenuState);
-		if (fitOnFirstLayout) {
-			fitOnFirstLayout = false;
-			if (isMapSyncActive()) {
-				adjustMapPosition(getMenuStatePosY(menuState));
-			}
-		}
-	}
-
-	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
-		if (mapSync != null) {
-			mapSync.detach();
-		}
 		exitTrackAppearanceMode();
 	}
 
@@ -554,15 +536,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	}
 
 	@Override
-	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust, int previousMenuState, int newMenuState, int dZoom, boolean animated) {
-		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
-		if (needMapAdjust && isMapSyncActive()) {
-			adjustMapPosition(y);
-		}
-		return y;
-	}
-
-	@Override
 	public void onContextMenuDismiss(@NonNull ContextMenuFragment fragment) {
 		Fragment target = getTargetFragment();
 		if (target instanceof TripRecordingStartingBottomSheet) {
@@ -584,14 +557,18 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 		}
 	}
 
+	@Override
+	protected void fitSyncedTrack(int y) {
+		adjustMapPosition(y);
+	}
+
 	private void adjustMapPosition(int y) {
 		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null && selectedGpxFile != null) {
-			GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
-			KQuadRect r = gpxFile.getRect();
+		KQuadRect rect = getTrackBounds();
+		if (mapActivity != null && rect != null) {
 			menuPosY = y;
-			if (r.getLeft() != 0 && r.getRight() != 0) {
-				mapActivity.getMapView().fitRectToVisibleMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom());
+			if (rect.getLeft() != 0 && rect.getRight() != 0) {
+				mapActivity.getMapView().fitRectToVisibleMap(rect.getLeft(), rect.getRight(), rect.getTop(), rect.getBottom());
 			}
 		}
 	}

@@ -240,7 +240,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private int menuTitleHeight;
 	private int toolbarHeightPx;
 	private boolean adjustMapPosition = true;
-	private TrackMapSync mapSync;
 	private Boolean restoredRememberedSync;
 	private boolean overviewInitialHeight = true;
 	private int overviewInitialPosY;
@@ -961,20 +960,25 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	}
 
 	@Override
-	protected void setupControlButtons(@NonNull View view) {
-		super.setupControlButtons(view);
-		if (mapSync == null) {
-			boolean trackLoaded = displayHelper.getGpxFileToDisplay() != null;
-			boolean syncOnStart = adjustMapPosition && !app.getMapViewTrackingUtilities().isMapLinkedToLocation()
-					&& (!trackLoaded || hasTrackToFit());
-			if (!syncOnStart) {
-				setMapInSync(false);
-			}
-			mapSync = new TrackMapSync(app, this::fitTrackOnMap, this::hasTrackToFit);
-			mapSync.setRememberedSync(restoredRememberedSync);
-			restoredRememberedSync = null;
+	@Nullable
+	protected TrackMapSync createMapSync() {
+		boolean trackLoaded = displayHelper.getGpxFileToDisplay() != null;
+		boolean syncOnStart = adjustMapPosition && !app.getMapViewTrackingUtilities().isMapLinkedToLocation()
+				&& (!trackLoaded || hasTrackToFit());
+		if (!syncOnStart) {
+			setMapInSync(false);
 		}
-		mapSync.attach(view.findViewById(R.id.map_center_on_track), isNightMode());
+		TrackMapSync sync = new TrackMapSync(app, this::fitTrackOnMap, this::hasTrackToFit);
+		sync.setRememberedSync(restoredRememberedSync);
+		restoredRememberedSync = null;
+		return sync;
+	}
+
+	@Override
+	@Nullable
+	protected KQuadRect getTrackBounds() {
+		GpxFile gpxFile = displayHelper.getGpxFileToDisplay();
+		return gpxFile != null ? gpxFile.getRect() : null;
 	}
 
 	public void setMapInSync(boolean inSync) {
@@ -1022,9 +1026,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		adjustMapPosition = true;
 		overviewInitialPosY = 0;
 		overviewInitialHeight = true;
-		if (mapSync != null) {
-			mapSync.detach();
-		}
 	}
 
 	@Override
@@ -1431,9 +1432,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	}
 
 	private void fitTrackOnMap() {
-		GpxFile gpxFile = displayHelper.getGpxFileToDisplay();
-		if (gpxFile != null) {
-			KQuadRect rect = gpxFile.getRect();
+		KQuadRect rect = getTrackBounds();
+		if (rect != null) {
 			adjustMapPosition(rect);
 		}
 	}

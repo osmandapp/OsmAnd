@@ -69,13 +69,16 @@
 
             </LinearLayout>
 
-            <ImageButton
+            <net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
                 android:id="@+id/map_center_on_track"
                 android:layout_width="@dimen/route_info_toolbar_button_size"
                 android:layout_height="@dimen/route_info_toolbar_button_size"
                 android:layout_gravity="center_vertical"
-                android:background="@drawable/btn_circle"
-                android:contentDescription="@string/track_map_sync" />
+                android:clickable="true"
+                android:contentDescription="@string/track_map_sync"
+                android:focusable="true"
+                app:toolbarButton="true"
+                tools:background="@drawable/btn_circle" />
 
             <ImageButton
                 android:id="@+id/top_bar_close_button"

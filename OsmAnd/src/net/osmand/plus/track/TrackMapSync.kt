@@ -1,15 +1,13 @@
 package net.osmand.plus.track
 
 import android.view.MotionEvent
-import android.widget.ImageButton
 import java.util.function.BooleanSupplier
 import java.util.function.Supplier
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.track.helpers.SelectedGpxFile
-import net.osmand.plus.utils.AndroidUtils
-import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.views.OsmandMapTileView
+import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
 
 class TrackMapSync @JvmOverloads constructor(
 	private val app: OsmandApplication,
@@ -31,26 +29,20 @@ class TrackMapSync @JvmOverloads constructor(
 		}
 	}
 
-	private var button: ImageButton? = null
-	private var nightMode = false
+	private var button: TrackMapSyncButton? = null
 
 	var rememberedSync: Boolean? = null
 
 	val isInSync: Boolean
 		get() = app.mapViewTrackingUtilities.isTrackMapInSync
 
-	fun attach(button: ImageButton, nightMode: Boolean) {
+	fun attach(button: TrackMapSyncButton, nightMode: Boolean) {
 		detach()
 		this.button = button
-		this.nightMode = nightMode
-		val background = if (nightMode) {
-			R.drawable.btn_circle_night
-		} else {
-			R.drawable.btn_circle
-		}
-		button.setBackgroundResource(background)
+		button.setNightMode(nightMode)
 		button.contentDescription = app.getString(R.string.track_map_sync)
 		button.setOnClickListener { enable() }
+		mapView.mapActivity?.mapLayers?.mapControlsLayer?.addCustomizedDefaultMapButton(button)
 		updateButton()
 		mapView.addTouchListener(this)
 		mapView.addManualMapMoveListener(this)
@@ -59,8 +51,11 @@ class TrackMapSync @JvmOverloads constructor(
 	}
 
 	fun detach() {
-		if (button != null) {
+		val syncButton = button
+		if (syncButton != null) {
 			button = null
+			syncButton.setOnClickListener(null)
+			mapView.mapActivity?.mapLayers?.mapControlsLayer?.removeCustomMapButtons(listOf(syncButton))
 			mapView.removeTouchListener(this)
 			mapView.removeManualMapMoveListener(this)
 			mapView.removeViewportListener(viewportListener)
@@ -106,15 +101,7 @@ class TrackMapSync @JvmOverloads constructor(
 	}
 
 	private fun updateButton() {
-		val button = button ?: return
-		val iconColorId = if (isInSync) {
-			R.color.color_myloc_distance
-		} else {
-			ColorUtilities.getMapButtonIconColorId(nightMode)
-		}
-		val icon = app.uiUtilities.getIcon(R.drawable.ic_action_center_on_track, iconColorId)
-		button.setImageDrawable(AndroidUtils.getDrawableForDirection(app, icon))
-		button.isSelected = isInSync
+		button?.setInSync(isInSync)
 	}
 
 	override fun onTouchEvent(event: MotionEvent) {

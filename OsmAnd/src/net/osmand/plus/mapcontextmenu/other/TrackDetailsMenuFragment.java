@@ -34,6 +34,7 @@ import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
 import net.osmand.plus.views.controls.MapHudLayout;
+import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
 import net.osmand.plus.views.layers.MapControlsLayer.MapControlsThemeProvider;
 import net.osmand.util.MapUtils;
 
@@ -139,7 +140,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		if (mapSync == null) {
 			mapSync = new TrackMapSync(app, menu::fitTrackOnMap);
 		}
-		ImageButton syncButton = view.findViewById(R.id.map_center_on_track);
+		TrackMapSyncButton syncButton = view.findViewById(R.id.map_center_on_track);
 		if (syncButton == null) {
 			mapHudLayout = mapActivity.findViewById(R.id.map_hud_layout);
 			syncButtonContainer = inflate(R.layout.track_map_sync_button, mapHudLayout, false);
