@@ -102,6 +102,7 @@ import net.osmand.plus.utils.InsetTarget.Type;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.controls.MapHudLayout;
 import net.osmand.plus.views.controls.maphudbuttons.MapButton;
+import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
 import net.osmand.plus.views.layers.MapControlsLayer.MapControlsThemeProvider;
 import net.osmand.plus.views.mapwidgets.widgets.RulerWidget;
 import net.osmand.plus.widgets.dialogbutton.DialogButtonType;
@@ -188,7 +189,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private ImageView mainIcon;
 	private View measurementButtons;
 	private TrackMapSync mapSync;
-	private ImageButton mapSyncButton;
+	private TrackMapSyncButton mapSyncButton;
 	private ImageButton snapToRoadButton;
 	private View profileConfigButton;
 	private MapHudLayout mapHudLayout;

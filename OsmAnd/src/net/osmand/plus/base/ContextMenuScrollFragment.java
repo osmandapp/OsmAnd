@@ -17,12 +17,17 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment.ContextMenuFragmentListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.track.TrackMapSync;
+import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.MapLayers;
 import net.osmand.plus.views.controls.maphudbuttons.MapButton;
+import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
 import net.osmand.plus.views.layers.MapControlsLayer;
 import net.osmand.plus.views.layers.MapInfoLayer;
 import net.osmand.plus.views.mapwidgets.widgets.RulerWidget;
+import net.osmand.shared.data.KQuadRect;
+import net.osmand.shared.gpx.GpxFile;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -42,6 +47,10 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	@Nullable
 	private RulerWidget rulerWidget;
 	private List<MapButton> mapButtons = new ArrayList<>();
+
+	@Nullable
+	protected TrackMapSync mapSync;
+	private boolean fitOnFirstLayout;
 
 	public float getMiddleStateKoef() {
 		return 0.5f;
@@ -80,6 +89,14 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	}
 
 	@Override
+	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+		super.onViewCreated(view, savedInstanceState);
+		if (usesSharedMapSync()) {
+			fitOnFirstLayout = true;
+		}
+	}
+
+	@Override
 	public void onContextMenuYPosChanged(@NonNull ContextMenuFragment fragment, int y, boolean needMapAdjust, boolean animated) {
 		updateMapControlsPos(fragment, y, animated);
 	}
@@ -87,6 +104,12 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	@Override
 	public void onContextMenuStateChanged(@NonNull ContextMenuFragment fragment, int menuState, int previousMenuState) {
 		updateMapControlsVisibility(menuState);
+		if (usesSharedMapSync() && fitOnFirstLayout) {
+			fitOnFirstLayout = false;
+			if (isMapSyncActive()) {
+				fitSyncedTrack(getMenuStatePosY(menuState));
+			}
+		}
 	}
 
 	@Override
@@ -97,6 +120,9 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
+		if (mapSync != null) {
+			mapSync.detach();
+		}
 
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
@@ -123,18 +149,76 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 		MapLayers mapLayers = activity.getMapLayers();
 		if (!isPortrait() && hasMapControlsBesideMenuInLandscape()) {
 			AndroidUiHelper.updateVisibility(view.findViewById(R.id.map_hud_controls), false);
-			setupMapRulerWidget(view, mapLayers);
+		} else {
+			MapControlsLayer layer = mapLayers.getMapControlsLayer();
+
+			mapButtons = new ArrayList<>();
+			mapButtons.add(view.findViewById(R.id.map_zoom_in_button));
+			mapButtons.add(view.findViewById(R.id.map_zoom_out_button));
+			mapButtons.add(view.findViewById(R.id.map_my_location_button));
+			layer.addCustomizedDefaultMapButtons(mapButtons);
+		}
+		setupMapRulerWidget(view, mapLayers);
+		setupMapSyncButton(view);
+	}
+
+	private void setupMapSyncButton(@NonNull View view) {
+		View found = view.findViewById(R.id.map_center_on_track);
+		if (!(found instanceof TrackMapSyncButton button)) {
 			return;
 		}
-		MapControlsLayer layer = mapLayers.getMapControlsLayer();
+		if (mapSync == null) {
+			mapSync = createMapSync();
+		}
+		if (mapSync == null) {
+			return;
+		}
+		mapSync.attach(button, isNightMode());
+		AndroidUiHelper.updateVisibility(button, true);
+	}
 
-		mapButtons = new ArrayList<>();
-		mapButtons.add(view.findViewById(R.id.map_zoom_in_button));
-		mapButtons.add(view.findViewById(R.id.map_zoom_out_button));
-		mapButtons.add(view.findViewById(R.id.map_my_location_button));
-		layer.addCustomizedDefaultMapButtons(mapButtons);
+	protected boolean usesSharedMapSync() {
+		return false;
+	}
 
-		setupMapRulerWidget(view, mapLayers);
+	@Nullable
+	protected TrackMapSync createMapSync() {
+		if (!usesSharedMapSync()) {
+			return null;
+		}
+		return new TrackMapSync(app, () -> fitSyncedTrack(getViewY()), this::getSelectedGpxFile);
+	}
+
+	protected boolean isMapSyncActive() {
+		return app.getMapViewTrackingUtilities().isTrackMapInSync();
+	}
+
+	@Nullable
+	protected SelectedGpxFile getSelectedGpxFile() {
+		return null;
+	}
+
+	@Nullable
+	protected KQuadRect getTrackBounds() {
+		SelectedGpxFile selectedGpxFile = getSelectedGpxFile();
+		if (selectedGpxFile == null) {
+			return null;
+		}
+		GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
+		return gpxFile != null ? gpxFile.getRect() : null;
+	}
+
+	protected void fitSyncedTrack(int y) {
+	}
+
+	@Override
+	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust,
+	                        int previousMenuState, int newMenuState, int dZoom, boolean animated) {
+		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
+		if (usesSharedMapSync() && needMapAdjust && isMapSyncActive()) {
+			fitSyncedTrack(y);
+		}
+		return y;
 	}
 
 	protected boolean alwaysShowButtons() {

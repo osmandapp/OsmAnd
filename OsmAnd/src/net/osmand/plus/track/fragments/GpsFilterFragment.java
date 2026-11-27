@@ -24,7 +24,6 @@ import net.osmand.plus.OsmAndConstants;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.base.ContextMenuScrollFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
@@ -33,7 +32,6 @@ import net.osmand.plus.measurementtool.SaveAsNewTrackBottomSheetDialogFragment.S
 import net.osmand.plus.measurementtool.SavedTrackBottomSheetDialogFragment;
 import net.osmand.plus.track.GpsFilterScreensAdapter;
 import net.osmand.plus.track.GpxSelectionParams;
-import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.cards.GpsFilterBaseCard.SaveIntoFileListener;
 import net.osmand.plus.track.helpers.FilteredSelectedGpxFile;
 import net.osmand.plus.track.helpers.GpsFilterHelper;
@@ -77,8 +75,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 
 	private View routeMenuTopShadowAll;
 	private View view;
-	private TrackMapSync mapSync;
-	private boolean fitOnFirstLayout;
 	private MapDisplayPositionManager mapDisplayPositionManager;
 	private int menuPosY;
 	private GpsFilterScreensAdapter gpsFilterScreensAdapter;
@@ -126,8 +122,14 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		return MenuState.HEADER_ONLY | MenuState.HALF_SCREEN | MenuState.FULL_SCREEN;
 	}
 
+	@Override
 	public SelectedGpxFile getSelectedGpxFile() {
 		return selectedGpxFile;
+	}
+
+	@Override
+	protected boolean usesSharedMapSync() {
+		return true;
 	}
 
 	@Override
@@ -245,17 +247,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	}
 
 	@Override
-	protected void setupControlButtons(@NonNull View view) {
-		super.setupControlButtons(view);
-		ImageButton centerOnTrackButton = view.findViewById(R.id.map_center_on_track);
-		if (mapSync == null) {
-			mapSync = new TrackMapSync(app, () -> adjustMapPosition(getViewY()), () -> selectedGpxFile);
-		}
-		mapSync.attach(centerOnTrackButton, isNightMode());
-		AndroidUiHelper.updateVisibility(centerOnTrackButton, true);
-	}
-
-	@Override
 	public boolean shouldShowMapControls(int menuState) {
 		return menuState == MenuState.HEADER_ONLY
 				|| menuState == MenuState.HALF_SCREEN
@@ -270,23 +261,11 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	@Override
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-		fitOnFirstLayout = true;
 		requireMyActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				dismiss(false);
 			}
 		});
-	}
-
-	@Override
-	public void onContextMenuStateChanged(@NonNull ContextMenuFragment fragment, int menuState, int previousMenuState) {
-		super.onContextMenuStateChanged(fragment, menuState, previousMenuState);
-		if (fitOnFirstLayout) {
-			fitOnFirstLayout = false;
-			if (isMapSyncActive()) {
-				adjustMapPosition(getMenuStatePosY(menuState));
-			}
-		}
 	}
 
 	@Override
@@ -343,9 +322,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
-		if (mapSync != null) {
-			mapSync.detach();
-		}
 		exitGpsFilterMode();
 	}
 
@@ -399,27 +375,17 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	}
 
 	@Override
-	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust,
-	                        int previousMenuState, int newMenuState, int dZoom, boolean animated) {
-		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
-		if (needMapAdjust && isMapSyncActive()) {
-			adjustMapPosition(y);
-		}
-		return y;
-	}
-
-	private boolean isMapSyncActive() {
-		return app.getMapViewTrackingUtilities().isTrackMapInSync();
+	protected void fitSyncedTrack(int y) {
+		adjustMapPosition(y);
 	}
 
 	private void adjustMapPosition(int y) {
 		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null && selectedGpxFile != null) {
-			GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
-			KQuadRect r = gpxFile.getRect();
+		KQuadRect rect = getTrackBounds();
+		if (mapActivity != null && rect != null) {
 			menuPosY = y;
-			if (r.getLeft() != 0 && r.getRight() != 0) {
-				mapActivity.getMapView().fitRectToVisibleMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom());
+			if (rect.getLeft() != 0 && rect.getRight() != 0) {
+				mapActivity.getMapView().fitRectToVisibleMap(rect.getLeft(), rect.getRight(), rect.getTop(), rect.getBottom());
 			}
 		}
 	}

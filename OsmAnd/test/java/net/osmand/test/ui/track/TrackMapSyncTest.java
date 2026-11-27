@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.os.SystemClock;
 import android.view.MotionEvent;
-import android.widget.ImageButton;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -17,6 +17,7 @@ import net.osmand.data.QuadRect;
 import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.OsmandMapTileView;
+import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
 import net.osmand.test.common.AndroidTest;
 
 import org.junit.After;
@@ -36,7 +37,7 @@ public class TrackMapSyncTest extends AndroidTest {
 
 	private OsmandMapTileView mapView;
 	private TrackMapSync mapSync;
-	private ImageButton button;
+	private TrackMapSyncButton button;
 	private final AtomicInteger fitCount = new AtomicInteger();
 	private boolean mapLinkedBefore;
 	private boolean mapInSyncBefore;
@@ -59,7 +60,8 @@ public class TrackMapSyncTest extends AndroidTest {
 		runOnMain(() -> {
 			app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
 			app.getMapViewTrackingUtilities().setTrackMapInSync(true);
-			button = new ImageButton(app);
+			button = new TrackMapSyncButton(app);
+			button.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 			mapSync = new TrackMapSync(app, fitCount::incrementAndGet);
 			mapSync.attach(button, false);
 		});
