@@ -1646,6 +1646,48 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	@Test
+	public void testBackFromPlanRouteKeepsTrackMenuSync() throws Throwable {
+		requireSelectedTrack();
+		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
+		openTrackMenu();
+		onTrackMenu(fragment -> fragment.setMapInSync(true));
+		awaitTrackMenuSettled();
+
+		openPlanRouteFromTrackMenu();
+		assertFalse("Plan route has to start out of sync", app.getMapViewTrackingUtilities().isTrackMapInSync());
+		pressBackUntilPlanRouteClosed();
+		assertTrue("Back from Plan route without changes has to keep the track menu in sync", isTrackMenuInSync());
+		onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(isSelected()));
+
+		openPlanRouteFromTrackMenu();
+		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
+		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
+		dragOnScreen(getMapTouchX(width), height * 0.3f, height * 0.45f);
+		awaitTrackMenuSettled();
+		pressBackUntilPlanRouteClosed();
+		assertFalse("A map drag in Plan route has to turn the track menu sync off", isTrackMenuInSync());
+		onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(not(isSelected())));
+	}
+
+	private void openPlanRouteFromTrackMenu() {
+		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
+		awaitTrackMenuSettled();
+		onTrackMenu(fragment -> assertTrue("The track menu is not hidden under Plan route", fragment.isHidden()));
+	}
+
+	private void pressBackUntilPlanRouteClosed() {
+		boolean planRouteOpen = true;
+		for (int i = 0; i < 2 && planRouteOpen; i++) {
+			Espresso.pressBackUnconditionally();
+			awaitTrackMenuSettled();
+			planRouteOpen = fromActivity(activity ->
+					activity.getFragmentsHelper().getMeasurementToolFragment() != null);
+		}
+		assertFalse("Back did not close Plan route", planRouteOpen);
+		onTrackMenu(fragment -> assertFalse("Plan route closed without showing the hidden track menu", fragment.isHidden()));
+	}
+
+	@Test
 	public void testAnalyzeChartMovesMapOnlyInSync() throws Throwable {
 		requireSelectedTrack();
 		GpxFile gpxFile = createTallTrack();
