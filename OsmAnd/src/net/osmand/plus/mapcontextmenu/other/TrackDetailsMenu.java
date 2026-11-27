@@ -9,7 +9,6 @@ import static net.osmand.plus.charts.GPXDataSetAxisType.TIME_OF_DAY;
 import android.content.Context;
 import android.graphics.Matrix;
 import android.graphics.PointF;
-import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.Pair;
 import android.view.MotionEvent;
@@ -454,44 +453,27 @@ public class TrackDetailsMenu {
 		GpxDisplayItem gpxItem = getGpxItem();
 		GpxTrackAnalysis analysis = gpxItem != null ? gpxItem.analysis : null;
 		if (mapActivity != null && analysis != null && analysis.isBoundsCalculated()) {
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			int[] tileBoxSizePx = getTileBoxSizePx(mapActivity);
-			Rect box = new Rect(0, 0, tb.getPixWidth(), tb.getPixHeight());
-			if (AndroidUiHelper.isOrientationPortrait(mapActivity)) {
-				box.top = topMarginPx;
-				box.bottom = tileBoxSizePx[1];
-			} else {
-				AndroidUtils.cutStartSide(mapActivity, box, tb.getPixWidth() - tileBoxSizePx[0]);
-			}
-			if (box.width() > 0 && box.height() > 0) {
-				mapActivity.getMapView().fitRectToBox(analysis.getLeft(), analysis.getRight(), analysis.getTop(),
-						analysis.getBottom(), box);
-			}
+			mapActivity.getMapView().fitRectToVisibleMap(analysis.getLeft(), analysis.getRight(), analysis.getTop(),
+					analysis.getBottom());
 		}
-	}
-
-	@NonNull
-	private int[] getTileBoxSizePx(@NonNull MapActivity mapActivity) {
-		RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-		int tileBoxWidthPx = 0;
-		int tileBoxHeightPx = 0;
-		if (!AndroidUiHelper.isOrientationPortrait(mapActivity)) {
-			int width = getFragmentWidth();
-			tileBoxWidthPx = width != -1 ? tb.getPixWidth() - width : 0;
-		} else {
-			int height = getFragmentHeight();
-			tileBoxHeightPx = height != -1 ? tb.getPixHeight() - height : 0;
-		}
-		return new int[] {tileBoxWidthPx, tileBoxHeightPx};
 	}
 
 	private void fitTrackOnMap(LineChart chart, LatLon location, boolean forceFit) {
 		QuadRect rect = getRect(chart, chart.getLowestVisibleX(), chart.getHighestVisibleX());
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null && rect.left != 0 && rect.right != 0) {
-			int[] tileBoxSizePx = getTileBoxSizePx(mapActivity);
-			int tileBoxWidthPx = tileBoxSizePx[0];
-			int tileBoxHeightPx = tileBoxSizePx[1];
+			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
+			int tileBoxWidthPx = 0;
+			int tileBoxHeightPx = 0;
+
+			boolean portrait = AndroidUiHelper.isOrientationPortrait(mapActivity);
+			if (!portrait) {
+				int width = getFragmentWidth();
+				tileBoxWidthPx = width != -1 ? tb.getPixWidth() - width : 0;
+			} else {
+				int height = getFragmentHeight();
+				tileBoxHeightPx = height != -1 ? tb.getPixHeight() - height : 0;
+			}
 			if (tileBoxHeightPx > 0 || tileBoxWidthPx > 0) {
 				if (forceFit) {
 					mapActivity.getMapView().fitRectToMap(rect.left, rect.right, rect.top, rect.bottom,

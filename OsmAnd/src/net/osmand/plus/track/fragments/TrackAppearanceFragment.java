@@ -42,7 +42,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
-import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -56,6 +55,8 @@ import net.osmand.plus.card.color.palette.gradient.GradientPaletteController;
 import net.osmand.plus.card.width.WidthComponentController;
 import net.osmand.plus.configmap.MapOptionSliderFragment.MapOptionSliderListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.helpers.MapDisplayPositionManager;
+import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.plugins.monitoring.TripRecordingBottomSheet;
 import net.osmand.plus.plugins.monitoring.TripRecordingStartingBottomSheet;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard;
@@ -96,10 +97,11 @@ import net.osmand.shared.palette.domain.PaletteItem;
 import net.osmand.shared.routing.ColoringType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class TrackAppearanceFragment extends ContextMenuScrollFragment implements CardListener,
-		IColorCardControllerListener, ITrackWidthSelectedListener, MapOptionSliderListener {
+		IColorCardControllerListener, ITrackWidthSelectedListener, MapOptionSliderListener, ICoveredScreenRectProvider {
 
 	public static final String TAG = TrackAppearanceFragment.class.getName();
 
@@ -112,6 +114,8 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	private TrackDrawInfo trackDrawInfo;
 	private TrackMapSync mapSync;
 	private boolean fitOnFirstLayout;
+	private MapDisplayPositionManager mapDisplayPositionManager;
+	private int menuPosY;
 	private SelectedGpxFile selectedGpxFile;
 	private List<GpxDisplayGroup> displayGroups;
 
@@ -188,6 +192,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 		gpxDbHelper = app.getGpxDbHelper();
+		mapDisplayPositionManager = app.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 
 		if (savedInstanceState != null) {
 			trackDrawInfo = new TrackDrawInfo(savedInstanceState);
@@ -295,6 +300,24 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	protected void updateMainViewLayout(int posY) {
 		super.updateMainViewLayout(posY);
 		updateStatusBarColor();
+		menuPosY = posY;
+		if (posY == getViewY()) {
+			mapDisplayPositionManager.updateMapDisplayPosition(true);
+		}
+	}
+
+	@NonNull
+	@Override
+	public List<Rect> getCoveredScreenRects() {
+		View mainView = getMainView();
+		if (isHidden() || mainView == null) {
+			return Collections.emptyList();
+		}
+		Rect rect = AndroidUtils.getViewBoundOnScreen(mainView);
+		if (isPortrait()) {
+			rect.offset(0, menuPosY - getViewY());
+		}
+		return Collections.singletonList(rect);
 	}
 
 	@Override
@@ -330,12 +353,16 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	public void onResume() {
 		super.onResume();
 		app.getOsmandMap().getMapLayers().getGpxLayer().setTrackDrawInfo(trackDrawInfo);
+		mapDisplayPositionManager.registerCoveredScreenRectProvider(this);
+		mapDisplayPositionManager.updateMapDisplayPosition(true);
 	}
 
 	@Override
 	public void onPause() {
 		super.onPause();
 		app.getOsmandMap().getMapLayers().getGpxLayer().setTrackDrawInfo(null);
+		mapDisplayPositionManager.unregisterCoveredScreenRectProvider(this);
+		mapDisplayPositionManager.updateMapDisplayPosition(true);
 	}
 
 	@Override
@@ -560,20 +587,11 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	private void adjustMapPosition(int y) {
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null && selectedGpxFile != null) {
-			mapActivity.getMapView();
 			GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
 			KQuadRect r = gpxFile.getRect();
-
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			Rect box = new Rect(0, 0, tb.getPixWidth(), tb.getPixHeight());
-			if (isPortrait()) {
-				box.top = AndroidUtils.getStatusBarHeight(mapActivity);
-				box.bottom = y;
-			} else {
-				AndroidUtils.cutStartSide(mapActivity, box, getWidth());
-			}
-			if (r.getLeft() != 0 && r.getRight() != 0 && box.width() > 0 && box.height() > 0) {
-				mapActivity.getMapView().fitRectToBox(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(), box);
+			menuPosY = y;
+			if (r.getLeft() != 0 && r.getRight() != 0) {
+				mapActivity.getMapView().fitRectToVisibleMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom());
 			}
 		}
 	}
