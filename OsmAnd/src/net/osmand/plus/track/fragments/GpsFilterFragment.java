@@ -20,7 +20,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
 import net.osmand.PlatformUtil;
-import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmAndConstants;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
@@ -28,6 +27,8 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.base.ContextMenuScrollFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.helpers.MapDisplayPositionManager;
+import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.measurementtool.SaveAsNewTrackBottomSheetDialogFragment.SaveAsNewTrackFragmentListener;
 import net.osmand.plus.measurementtool.SavedTrackBottomSheetDialogFragment;
 import net.osmand.plus.track.GpsFilterScreensAdapter;
@@ -51,9 +52,11 @@ import net.osmand.util.Algorithms;
 import org.apache.commons.logging.Log;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 public class GpsFilterFragment extends ContextMenuScrollFragment implements SaveAsNewTrackFragmentListener,
-		SaveIntoFileListener, GpsFilterListener {
+		SaveIntoFileListener, GpsFilterListener, ICoveredScreenRectProvider {
 
 	public static final String TAG = GpsFilterFragment.class.getName();
 
@@ -76,6 +79,8 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	private View view;
 	private TrackMapSync mapSync;
 	private boolean fitOnFirstLayout;
+	private MapDisplayPositionManager mapDisplayPositionManager;
+	private int menuPosY;
 	private GpsFilterScreensAdapter gpsFilterScreensAdapter;
 
 	private String savedGpxFilePath;
@@ -130,6 +135,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		super.onCreate(savedInstanceState);
 		gpsFilterHelper = app.getGpsFilterHelper();
 		gpxSelectionHelper = app.getSelectedGpxHelper();
+		mapDisplayPositionManager = app.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 		toolbarHeight = getResources().getDimensionPixelSize(R.dimen.toolbar_height);
 
 		if (savedInstanceState != null) {
@@ -287,6 +293,44 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	public void onResume() {
 		super.onResume();
 		app.getGpsFilterHelper().addListener(this);
+		mapDisplayPositionManager.registerCoveredScreenRectProvider(this);
+		mapDisplayPositionManager.updateMapDisplayPosition(true);
+	}
+
+	@Override
+	public void onPause() {
+		super.onPause();
+		mapDisplayPositionManager.unregisterCoveredScreenRectProvider(this);
+		mapDisplayPositionManager.updateMapDisplayPosition(true);
+	}
+
+	@Override
+	protected void updateMainViewLayout(int posY) {
+		super.updateMainViewLayout(posY);
+		menuPosY = posY;
+		if (posY == getViewY()) {
+			mapDisplayPositionManager.updateMapDisplayPosition(true);
+		}
+	}
+
+	@NonNull
+	@Override
+	public List<Rect> getCoveredScreenRects() {
+		View mainView = getMainView();
+		List<Rect> rects = new ArrayList<>();
+		if (isHidden() || view == null || mainView == null) {
+			return rects;
+		}
+		Rect menuRect = AndroidUtils.getViewBoundOnScreen(mainView);
+		if (isPortrait()) {
+			View toolbar = view.findViewById(R.id.toolbar);
+			if (toolbar != null && toolbar.isShown()) {
+				rects.add(AndroidUtils.getViewBoundOnScreen(toolbar));
+			}
+			menuRect.offset(0, menuPosY - getViewY());
+		}
+		rects.add(menuRect);
+		return rects;
 	}
 
 	@Override
@@ -373,17 +417,9 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		if (mapActivity != null && selectedGpxFile != null) {
 			GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
 			KQuadRect r = gpxFile.getRect();
-
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			Rect box = new Rect(0, 0, tb.getPixWidth(), tb.getPixHeight());
-			if (isPortrait()) {
-				box.top = getToolbarHeight() + AndroidUtils.getStatusBarHeight(mapActivity);
-				box.bottom = y;
-			} else {
-				AndroidUtils.cutStartSide(mapActivity, box, getWidth());
-			}
-			if (r.getLeft() != 0 && r.getRight() != 0 && box.width() > 0 && box.height() > 0) {
-				mapActivity.getMapView().fitRectToBox(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(), box);
+			menuPosY = y;
+			if (r.getLeft() != 0 && r.getRight() != 0) {
+				mapActivity.getMapView().fitRectToVisibleMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom());
 			}
 		}
 	}

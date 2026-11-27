@@ -53,7 +53,6 @@ import com.google.android.material.snackbar.Snackbar;
 import net.osmand.CallbackWithObject;
 import net.osmand.data.LatLon;
 import net.osmand.data.QuadRect;
-import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
@@ -1505,23 +1504,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		MapActivity mapActivity = getMapActivity();
 		KQuadRect rect = getTrackRect();
 		if (mapActivity != null && rect.getLeft() != 0 && rect.getRight() != 0) {
-			RotatedTileBox tileBox = mapActivity.getMapView().getRotatedTileBox();
-			Rect box = new Rect(0, 0, tileBox.getPixWidth(), tileBox.getPixHeight());
-			View topBar = mapActivity.findViewById(R.id.widget_top_bar);
-			if (topBar != null && topBar.getVisibility() == View.VISIBLE) {
-				View mapView = mapActivity.getMapView().getView();
-				int mapTop = mapView != null ? AndroidUtils.getLocationOnScreen(mapView)[1] : 0;
-				box.top = Math.max(0, AndroidUtils.getViewBoundOnScreen(topBar).bottom - mapTop);
-			}
-			if (mainContentView != null) {
-				box.bottom -= mainContentView.getHeight();
-			}
-			if (!portrait && infoExpanded && cardsContainer != null) {
-				AndroidUtils.cutStartSide(mapActivity, box, cardsContainer.getWidth());
-			}
-			if (box.width() > 0 && box.height() > 0) {
-				mapActivity.getMapView().fitRectToBox(rect.getLeft(), rect.getRight(), rect.getTop(), rect.getBottom(), box);
-			}
+			mapActivity.getMapView().fitRectToVisibleMap(rect.getLeft(), rect.getRight(), rect.getTop(), rect.getBottom());
 		}
 	}
 
@@ -1897,8 +1880,17 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	@NonNull
 	@Override
 	public List<Rect> getCoveredScreenRects() {
-		Rect rect = mainContentView == null ? null : AndroidUtils.getViewBoundOnScreen(mainContentView);
-		return rect != null ? Collections.singletonList(rect) : Collections.emptyList();
+		List<Rect> rects = new ArrayList<>();
+		if (isHidden()) {
+			return rects;
+		}
+		if (mainContentView != null) {
+			rects.add(AndroidUtils.getViewBoundOnScreen(mainContentView));
+		}
+		if (!portrait && infoExpanded && cardsContainer != null) {
+			rects.add(AndroidUtils.getViewBoundOnScreen(cardsContainer));
+		}
+		return rects;
 	}
 
 	private void closeMapContextMenuIfNeeded() {

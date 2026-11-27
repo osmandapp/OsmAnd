@@ -1867,7 +1867,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	                         int tileBoxHeightPx, int marginTopPx, @Nullable List<LatLon> points) {
 		RotatedTileBox tb = currentViewport.copy();
 		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
-				marginTopPx, 0, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, false, points, false);
+				marginTopPx, 0, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, points, false);
 	}
 
 	public void fitRectToMap(double left, double right, double top, double bottom,
@@ -1877,44 +1877,46 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				marginTopPx, marginLeftPx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false);
 	}
 
-	public void fitRectToBox(double left, double right, double top, double bottom, @NonNull Rect box) {
-		RotatedTileBox tb = currentViewport.copy();
-		float centerX = tb.getCenterPixelX();
-		float centerY = tb.getCenterPixelY();
-		if (view != null) {
-			PointF ratio = mapViewTrackingUtilities.getMapDisplayPositionManager().getMapRatio();
-			centerX = ratio.x * view.getWidth();
-			centerY = ratio.y * view.getHeight();
+	public void fitRectToVisibleMap(double left, double right, double top, double bottom) {
+		if (view == null) {
+			return;
 		}
-		int dx = box.centerX() - (int) centerX;
-		int dy = box.centerY() - (int) centerY;
+		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
+		displayPositionManager.updateMapDisplayPosition(true);
+		Rect box = displayPositionManager.calculateVisibleMapRect();
+		if (box == null) {
+			return;
+		}
+		cutTopToolbar(box);
+		if (box.isEmpty()) {
+			return;
+		}
+		PointF ratio = displayPositionManager.getMapRatio();
+		int dx = box.centerX() - (int) (ratio.x * view.getWidth());
+		int dy = box.centerY() - (int) (ratio.y * view.getHeight());
+		RotatedTileBox tb = currentViewport.copy();
 		boolean ignoreRouteMenu = true;
 		fitRectToMap(tb, left, right, top, bottom, box.width(), box.height(),
-				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, false, null, ignoreRouteMenu);
+				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, null, ignoreRouteMenu);
 	}
 
-	/**
-	 * Fits the rect into tileBoxWidthPx x tileBoxHeightPx and puts its center at the map center. Meant for a
-	 * menu that is a covered screen rect of MapDisplayPositionManager: the map center is in the middle of the
-	 * map part the menu leaves uncovered, and it follows the menu when the menu moves after the fit.
-	 */
-	public void fitRectToMapCenter(double left, double right, double top, double bottom,
-	                               int tileBoxWidthPx, int tileBoxHeightPx) {
-		RotatedTileBox tb = currentViewport.copy();
-		boolean ignoreRouteMenu = true;
-		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
-				0, 0, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, true, null, ignoreRouteMenu);
+	private void cutTopToolbar(@NonNull Rect box) {
+		View topToolbar = mapActivity != null ? mapActivity.findViewById(R.id.widget_top_bar) : null;
+		if (view != null && topToolbar != null && topToolbar.getVisibility() == View.VISIBLE) {
+			int mapTop = AndroidUtils.getLocationOnScreen(view)[1];
+			box.top = Math.max(box.top, AndroidUtils.getViewBoundOnScreen(topToolbar).bottom - mapTop);
+		}
 	}
 
 	public void fitRectToMap(RotatedTileBox tb, double left, double right, double top, double bottom,
 			int tileBoxWidthPx, int tileBoxHeightPx, int marginTopPx, int marginLeftPx, boolean rtl, float border, boolean rotate) {
 		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
-				marginTopPx, marginLeftPx, rtl, border, rotate, false, null, false);
+				marginTopPx, marginLeftPx, rtl, border, rotate, null, false);
 	}
 
 	private void fitRectToMap(RotatedTileBox tb, double left, double right, double top, double bottom,
 			int tileBoxWidthPx, int tileBoxHeightPx, int marginTopPx, int marginLeftPx, boolean rtl, float border,
-			boolean rotate, boolean toMapCenter, @Nullable List<LatLon> points, boolean ignoreRouteMenu) {
+			boolean rotate, @Nullable List<LatLon> points, boolean ignoreRouteMenu) {
 		int dx = marginLeftPx;
 		int dy = marginTopPx;
 		int tbw = (tileBoxWidthPx > 0 ? tileBoxWidthPx : tb.getPixWidth());

@@ -1499,27 +1499,17 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	}
 
 	private void adjustMapPosition(KQuadRect r) {
-		int y = isOverviewAtInitialHeight() ? getOverviewInitialPosY() : getMenuStatePosY(getCurrentMenuState());
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
-			OsmandMapTileView tileView = mapActivity.getMapView();
-			RotatedTileBox tb = tileView.getRotatedTileBox();
-			int tileBoxWidthPx = 0;
-			int tileBoxHeightPx = 0;
-
-			if (!isPortrait()) {
-				tileBoxWidthPx = tb.getPixWidth() - getWidth();
-			} else {
-				int fHeight = getViewHeight() - y - AndroidUtils.getStatusBarHeight(mapActivity);
-				tileBoxHeightPx = tb.getPixHeight() - fHeight;
-			}
-
 			if (r.getLeft() != 0 && r.getRight() != 0) {
-				tileView.fitRectToMapCenter(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(),
-						tileBoxWidthPx, tileBoxHeightPx);
+				mapActivity.getMapView().fitRectToVisibleMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom());
 			}
 			adjustMapPosition = false;
 		}
+	}
+
+	private int getMenuPosY() {
+		return isOverviewAtInitialHeight() ? getOverviewInitialPosY() : getMenuStatePosY(getCurrentMenuState());
 	}
 
 	private void setupButtons(View view) {
@@ -2075,8 +2065,14 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	@NonNull
 	@Override
 	public List<Rect> getCoveredScreenRects() {
-		Rect rect = mainContentView == null ? null : AndroidUtils.getViewBoundOnScreen(mainContentView);
-		return rect != null ? Collections.singletonList(rect) : Collections.emptyList();
+		if (isHidden() || mainContentView == null) {
+			return Collections.emptyList();
+		}
+		Rect rect = AndroidUtils.getViewBoundOnScreen(mainContentView);
+		if (isPortrait() && getCurrentMenuState() != MenuState.FULL_SCREEN) {
+			rect.offset(0, getMenuPosY() - getViewY());
+		}
+		return Collections.singletonList(rect);
 	}
 
 	@Nullable
