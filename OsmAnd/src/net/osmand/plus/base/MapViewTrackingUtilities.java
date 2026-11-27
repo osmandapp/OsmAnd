@@ -78,7 +78,8 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	private MapContextMenu contextMenu;
 
 	private boolean isMapLinkedToLocation = true;
-	private final List<Runnable> mapLinkedToLocationListeners = new CopyOnWriteArrayList<>();
+	private boolean trackMapInSync;
+	private final List<Runnable> trackMapSyncListeners = new CopyOnWriteArrayList<>();
 	private boolean movingToMyLocation;
 	private volatile boolean trackingPaused;
 
@@ -600,21 +601,32 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		settings.MAP_LINKED_TO_LOCATION.set(isMapLinkedToLocation);
 	}
 
-	public void addMapLinkedToLocationListener(@NonNull Runnable listener) {
-		mapLinkedToLocationListeners.add(listener);
+	public boolean isTrackMapInSync() {
+		return trackMapInSync;
 	}
 
-	public void removeMapLinkedToLocationListener(@NonNull Runnable listener) {
-		mapLinkedToLocationListeners.remove(listener);
+	public void setTrackMapInSync(boolean inSync) {
+		if (trackMapInSync != inSync) {
+			trackMapInSync = inSync;
+			for (Runnable listener : trackMapSyncListeners) {
+				listener.run();
+			}
+		}
+	}
+
+	public void addTrackMapSyncListener(@NonNull Runnable listener) {
+		trackMapSyncListeners.add(listener);
+	}
+
+	public void removeTrackMapSyncListener(@NonNull Runnable listener) {
+		trackMapSyncListeners.remove(listener);
 	}
 
 	public void setMapLinkedToLocation(boolean isMapLinkedToLocation) {
 		boolean linked = isMapLinkedToLocation && !this.isMapLinkedToLocation;
 		this.isMapLinkedToLocation = isMapLinkedToLocation;
 		if (linked) {
-			for (Runnable listener : mapLinkedToLocationListeners) {
-				listener.run();
-			}
+			setTrackMapInSync(false);
 		}
 		if (!isMapLinkedToLocation) {
 			movingToMyLocation = false;

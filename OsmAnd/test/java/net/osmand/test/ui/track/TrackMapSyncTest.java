@@ -39,6 +39,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	private ImageButton button;
 	private final AtomicInteger fitCount = new AtomicInteger();
 	private boolean mapLinkedBefore;
+	private boolean mapInSyncBefore;
 	private boolean noAnimationsBefore;
 	private double latitudeBefore;
 	private double longitudeBefore;
@@ -50,14 +51,16 @@ public class TrackMapSyncTest extends AndroidTest {
 		super.setup();
 		mapView = app.getOsmandMap().getMapView();
 		mapLinkedBefore = app.getMapViewTrackingUtilities().isMapLinkedToLocation();
+		mapInSyncBefore = app.getMapViewTrackingUtilities().isTrackMapInSync();
 		noAnimationsBefore = settings.DO_NOT_USE_ANIMATIONS.get();
 		latitudeBefore = mapView.getLatitude();
 		longitudeBefore = mapView.getLongitude();
 		zoomBefore = mapView.getZoom();
 		runOnMain(() -> {
 			app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
+			app.getMapViewTrackingUtilities().setTrackMapInSync(true);
 			button = new ImageButton(app);
-			mapSync = new TrackMapSync(app, fitCount::incrementAndGet, true);
+			mapSync = new TrackMapSync(app, fitCount::incrementAndGet);
 			mapSync.attach(button, false);
 		});
 	}
@@ -70,6 +73,7 @@ public class TrackMapSyncTest extends AndroidTest {
 			mapView.setLatLon(latitudeBefore, longitudeBefore);
 			mapView.setIntZoom(zoomBefore);
 			app.getMapViewTrackingUtilities().setMapLinkedToLocation(mapLinkedBefore);
+			app.getMapViewTrackingUtilities().setTrackMapInSync(mapInSyncBefore);
 		});
 		settings.setPreferenceForAllModes(settings.DO_NOT_USE_ANIMATIONS.getId(), noAnimationsBefore);
 	}
@@ -173,7 +177,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	@Test
 	public void buttonClickTurnsSyncOnUnlinksFromMyLocationAndFits() {
 		runOnMain(() -> {
-			mapSync.setInSync(false);
+			app.getMapViewTrackingUtilities().setTrackMapInSync(false);
 			app.getMapViewTrackingUtilities().setMapLinkedToLocation(true);
 		});
 		assertFalse(mapSync.isInSync());

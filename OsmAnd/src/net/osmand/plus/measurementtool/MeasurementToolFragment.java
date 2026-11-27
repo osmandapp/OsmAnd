@@ -89,7 +89,6 @@ import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.SelectTrackTabsFragment;
 import net.osmand.plus.track.TrackMapSync;
-import net.osmand.plus.track.TrackMapSyncOwner;
 import net.osmand.plus.track.fragments.GpsFilterFragment;
 import net.osmand.plus.track.fragments.GpsFilterFragment.GpsFilterFragmentLister;
 import net.osmand.plus.track.fragments.TrackAltitudeBottomSheet;
@@ -142,7 +141,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		OptionsFragmentListener, GpxApproximationFragmentListener, SelectedPointFragmentListener,
 		SaveAsNewTrackFragmentListener, MapControlsThemeProvider, GpsFilterFragmentLister,
 		OnFileUploadCallback, CalculateAltitudeListener, IMapDisplayPositionProvider,
-		ICoveredScreenRectProvider, CallbackWithObject<String>, TrackMapSyncOwner {
+		ICoveredScreenRectProvider, CallbackWithObject<String> {
 
 	public static final String TAG = MeasurementToolFragment.class.getSimpleName();
 	public static final String TAPS_DISABLED_KEY = "taps_disabled_key";
@@ -191,7 +190,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private View measurementButtons;
 	private TrackMapSync mapSync;
 	private ImageButton mapSyncButton;
-	private boolean mapInSync;
 	private ImageButton snapToRoadButton;
 	private View profileConfigButton;
 	private MapHudLayout mapHudLayout;
@@ -295,6 +293,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		if (editingCtx == null) {
 			editingCtx = new MeasurementEditingContext(app);
 		}
+		setMapInSync(false);
 		onBackPressedCallback = new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				boolean shouldQuit = true;
@@ -558,7 +557,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		snapToRoadButton = measurementButtons.findViewById(R.id.snap_to_road_image_button);
 		profileConfigButton = measurementButtons.findViewById(R.id.profile_with_config_btn);
 		mapSyncButton = measurementButtons.findViewById(R.id.map_center_on_track);
-		mapSync = new TrackMapSync(app, this::fitTrackOnMap, mapInSync, () -> editingCtx.getPointsCount() > 0);
+		mapSync = new TrackMapSync(app, this::fitTrackOnMap, () -> editingCtx.getPointsCount() > 0);
 		mapSync.attach(mapSyncButton, nightMode);
 		AndroidUiHelper.updateVisibility(mapSyncButton, !isFollowTrackMode() && !isHidden());
 
@@ -876,7 +875,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		layer.setOnEnterMovePointModeListener(null);
 		mainContentView = null;
 		if (mapSync != null) {
-			mapInSync = mapSync.isInSync();
 			mapSync.detach();
 			mapSync = null;
 		}
@@ -1495,20 +1493,12 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		adjustMapPosition = true;
 	}
 
-	@Override
 	public boolean isMapInSync() {
-		if (isFollowTrackMode()) {
-			return true;
-		}
-		return mapSync != null ? mapSync.isInSync() : mapInSync;
+		return isFollowTrackMode() || app.getMapViewTrackingUtilities().isTrackMapInSync();
 	}
 
-	@Override
 	public void setMapInSync(boolean inSync) {
-		mapInSync = inSync;
-		if (mapSync != null) {
-			mapSync.setInSync(inSync);
-		}
+		app.getMapViewTrackingUtilities().setTrackMapInSync(inSync);
 	}
 
 	private void fitTrackOnMap() {

@@ -301,13 +301,17 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	protected void setupControlButtons(@NonNull View view) {
 		super.setupControlButtons(view);
 		if (mapSync == null) {
-			mapSync = new TrackMapSync(app, () -> adjustMapPosition(getViewY()), getTargetFragment(), () -> selectedGpxFile);
+			if (!(getTargetFragment() instanceof TrackMenuFragment)) {
+				app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
+				app.getMapViewTrackingUtilities().setTrackMapInSync(true);
+			}
+			mapSync = new TrackMapSync(app, () -> adjustMapPosition(getViewY()), () -> selectedGpxFile);
 		}
 		mapSync.attach(view.findViewById(R.id.map_center_on_track), isNightMode());
 	}
 
 	private boolean isMapSyncActive() {
-		return mapSync == null || mapSync.isInSync();
+		return app.getMapViewTrackingUtilities().isTrackMapInSync();
 	}
 
 	@Override
@@ -360,7 +364,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	public void onDestroyView() {
 		super.onDestroyView();
 		if (mapSync != null) {
-			mapSync.detach(getTargetFragment());
+			mapSync.detach();
 		}
 		exitTrackAppearanceMode();
 	}

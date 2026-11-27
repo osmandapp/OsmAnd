@@ -243,7 +243,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		super.setupControlButtons(view);
 		ImageButton centerOnTrackButton = view.findViewById(R.id.map_center_on_track);
 		if (mapSync == null) {
-			mapSync = new TrackMapSync(app, () -> adjustMapPosition(getViewY()), getTargetFragment(), () -> selectedGpxFile);
+			mapSync = new TrackMapSync(app, () -> adjustMapPosition(getViewY()), () -> selectedGpxFile);
 		}
 		mapSync.attach(centerOnTrackButton, isNightMode());
 		AndroidUiHelper.updateVisibility(centerOnTrackButton, true);
@@ -300,7 +300,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	public void onDestroyView() {
 		super.onDestroyView();
 		if (mapSync != null) {
-			mapSync.detach(getTargetFragment());
+			mapSync.detach();
 		}
 		exitGpsFilterMode();
 	}
@@ -365,7 +365,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	}
 
 	private boolean isMapSyncActive() {
-		return mapSync == null || mapSync.isInSync();
+		return app.getMapViewTrackingUtilities().isTrackMapInSync();
 	}
 
 	private void adjustMapPosition(int y) {
