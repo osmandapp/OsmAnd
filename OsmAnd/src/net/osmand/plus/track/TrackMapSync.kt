@@ -1,7 +1,6 @@
 package net.osmand.plus.track
 
 import android.view.MotionEvent
-import android.view.ViewConfiguration
 import android.widget.ImageButton
 import java.util.function.BooleanSupplier
 import java.util.function.Supplier
@@ -11,15 +10,13 @@ import net.osmand.plus.track.helpers.SelectedGpxFile
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.views.OsmandMapTileView
-import kotlin.math.abs
 
 class TrackMapSync @JvmOverloads constructor(
 	private val app: OsmandApplication,
 	private val fitTrack: Runnable,
 	syncOnStart: Boolean,
 	private val hasTrack: BooleanSupplier = BooleanSupplier { true }
-) : OsmandMapTileView.TouchListener, OsmandMapTileView.MapZoomChangeListener,
-	OsmandMapTileView.ManualMapMoveListener {
+) : OsmandMapTileView.TouchListener, OsmandMapTileView.ManualMapMoveListener {
 
 	constructor(app: OsmandApplication, fitTrack: Runnable, owner: Any?, selectedGpxFile: Supplier<SelectedGpxFile?>) : this(
 		app, fitTrack, owner !is TrackMapSyncOwner || owner.isMapInSync(),
@@ -27,7 +24,6 @@ class TrackMapSync @JvmOverloads constructor(
 	)
 
 	private val mapView: OsmandMapTileView = app.osmandMap.mapView
-	private val doubleTapTimeout: Long = ViewConfiguration.getDoubleTapTimeout().toLong()
 
 	private val linkedListener = Runnable { disable() }
 
@@ -37,14 +33,8 @@ class TrackMapSync @JvmOverloads constructor(
 		}
 	}
 
-	private var touchSlop = 0
-	private var doubleTapSlop = 0
-
 	private var button: ImageButton? = null
 	private var nightMode = false
-	private var downX = 0f
-	private var downY = 0f
-	private var lastUpTime = 0L
 
 	var isInSync = syncOnStart
 		private set
@@ -53,9 +43,6 @@ class TrackMapSync @JvmOverloads constructor(
 		detach()
 		this.button = button
 		this.nightMode = nightMode
-		val configuration = ViewConfiguration.get(button.context)
-		touchSlop = configuration.scaledTouchSlop
-		doubleTapSlop = configuration.scaledDoubleTapSlop / 2
 		val background = if (nightMode) {
 			R.drawable.btn_circle_night
 		} else {
@@ -66,7 +53,6 @@ class TrackMapSync @JvmOverloads constructor(
 		button.setOnClickListener { enable() }
 		updateButton()
 		mapView.addTouchListener(this)
-		mapView.addMapZoomChangeListener(this)
 		mapView.addManualMapMoveListener(this)
 		mapView.addViewportListener(viewportListener)
 		app.mapViewTrackingUtilities.addMapLinkedToLocationListener(linkedListener)
@@ -76,7 +62,6 @@ class TrackMapSync @JvmOverloads constructor(
 		if (button != null) {
 			button = null
 			mapView.removeTouchListener(this)
-			mapView.removeMapZoomChangeListener(this)
 			mapView.removeManualMapMoveListener(this)
 			mapView.removeViewportListener(viewportListener)
 			app.mapViewTrackingUtilities.removeMapLinkedToLocationListener(linkedListener)
@@ -129,43 +114,7 @@ class TrackMapSync @JvmOverloads constructor(
 	}
 
 	override fun onTouchEvent(event: MotionEvent) {
-		if (!isInSync) {
-			return
-		}
-		when (event.actionMasked) {
-			MotionEvent.ACTION_DOWN -> {
-				val thread = mapView.animatedDraggingThread
-				if (thread.isFitting || thread.isAnimatingMapMove || thread.isAnimatingMapZoom || isDoubleTap(event)) {
-					disable()
-				}
-				downX = event.x
-				downY = event.y
-			}
-
-			MotionEvent.ACTION_UP -> {
-				lastUpTime = event.eventTime
-			}
-
-			MotionEvent.ACTION_POINTER_DOWN -> {
-				disable()
-			}
-
-			MotionEvent.ACTION_MOVE -> {
-				if (abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop) {
-					disable()
-				}
-			}
-		}
-	}
-
-	private fun isDoubleTap(event: MotionEvent): Boolean {
-		val dx = event.x - downX
-		val dy = event.y - downY
-		return event.eventTime - lastUpTime <= doubleTapTimeout && dx * dx + dy * dy < doubleTapSlop * doubleTapSlop
-	}
-
-	override fun onMapZoomChanged(manual: Boolean) {
-		if (manual) {
+		if (event.actionMasked == MotionEvent.ACTION_DOWN && mapView.animatedDraggingThread.isTouchStoppedMove) {
 			disable()
 		}
 	}
