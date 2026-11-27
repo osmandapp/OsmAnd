@@ -105,7 +105,6 @@ public class TrackDetailsMenu {
 	private Location myLocation;
 
 	private boolean fitTrackOnMapForbidden;
-	private Boolean mapSyncState;
 
 	@Nullable
 	public MapActivity getMapActivity() {
@@ -127,9 +126,6 @@ public class TrackDetailsMenu {
 	}
 
 	public void setGpxItem(@NonNull GpxDisplayItem gpxItem) {
-		if (this.gpxItem != gpxItem) {
-			mapSyncState = null;
-		}
 		this.gpxItem = gpxItem;
 	}
 
@@ -449,8 +445,8 @@ public class TrackDetailsMenu {
 	}
 
 	protected boolean isMapSyncActive() {
-		TrackDetailsMenuFragment fragment = getMenuFragment();
-		return fragment == null || fragment.isMapInSync();
+		MapActivity mapActivity = getMapActivity();
+		return mapActivity != null && mapActivity.getApp().getMapViewTrackingUtilities().isTrackMapInSync();
 	}
 
 	public void fitTrackOnMap() {
@@ -631,16 +627,6 @@ public class TrackDetailsMenu {
 	public void reset() {
 		segment = null;
 		trackChartPoints = null;
-		mapSyncState = null;
-	}
-
-	@Nullable
-	public Boolean getMapSyncState() {
-		return mapSyncState;
-	}
-
-	public void setMapSyncState(boolean inSync) {
-		mapSyncState = inSync;
 	}
 
 	private List<LatLon> getXAxisPoints(LineChart chart) {

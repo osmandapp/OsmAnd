@@ -136,13 +136,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		} else {
 			forceFitTrackOnMap = true;
 		}
-		TrackMenuFragment trackMenu = mapActivity.getFragmentsHelper().getTrackMenuFragment();
-		Boolean savedSync = menu.getMapSyncState();
-		boolean syncOnStart = trackMenu != null ? trackMenu.isMapInSync()
-				: savedSync != null ? savedSync : !app.getMapViewTrackingUtilities().isMapLinkedToLocation();
-		boolean fitOnLayout = forceFitTrackOnMap || savedSync != null;
 		if (mapSync == null) {
-			mapSync = new TrackMapSync(app, menu::fitTrackOnMap, syncOnStart);
+			mapSync = new TrackMapSync(app, menu::fitTrackOnMap);
 		}
 		ImageButton syncButton = view.findViewById(R.id.map_center_on_track);
 		if (syncButton == null) {
@@ -162,7 +157,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 				obs.removeOnGlobalLayoutListener(this);
 				if (getMapActivity() != null) {
 					updateInfo(false);
-					if (fitOnLayout && isMapInSync()) {
+					if (forceFitTrackOnMap && app.getMapViewTrackingUtilities().isTrackMapInSync()) {
 						menu.fitTrackOnMap();
 					}
 				}
@@ -170,10 +165,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		});
 
 		return view;
-	}
-
-	public boolean isMapInSync() {
-		return mapSync == null || mapSync.isInSync();
 	}
 
 	@Override
@@ -274,11 +265,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		mapHudLayout = null;
 		syncButtonContainer = null;
 		if (mapSync != null) {
-			MapActivity mapActivity = getMapActivity();
-			mapSync.detach(mapActivity != null ? mapActivity.getFragmentsHelper().getTrackMenuFragment() : null);
-			if (menu != null) {
-				menu.setMapSyncState(mapSync.isInSync());
-			}
+			mapSync.detach();
 		}
 		if (menu != null) {
 			menu.onDismiss();

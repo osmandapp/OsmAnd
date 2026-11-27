@@ -14,18 +14,16 @@ import net.osmand.plus.views.OsmandMapTileView
 class TrackMapSync @JvmOverloads constructor(
 	private val app: OsmandApplication,
 	private val fitTrack: Runnable,
-	syncOnStart: Boolean,
 	private val hasTrack: BooleanSupplier = BooleanSupplier { true }
 ) : OsmandMapTileView.TouchListener, OsmandMapTileView.ManualMapMoveListener {
 
-	constructor(app: OsmandApplication, fitTrack: Runnable, owner: Any?, selectedGpxFile: Supplier<SelectedGpxFile?>) : this(
-		app, fitTrack, owner !is TrackMapSyncOwner || owner.isMapInSync(),
-		BooleanSupplier { selectedGpxFile.get()?.gpxFileToDisplay?.isEmpty() == false }
+	constructor(app: OsmandApplication, fitTrack: Runnable, selectedGpxFile: Supplier<SelectedGpxFile?>) : this(
+		app, fitTrack, BooleanSupplier { selectedGpxFile.get()?.gpxFileToDisplay?.isEmpty() == false }
 	)
 
 	private val mapView: OsmandMapTileView = app.osmandMap.mapView
 
-	private val linkedListener = Runnable { disable() }
+	private val syncListener = Runnable { updateButton() }
 
 	private val viewportListener = OsmandMapTileView.ViewportListener {
 		if (isInSync) {
@@ -36,8 +34,10 @@ class TrackMapSync @JvmOverloads constructor(
 	private var button: ImageButton? = null
 	private var nightMode = false
 
-	var isInSync = syncOnStart
-		private set
+	var rememberedSync: Boolean? = null
+
+	val isInSync: Boolean
+		get() = app.mapViewTrackingUtilities.isTrackMapInSync
 
 	fun attach(button: ImageButton, nightMode: Boolean) {
 		detach()
@@ -55,7 +55,7 @@ class TrackMapSync @JvmOverloads constructor(
 		mapView.addTouchListener(this)
 		mapView.addManualMapMoveListener(this)
 		mapView.addViewportListener(viewportListener)
-		app.mapViewTrackingUtilities.addMapLinkedToLocationListener(linkedListener)
+		app.mapViewTrackingUtilities.addTrackMapSyncListener(syncListener)
 	}
 
 	fun detach() {
@@ -64,22 +64,12 @@ class TrackMapSync @JvmOverloads constructor(
 			mapView.removeTouchListener(this)
 			mapView.removeManualMapMoveListener(this)
 			mapView.removeViewportListener(viewportListener)
-			app.mapViewTrackingUtilities.removeMapLinkedToLocationListener(linkedListener)
+			app.mapViewTrackingUtilities.removeTrackMapSyncListener(syncListener)
 		}
 	}
 
-	fun detach(owner: Any?) {
-		detach()
-		if (owner is TrackMapSyncOwner) {
-			owner.setMapInSync(isInSync)
-		}
-	}
-
-	fun setInSync(inSync: Boolean) {
-		if (isInSync != inSync) {
-			isInSync = inSync
-			updateButton()
-		}
+	private fun setInSync(inSync: Boolean) {
+		app.mapViewTrackingUtilities.isTrackMapInSync = inSync
 	}
 
 	private fun enable() {
@@ -93,11 +83,25 @@ class TrackMapSync @JvmOverloads constructor(
 
 	fun fitIfInSync() {
 		if (button?.isShown == true && isInSync && hasTrack.asBoolean) {
+			app.mapViewTrackingUtilities.setMapLinkedToLocation(false)
 			fitTrack.run()
 		}
 	}
 
+	fun rememberSync() {
+		rememberedSync = isInSync
+	}
+
+	fun restoreSync() {
+		val inSync = rememberedSync ?: return
+		rememberedSync = null
+		setInSync(inSync && !app.mapViewTrackingUtilities.isMapLinkedToLocation)
+	}
+
 	private fun disable() {
+		if (rememberedSync != null) {
+			rememberedSync = false
+		}
 		setInSync(false)
 	}
 

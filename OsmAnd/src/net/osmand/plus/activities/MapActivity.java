@@ -1065,6 +1065,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 				mapContextMenu.setMapZoom(containsPrevious ? tb.getZoom() : zoom);
 
 				if (toShow instanceof GpxDisplayItem displayItem) {
+					getMapViewTrackingUtilities().setTrackMapInSync(true);
 					trackDetailsMenu.setGpxItem(displayItem);
 					trackDetailsMenu.show();
 				} else if (mapRouteInfoMenu.isVisible()) {
