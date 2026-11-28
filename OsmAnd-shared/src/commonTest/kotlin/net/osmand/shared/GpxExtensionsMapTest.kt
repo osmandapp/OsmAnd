@@ -63,6 +63,19 @@ class GpxExtensionsMapTest {
 	}
 
 	@Test
+	fun testNullValueFromJavaIsDropped() {
+		val point = WptPt()
+		point.getExtensionsToWrite()["color"] = "#ff0000"
+		point.getExtensionsToWrite()["icon"] = "special_star"
+		// Java callers such as FavouritePoint.toWpt() put the extensions of a POI, whose values can be null
+		@Suppress("UNCHECKED_CAST")
+		val poiExtensions = linkedMapOf("osm_tag_description" to null, "osm_tag_wikidata" to "Q1", "color" to null)
+				as Map<String, String>
+		point.getExtensionsToWrite().putAll(poiExtensions)
+		assertEquals(mapOf("icon" to "special_star", "osm_tag_wikidata" to "Q1"), point.getExtensionsToRead())
+	}
+
+	@Test
 	fun testRemove() {
 		val point = WptPt()
 		val extensions = point.getExtensionsToWrite()

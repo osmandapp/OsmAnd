@@ -76,6 +76,15 @@ internal class GpxExtensionsMap(
 		return null
 	}
 
+	// Java callers putAll() the extensions of a POI, whose values can be null. The LinkedHashMap this
+	// class replaced kept them and the writer skipped them, so such a key is left out.
+	@Suppress("SENSELESS_COMPARISON")
+	override fun putAll(from: Map<out String, String>) {
+		for ((key, value) in from) {
+			if (value != null) put(key, value) else remove(key)
+		}
+	}
+
 	override fun remove(key: String): String? {
 		val array = data
 		val index = indexOf(array, key)
