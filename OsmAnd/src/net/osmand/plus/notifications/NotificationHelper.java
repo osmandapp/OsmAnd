@@ -36,6 +36,8 @@ public class NotificationHelper {
 	private DownloadNotification downloadNotification;
 	private FallbackNotification fallbackNotification;
 	private final List<OsmandNotification> all = new ArrayList<>();
+	private String channelName;
+	private String channelDescription;
 
 	public NotificationHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -220,11 +222,19 @@ public class NotificationHelper {
 	@TargetApi(26)
 	public void createNotificationChannel() {
 		if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+			String name = app.getString(R.string.osmand_service);
+			String description = app.getString(R.string.osmand_service_descr);
+			// Each call is a binder call to the system; repeat it only when the texts change (app language)
+			if (name.equals(channelName) && description.equals(channelDescription)) {
+				return;
+			}
 			NotificationChannel channel = new NotificationChannel(NOTIFICATION_CHANEL_ID,
-					app.getString(R.string.osmand_service), NotificationManager.IMPORTANCE_LOW);
+					name, NotificationManager.IMPORTANCE_LOW);
 			channel.enableVibration(false);
-			channel.setDescription(app.getString(R.string.osmand_service_descr));
+			channel.setDescription(description);
 			NotificationManagerCompat.from(app).createNotificationChannel(channel);
+			channelName = name;
+			channelDescription = description;
 		}
 	}
 }
