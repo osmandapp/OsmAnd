@@ -699,6 +699,7 @@ public class RoutingHelper {
 	public int calculateCurrentRoute(@NonNull Location currentLocation, double posTolerance,
 	                                 @NonNull List<Location> routeNodes, int currentRoute,
 	                                 boolean updateAndNotify) {
+		boolean routeUpdated = false;
 		while (currentRoute + 1 < routeNodes.size()) {
 			double dist = currentLocation.distanceTo(routeNodes.get(currentRoute));
 			if (currentRoute > 0) {
@@ -753,12 +754,16 @@ public class RoutingHelper {
 				currentRoute = newCurrentRoute + 1;
 				if (updateAndNotify) {
 					route.updateCurrentRoute(newCurrentRoute + 1);
-					app.getNotificationHelper().refreshNotification(NotificationType.NAVIGATION);
+					routeUpdated = true;
 					fireRoutingDataUpdateEvent();
 				}
 			} else {
 				break;
 			}
+		}
+		if (routeUpdated) {
+			// once per location, not per passed route point: each refresh posts the notification twice
+			app.getNotificationHelper().refreshNotification(NotificationType.NAVIGATION);
 		}
 		return currentRoute;
 	}
