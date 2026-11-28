@@ -84,6 +84,7 @@ import net.osmand.plus.track.helpers.GpsFilterHelper;
 import net.osmand.plus.track.helpers.GpxDisplayHelper;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.utils.FileUtils;
 import net.osmand.plus.views.OsmandMap;
 import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.plus.views.mapwidgets.configure.appearance.PanelAppearanceSettingsManager;
@@ -530,6 +531,7 @@ public class AppInitializer implements IProgress {
 		try {
 			notifyStart();
 			startBgTime = System.currentTimeMillis();
+			FileUtils.removeUnfinishedDownloads(app);
 			if (isFirstTime()) {
 				importBundledSettingsSync();
 				notifyEvent(BUNDLED_OSF_IMPORTED);

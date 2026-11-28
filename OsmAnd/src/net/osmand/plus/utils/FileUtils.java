@@ -550,6 +550,13 @@ public class FileUtils {
 		Algorithms.removeAllFiles(app.getAppPath(TEMP_DIR));
 		Algorithms.removeAllFiles(app.getAppPath(DOWNLOAD_BUILD_NAME));
 		removeStaleBuildPart(app);
+	}
+
+	/**
+	 * Lists every map folder, so it runs on the app init thread: before the indexes are read and before the
+	 * download list, which waits for the init, lets a new download start.
+	 */
+	public static void removeUnfinishedDownloads(@NonNull OsmandApplication app) {
 		FileUtils.removeFilesWithExtensions(app.getAppPath(MAPS_PATH), false, DOWNLOAD_EXT);
 		FileUtils.removeFilesWithExtensions(app.getAppPath(ROADS_INDEX_DIR), false, DOWNLOAD_EXT);
 		FileUtils.removeFilesWithExtensions(app.getAppPath(LIVE_INDEX_DIR), false, DOWNLOAD_EXT);
