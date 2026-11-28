@@ -22,6 +22,7 @@ import java.io.OutputStreamWriter;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -43,6 +44,9 @@ public class TileSourceManager {
 	private static final String RULE_WMS = "wms_tile";
 	private static final String RULE_TEMPLATE_1 = "template:1";
 	private static final String RND_ALG_WIKIMAPIA = "wikimapia";
+
+	// tile folder without .metainfo -> its modification time and the extension of the first tile found, "" for none
+	private static final Map<String, Entry<Long, String>> TILE_EXTENSIONS = new ConcurrentHashMap<>();
 
 	private static final String MAPNIK_URL = "https://tile.osmand.net/hd/{0}/{1}/{2}.png";
 	private static final String MAPILLARY_VECTOR_URL = "https://tiles.mapillary.com/maps/vtp/mly1_public/2/{0}/{1}/{2}/?access_token="
@@ -678,7 +682,7 @@ public class TileSourceManager {
 		}
 		
 		// try to find url
-		String ext = findOneTile(dir);
+		String ext = findTileExtension(dir);
 		ext = ext == null ? ".jpg" : ext;
 		String url = null;
 			File readUrl = new File(dir, "url"); //$NON-NLS-1$
@@ -724,6 +728,20 @@ public class TileSourceManager {
 			log.error("Error reading metainfo file " + dir.getAbsolutePath(), e);
 		}
 		return keyValueMap;
+	}
+
+	private static String findTileExtension(File dir) {
+		// Map layers create the template again on every update on the main thread, and without a tile having an
+		// extension the walk visits the whole tree, so it is repeated only when the folder itself changes
+		String path = dir.getAbsolutePath();
+		long folderTime = dir.lastModified();
+		Entry<Long, String> found = TILE_EXTENSIONS.get(path);
+		if (found == null || found.getKey() != folderTime) {
+			String ext = findOneTile(dir);
+			found = new SimpleImmutableEntry<>(folderTime, ext == null ? "" : ext);
+			TILE_EXTENSIONS.put(path, found);
+		}
+		return found.getValue().isEmpty() ? null : found.getValue();
 	}
 
 	private static String findOneTile(File dir) {
