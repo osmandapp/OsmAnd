@@ -15,6 +15,8 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
@@ -37,6 +39,7 @@ import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.search.ShowQuickSearchMode;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.utils.UiUtilities;
 
 import org.apache.commons.logging.Log;
 
@@ -44,6 +47,8 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class LauncherShortcutsHelper {
 
@@ -58,6 +63,8 @@ public class LauncherShortcutsHelper {
 	private final OsmandApplication app;
 	private final FavouritesHelper favoritesHelper;
 	private final FavoritesListener favoritesListener;
+	// every ShortcutManager call is a binder call that waits while the system service is busy
+	private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
 	public LauncherShortcutsHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -72,8 +79,14 @@ public class LauncherShortcutsHelper {
 	}
 
 	public void updateLauncherShortcuts() {
-		removeNotNeededShortcuts();
-		setNeededShortcutsInOrder();
+		executor.execute(() -> {
+			try {
+				removeNotNeededShortcuts();
+				setNeededShortcutsInOrder();
+			} catch (IllegalArgumentException | IllegalStateException e) {
+				LOG.error("Failed to update launcher shortcuts", e);
+			}
+		});
 	}
 
 	private void removeNotNeededShortcuts() {
@@ -85,37 +98,35 @@ public class LauncherShortcutsHelper {
 	}
 
 	private void setNeededShortcutsInOrder() {
-		try {
-			List<ShortcutInfoCompat> shortcutInfoList = new ArrayList<>();
-			int counter = 0;
+		List<ShortcutInfoCompat> shortcutInfoList = new ArrayList<>();
+		int counter = 0;
 
-			for (Shortcut shortcut : Shortcut.values()) {
+		for (Shortcut shortcut : Shortcut.values()) {
 
-				boolean noMoreShortcutsAllowed = counter == VISIBLE_DYNAMIC_SHORTCUTS_LIMIT
-						|| counter == ShortcutManagerCompat.getMaxShortcutCountPerActivity(app);
-				if (noMoreShortcutsAllowed) {
-					break;
-				}
-
-				if ((shortcut.shouldPublish(app) || shortcut.isPublished(app)) && !shortcut.isPinned(app)) {
-					ShortcutInfoCompat orderedShortcutInfo = new ShortcutInfoCompat.Builder(app, shortcut.id)
-							.setShortLabel(app.getString(shortcut.labelId))
-							.setIcon(getIcon(shortcut.iconId))
-							.setIntent(createIntent(shortcut.id))
-							.setRank(counter++)
-							.build();
-					shortcutInfoList.add(orderedShortcutInfo);
-				}
+			boolean noMoreShortcutsAllowed = counter == VISIBLE_DYNAMIC_SHORTCUTS_LIMIT
+					|| counter == ShortcutManagerCompat.getMaxShortcutCountPerActivity(app);
+			if (noMoreShortcutsAllowed) {
+				break;
 			}
-			ShortcutManagerCompat.removeAllDynamicShortcuts(app);
-			ShortcutManagerCompat.setDynamicShortcuts(app, shortcutInfoList);
-		} catch (IllegalArgumentException | IllegalStateException e) {
-			LOG.error("Failed to update launcher shortcuts", e);
+
+			if ((shortcut.shouldPublish(app) || shortcut.isPublished(app)) && !shortcut.isPinned(app)) {
+				ShortcutInfoCompat orderedShortcutInfo = new ShortcutInfoCompat.Builder(app, shortcut.id)
+						.setShortLabel(app.getString(shortcut.labelId))
+						.setIcon(getIcon(shortcut.iconId))
+						.setIntent(createIntent(shortcut.id))
+						.setRank(counter++)
+						.build();
+				shortcutInfoList.add(orderedShortcutInfo);
+			}
 		}
+		ShortcutManagerCompat.removeAllDynamicShortcuts(app);
+		ShortcutManagerCompat.setDynamicShortcuts(app, shortcutInfoList);
 	}
 
 	private IconCompat getIcon(@DrawableRes int iconId) {
-		Drawable drawable = app.getUIUtilities().getIcon(iconId, SHORTCUT_ICON_COLOR_RES);
+		// not the cached icon: views draw it on the main thread, and drawing it here changes its bounds
+		Drawable drawable = UiUtilities.tintDrawable(AppCompatResources.getDrawable(app, iconId),
+				ContextCompat.getColor(app, SHORTCUT_ICON_COLOR_RES));
 		Bitmap bitmap = AndroidUtils.drawableToBitmap(drawable);
 		return IconCompat.createWithBitmap(bitmap);
 	}
