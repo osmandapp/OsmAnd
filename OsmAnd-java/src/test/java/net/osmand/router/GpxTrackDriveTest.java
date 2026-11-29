@@ -36,7 +36,8 @@ import java.util.zip.GZIPInputStream;
  * after every step as the navigator shows it.
  * <p>
  * A JSON holds one drive: "tests" are its steps, "expect" the remaining distance after each of them ("1.43 km",
- * "210 m", or "decreasing" for a step with "check": true). The car always drives along the track, the shortest way
+ * "210 m"; for a step with "check" the last check; "check": "decreasing" also wants the distance to go down from
+ * check to check). The car always drives along the track, the shortest way
  * forward from the start point to the end point; "u-turn" drives back to the start. The first step and a step with
  * "restart" start navigation anew (no previous route), every other check is a recalculation with what was left of
  * the previous route, as {@code GpxRouteHelper} does. "startPoint": "start" follows the whole track on a start.
@@ -120,14 +121,14 @@ public class GpxTrackDriveTest {
 				nav.move(pos);
 				sim.fix(pos);
 				boolean last = k == path.size() - 1;
-				if (last || (step.check && travelled >= nextCheck)) {
+				if (last || (step.checks() && travelled >= nextCheck)) {
 					nextCheck += CHECK_EVERY;
 					boolean start = nav.noRoute() || (step.restart && left.isEmpty());
 					float l = start ? nav.start(pos) : nav.recalculate(pos);
 					left.add(l);
 					checked = pos;
 					String label = "step " + (s + 1) + (start && s > 0 ? " Stop → Start" : "") + ": "
-							+ (DECREASING.equals(expected) ? format(l) : expected);
+							+ (last ? expected : format(l));
 					sim.stop(pos, label, start && s > 0 ? SIM_RESTART_SECONDS : SIM_STOP_SECONDS);
 				}
 			}
@@ -135,16 +136,17 @@ public class GpxTrackDriveTest {
 					checked.getLatitude(), checked.getLongitude(),
 					checked.hasBearing() ? " bearing " + Math.round(checked.getBearing()) : "");
 			String got = format(left.get(left.size() - 1)) + (left.size() == 1 ? "" : " (checks: " + formatAll(left) + ")");
-			boolean ok;
-			if (DECREASING.equals(expected)) {
-				ok = left.size() > 1;
+			boolean ok = Math.abs(left.get(left.size() - 1) - parseDistance(expected)) <= tolerance;
+			String expectedText = expected;
+			if (step.decreasing()) {
+				expectedText += ", decreasing";
+				boolean decreasing = left.size() > 1;
 				for (int i = 1; i < left.size(); i++) {
-					ok &= left.get(i) < left.get(i - 1);
+					decreasing &= left.get(i) < left.get(i - 1);
 				}
-			} else {
-				ok = Math.abs(left.get(left.size() - 1) - parseDistance(expected)) <= tolerance;
+				ok &= decreasing;
 			}
-			String line = where + ": expected " + expected + ", got " + got;
+			String line = where + ": expected " + expectedText + ", got " + got;
 			System.out.println((ok ? "ok      " : "FAILED  ") + line);
 			if (!ok) {
 				failures.add(line);
@@ -453,8 +455,18 @@ public class GpxTrackDriveTest {
 		@SerializedName("u-turn")
 		boolean uTurn;
 		boolean restart;
-		boolean check;
+		// false (default): check at the end of the step only; true: also every CHECK_EVERY metres;
+		// "decreasing": as true, and the distance must go down from check to check
+		JsonElement check;
 		// heading at the end of the step, degrees; none = the track heading
 		Float bearing;
+
+		boolean checks() {
+			return decreasing() || (check != null && check.getAsJsonPrimitive().isBoolean() && check.getAsBoolean());
+		}
+
+		boolean decreasing() {
+			return check != null && DECREASING.equals(check.getAsString());
+		}
 	}
 }
