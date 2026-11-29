@@ -905,7 +905,7 @@
     <string name="back_to_location">Reveni al pozicio</string>
     <string name="accessibility_mode">Alirebleca reĝimo</string>
     <string name="accessibility_mode_descr">Aktivigi ilojn por malkapablaj uzantoj.</string>
-    <string name="accessibility_default">Laŭ ĉefaj sistemaj agordoj</string>
+    <string name="accessibility_default">Laŭ la ĉefa agordo de la operaciumo</string>
     <string name="backToMenu">Reveni al menuo</string>
     <string name="zoomOut">Malgrandigi</string>
     <string name="zoomIn">Pligrandigi</string>
@@ -2423,7 +2423,7 @@
     <string name="add_new_custom_category_button_promo">Vi povas aldoni novan propran kategorion per elekti unu aŭ pli kategoriojn.</string>
     <string name="reset_to_default_category_button_promo">Frapetu “Restarigi implicitajn” por ke la ordigo de elementoj revenu al la postinstalada stato.</string>
     <string name="accessibility_mode_disabled">Alirebleca reĝimo malaktivigita en Android.</string>
-    <string name="use_system_screen_timeout">Malŝalti ekranon laŭ sistemaj agordoj</string>
+    <string name="use_system_screen_timeout">Malŝalti ekranon laŭ operaciumaj agordoj</string>
     <string name="clear_recorded_data">Forviŝi registritajn datumojn</string>
     <string name="release_3_6">• profiloj: eblo ŝanĝi ilian ordigon, agordi emblemon por mapo, ŝanĝi ĉiujn agordojn por bazaj profiloj kaj restarigi implicitajn valorojn \n \n• aldonis numeron de elveturejo dum navigadi \n \n• rearanĝitaj agordoj pri kromprogramoj \n \n• rearanĝita ekrano de agordoj por rapide agordi ĉiun profilon \n \n• aldonis eblon kopii agordojn el alia profilo \n \n• aldonis eblon ŝanĝi ordigon kaj kaŝi kategoriojn de interesejoj dum serĉi \n \n• rektigis emblemojn de interesejoj sur la mapo \n \n• aldonis informojn pri senleviĝo/sunsubiro al la ekrano “agordi mapon” \n \n• aldonis emblemojn de hejmo kaj laboro al la mapo \n \n• aldonis subtenon por plurliniaj priskriboj al la agordoj \n \n• ĝusta transliterumo al la mapo de Japanujo \n \n• aldonis mapon de Antarkto</string>
     <string name="copy_coordinates">Kopii koordinatojn</string>
@@ -2587,8 +2587,8 @@
 \nKontaktu la helpteamon de OsmAnd por solvi la problemon.</string>
     <string name="shared_string_always">Ĉiam</string>
     <string name="screen_control">Aktiveco de ekrano</string>
-    <string name="system_screen_timeout_descr">Malŝaltas la ekranon laŭ la sistemaj agordoj.</string>
-    <string name="system_screen_timeout">Sistema agordo pri malŝalti ekranon</string>
+    <string name="system_screen_timeout_descr">Malŝaltas la ekranon laŭ la agordo de la operaciumo.</string>
+    <string name="system_screen_timeout">Operaciuma agordo pri malŝalti ekranon</string>
     <string name="turn_screen_on_descr">Alĝustigi kiam ŝalti ekranon (certiĝu, ke OsmAnd laboras malfone kiam la aparato estas ŝlosita):</string>
     <string name="turn_screen_on_navigation_instructions_descr">Ĉiu naviga gvidilo ŝaltos la ekranon.</string>
     <string name="turn_screen_on_navigation_instructions">Navigaj gvidiloj</string>
@@ -5515,5 +5515,9 @@
     <string name="free_region_maps_deactivated">Konservis kaj malaktivigis mapojn de %2$s. Ne elŝutis mapon de %1$s.</string>
     <string name="free_region_activate_title">Ĉu ŝanĝi vian senpagan regionon?</string>
     <string name="free_region_activate_descr">La senpaga versio ampleksas mapojn de unu regiono. %1$s iĝos via senpaga regiono kaj mapoj de %2$s estos malaktivigitaj.</string>
-    <string name="terrain_shadows_hillshade_footer">Ombroj de tereno estas nedisponeblaj, kiam “Tereno” estas agordita por bildigi nivelombrumon. Nivelombrumo jam ombrumas map-reliefon.</string>
+    <string name="terrain_shadows_hillshade_footer">Ombroj de tereno estas nedisponeblaj, kiam “Tereno” estas agordita por bildigi nivelombrumon. Nivelombrumo jam ombras map-reliefon.</string>
+    <string name="shadows_on_description">Ombroj aktivaj: konstruaĵoj ĵetas ombrojn de la Suno.</string>
+    <string name="shadows_off_description">Ombroj malaktivaj: konstruaĵoj estas bildigataj sen ombroj.</string>
+    <string name="shared_string_new">Nova</string>
+    <string name="sun_light_live">Aktuala</string>
 </resources>
