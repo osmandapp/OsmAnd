@@ -40,7 +40,8 @@ import java.util.zip.GZIPInputStream;
  * check to check). The car always drives along the track, the shortest way
  * forward from the start point to the end point; "u-turn" drives back to the start. The first step and a step with
  * "restart" start navigation anew (no previous route), every other check is a recalculation with what was left of
- * the previous route, as {@code GpxRouteHelper} does. "startPoint": "start" follows the whole track on a start.
+ * the previous route, as {@code GpxRouteHelper} does. "startPoint" ("nearest" or "start", required) is
+ * Point of the track to navigate; "start" follows the whole track on a start.
  * <p>
  * Run with -DtrackDrive.sim=&lt;dir&gt; (or TRACK_DRIVE_SIM=&lt;dir&gt; in the environment of Gradle) to write the same drive as a GPX for "Simulate your position", with a
  * waypoint and a stop at every check.
@@ -100,6 +101,8 @@ public class GpxTrackDriveTest {
 		loadTrack(new File(DIR + "src", drive.gpx + ".gz"));
 		Assert.assertEquals(name + ": one expect per step", drive.tests.size(), drive.expect.size());
 		float tolerance = parseDistance(drive.tolerance);
+		Assert.assertTrue(name + ": \"startPoint\" must be \"start\" or \"nearest\", got " + drive.startPoint,
+				"start".equals(drive.startPoint) || "nearest".equals(drive.startPoint));
 		boolean wholeTrackOnStart = "start".equals(drive.startPoint);
 
 		Navigation nav = new Navigation(wholeTrackOnStart);
@@ -441,7 +444,8 @@ public class GpxTrackDriveTest {
 
 	static class Drive {
 		String gpx;
-		String startPoint = "nearest";
+		// required: "nearest" or "start" (Point of the track to navigate)
+		String startPoint;
 		String tolerance = "100 m";
 		boolean ignore;
 		Map<String, double[]> points;
