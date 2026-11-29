@@ -1,0 +1,445 @@
+package net.osmand.router;
+
+import com.google.gson.Gson;
+import com.google.gson.annotations.SerializedName;
+
+import net.osmand.Location;
+
+import org.junit.Assert;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * Follow track on a real GPX: a drive described in track_drive/*.json, the remaining distance to the finish checked
+ * after every step as the navigator shows it.
+ * <p>
+ * A JSON holds one drive: "tests" are its steps, "expect" the remaining distance after each of them ("1.43 km",
+ * "210 m", or "decreasing" for a step with "check": true). The car always drives along the track, the shortest way
+ * forward from the start point to the end point; "u-turn" drives back to the start. The first step and a step with
+ * "restart" start navigation anew (no previous route), every other check is a recalculation with what was left of
+ * the previous route, as {@code GpxRouteHelper} does. "startPoint": "start" follows the whole track on a start.
+ * <p>
+ * Run with -DtrackDrive.sim=&lt;dir&gt; (or TRACK_DRIVE_SIM=&lt;dir&gt; in the environment of Gradle) to write the same drive as a GPX for "Simulate your position", with a
+ * waypoint and a stop at every check.
+ */
+@RunWith(Parameterized.class)
+public class GpxTrackDriveTest {
+
+	private static final String DIR = "src/test/resources/track_drive/";
+	// Gradle does not pass -D of its command line to the tests, so an environment variable works too
+	private static final String SIM_DIR = System.getProperty("trackDrive.sim", System.getenv("TRACK_DRIVE_SIM"));
+	private static final String DECREASING = "decreasing";
+
+	private static final float SPEED = 8;
+	private static final float STEP = 10;
+	private static final float BEARING_DISTANCE = 20;
+	private static final float CHECK_EVERY = 100;
+	// a point or a position farther than this from the track is not on it
+	private static final float ON_TRACK = 30;
+	// passes of one road through a point are this close to each other
+	private static final float SAME_PASS_DISTANCE = 5;
+	// track points may be far apart: the position is projected onto the track this far around the found point
+	private static final float PROJECTION_WINDOW = 200;
+	private static final int SIM_STOP_SECONDS = 10;
+	private static final int SIM_RESTART_SECONDS = 15;
+
+	private final String name;
+	private final Drive drive;
+
+	private List<Location> track;
+	private float[] meters;
+	private float length;
+
+	public GpxTrackDriveTest(String name, Drive drive) {
+		this.name = name;
+		this.drive = drive;
+	}
+
+	@Parameterized.Parameters(name = "{0}")
+	public static Iterable<Object[]> data() throws IOException {
+		File[] files = new File(DIR).listFiles((d, n) -> n.endsWith(".json"));
+		Assert.assertNotNull(DIR, files);
+		Arrays.sort(files);
+		List<Object[]> res = new ArrayList<>();
+		for (File f : files) {
+			try (Reader r = Files.newBufferedReader(f.toPath(), StandardCharsets.UTF_8)) {
+				Drive d = new Gson().fromJson(r, Drive.class);
+				if (!d.ignore) {
+					res.add(new Object[] {f.getName().replace(".json", ""), d});
+				}
+			}
+		}
+		return res;
+	}
+
+	@Test
+	public void drive() throws IOException {
+		loadTrack(new File(DIR + "src", drive.gpx + ".gz"));
+		Assert.assertEquals(name + ": one expect per step", drive.tests.size(), drive.expect.size());
+		float tolerance = parseDistance(drive.tolerance);
+		boolean wholeTrackOnStart = "start".equals(drive.startPoint);
+
+		Navigation nav = new Navigation(wholeTrackOnStart);
+		Sim sim = new Sim();
+		List<String> failures = new ArrayList<>();
+		for (int s = 0; s < drive.tests.size(); s++) {
+			Step step = drive.tests.get(s);
+			String expected = drive.expect.get(s);
+			List<Location> path = path(step);
+			List<Float> left = new ArrayList<>();
+			Location checked = null;
+			float travelled = 0;
+			float nextCheck = CHECK_EVERY;
+			for (int k = 0; k < path.size(); k++) {
+				Location pos = path.get(k);
+				if (k > 0) {
+					travelled += path.get(k - 1).distanceTo(pos);
+				}
+				nav.move(pos);
+				sim.fix(pos);
+				boolean last = k == path.size() - 1;
+				if (last || (step.check && travelled >= nextCheck)) {
+					nextCheck += CHECK_EVERY;
+					boolean start = nav.noRoute() || (step.restart && left.isEmpty());
+					float l = start ? nav.start(pos) : nav.recalculate(pos);
+					left.add(l);
+					checked = pos;
+					String label = "step " + (s + 1) + (start && s > 0 ? " Stop → Start" : "") + ": "
+							+ (DECREASING.equals(expected) ? format(l) : expected);
+					sim.stop(pos, label, start && s > 0 ? SIM_RESTART_SECONDS : SIM_STOP_SECONDS);
+				}
+			}
+			String where = String.format(Locale.US, "%s step %d at %.5f,%.5f%s", name, s + 1,
+					checked.getLatitude(), checked.getLongitude(),
+					checked.hasBearing() ? " bearing " + Math.round(checked.getBearing()) : "");
+			String got = format(left.get(left.size() - 1)) + (left.size() == 1 ? "" : " (checks: " + formatAll(left) + ")");
+			boolean ok;
+			if (DECREASING.equals(expected)) {
+				ok = left.size() > 1;
+				for (int i = 1; i < left.size(); i++) {
+					ok &= left.get(i) < left.get(i - 1);
+				}
+			} else {
+				ok = Math.abs(left.get(left.size() - 1) - parseDistance(expected)) <= tolerance;
+			}
+			String line = where + ": expected " + expected + ", got " + got;
+			System.out.println((ok ? "ok      " : "FAILED  ") + line);
+			if (!ok) {
+				failures.add(line);
+			}
+		}
+		if (SIM_DIR != null) {
+			sim.write(new File(SIM_DIR, name + ".sim.gpx"));
+		}
+		Assert.assertTrue(String.join("\n", failures), failures.isEmpty());
+	}
+
+	// what the navigation has: the route joins the track at a meter, and the car got that far along it
+	private class Navigation {
+		private final boolean wholeTrackOnStart;
+		private float joined = -1;
+		private float reached;
+		// the route as calculated, with the connecting part (straight here, by roads in the app)
+		private float routeLeft;
+
+		Navigation(boolean wholeTrackOnStart) {
+			this.wholeTrackOnStart = wholeTrackOnStart;
+		}
+
+		boolean noRoute() {
+			return joined < 0;
+		}
+
+		// driving on along the route takes what is left of it; driving back does not give it back
+		void move(Location pos) {
+			if (joined >= 0) {
+				Projection p = project(pos, reached - ON_TRACK, reached + 2 * STEP);
+				if (p != null && p.distance <= ON_TRACK && p.meter > reached) {
+					reached = p.meter;
+				}
+			}
+		}
+
+		float start(Location pos) {
+			if (wholeTrackOnStart) {
+				joined = reached = 0;
+				routeLeft = pos.distanceTo(track.get(0)) + length;
+				return routeLeft;
+			}
+			return join(pos, new TrackStartPointFinder(track).findStartIndex(pos, -1));
+		}
+
+		// GpxRouteHelper: what is left of the previous route, the connecting part included
+		float recalculate(Location pos) {
+			float previousLeft = routeLeft - (reached - joined);
+			return join(pos, new TrackStartPointFinder(track).findStartIndex(pos, previousLeft));
+		}
+
+		private float join(Location pos, int index) {
+			Projection p = project(pos, meters[index] - PROJECTION_WINDOW, meters[index] + PROJECTION_WINDOW);
+			joined = reached = p.meter;
+			routeLeft = p.distance + length - p.meter;
+			return routeLeft;
+		}
+	}
+
+	// positions every STEP metres along the track, with the bearing over the last BEARING_DISTANCE metres
+	private List<Location> path(Step step) {
+		Location start = point(step.start);
+		List<Location> res = new ArrayList<>();
+		if (step.end == null) {
+			res.add(start);
+			return res;
+		}
+		Location end = point(step.end);
+		float from = -1;
+		float to = -1;
+		for (Projection a : occurrences(start, step.start)) {
+			for (Projection b : occurrences(end, step.end)) {
+				if (b.meter > a.meter && (from < 0 || b.meter - a.meter < to - from)) {
+					from = a.meter;
+					to = b.meter;
+				}
+			}
+		}
+		Assert.assertTrue(name + ": the track does not go from " + step.start + " to " + step.end, from >= 0);
+		List<Location> line = new ArrayList<>();
+		for (float m = from; m < to; m += STEP) {
+			line.add(at(m));
+		}
+		line.add(at(to));
+		if (step.uTurn) {
+			for (int i = line.size() - 2; i >= 0; i--) {
+				line.add(line.get(i));
+			}
+		}
+		int back = Math.round(BEARING_DISTANCE / STEP);
+		for (int i = 0; i < line.size(); i++) {
+			Location p = new Location(line.get(i));
+			Location a = i >= back ? line.get(i - back) : line.get(i);
+			Location b = i >= back ? line.get(i) : line.get(Math.min(i + back, line.size() - 1));
+			p.setBearing(a.bearingTo(b));
+			p.setSpeed(SPEED);
+			res.add(p);
+		}
+		return res;
+	}
+
+	private Location point(String pointName) {
+		double[] p = drive.points.get(pointName);
+		Assert.assertNotNull(name + ": no point " + pointName, p);
+		return new Location("", p[0], p[1]);
+	}
+
+	// every pass of the track through the point: where the distance to the track has a local minimum, so the two legs
+	// of a hairpin, joined by the bend, are two passes, and only as near as the nearest pass, so the other leg of a
+	// hairpin a few metres away is not a pass through the point
+	private List<Projection> occurrences(Location p, String pointName) {
+		List<Projection> all = new ArrayList<>();
+		float nearest = Float.MAX_VALUE;
+		for (int i = 0; i < track.size() - 1; i++) {
+			Projection q = projectOnSegment(p, i);
+			if (q != null) {
+				all.add(q);
+				nearest = Math.min(nearest, q.distance);
+			}
+		}
+		float near = Math.min(ON_TRACK, nearest + SAME_PASS_DISTANCE);
+		List<Projection> res = new ArrayList<>();
+		for (int i = 0; i < all.size(); i++) {
+			Projection q = all.get(i);
+			boolean min = q.distance <= near
+					&& (i == 0 || q.distance <= all.get(i - 1).distance)
+					&& (i == all.size() - 1 || q.distance <= all.get(i + 1).distance);
+			// a projection onto a shared vertex is the minimum of both segments
+			if (min && (res.isEmpty() || q.meter - res.get(res.size() - 1).meter > 1)) {
+				res.add(q);
+			}
+		}
+		Assert.assertFalse(name + ": point " + pointName + " is not on the track", res.isEmpty());
+		return res;
+	}
+
+	private Projection project(Location p, float fromMeter, float toMeter) {
+		Projection best = null;
+		for (int i = 0; i < track.size() - 1; i++) {
+			if (meters[i + 1] < fromMeter || meters[i] > toMeter) {
+				continue;
+			}
+			Projection q = projectOnSegment(p, i);
+			if (q != null && (best == null || q.distance < best.distance)) {
+				best = q;
+			}
+		}
+		return best;
+	}
+
+	private Projection projectOnSegment(Location p, int i) {
+		Location a = track.get(i);
+		Location b = track.get(i + 1);
+		float segment = meters[i + 1] - meters[i];
+		if (segment <= 0) {
+			return null;
+		}
+		double kLon = Math.cos(Math.toRadians(a.getLatitude()));
+		double bx = (b.getLongitude() - a.getLongitude()) * kLon;
+		double by = b.getLatitude() - a.getLatitude();
+		double px = (p.getLongitude() - a.getLongitude()) * kLon;
+		double py = p.getLatitude() - a.getLatitude();
+		double t = Math.max(0, Math.min(1, (px * bx + py * by) / (bx * bx + by * by)));
+		Location onTrack = new Location("", a.getLatitude() + by * t, a.getLongitude() + bx * t / kLon);
+		return new Projection(meters[i] + (float) t * segment, p.distanceTo(onTrack));
+	}
+
+	private Location at(float meter) {
+		int i = 0;
+		while (i < track.size() - 2 && meters[i + 1] < meter) {
+			i++;
+		}
+		Location a = track.get(i);
+		Location b = track.get(i + 1);
+		float segment = meters[i + 1] - meters[i];
+		double t = segment > 0 ? Math.max(0, Math.min(1, (meter - meters[i]) / segment)) : 0;
+		return new Location("", a.getLatitude() + (b.getLatitude() - a.getLatitude()) * t,
+				a.getLongitude() + (b.getLongitude() - a.getLongitude()) * t);
+	}
+
+	private void loadTrack(File gpx) throws IOException {
+		String s;
+		try (InputStream in = new GZIPInputStream(Files.newInputStream(gpx.toPath()))) {
+			s = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		}
+		Matcher m = Pattern.compile("<trkpt\\s+lat=\"([-\\d.]+)\"\\s+lon=\"([-\\d.]+)\"").matcher(s);
+		track = new ArrayList<>();
+		while (m.find()) {
+			track.add(new Location("", Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2))));
+		}
+		Assert.assertTrue(gpx + ": no track points", track.size() > 1);
+		meters = new float[track.size()];
+		for (int i = 1; i < track.size(); i++) {
+			meters[i] = meters[i - 1] + track.get(i - 1).distanceTo(track.get(i));
+		}
+		length = meters[track.size() - 1];
+	}
+
+	// as OsmAndFormatter.getFormattedDistance shows kilometres and metres
+	static String format(float m) {
+		if (m >= 100_000) {
+			return Math.round(m / 1000) + " km";
+		} else if (m > 9_990) {
+			return String.format(Locale.US, "%.1f km", m / 1000);
+		} else if (m > 999) {
+			return String.format(Locale.US, "%.2f km", m / 1000);
+		}
+		return Math.round(m) + " m";
+	}
+
+	private static String formatAll(List<Float> left) {
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < left.size(); i++) {
+			sb.append(i == 0 ? "" : ", ").append(i + 1).append(". ").append(format(left.get(i)));
+		}
+		return sb.toString();
+	}
+
+	static float parseDistance(String s) {
+		Matcher m = Pattern.compile("\\s*([\\d.]+)\\s*(km|m)\\s*").matcher(s);
+		Assert.assertTrue("not a distance: " + s, m.matches());
+		float v = Float.parseFloat(m.group(1));
+		return "km".equals(m.group(2)) ? v * 1000 : v;
+	}
+
+	// the drive as a GPX for "Simulate your position": one fix per STEP at SPEED, a stop at every check
+	private class Sim {
+		private final StringBuilder trk = new StringBuilder();
+		private final StringBuilder wpt = new StringBuilder();
+		private final SimpleDateFormat time = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+		private long ms = 0;
+		private Location prev;
+
+		Sim() {
+			time.setTimeZone(TimeZone.getTimeZone("UTC"));
+		}
+
+		void fix(Location p) {
+			if (prev != null) {
+				ms += Math.round(prev.distanceTo(p) / SPEED * 1000);
+			}
+			add(p, p.hasSpeed() ? SPEED : 0);
+		}
+
+		void stop(Location p, String label, int seconds) {
+			wpt.append(String.format(Locale.US, "<wpt lat=\"%.7f\" lon=\"%.7f\"><name>%s</name></wpt>\n",
+					p.getLatitude(), p.getLongitude(), label));
+			for (int i = 0; i < seconds; i++) {
+				ms += 1000;
+				// standing with the bearing kept: the navigation still knows which way the car goes
+				add(p, p.hasBearing() ? 2 : 0);
+			}
+		}
+
+		private void add(Location p, float speed) {
+			trk.append(String.format(Locale.US, "<trkpt lat=\"%.7f\" lon=\"%.7f\"><time>%s</time><extensions>"
+					+ "<osmand:speed>%.1f</osmand:speed>%s</extensions></trkpt>\n",
+					p.getLatitude(), p.getLongitude(), time.format(new Date(1_800_000_000_000L + ms)), speed,
+					p.hasBearing() ? String.format(Locale.US, "<osmand:bearing>%.1f</osmand:bearing>", p.getBearing()) : ""));
+			prev = p;
+		}
+
+		void write(File f) throws IOException {
+			f.getParentFile().mkdirs();
+			try (Writer w = Files.newBufferedWriter(f.toPath(), StandardCharsets.UTF_8)) {
+				w.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"GPXTrackDriveTest\" "
+						+ "xmlns=\"http://www.topografix.com/GPX/1/1\" "
+						+ "xmlns:osmand=\"https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx\">\n");
+				w.write(wpt.toString());
+				w.write("<trk><name>" + name + "</name><desc>Follow track " + drive.gpx + ", Point of the track: "
+						+ drive.startPoint + ", Driving</desc><trkseg>\n");
+				w.write(trk.toString());
+				w.write("</trkseg></trk>\n</gpx>\n");
+			}
+		}
+	}
+
+	private record Projection(float meter, float distance) {
+	}
+
+	static class Drive {
+		String gpx;
+		String startPoint = "nearest";
+		String tolerance = "100 m";
+		boolean ignore;
+		Map<String, double[]> points;
+		List<Step> tests;
+		List<String> expect;
+	}
+
+	static class Step {
+		String start;
+		String end;
+		@SerializedName("u-turn")
+		boolean uTurn;
+		boolean restart;
+		boolean check;
+	}
+}
