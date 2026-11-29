@@ -5515,4 +5515,5 @@
     <string name="free_region_maps_deactivated">Konservis kaj malaktivigis mapojn de %2$s. Ne elŝutis mapon de %1$s.</string>
     <string name="free_region_activate_title">Ĉu ŝanĝi vian senpagan regionon?</string>
     <string name="free_region_activate_descr">La senpaga versio ampleksas mapojn de unu regiono. %1$s iĝos via senpaga regiono kaj mapoj de %2$s estos malaktivigitaj.</string>
+    <string name="terrain_shadows_hillshade_footer">Ombroj de tereno estas nedisponeblaj, kiam “Tereno” estas agordita por bildigi nivelombrumon. Nivelombrumo jam ombrumas map-reliefon.</string>
 </resources>
