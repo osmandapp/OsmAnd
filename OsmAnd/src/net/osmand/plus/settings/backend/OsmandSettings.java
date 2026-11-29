@@ -235,13 +235,17 @@ public class OsmandSettings {
 
 	@NonNull
 	public Map<String, OsmandPreference<?>> getRegisteredPreferences() {
-		return Collections.unmodifiableMap(registeredPreferences);
+		// A copy, so that callers can iterate it while other threads register preferences
+		synchronized (registeredPreferences) {
+			return Collections.unmodifiableMap(new LinkedHashMap<>(registeredPreferences));
+		}
 	}
 
 	@NonNull
 	public Map<String, OsmandPreference<?>> getSavedPreferences(@Nullable ApplicationMode mode) {
-		Map<String, OsmandPreference<?>> map = new HashMap<>(registeredPreferences.size());
-		for (Map.Entry<String, OsmandPreference<?>> entry : registeredPreferences.entrySet()) {
+		Map<String, OsmandPreference<?>> preferences = getRegisteredPreferences();
+		Map<String, OsmandPreference<?>> map = new HashMap<>(preferences.size());
+		for (Map.Entry<String, OsmandPreference<?>> entry : preferences.entrySet()) {
 			OsmandPreference<?> value = entry.getValue();
 			if (entry.getValue() instanceof CommonPreference<?> preference) {
 				if ((mode == null && preference.isGlobal() && preference.isSet()) ||
