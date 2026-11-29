@@ -5383,7 +5383,7 @@
     <string name="panoramax_no_internet_desc">Bildoj el Panoramax estas disponeblaj nur enrete.</string>
     <string name="quick_action_showhide_panoramax_descr">Butono por montri/kaŝi tavolon de fotoj el Panoramax sur la mapo.</string>
     <string name="panoramax_menu_filter_description_new">Filtri fotojn laŭ kontribuinto, dato aŭ speco.</string>
-    <string name="plugin_panoramax_descr">Liveras start-nivelajn fotaron el Panoramax, federita kaj libere publikigata fot-mapiga platformo.Uzebla por kontroli la nunan kovriĝon kaj plani kion devas esti fotita.</string>
+    <string name="plugin_panoramax_descr">Liveras start-nivelan fotaron el Panoramax, federita kaj libere publikigata fot-mapiga platformo.Uzebla por kontroli la nunan kovriĝon kaj plani kion devas esti fotita.</string>
     <string name="java_memory">Memoro de Ĝavo</string>
     <string name="ais_load_data_descr">Reludi AIS-mesaĝojn el registrita dosiero.</string>
     <string name="map_rendering">Map-bildigado</string>
@@ -5501,6 +5501,18 @@
     <string name="aidl_group_system_descr">Dosieroj, protokoloj kaj falsi pozicion</string>
     <string name="public_transport_route_out_of_memory">La kurso per publika transporto estas tro longa por esti kalkulita per tiu ĉi aparato. Elektu pli proksiman celon.</string>
     <string name="route_calculation_out_of_memory">La kurso estas pro longa por esti kalkulita per tiu ĉi aparato. Aldonu intercelojn aŭ elektu pli proksiman celon.</string>
-    <string name="release_5_5">• spaca serĉilo implicite: serĉi ĉirkaŭ loko, pli bonaj prioritataj, sinonimoj, tolerema al liter-eraroj\n\n• 3-dimensiaj konstruaĵoj ĵetas ombrojn, kun ŝanĝebla direkto de Suno\n\n• kromprogramo “Panoramax”: strat-nivela fotaro sur la mapo\n\n• biblioteko de aŭdvidaĵoj: ĉiuj fotoj, sonaj kaj filmaj notoj en unu loko\n\n• streketaj kaj punktitaj linioj de spuroj, eblo agordi implicitan aspekton por ĉiuj spuroj en elektita dosierujo\n\n• agordo “Rapido de vojaĝo” influanta navigadon kaj tempon de alveno\n\n• Android Auto: antaŭaj celoj, libera veturo (kun neniu elektita celo) aŭtomate, Asistanto Google kaj Gemini\n\n• rapida ago: montri kaj kaŝi spurojn\n\n• etikedoj de nivelkurboj direktas al pli alta deklivo</string>
+    <string name="release_5_5">• spaca serĉilo implicite: serĉi ĉirkaŭ loko, pli bonaj prioritatoj, sinonimoj, tolerema al liter-eraroj\n\n• 3-dimensiaj konstruaĵoj ĵetas ombrojn, kun ŝanĝebla direkto de Suno\n\n• kromprogramo “Panoramax”: strat-nivela fotaro sur la mapo\n\n• biblioteko de aŭdvidaĵoj: ĉiuj fotoj, sonaj kaj filmaj notoj en unu loko\n\n• streketaj kaj punktitaj linioj de spuroj, eblo agordi implicitan aspekton por ĉiuj spuroj en elektita dosierujo\n\n• agordo “Rapido de vojaĝo” influanta navigadon kaj tempon de alveno\n\n• Android Auto: antaŭaj celoj, libera veturo (kun neniu elektita celo) aŭtomate, Asistanto Google kaj Gemini\n\n• rapida ago: montri kaj kaŝi spurojn\n\n• etikedoj de nivelkurboj direktas al pli alta deklivo</string>
     <string name="gpx_line_style_desc_unavailable_for_3d">La stiloj de linioj “streketa” kaj “punkta” ne estas disponeblaj por 3-dimensiaj spuroj.</string>
+    <string name="route_calculation_fast_mixed_maps_warning">Mapoj havas malsamajn datojn: %1$s. Rapida kalkulado povas esti nekompleta, ĝisdatigu la mapojn.</string>
+    <string name="shadows_hillshade_description">Ombroj estas nedisponeblaj, kiam “Tereno” estas agordita por bildigi nivelombrumon. Nivelombrumo jam ombras map-reliefon.</string>
+    <string name="sun_light_manual">Permana</string>
+    <string name="fullscreen_mode_also_hide">Ankaŭ kaŝi</string>
+    <string name="fullscreen_mode_status_bar">Stata strio</string>
+    <string name="fullscreen_mode_status_bar_descr">Horloĝo, sciigoj, baterio</string>
+    <string name="fullscreen_mode_navigation_bar">Naviga strio</string>
+    <string name="fullscreen_mode_navigation_bar_descr">Butonoj: reen, hejmo, antaŭaj</string>
+    <string name="fullscreen_mode_bars_footer">Fingrumu el la rando de la ekrano por montri kaŝitajn striojn pormomente. Frapetu la mapon por restarigi ĉion.</string>
+    <string name="free_region_maps_deactivated">Konservis kaj malaktivigis mapojn de %2$s. Ne elŝutis mapon de %1$s.</string>
+    <string name="free_region_activate_title">Ĉu ŝanĝi vian senpagan regionon?</string>
+    <string name="free_region_activate_descr">La senpaga versio ampleksas mapojn de unu regiono. %1$s iĝos via senpaga regiono kaj mapoj de %2$s estos malaktivigitaj.</string>
 </resources>
