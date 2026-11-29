@@ -90,7 +90,8 @@ public class TilesDownloadProgressFragment extends BaseFullScreenFragment implem
 			readArgs(args);
 		}
 
-		if (savedInstanceState != null) {
+		// after the process was killed the download starts again, so the old numbers must not come back
+		if (savedInstanceState != null && downloadTilesHelper.isDownloadStarted()) {
 			restoreState(savedInstanceState);
 		}
 		requireActivity().getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -160,7 +161,15 @@ public class TilesDownloadProgressFragment extends BaseFullScreenFragment implem
 		updateFailedNumber();
 		setupCancelCloseButton(downloadTilesHelper.isDownloadFinished());
 
+		// listen while the view exists: updates that come while the app is in background are not lost
+		downloadTilesHelper.setListener(this);
 		return view;
+	}
+
+	@Override
+	public void onDestroyView() {
+		super.onDestroyView();
+		downloadTilesHelper.setListener(null);
 	}
 
 	private void setupToolbar() {
@@ -263,15 +272,15 @@ public class TilesDownloadProgressFragment extends BaseFullScreenFragment implem
 
 		DialogButton retryButton = view.findViewById(R.id.retry_button);
 		retryButton.setOnClickListener(v -> retryFailedTiles());
-		AndroidUiHelper.updateVisibility(retryButton, downloadFinished && failedTilesNumber > 0);
+		AndroidUiHelper.updateVisibility(retryButton, downloadTilesHelper.isDownloadFinished() && failedTilesNumber > 0);
 	}
 
 	private void retryFailedTiles() {
 		downloadTilesHelper.clearDownload();
-		downloadType = DownloadType.ONLY_MISSING;
-		approximate = true;
-		totalTilesNumber = failedTilesNumber;
-		approxSizeMb = -1;
+		Bundle args = requireArguments();
+		args.putSerializable(KEY_DOWNLOAD_TYPE, DownloadType.ALL);
+		approximate = false;
+		readArgs(args);
 		progress = 0;
 		downloadedTilesNumber = 0;
 		downloadedSizeMb = 0;
@@ -304,16 +313,9 @@ public class TilesDownloadProgressFragment extends BaseFullScreenFragment implem
 	@Override
 	public void onStart() {
 		super.onStart();
-		downloadTilesHelper.setListener(this);
 		if (!downloadTilesHelper.isDownloadStarted()) {
 			downloadTilesHelper.downloadTiles(minZoom, maxZoom, latLonRect, tileSource, downloadType);
 		}
-	}
-
-	@Override
-	public void onStop() {
-		super.onStop();
-		downloadTilesHelper.setListener(null);
 	}
 
 	@Override

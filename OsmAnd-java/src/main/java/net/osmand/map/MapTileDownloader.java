@@ -196,6 +196,7 @@ public class MapTileDownloader {
 			timeForErrorCounter = now;
 			currentErrors = 0;
 		} else if (shouldSkipRequests()) {
+			fireFailedCallback(request);
 			return;
 		}
 		if (request.url == null) {
@@ -212,7 +213,8 @@ public class MapTileDownloader {
 	}
 
 	public boolean shouldSkipRequests() {
-		return currentErrors > TILE_DOWNLOAD_MAX_ERRORS_PER_TIMEOUT;
+		return currentErrors > TILE_DOWNLOAD_MAX_ERRORS_PER_TIMEOUT
+				&& System.currentTimeMillis() - timeForErrorCounter <= TIMEOUT_AFTER_EXCEEDING_LIMIT_ERRORS;
 	}
 
 	private class DownloadMapWorker implements Runnable, Comparable<DownloadMapWorker> {

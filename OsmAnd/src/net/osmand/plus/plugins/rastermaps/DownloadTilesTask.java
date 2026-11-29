@@ -14,11 +14,10 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.Version;
 import net.osmand.plus.plugins.rastermaps.DownloadTilesHelper.DownloadType;
 import net.osmand.plus.resources.ResourceManager;
+import net.osmand.plus.resources.TileLoadDownloadRequest;
 
 import org.apache.commons.logging.Log;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -48,8 +47,9 @@ class DownloadTilesTask extends AsyncTask<Void, Void, Boolean> {
 	private int activeRequests;
 	private long availableTiles;
 	private long totalTilesBytes;
-	private final Set<String> failedTilesIds = Collections.synchronizedSet(new HashSet<>());
-	private final List<String> recentlyDownloadedTilesIds = Collections.synchronizedList(new ArrayList<>());
+	// changed on the main thread only
+	private final Set<String> countedTilesIds = new HashSet<>();
+	private final Set<String> failedTilesIds = new HashSet<>();
 
 	public boolean cancelled;
 
@@ -74,28 +74,34 @@ class DownloadTilesTask extends AsyncTask<Void, Void, Boolean> {
 			@Override
 			public void tileDownloaded(DownloadRequest request) {
 				if (request != null && isTileShouldBeCounted(request)) {
-					if (failedTilesIds.remove(request.tileId)) {
-						notifyTileFailed();
-					}
-					recentlyDownloadedTilesIds.add(request.tileId);
 					long tileSize = request.fileToSave.length();
-					totalTilesBytes += tileSize;
-					app.runInUIThread(() -> listener.onTileDownloaded(availableTiles++, totalTilesBytes));
+					app.runInUIThread(() -> countDownloadedTile(request.tileId, tileSize));
 				}
 			}
 
 			@Override
 			public void tileDownloadFailed(DownloadRequest request) {
-				if (request != null && isTileShouldBeCounted(request) && failedTilesIds.add(request.tileId)) {
-					notifyTileFailed();
+				if (request != null && isTileShouldBeCounted(request)) {
+					app.runInUIThread(() -> countFailedTile(request.tileId));
 				}
 			}
 		};
 	}
 
-	private void notifyTileFailed() {
-		long failed = failedTilesIds.size();
-		app.runInUIThread(() -> listener.onTileFailed(failed));
+	private void countDownloadedTile(@NonNull String tileId, long tileSize) {
+		if (countedTilesIds.add(tileId)) {
+			totalTilesBytes += tileSize;
+			listener.onTileDownloaded(availableTiles++, totalTilesBytes);
+			if (failedTilesIds.remove(tileId)) {
+				listener.onTileFailed(failedTilesIds.size());
+			}
+		}
+	}
+
+	private void countFailedTile(@NonNull String tileId) {
+		if (failedTilesIds.add(tileId)) {
+			listener.onTileFailed(failedTilesIds.size());
+		}
 	}
 
 	public void setCancelled(boolean cancelled) {
@@ -106,7 +112,8 @@ class DownloadTilesTask extends AsyncTask<Void, Void, Boolean> {
 		int zoom = request.zoom;
 		int x = request.xTile;
 		int y = request.yTile;
-		return minZoom <= zoom && zoom <= maxZoom
+		return request instanceof TileLoadDownloadRequest tileRequest && tileSource.equals(tileRequest.tileSource)
+				&& minZoom <= zoom && zoom <= maxZoom
 				&& DownloadTilesHelper.getTilesBorder(zoom, latLonRect, tileSource.isEllipticYTile()).contains(x, y, x, y);
 	}
 
@@ -162,10 +169,11 @@ class DownloadTilesTask extends AsyncTask<Void, Void, Boolean> {
 			String tileId = resourceManager.calculateTileId(tileSource, x, y, zoom);
 			boolean downloaded = resourceManager.isTileDownloaded(tileId, tileSource, x, y, zoom);
 			if (downloaded && downloadType == DownloadType.ALL) {
-				if (!recentlyDownloadedTilesIds.contains(tileId)) {
-					int tileSize = resourceManager.getTileBytesSizeOnFileSystem(tileId, tileSource, x, y, zoom);
-					totalTilesBytes += tileSize;
-					app.runInUIThread(() -> listener.onTileDownloaded(availableTiles++, totalTilesBytes));
+				int tileSize = resourceManager.getTileBytesSizeOnFileSystem(tileId, tileSource, x, y, zoom);
+				if (tileSize >= 0) {
+					app.runInUIThread(() -> countDownloadedTile(tileId, tileSize));
+				} else {
+					downloadTile(zoom, x, y);
 				}
 			} else if (!downloaded) {
 				downloadTile(zoom, x, y);
