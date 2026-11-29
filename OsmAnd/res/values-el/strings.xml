@@ -1420,7 +1420,7 @@
     <string name="finish_navigation">Ολοκλήρωση πλοήγησης</string>
     <string name="avoid_road">Αποφυγή δρόμου</string>
     <string name="storage_directory_shared">Κοινόχρηστη μνήμη</string>
-    <string name="shared_string_topbar">Γραμμή κορυφής</string>
+    <string name="shared_string_topbar">Μπάρα κορυφής</string>
     <string name="full_report">Πλήρης αναφορά</string>
     <string name="number_of_recipients">Αριθμός αποδεκτών</string>
     <string name="osm_user_stat">Επεξεργασίες %1$s, βαθμός %2$s, συνολικές επεξεργασίες %3$s</string>
@@ -1440,7 +1440,7 @@
     <string name="upload_osm_note">Ανέβασμα σημείωσης OSM</string>
     <string name="map_marker_1st">Πρώτος δείκτης χάρτη</string>
     <string name="map_marker_2nd">Δεύτερος δείκτης χάρτη</string>
-    <string name="shared_string_toolbar">Γραμμή εργαλείων</string>
+    <string name="shared_string_toolbar">Μπάρα εργαλείων</string>
     <string name="shared_string_widgets">Γραφικά στοιχεία</string>
     <string name="shared_string_add_to_map_markers">Προσθήκη στους δείκτες χάρτη</string>
     <string name="select_map_markers">Επιλέξτε τους δείκτες χάρτη</string>
@@ -5343,4 +5343,12 @@
     <string name="free_region_maps_deactivated">Χάρτες για %2$s διατηρούνται απενεργοποιημένοι. Δεν έγινε λήψη για %1$s.</string>
     <string name="free_region_activate_title">Αλλαγή της δωρεάν περιοχής σας;</string>
     <string name="free_region_activate_descr">Η δωρεάν περιοχή σας περιλαμβάνει χάρτες από μια περιοχή. Η περιοχή %1$s θα γίνει η δωρεάν περιοχή σας και θα απενεργοποιηθούν οι χάρτες για %2$s.</string>
+    <string name="sun_light_manual">Χειροκίνητα</string>
+    <string name="fullscreen_mode_also_hide">Επίσης απόκρυψη</string>
+    <string name="fullscreen_mode_status_bar">Μπάρα κατάστασης</string>
+    <string name="fullscreen_mode_navigation_bar">Μπάρα πλοήγησης</string>
+    <string name="fullscreen_mode_navigation_bar_descr">Πίσω, Αρχική, Πρόσφατα</string>
+    <string name="fullscreen_mode_status_bar_descr">Ρολόι, ειδοποιήσεις, μπαταρία</string>
+    <string name="fullscreen_mode_bars_footer">Σύρετε από το άκρο της οθόνης για στιγμιαία εμφάνιση των κρυφών μπαρών. Ένα πάτημα στον χάρτη επαναφέρει τα πάντα.</string>
+    <string name="route_calculation_fast_mixed_maps_warning">Χάρτες έχουν διαφορετικές ημερομηνίες: %1$s. Η γρήγορη διαδρομή ίσως να μην είναι ολοκληρωμένη, ενημερώστε τους χάρτες.</string>
 </resources>
