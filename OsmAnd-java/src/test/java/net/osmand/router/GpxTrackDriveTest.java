@@ -1,6 +1,8 @@
 package net.osmand.router;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 
 import net.osmand.Location;
@@ -214,15 +216,15 @@ public class GpxTrackDriveTest {
 		Location end = point(step.end);
 		float from = -1;
 		float to = -1;
-		for (Projection a : occurrences(start, step.start)) {
-			for (Projection b : occurrences(end, step.end)) {
+		for (Projection a : occurrences(start, label(step.start))) {
+			for (Projection b : occurrences(end, label(step.end))) {
 				if (b.meter > a.meter && (from < 0 || b.meter - a.meter < to - from)) {
 					from = a.meter;
 					to = b.meter;
 				}
 			}
 		}
-		Assert.assertTrue(name + ": the track does not go from " + step.start + " to " + step.end, from >= 0);
+		Assert.assertTrue(name + ": the track does not go from " + label(step.start) + " to " + label(step.end), from >= 0);
 		List<Location> line = new ArrayList<>();
 		for (float m = from; m < to; m += STEP) {
 			line.add(at(m));
@@ -238,17 +240,28 @@ public class GpxTrackDriveTest {
 			Location p = new Location(line.get(i));
 			Location a = i >= back ? line.get(i - back) : line.get(i);
 			Location b = i >= back ? line.get(i) : line.get(Math.min(i + back, line.size() - 1));
-			p.setBearing(a.bearingTo(b));
+			// a GPS heading differs from the track by a few degrees; step.bearing sets it over the last metres
+			boolean last = i >= line.size() - 1 - back;
+			p.setBearing(step.bearing != null && last ? step.bearing : a.bearingTo(b));
 			p.setSpeed(SPEED);
 			res.add(p);
 		}
 		return res;
 	}
 
-	private Location point(String pointName) {
-		double[] p = drive.points.get(pointName);
-		Assert.assertNotNull(name + ": no point " + pointName, p);
+	// a point name from "points" or a point used once, [lat, lon]
+	private Location point(JsonElement point) {
+		if (point.isJsonArray()) {
+			JsonArray a = point.getAsJsonArray();
+			return new Location("", a.get(0).getAsDouble(), a.get(1).getAsDouble());
+		}
+		double[] p = drive.points == null ? null : drive.points.get(point.getAsString());
+		Assert.assertNotNull(name + ": no point " + point.getAsString(), p);
 		return new Location("", p[0], p[1]);
+	}
+
+	private static String label(JsonElement point) {
+		return point.isJsonArray() ? point.toString() : point.getAsString();
 	}
 
 	// every pass of the track through the point: where the distance to the track has a local minimum, so the two legs
@@ -435,11 +448,13 @@ public class GpxTrackDriveTest {
 	}
 
 	static class Step {
-		String start;
-		String end;
+		JsonElement start;
+		JsonElement end;
 		@SerializedName("u-turn")
 		boolean uTurn;
 		boolean restart;
 		boolean check;
+		// heading at the end of the step, degrees; none = the track heading
+		Float bearing;
 	}
 }
