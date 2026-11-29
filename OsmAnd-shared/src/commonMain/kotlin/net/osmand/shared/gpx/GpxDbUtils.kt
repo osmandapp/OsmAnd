@@ -193,6 +193,7 @@ object GpxDbUtils {
 					addGpxTableColumn(db, parameter)
 				}
 			}
+			gpxCursor.close()
 		}
 
 		db.execSQL(getCreateGpxDirTableQuery())
@@ -206,6 +207,7 @@ object GpxDbUtils {
 					addGpxDirTableColumn(db, parameter)
 				}
 			}
+			gpxDirCursor.close()
 		}
 
 		db.execSQL(getGpxIndexQuery())

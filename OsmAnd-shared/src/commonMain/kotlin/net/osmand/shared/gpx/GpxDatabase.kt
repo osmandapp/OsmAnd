@@ -1,5 +1,8 @@
 package net.osmand.shared.gpx
 
+import co.touchlab.stately.concurrency.AtomicBoolean
+import co.touchlab.stately.concurrency.Synchronizable
+import co.touchlab.stately.concurrency.synchronize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
@@ -84,22 +87,36 @@ class GpxDatabase {
 		}
 	}
 
+	private val upgradeSync = Synchronizable()
+	// The version is written before the upgrade, so one stopped half-way leaves the current version
+	// without its columns: the first open of each run checks them too
+	private val columnsChecked = AtomicBoolean(false)
+
 	fun openConnection(readonly: Boolean): SQLiteConnection? {
 		var conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly)
 		if (conn == null) return null
 
-		if (conn.getVersion() < DB_VERSION) {
+		if (conn.getVersion() < DB_VERSION || !columnsChecked.value) {
 			if (readonly) {
 				conn.close()
 				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false)
 			}
 			if (conn == null) return null
-			val version = conn.getVersion()
-			conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
-			if (version == 0) {
-				GpxDbUtils.onCreate(conn)
-			} else {
-				GpxDbUtils.onUpgrade(this, conn, version, DB_VERSION)
+			val db: SQLiteConnection = conn
+			// One at a time: no open may read the new version before its columns are added
+			upgradeSync.synchronize {
+				val version = db.getVersion()
+				if (version < DB_VERSION || !columnsChecked.value) {
+					if (version < DB_VERSION) {
+						db.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
+					}
+					if (version == 0) {
+						GpxDbUtils.onCreate(db)
+					} else {
+						GpxDbUtils.onUpgrade(this, db, version, DB_VERSION)
+					}
+					columnsChecked.value = true
+				}
 			}
 			//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
 		}
