@@ -57,7 +57,6 @@ import java.io.File;
 import java.util.*;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Predicate;
 
 import gnu.trove.list.array.TIntArrayList;
 import gnu.trove.set.TLongSet;
@@ -189,12 +188,11 @@ public class TravelObfHelper implements TravelHelper {
 
 	@NonNull
 	@Override
-	public synchronized List<TravelGpx> searchTravelGpx(@NonNull LatLon ll, @NonNull NetworkRouteSelectorFilter filter,
-	                                                    @NonNull Predicate<BinaryMapDataObject> isRouteDrawn) {
+	public synchronized List<TravelGpx> searchTravelGpx(@NonNull LatLon ll, @NonNull NetworkRouteSelectorFilter filter) {
 		Set<String> routeIds = new HashSet<>();
 
 		SearchRequest<BinaryMapDataObject> mapRequest = BinaryMapIndexReader.buildSearchRequest(0, 0, 0, 0,
-				ROUTES_ON_LINE_ZOOM, getRoutesSearchFilter(filter), getRoutesResultMatcher(routeIds, ll, isRouteDrawn));
+				ROUTES_ON_LINE_ZOOM, getRoutesSearchFilter(filter), getRoutesResultMatcher(routeIds, ll, filter));
 		mapRequest.setBBoxRadius(ll.getLatitude(), ll.getLongitude(), ROUTES_ON_LINE_RADIUS);
 
 		if (!Algorithms.isEmpty(filter.typeFilter)) {
@@ -246,14 +244,15 @@ public class TravelObfHelper implements TravelHelper {
 	@NonNull
 	private ResultMatcher<BinaryMapDataObject> getRoutesResultMatcher(@NonNull Set<String> routeIds,
 	                                                                  @NonNull LatLon pointLatLon,
-	                                                                  @NonNull Predicate<BinaryMapDataObject> isRouteDrawn) {
+	                                                                  @NonNull NetworkRouteSelectorFilter filter) {
 		return new ResultMatcher<>() {
 			@Override
 			public boolean publish(BinaryMapDataObject object) {
 				if (object.getPointsLength() > 1 && !TravelObfGpxFileReader.isDeletedBinaryMapDataObject(object)) {
 					String routeIdPrefixed = object.getTagValue(ROUTE_ID);
 					if (ObfConstants.getOsmIdFromPrefixedRouteId(routeIdPrefixed) > 0
-							&& matchByDistance(object, pointLatLon) && isRouteDrawn.test(object)) {
+							&& matchByDistance(object, pointLatLon)
+							&& (filter.objectFilter == null || filter.objectFilter.test(object))) {
 						routeIds.add(routeIdPrefixed);
 					}
 				}

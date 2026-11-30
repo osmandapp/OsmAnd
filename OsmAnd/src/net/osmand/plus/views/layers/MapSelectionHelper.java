@@ -226,7 +226,7 @@ public class MapSelectionHelper {
 			renderedObjects = nativeLib.searchRenderedObjectsFromContext(rc, coordX, coordY, true);
 		}
 		if (renderedObjects != null) {
-			Predicate<BinaryMapDataObject> isRouteDrawn = createRouteDrawnFilter(tileBox.getZoom());
+			NetworkRouteSelectorFilter routeFilter = createRouteFilter(tileBox.getZoom());
 			Set<Long> uniqueRenderedObjectIds = new HashSet<>();
 			for (RenderedObject renderedObject : renderedObjects) {
 				Long objectId = renderedObject.getId();
@@ -280,8 +280,7 @@ public class MapSelectionHelper {
 				}
 
 				if (isNewOsmRoute || isOldOsmRoute) {
-					NetworkRouteSelectorFilter enabledRouteTypes = createRouteFilter();
-					addFilteredOsmRoutesAtLatLon(objectLatLon, enabledRouteTypes, isRouteDrawn, result);
+					addFilteredOsmRoutesAtLatLon(objectLatLon, routeFilter, result);
 				}
 				if (isClickableWay) {
 					addClickableWay(result, app.getClickableWayHelper()
@@ -318,7 +317,7 @@ public class MapSelectionHelper {
 			PointI br = new PointI((int) point.x + delta, (int) point.y + delta);
 			MapSymbolInformationList symbols = rendererView.getSymbolsIn(new AreaI(tl, br), false);
 			AmenitySearcher amenitySearcher = app.getResourceManager().getAmenitySearcher();
-			Predicate<BinaryMapDataObject> isRouteDrawn = createRouteDrawnFilter(tileBox.getZoom());
+			NetworkRouteSelectorFilter routeFilter = createRouteFilter(tileBox.getZoom());
 			for (int i = 0; i < symbols.size(); i++) {
 				MapSymbolInformation symbolInfo = symbols.get(i);
 				MapSymbol mapSymbol = symbolInfo.getMapSymbol();
@@ -366,8 +365,7 @@ public class MapSelectionHelper {
 						if (rules.isOnlyPoints() && isSpecial) continue;
 
 						if (isNewOsmRoute || isOldOsmRoute) {
-							NetworkRouteSelectorFilter enabledRouteTypes = createRouteFilter();
-							addFilteredOsmRoutesAtLatLon(objectLatLon, enabledRouteTypes, isRouteDrawn, result);
+							addFilteredOsmRoutesAtLatLon(objectLatLon, routeFilter, result);
 						}
 						if (isClickableWay) {
 							addClickableWay(result, app.getClickableWayHelper()
@@ -563,9 +561,8 @@ public class MapSelectionHelper {
 		return latLon;
 	}
 
-	private void addFilteredOsmRoutesAtLatLon(LatLon ll, NetworkRouteSelectorFilter filter,
-			Predicate<BinaryMapDataObject> isRouteDrawn, MapSelectionResult result) {
-		for (TravelGpx travelGpx : app.getTravelHelper().searchTravelGpx(ll, filter, isRouteDrawn)) {
+	private void addFilteredOsmRoutesAtLatLon(LatLon ll, NetworkRouteSelectorFilter filter, MapSelectionResult result) {
+		for (TravelGpx travelGpx : app.getTravelHelper().searchTravelGpx(ll, filter)) {
 			if (travelGpx.getAmenity() != null && isUniqueTravelGpx(result.getAllObjects(), travelGpx)) {
 				result.collect(travelGpx.getAmenity(), mapLayers.getPoiMapLayer());
 			}
@@ -709,7 +706,7 @@ public class MapSelectionHelper {
 		return osmRouteId > 0;
 	}
 
-	private NetworkRouteSelectorFilter createRouteFilter() {
+	private NetworkRouteSelectorFilter createRouteFilter(int zoom) {
 		NetworkRouteSelectorFilter routeSelectorFilter = new NetworkRouteSelectorFilter();
 		Set<OsmRouteType> filteredOsmRouteTypes = new HashSet<>();
 		List<RenderingRuleProperty> customRules = ConfigureMapUtils.getCustomRules(app,
@@ -733,6 +730,7 @@ public class MapSelectionHelper {
 		if (!Algorithms.isEmpty(filteredOsmRouteTypes)) {
 			routeSelectorFilter.typeFilter = filteredOsmRouteTypes;
 		}
+		routeSelectorFilter.objectFilter = createRouteDrawnFilter(zoom);
 		return routeSelectorFilter;
 	}
 }

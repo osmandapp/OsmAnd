@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 public class NetworkRouteSelector {
 
@@ -319,6 +320,7 @@ public class NetworkRouteSelector {
 	public static class NetworkRouteSelectorFilter {
 		public Set<RouteKey> keyFilter = null; // null - all
 		public Set<OsmRouteType> typeFilter = null; // null - all
+		public Predicate<BinaryMapDataObject> objectFilter = null; // null - all, used by the travel route search only
 
 		public List<RouteKey> convert(BinaryMapDataObject obj) {
 			return filterKeys(getRouteKeys(obj));
