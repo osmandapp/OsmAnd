@@ -50,6 +50,19 @@ class OpenForResultTest : AndroidTest() {
 	}
 
 	@Test
+	fun fileOpenedForResultInOsmAndsTaskWithoutMapShowsMap() {
+		// OsmAnd's task holds another screen and no map, and a file picker in it opens a file with OsmAnd for result
+		val caller = instrumentation.startActivitySync(Intent(app, LogcatActivity::class.java)
+			.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+		try {
+			startForResult(caller, gpxFileIntent())
+			assertEquals("Map opened in another task", caller.taskId, waitForResumedMapActivity().taskId)
+		} finally {
+			instrumentation.runOnMainSync { caller.finishAndRemoveTask() }
+		}
+	}
+
+	@Test
 	fun apiMapOpenedForResultStaysWithItsCallerWhenRecreated() {
 		// osmand.api answers through setResult(), so its map stays in the caller's task, also after a rotation
 		val caller = startCallerInOtherTask()
