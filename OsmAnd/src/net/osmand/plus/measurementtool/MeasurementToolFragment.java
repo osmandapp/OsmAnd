@@ -1958,13 +1958,14 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	                                    @Nullable File backupFile,
 	                                    boolean showOnMap) {
 		WeakReference<MapActivity> mapActivityRef = new WeakReference<>(mapActivity);
+		boolean trackMenuShown = showHiddenTrackMenu(mapActivity);
 		Snackbar snackbar = Snackbar.make(mapActivity.getLayout(),
 						MessageFormat.format(getString(R.string.gpx_saved_sucessfully), outFile.getName()),
 						Snackbar.LENGTH_LONG)
 				.setAction(R.string.shared_string_undo, view -> {
 					MapActivity activity = mapActivityRef.get();
 					if (activity != null) {
-						undoSave(activity, outFile, backupFile, showOnMap);
+						undoSave(activity, outFile, backupFile, showOnMap, trackMenuShown);
 					}
 				})
 				.addCallback(new Snackbar.Callback() {
@@ -1984,7 +1985,11 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	private void undoSave(@NonNull MapActivity mapActivity, @NonNull File outFile, @Nullable File backupFile,
-	                      boolean showOnMap) {
+	                      boolean showOnMap, boolean hideTrackMenu) {
+		TrackMenuFragment trackMenu = mapActivity.getFragmentsHelper().getTrackMenuFragment();
+		if (hideTrackMenu && trackMenu != null && !trackMenu.isHidden()) {
+			trackMenu.hide();
+		}
 		FileUtils.removeGpxFile(app, outFile);
 		if (backupFile != null) {
 			FileUtils.renameGpxFile(app, backupFile, outFile);
@@ -2168,11 +2173,14 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		});
 	}
 
-	private void showHiddenTrackMenu(@NonNull MapActivity mapActivity) {
+	private boolean showHiddenTrackMenu(@NonNull MapActivity mapActivity) {
 		TrackMenuFragment fragment = mapActivity.getFragmentsHelper().getTrackMenuFragment();
 		if (fragment != null && fragment.isHidden()) {
+			fragment.updateContent();
 			fragment.show();
+			return true;
 		}
+		return false;
 	}
 
 	private void dismissForNavigation(@NonNull MapActivity mapActivity) {

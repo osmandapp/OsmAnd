@@ -1786,7 +1786,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		return app.getSavingTrackHelper().getCurrentTrack() == selectedGpxFile;
 	}
 
-	private void hide() {
+	public void hide() {
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			mapActivity.getSupportFragmentManager()
