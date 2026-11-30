@@ -226,7 +226,7 @@ public class MapSelectionHelper {
 			renderedObjects = nativeLib.searchRenderedObjectsFromContext(rc, coordX, coordY, true);
 		}
 		if (renderedObjects != null) {
-			NetworkRouteSelectorFilter routeFilter = createRouteFilter(tileBox.getZoom());
+			NetworkRouteSelectorFilter routeFilter = createRouteFilter();
 			Set<Long> uniqueRenderedObjectIds = new HashSet<>();
 			for (RenderedObject renderedObject : renderedObjects) {
 				Long objectId = renderedObject.getId();
@@ -317,7 +317,7 @@ public class MapSelectionHelper {
 			PointI br = new PointI((int) point.x + delta, (int) point.y + delta);
 			MapSymbolInformationList symbols = rendererView.getSymbolsIn(new AreaI(tl, br), false);
 			AmenitySearcher amenitySearcher = app.getResourceManager().getAmenitySearcher();
-			NetworkRouteSelectorFilter routeFilter = createRouteFilter(tileBox.getZoom());
+			NetworkRouteSelectorFilter routeFilter = createRouteFilter();
 			for (int i = 0; i < symbols.size(); i++) {
 				MapSymbolInformation symbolInfo = symbols.get(i);
 				MapSymbol mapSymbol = symbolInfo.getMapSymbol();
@@ -571,7 +571,7 @@ public class MapSelectionHelper {
 
 	// Only the routes the map draws are listed: the style decides it by route type, network level and color mode
 	@NonNull
-	private Predicate<BinaryMapDataObject> createRouteDrawnFilter(int zoom) {
+	private Predicate<BinaryMapDataObject> createRouteDrawnFilter() {
 		RenderingRulesStorage storage = app.getRendererRegistry().getCurrentSelectedRenderer();
 		if (storage == null) {
 			return object -> true; // no style to judge by: keep the filter by route type only
@@ -580,6 +580,7 @@ public class MapSelectionHelper {
 		RenderingRuleSearchRequest request = app.getResourceManager().getRenderer()
 				.getSearchRequestWithAppliedCustomRules(storage, nightMode);
 		request.saveState();
+		int zoom = view.getZoom();
 		return object -> isLineDrawn(request, object, zoom);
 	}
 
@@ -706,7 +707,7 @@ public class MapSelectionHelper {
 		return osmRouteId > 0;
 	}
 
-	private NetworkRouteSelectorFilter createRouteFilter(int zoom) {
+	private NetworkRouteSelectorFilter createRouteFilter() {
 		NetworkRouteSelectorFilter routeSelectorFilter = new NetworkRouteSelectorFilter();
 		Set<OsmRouteType> filteredOsmRouteTypes = new HashSet<>();
 		List<RenderingRuleProperty> customRules = ConfigureMapUtils.getCustomRules(app,
@@ -730,7 +731,7 @@ public class MapSelectionHelper {
 		if (!Algorithms.isEmpty(filteredOsmRouteTypes)) {
 			routeSelectorFilter.typeFilter = filteredOsmRouteTypes;
 		}
-		routeSelectorFilter.objectFilter = createRouteDrawnFilter(zoom);
+		routeSelectorFilter.objectFilter = createRouteDrawnFilter();
 		return routeSelectorFilter;
 	}
 }
