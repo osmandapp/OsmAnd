@@ -875,6 +875,12 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		try {
 			clickViewWithId(R.id.action_points);
 			awaitTrackMenuSettled();
+			boolean portrait = isPortrait();
+			int[] menuState = new int[1];
+			onTrackMenu(fragment -> menuState[0] = fragment.getCurrentMenuState());
+			if (portrait) {
+				assertNotEquals("The Points tab did not expand the track menu", MenuState.HEADER_ONLY, menuState[0]);
+			}
 			Espresso.onView(ViewMatchers.withId(R.id.add_waypoint_button)).perform(ViewActions.scrollTo(), ViewActions.click());
 			awaitTrackMenuSettled();
 			scenarioRule.getScenario().onActivity(activity ->
@@ -885,13 +891,21 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitTrackMenuSettled();
 			scenarioRule.getScenario().onActivity(activity ->
 					assertFalse("Back did not quit Add Waypoint mode", activity.getMapLayers().getContextMenuLayer().isInAddGpxPointMode()));
-			Fragment[] trackMenuCheck = new Fragment[1];
-			scenarioRule.getScenario().onActivity(activity ->
-					trackMenuCheck[0] = activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG));
-			if (trackMenuCheck[0] != null) {
+			onTrackMenu(fragment -> {
+				assertFalse("Back in Add Waypoint did not show the track menu", fragment.isHidden());
+				assertEquals("Back in Add Waypoint changed the track menu state", menuState[0], fragment.getCurrentMenuState());
+			});
+			if (portrait) {
 				Espresso.pressBackUnconditionally();
 				awaitTrackMenuSettled();
+				onTrackMenu(fragment -> {
+					assertFalse("The Back after Add Waypoint hid the track menu", fragment.isHidden());
+					assertEquals("The Back after Add Waypoint did not collapse the track menu",
+							MenuState.HEADER_ONLY, fragment.getCurrentMenuState());
+				});
 			}
+			Espresso.pressBackUnconditionally();
+			awaitTrackMenuSettled();
 			scenarioRule.getScenario().onActivity(activity -> {
 				FragmentManager manager = activity.getSupportFragmentManager();
 				assertNull("Back did not close the track menu, fragments " + manager.getFragments(),
