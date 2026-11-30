@@ -65,7 +65,6 @@ import net.osmand.plus.track.helpers.GpxDisplayHelper.GpxSplitParams;
 import net.osmand.plus.track.GpxSplitType;
 import net.osmand.plus.track.SplitTrackAsyncTask.SplitTrackListener;
 import net.osmand.plus.track.TrackDrawInfo;
-import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.cards.ActionsCard;
 import net.osmand.plus.track.cards.DirectionArrowsCard;
 import net.osmand.plus.track.cards.ShowStartFinishCard;
@@ -210,6 +209,12 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 					settings.CURRENT_TRACK_SHOW_START_FINISH.get());
 		} else {
 			showStartFinishIconsInitialValue = settings.CURRENT_TRACK_SHOW_START_FINISH.get();
+			if (!(getTargetFragment() instanceof TrackMenuFragment)) {
+				boolean linkedToLocation = app.getMapViewTrackingUtilities().isMapLinkedToLocation();
+				GpxFile gpxFileToDisplay = selectedGpxFile.getGpxFileToDisplay();
+				boolean hasTrackToFit = gpxFileToDisplay != null && !gpxFileToDisplay.isEmpty();
+				app.getMapViewTrackingUtilities().setTrackMapInSync(!linkedToLocation && hasTrackToFit);
+			}
 
 			if (selectedGpxFile.isShowCurrentTrack()) {
 				trackDrawInfo = new TrackDrawInfo(app, TrackDrawInfo.CURRENT_RECORDING);
@@ -322,16 +327,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 			rect.offset(0, menuPosY - getViewY());
 		}
 		return Collections.singletonList(rect);
-	}
-
-	@Override
-	@Nullable
-	protected TrackMapSync createMapSync() {
-		if (!(getTargetFragment() instanceof TrackMenuFragment)) {
-			app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
-			app.getMapViewTrackingUtilities().setTrackMapInSync(true);
-		}
-		return super.createMapSync();
 	}
 
 	@Override
