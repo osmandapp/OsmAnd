@@ -1497,7 +1497,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		return isFollowTrackMode() || app.getMapViewTrackingUtilities().isTrackMapInSync();
 	}
 
-	public void setMapInSync(boolean inSync) {
+	private void setMapInSync(boolean inSync) {
 		app.getMapViewTrackingUtilities().setTrackMapInSync(inSync);
 	}
 
