@@ -72,6 +72,15 @@ class RouteTypeRule(t: String, v: String?) {
 
 	fun isForward(): Int = forward
 
+	fun getNonDirectionalTag(): String {
+		if (forward > 0) {
+			return t.substring(0, t.length - ":forward".length)
+		} else if (forward < 0) {
+			return t.substring(0, t.length - ":backward".length)
+		}
+		return t
+	}
+
 	fun getTag(): String = t
 
 	fun getValue(): String? = v
