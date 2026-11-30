@@ -4,6 +4,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -629,7 +630,8 @@ fun showComposeDropdownMenu(displayData: PopUpMenuDisplayData): PopupWindow? {
 	val screenMarginPx = AndroidUtils.dpToPx(context, MENU_SCREEN_MARGIN.value)
 	val verticalSpacingPx = AndroidUtils.dpToPx(context, MENU_VERTICAL_SPACING.value)
 	val screenWidth = context.resources.displayMetrics.widthPixels
-	val screenHeight = context.resources.displayMetrics.heightPixels
+	val visibleFrame = Rect()
+	anchorView.getWindowVisibleDisplayFrame(visibleFrame)
 
 	val anchorLocation = IntArray(2)
 	anchorView.getLocationOnScreen(anchorLocation)
@@ -678,8 +680,8 @@ fun showComposeDropdownMenu(displayData: PopUpMenuDisplayData): PopupWindow? {
 	val approxMenuHeightPx = AndroidUtils.dpToPx(context, totalHeight.value)
 
 	val anchorBottom = anchorLocation[1] + anchorView.height
-	val spaceBelow = screenHeight - anchorBottom
-	val spaceAbove = anchorLocation[1]
+	val spaceBelow = visibleFrame.bottom - anchorBottom
+	val spaceAbove = anchorLocation[1] - visibleFrame.top
 	val shouldShowAbove = displayData.customDropDown == PopUpMenuDisplayData.CustomDropDown.TOP_DROPDOWN ||
 		(displayData.customDropDown != PopUpMenuDisplayData.CustomDropDown.BOTTOM_DROPDOWN &&
 			spaceBelow < approxMenuHeightPx && spaceAbove > spaceBelow)
@@ -717,7 +719,7 @@ fun showComposeDropdownMenu(displayData: PopUpMenuDisplayData): PopupWindow? {
 			currentContentHeightDp += fullItemHeight
 		}
 
-		peekingTargetDp.coerceIn(minSensibleHeightDp, availableSpaceDp).dp
+		peekingTargetDp.coerceAtLeast(minSensibleHeightDp).dp
 	} else {
 		maxOf(availableSpaceDp, minSensibleHeightDp).dp
 	}
