@@ -174,6 +174,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class OsmandAidlApi {
 
@@ -259,6 +260,7 @@ public class OsmandAidlApi {
 	private static final String CONNECTED_APPS_KEY = "connected_apps";
 
 	private final Map<String, ConnectedApp> connectedApps = new ConcurrentHashMap<>();
+	private final AtomicLong callbackId = new AtomicLong(0);
 	private final Map<Long, IRoutingDataUpdateListener> navUpdateCallbacks = new ConcurrentHashMap<>();
 	private final Map<String, AidlContextMenuButtonsWrapper> contextMenuButtonsParams = new ConcurrentHashMap<>();
 	private final Map<Long, VoiceRouter.VoiceMessageListener> voiceRouterMessageCallbacks = new ConcurrentHashMap<>();
@@ -2789,6 +2791,10 @@ public class OsmandAidlApi {
 		return app.getAppCustomization().changePluginStatus(pluginId, newState);
 	}
 
+	long getAndIncrementCallbackId() {
+		return callbackId.getAndIncrement();
+	}
+
 	void registerForNavigationUpdates(long id) {
 		NextDirectionInfo baseNdi = new NextDirectionInfo();
 		IRoutingDataUpdateListener listener = () -> {
@@ -2805,13 +2811,12 @@ public class OsmandAidlApi {
 						directionInfo.setTurnType(ndi.directionInfo.getTurnType().getValue());
 					}
 				}
-				for (OsmandAidlService.AidlCallbackParams cb : aidlCallbackListener.getAidlCallbacks().values()) {
-					if (!aidlCallbackListener.getAidlCallbacks().isEmpty() && (cb.getKey() & KEY_ON_NAV_DATA_UPDATE) > 0) {
-						try {
-							cb.getCallback().updateNavigationInfo(directionInfo);
-						} catch (Exception e) {
-							LOG.error(e.getMessage(), e);
-						}
+				OsmandAidlService.AidlCallbackParams cb = aidlCallbackListener.getAidlCallbacks().get(id);
+				if (cb != null && (cb.getKey() & KEY_ON_NAV_DATA_UPDATE) > 0) {
+					try {
+						cb.getCallback().updateNavigationInfo(directionInfo);
+					} catch (Exception e) {
+						LOG.error(e.getMessage(), e);
 					}
 				}
 			}
@@ -2839,13 +2844,12 @@ public class OsmandAidlApi {
 					directionInfo.setLeftTime(rh.getLeftTime());
 					directionInfo.setLeftDistance(rh.getLeftDistance());
 				}
-				for (OsmandAidlServiceV2.AidlCallbackParams cb : aidlCallbackListenerV2.getAidlCallbacks().values()) {
-					if (!aidlCallbackListenerV2.getAidlCallbacks().isEmpty() && (cb.getKey() & KEY_ON_NAV_DATA_UPDATE) > 0) {
-						try {
-							cb.getCallback().updateNavigationInfo(directionInfo);
-						} catch (Exception e) {
-							LOG.error(e.getMessage(), e);
-						}
+				OsmandAidlServiceV2.AidlCallbackParams cb = aidlCallbackListenerV2.getAidlCallbacks().get(id);
+				if (cb != null && (cb.getKey() & KEY_ON_NAV_DATA_UPDATE) > 0) {
+					try {
+						cb.getCallback().updateNavigationInfo(directionInfo);
+					} catch (Exception e) {
+						LOG.error(e.getMessage(), e);
 					}
 				}
 			}
@@ -2864,24 +2868,22 @@ public class OsmandAidlApi {
 	public void registerForVoiceRouterMessages(long id) {
 		VoiceRouter.VoiceMessageListener listener = (cmds, played) -> {
 			if (aidlCallbackListener != null) {
-				for (OsmandAidlService.AidlCallbackParams cb : aidlCallbackListener.getAidlCallbacks().values()) {
-					if (!aidlCallbackListener.getAidlCallbacks().isEmpty() && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
-						try {
-							cb.getCallback().onVoiceRouterNotify(new OnVoiceNavigationParams(cmds, played));
-						} catch (Exception e) {
-							LOG.error(e.getMessage(), e);
-						}
+				OsmandAidlService.AidlCallbackParams cb = aidlCallbackListener.getAidlCallbacks().get(id);
+				if (cb != null && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
+					try {
+						cb.getCallback().onVoiceRouterNotify(new OnVoiceNavigationParams(cmds, played));
+					} catch (Exception e) {
+						LOG.error(e.getMessage(), e);
 					}
 				}
 			}
 			if (aidlCallbackListenerV2 != null) {
-				for (OsmandAidlServiceV2.AidlCallbackParams cb : aidlCallbackListenerV2.getAidlCallbacks().values()) {
-					if (!aidlCallbackListenerV2.getAidlCallbacks().isEmpty() && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
-						try {
-							cb.getCallback().onVoiceRouterNotify(new net.osmand.aidlapi.navigation.OnVoiceNavigationParams(cmds, played));
-						} catch (Exception e) {
-							LOG.error(e.getMessage(), e);
-						}
+				OsmandAidlServiceV2.AidlCallbackParams cb = aidlCallbackListenerV2.getAidlCallbacks().get(id);
+				if (cb != null && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
+					try {
+						cb.getCallback().onVoiceRouterNotify(new net.osmand.aidlapi.navigation.OnVoiceNavigationParams(cmds, played));
+					} catch (Exception e) {
+						LOG.error(e.getMessage(), e);
 					}
 				}
 			}
