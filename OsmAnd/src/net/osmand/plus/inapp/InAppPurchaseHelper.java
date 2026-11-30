@@ -711,13 +711,17 @@ public abstract class InAppPurchaseHelper {
 		boolean canRevoke = verified && (!ctx.getBackupHelper().isRegistered()
 				|| this.externalPurchasesRequested);
 
-		boolean purchasedFullVersion = isPurchasedLocalFullVersion() || isPurchasedExternalFullVersion();
+		boolean localFullVersion = isPurchasedLocalFullVersion();
 		boolean depthContoursPurchased = isPurchasedLocalDeepContours();
-		if (purchasedFullVersion) {
+		if (localFullVersion || isPurchasedExternalFullVersion()) {
+			ctx.getSettings().FULL_VERSION_FROM_ACCOUNT.set(!localFullVersion);
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(true);
-		} else if (ctx.getSettings().FULL_VERSION_PURCHASED.get() && canRevoke) {
-			// e.g. the full version came with the OsmAnd Cloud account and the user logged out
+		} else if (ctx.getSettings().FULL_VERSION_PURCHASED.get()
+				&& ctx.getSettings().FULL_VERSION_FROM_ACCOUNT.get() && canRevoke) {
+			// Only a full version that came with the OsmAnd Cloud account is taken back (logout).
+			// A store purchase stays: an empty local list may mean another Google account or no Play.
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(false);
+			ctx.getSettings().FULL_VERSION_FROM_ACCOUNT.set(false);
 		}
 		if (depthContoursPurchased) {
 			ctx.getSettings().DEPTH_CONTOURS_PURCHASED.set(true);
