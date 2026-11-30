@@ -52,7 +52,6 @@
 			android:layout_gravity="bottom"
 			android:layout_marginStart="@dimen/map_button_spacing"
 			android:clickable="true"
-			android:contentDescription="@string/track_map_sync"
 			android:focusable="true"
 			android:visibility="gone"
 			tools:background="@drawable/btn_circle" />

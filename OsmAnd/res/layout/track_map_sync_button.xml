@@ -15,7 +15,6 @@
 		android:layout_width="@dimen/map_button_size"
 		android:layout_height="@dimen/map_button_size"
 		android:clickable="true"
-		android:contentDescription="@string/track_map_sync"
 		android:focusable="true"
 		tools:background="@drawable/btn_circle" />
 

@@ -416,8 +416,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		View upDownRow = mainView.findViewById(R.id.up_down_row);
 		upDownRow.setOnClickListener(v -> {
 			if (infoExpanded) {
-				collapseInfoView();
-				fitTrackAfterLayoutIfInSync();
+				collapseInfoViewAndFitTrack();
 			} else if (setInfoType(InfoType.POINTS)) {
 				infoTypeBtn.setSelectedItem(pointsBtn);
 			}
@@ -635,8 +634,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private OnRadioItemClickListener getInfoTypeBtnListener(@NonNull InfoType type) {
 		return (radioItem, view) -> {
 			if (isCurrentInfoType(type)) {
-				collapseInfoView();
-				fitTrackAfterLayoutIfInSync();
+				collapseInfoViewAndFitTrack();
 				return false;
 			}
 			return setInfoType(type);
@@ -689,6 +687,11 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		if (infoExpanded) {
 			collapseInfoView();
 		}
+	}
+
+	private void collapseInfoViewAndFitTrack() {
+		collapseInfoView();
+		fitTrackAfterLayoutIfInSync();
 	}
 
 	private void collapseInfoView() {
@@ -2226,8 +2229,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private void showQuitDialog(boolean hideInfoViewFirst) {
 		callMapActivity(mapActivity -> {
 			if (infoExpanded && hideInfoViewFirst) {
-				collapseInfoView();
-				fitTrackAfterLayoutIfInSync();
+				collapseInfoViewAndFitTrack();
 				return;
 			}
 			if (!editingCtx.hasChanges()) {
