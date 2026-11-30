@@ -748,7 +748,7 @@ public class TravelDbHelper implements TravelHelper {
 
 	@NonNull
 	@Override
-	public List<TravelGpx> searchTravelGpx(@NonNull LatLon location, @NonNull NetworkRouteSelectorFilter filter) {
+	public List<TravelGpx> searchTravelGpx(@NonNull LatLon location, @NonNull NetworkRouteSelectorFilter filter, int radius) {
 		return new ArrayList<>();
 	}
 

@@ -70,7 +70,7 @@ public interface TravelHelper {
 	TravelGpx searchTravelGpx(@NonNull LatLon location, @Nullable String routeId);
 
 	@NonNull
-	List<TravelGpx> searchTravelGpx(@NonNull LatLon location, @NonNull NetworkRouteSelectorFilter filter);
+	List<TravelGpx> searchTravelGpx(@NonNull LatLon location, @NonNull NetworkRouteSelectorFilter filter, int radius);
 
 	void openTrackMenu(@NonNull TravelArticle article, @NonNull MapActivity mapActivity,
 					   @NonNull String gpxFileName, @NonNull LatLon location, boolean adjustMapPosition);
