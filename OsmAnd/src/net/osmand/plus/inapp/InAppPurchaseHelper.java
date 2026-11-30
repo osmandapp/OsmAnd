@@ -357,7 +357,7 @@ public abstract class InAppPurchaseHelper {
 			if (taskType == InAppPurchaseTaskType.REQUEST_INVENTORY) {
 				// External purchases are fetched from the server and need no billing service,
 				// so they still have to be applied on a build that never queries the store.
-				applyPurchases();
+				applyPurchases(true, false);
 				notifyGetItems();
 			}
 			stop(true);
@@ -698,7 +698,7 @@ public abstract class InAppPurchaseHelper {
 	}
 
 	protected void applyPurchases() {
-		applyPurchases(true);
+		applyPurchases(true, true);
 	}
 
 	/**
@@ -706,8 +706,10 @@ public abstract class InAppPurchaseHelper {
 	 *                 service and the server. When false (billing setup or query failure)
 	 *                 the state is unknown, so purchases may only be granted, never revoked
 	 *                 - otherwise an offline user loses paid features they own.
+	 * @param storeQueried false if the store (Google Play) is missing or not working on the device:
+	 *                     an empty local list then says nothing about a one-time purchase
 	 */
-	protected void applyPurchases(boolean verified) {
+	protected void applyPurchases(boolean verified, boolean storeQueried) {
 		boolean canRevoke = verified && (!ctx.getBackupHelper().isRegistered()
 				|| this.externalPurchasesRequested);
 
@@ -715,7 +717,7 @@ public abstract class InAppPurchaseHelper {
 		boolean depthContoursPurchased = isPurchasedLocalDeepContours();
 		if (purchasedFullVersion) {
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(true);
-		} else if (ctx.getSettings().FULL_VERSION_PURCHASED.get() && canRevoke) {
+		} else if (ctx.getSettings().FULL_VERSION_PURCHASED.get() && canRevoke && storeQueried) {
 			// e.g. the full version came with the OsmAnd Cloud account and the user logged out
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(false);
 		}
@@ -1141,7 +1143,7 @@ public abstract class InAppPurchaseHelper {
 				// Also reached on error paths, where the local purchase flags were never
 				// populated. Their emptiness is only meaningful when the store is missing
 				// from the device - a failed query says nothing about what the user owns.
-				applyPurchases(localBillingUnavailable);
+				applyPurchases(localBillingUnavailable, false);
 			}
 		}
 	}
