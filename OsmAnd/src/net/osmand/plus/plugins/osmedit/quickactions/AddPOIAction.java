@@ -156,59 +156,72 @@ public class AddPOIAction extends SelectMapLocationAction {
 			Entity newEntity = editPoiData.getEntity();
 			EditPoiDialogFragment.showInstance(mapActivity, newEntity, true, getTagsFromParams());
 		} else {
+			boolean offlineMode = plugin.OFFLINE_EDITION.get() || !settings.isInternetConnectionAvailable(true);
 			OpenstreetmapUtil mOpenstreetmapUtil;
-			if (plugin.OFFLINE_EDITION.get() || !settings.isInternetConnectionAvailable(true)) {
+			if (offlineMode || !mapActivity.getApp().getOsmOAuthHelper().isLogged(plugin)) {
 				mOpenstreetmapUtil = plugin.getPoiModificationLocalUtil();
 			} else {
 				mOpenstreetmapUtil = plugin.getPoiModificationRemoteUtil();
 			}
+			commitPoi(mapActivity, node, editPoiData, mOpenstreetmapUtil, !offlineMode);
+		}
+	}
 
-			boolean offlineEdit = mOpenstreetmapUtil instanceof OpenstreetmapLocalUtil;
-			Node newNode = new Node(node.getLatitude(), node.getLongitude(), node.getId());
-			Action action = newNode.getId() < 0 ? OsmPoint.Action.CREATE : OsmPoint.Action.MODIFY;
-			for (Map.Entry<String, String> tag : editPoiData.getTagValues().entrySet()) {
-				if (tag.getKey().equals(POI_TYPE_TAG)) {
-					PoiType poiType = editPoiData.getAllTranslatedSubTypes().get(tag.getValue().trim().toLowerCase());
-					if (poiType != null) {
-						newNode.putTagNoLC(poiType.getEditOsmTag(), poiType.getEditOsmValue());
-						if (poiType.getOsmTag2() != null) {
-							newNode.putTagNoLC(poiType.getOsmTag2(), poiType.getOsmValue2());
-						}
-						if (poiType.getEditOsmTag2() != null) {
-							newNode.putTagNoLC(poiType.getEditOsmTag2(), poiType.getEditOsmValue2());
-						}
-					} else if (!Algorithms.isEmpty(tag.getValue())) {
-						PoiCategory category = editPoiData.getPoiCategory();
-						if (category != null) {
-							newNode.putTagNoLC(category.getDefaultTag(), tag.getValue());
-						}
+	private void commitPoi(@NonNull MapActivity mapActivity, @NonNull Node node, @NonNull EditPoiData editPoiData,
+			@NonNull OpenstreetmapUtil mOpenstreetmapUtil, boolean uploadExpected) {
+		boolean offlineEdit = mOpenstreetmapUtil instanceof OpenstreetmapLocalUtil;
+		Node newNode = new Node(node.getLatitude(), node.getLongitude(), node.getId());
+		Action action = newNode.getId() < 0 ? OsmPoint.Action.CREATE : OsmPoint.Action.MODIFY;
+		for (Map.Entry<String, String> tag : editPoiData.getTagValues().entrySet()) {
+			if (tag.getKey().equals(POI_TYPE_TAG)) {
+				PoiType poiType = editPoiData.getAllTranslatedSubTypes().get(tag.getValue().trim().toLowerCase());
+				if (poiType != null) {
+					newNode.putTagNoLC(poiType.getEditOsmTag(), poiType.getEditOsmValue());
+					if (poiType.getOsmTag2() != null) {
+						newNode.putTagNoLC(poiType.getOsmTag2(), poiType.getOsmValue2());
 					}
-					if (offlineEdit && !Algorithms.isEmpty(tag.getValue())) {
-						newNode.putTagNoLC(tag.getKey(), tag.getValue());
+					if (poiType.getEditOsmTag2() != null) {
+						newNode.putTagNoLC(poiType.getEditOsmTag2(), poiType.getEditOsmValue2());
 					}
-				} else if (!Algorithms.isEmpty(tag.getKey()) && !Algorithms.isEmpty(tag.getValue())) {
+				} else if (!Algorithms.isEmpty(tag.getValue())) {
+					PoiCategory category = editPoiData.getPoiCategory();
+					if (category != null) {
+						newNode.putTagNoLC(category.getDefaultTag(), tag.getValue());
+					}
+				}
+				if (offlineEdit && !Algorithms.isEmpty(tag.getValue())) {
 					newNode.putTagNoLC(tag.getKey(), tag.getValue());
 				}
+			} else if (!Algorithms.isEmpty(tag.getKey()) && !Algorithms.isEmpty(tag.getValue())) {
+				newNode.putTagNoLC(tag.getKey(), tag.getValue());
 			}
-			EditPoiDialogFragment.commitEntity(action, newNode, mOpenstreetmapUtil.getEntityInfo(newNode.getId()), "", false,
-					result -> {
-						if (result != null) {
-							OsmEditingPlugin p = PluginsHelper.getPlugin(OsmEditingPlugin.class);
-							if (p != null && offlineEdit) {
-								List<OpenstreetmapPoint> points = p.getDBPOI().getOpenstreetmapPoints();
-								if (!points.isEmpty()) {
-									OsmPoint point = points.get(points.size() - 1);
-									mapActivity.getContextMenu().showOrUpdate(
-											new LatLon(point.getLatitude(), point.getLongitude()),
-											p.getOsmEditsLayer(mapActivity).getObjectName(point), point);
-								}
-							}
-							mapActivity.getMapView().refreshMap(true);
-						}
-						return false;
-					}, mapActivity, mOpenstreetmapUtil, null);
-
 		}
+		EditPoiDialogFragment.commitEntity(action, newNode, mOpenstreetmapUtil.getEntityInfo(newNode.getId()), "", false,
+				result -> {
+					if (result != null) {
+						OsmEditingPlugin p = PluginsHelper.getPlugin(OsmEditingPlugin.class);
+						if (p != null && offlineEdit) {
+							if (uploadExpected) {
+								mapActivity.getApp().showToastMessage(R.string.osm_changes_added_to_local_edits);
+							}
+							List<OpenstreetmapPoint> points = p.getDBPOI().getOpenstreetmapPoints();
+							if (!points.isEmpty()) {
+								OsmPoint point = points.get(points.size() - 1);
+								mapActivity.getContextMenu().showOrUpdate(
+										new LatLon(point.getLatitude(), point.getLongitude()),
+										p.getOsmEditsLayer(mapActivity).getObjectName(point), point);
+							}
+						}
+						mapActivity.getMapView().refreshMap(true);
+					} else if (!offlineEdit) {
+						// The upload failed: keep the POI in OSM edits to upload it later
+						OsmEditingPlugin p = PluginsHelper.getPlugin(OsmEditingPlugin.class);
+						if (p != null) {
+							commitPoi(mapActivity, node, editPoiData, p.getPoiModificationLocalUtil(), true);
+						}
+					}
+					return false;
+				}, mapActivity, mOpenstreetmapUtil, null);
 	}
 
 	@Override
