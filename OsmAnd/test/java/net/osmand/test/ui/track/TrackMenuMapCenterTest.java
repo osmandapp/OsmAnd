@@ -910,7 +910,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	@Test
-	public void testCancelledSaveFromExitDialogKeepsTrackMenuHidden() throws Throwable {
+	public void testNavigationAfterCancelledSaveFromExitDialogClosesHiddenTrackMenu() throws Throwable {
 		skipAppStartDialogs(app);
 		assertNotNull(selectedGpxFile);
 		ApplicationMode appMode = app.getSettings().getApplicationMode();
@@ -940,7 +940,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitTrackMenuSettled();
 			scenarioRule.getScenario().onActivity(activity ->
 					assertNull("Navigation did not close Plan route", activity.getFragmentsHelper().getMeasurementToolFragment()));
-			onTrackMenu(fragment -> assertTrue("The cancelled save showed the hidden track menu when Plan route closed", fragment.isHidden()));
+			scenarioRule.getScenario().onActivity(activity ->
+					assertNull("Navigation after the cancelled save did not close the hidden track menu",
+							activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG)));
 		} finally {
 			scenarioRule.getScenario().onActivity(activity -> {
 				Fragment trackMenu = activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG);

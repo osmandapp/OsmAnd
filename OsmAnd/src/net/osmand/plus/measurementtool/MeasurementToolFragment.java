@@ -1061,14 +1061,14 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 				if (points.size() == 1) {
 					targetPointsHelper.clearAllPoints(false);
 					targetPointsHelper.navigateToPoint(new LatLon(points.get(0).getLatitude(), points.get(0).getLongitude()), false, -1);
-					dismiss(mapActivity);
+					dismissForNavigation(mapActivity);
 					mapActions.enterRoutePlanningModeGivenGpx(null, appMode, null, null, true, true, MenuState.HEADER_ONLY);
 				} else {
 					String trackName = getSuggestedFileName();
 					if (editingCtx.hasRoute()) {
 						GpxFile gpx = editingCtx.exportGpx(trackName);
 						if (gpx != null) {
-							dismiss(mapActivity);
+							dismissForNavigation(mapActivity);
 							runNavigation(gpx, appMode);
 						} else {
 							app.showShortToastMessage(R.string.error_occurred_saving_gpx);
@@ -1080,7 +1080,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 						} else {
 							GpxFile gpx = new GpxFile(Version.getFullVersion(app));
 							gpx.addRoutePoints(points, true);
-							dismiss(mapActivity);
+							dismissForNavigation(mapActivity);
 							targetPointsHelper.clearAllPoints(false);
 							mapActions.enterRoutePlanningModeGivenGpx(gpx, appMode, null, null, true, true, MenuState.HEADER_ONLY);
 						}
@@ -2175,6 +2175,14 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		}
 	}
 
+	private void dismissForNavigation(@NonNull MapActivity mapActivity) {
+		TrackMenuFragment fragment = mapActivity.getFragmentsHelper().getTrackMenuFragment();
+		if (fragment != null && fragment.isHidden()) {
+			fragment.dismiss();
+		}
+		dismiss(mapActivity);
+	}
+
 	private void dismiss(@NonNull MapActivity mapActivity) {
 		dismiss(mapActivity, true);
 	}
@@ -2315,7 +2323,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			GpxFile gpx = editingCtx.exportGpx(trackName);
 			if (gpx != null) {
 				ApplicationMode appMode = editingCtx.getAppMode();
-				dismiss(mapActivity);
+				dismissForNavigation(mapActivity);
 				runNavigation(gpx, appMode);
 			} else {
 				app.showShortToastMessage(R.string.error_occurred_saving_gpx);
