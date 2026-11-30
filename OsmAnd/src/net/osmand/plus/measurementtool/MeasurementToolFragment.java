@@ -1504,8 +1504,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private void fitTrackOnMap() {
 		MapActivity mapActivity = getMapActivity();
 		KQuadRect rect = getTrackRect();
-		if (mapActivity != null && rect.getLeft() != 0 && rect.getRight() != 0) {
-			mapActivity.getMapView().fitRectToVisibleMap(rect.getLeft(), rect.getRight(), rect.getTop(), rect.getBottom());
+		if (mapActivity != null) {
+			mapActivity.getMapView().fitRectToVisibleMap(rect);
 		}
 	}
 

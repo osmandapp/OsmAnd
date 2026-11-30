@@ -562,9 +562,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 		KQuadRect rect = getTrackBounds();
 		if (mapActivity != null && rect != null) {
 			menuPosY = y;
-			if (rect.getLeft() != 0 && rect.getRight() != 0) {
-				mapActivity.getMapView().fitRectToVisibleMap(rect.getLeft(), rect.getRight(), rect.getTop(), rect.getBottom());
-			}
+			mapActivity.getMapView().fitRectToVisibleMap(rect);
 		}
 	}
 
