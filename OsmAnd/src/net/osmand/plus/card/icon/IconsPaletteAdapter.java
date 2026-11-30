@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import net.osmand.plus.card.icon.IconsPaletteAdapter.IconViewHolder;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class IconsPaletteAdapter<IconData> extends RecyclerView.Adapter<IconViewHolder> {
@@ -18,6 +19,7 @@ public class IconsPaletteAdapter<IconData> extends RecyclerView.Adapter<IconView
 	private final FragmentActivity activity;
 	private final IIconsPaletteController<IconData> controller;
 	private final boolean nightMode;
+	private List<IconData> icons;
 
 	public IconsPaletteAdapter(@NonNull FragmentActivity activity,
 	                           @NonNull IIconsPaletteController<IconData> controller,
@@ -25,10 +27,12 @@ public class IconsPaletteAdapter<IconData> extends RecyclerView.Adapter<IconView
 		this.activity = activity;
 		this.controller = controller;
 		this.nightMode = nightMode;
+		this.icons = new ArrayList<>(controller.getIcons());
 	}
 
 	@SuppressLint("NotifyDataSetChanged")
 	public void updateIconsList() {
+		icons = new ArrayList<>(controller.getIcons());
 		notifyDataSetChanged();
 	}
 
@@ -41,7 +45,7 @@ public class IconsPaletteAdapter<IconData> extends RecyclerView.Adapter<IconView
 
 	@Override
 	public void onBindViewHolder(@NonNull IconViewHolder holder, int position) {
-		IconData icon = controller.getIcons().get(position);
+		IconData icon = icons.get(position);
 		boolean isSelected = controller.isSelectedIcon(icon);
 		int controlsColor = controller.getIconsAccentColor(nightMode);
 		IconsPaletteElements<IconData> paletteElements = controller.getPaletteElements(activity, nightMode);
@@ -57,12 +61,12 @@ public class IconsPaletteAdapter<IconData> extends RecyclerView.Adapter<IconView
 	}
 
 	public int indexOf(@Nullable IconData icon) {
-		return controller.getIcons().indexOf(icon);
+		return icons.indexOf(icon);
 	}
 
 	@Override
 	public int getItemCount() {
-		return controller.getIcons().size();
+		return icons.size();
 	}
 
 	static class IconViewHolder extends RecyclerView.ViewHolder {
