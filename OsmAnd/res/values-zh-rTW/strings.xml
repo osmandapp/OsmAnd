@@ -5366,4 +5366,13 @@
     <string name="free_region_maps_deactivated">%2$s 的地圖目前處於停用狀態。%1$s 尚未下載。</string>
     <string name="free_region_activate_title">變更您的免費區域？</string>
     <string name="free_region_activate_descr">免費版本包含一個區域的地圖。%1$s 將成為您的免費區域，而 %2$s 的地圖將被停用。</string>
+    <string name="route_calculation_fast_mixed_maps_warning">地圖的日期不一致：%1$s。快速路線規劃可能不完整，請更新地圖。</string>
+    <string name="shadows_hillshade_description">當「地形」顯示「地形陰影」時，「陰影」功能將被關閉：因為「地形陰影」已對地形相對高度繪製了陰影。</string>
+    <string name="sun_light_manual">手動</string>
+    <string name="fullscreen_mode_also_hide">也隱藏</string>
+    <string name="fullscreen_mode_status_bar">狀態列</string>
+    <string name="fullscreen_mode_status_bar_descr">時間、通知、電池</string>
+    <string name="fullscreen_mode_navigation_bar">導覽列</string>
+    <string name="fullscreen_mode_navigation_bar_descr">返回、首頁、近期</string>
+    <string name="fullscreen_mode_bars_footer">從螢幕邊緣向內滑動，即可暫時顯示隱藏的工具列。輕點地圖即可恢復原狀。</string>
 </resources>
