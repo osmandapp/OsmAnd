@@ -11,22 +11,20 @@ import java.util.List;
  * <p>
  * A plain argmin over the whole track breaks round trips: near the start of a loop the last point is often
  * the nearest one, and nothing of the track is left to follow (#25428, #13851, #11717). Here the track is
- * split into passes near the position: at the track start the whole track wins, elsewhere the earliest pass,
- * or, when the position is moving, the pass on the road the position is on going the way it moves (#15013),
- * so a loop, an out-and-back or a figure-eight starts from its beginning instead of its end.
+ * split into lines near the position: at the track start the whole track wins, elsewhere the nearest line going
+ * the way the position moves (#15013), or, of lines equally near, the earliest one at the start and the one
+ * nearest to the previous position on the track on recalculation, so a loop, an out-and-back or a figure-eight
+ * starts from its beginning instead of its end, and a road driven twice is followed on the pass of the heading.
  */
 public class TrackStartPointFinder {
 
 	// same as the distance under which no connecting route segment is inserted
 	private static final float SAME_PLACE_DISTANCE = 60;
-	// on recalculation the start may be this far behind where the previous route was
-	private static final float SEARCH_BACK_DISTANCE = 300;
+	// lines of the track this much farther than the nearest one may still be the one to follow
+	private static final double NEAR_DISTANCE = 30;
 	private static final float MIN_SPEED_FOR_BEARING = 1;
 	private static final double MAX_BEARING_DIFF = 90;
-	// a later pass beats an earlier one going the same way only when it fits the heading this much better,
-	// so laps of a loop or a road driven twice the same way keep the earliest pass
-	private static final double CLEARLY_BETTER_FIT = MAX_BEARING_DIFF / 2;
-	// GPS error: a segment this much farther than the nearest one may still be the road the position is on
+	// GPS error: lines this much farther than the nearest one are as near as it
 	private static final double SAME_ROAD_DISTANCE = 10;
 	// neighbouring points of a recorded track jitter by a few metres
 	private static final float MIN_BEARING_DISTANCE = 20;
@@ -45,9 +43,9 @@ public class TrackStartPointFinder {
 	}
 
 	/**
-	 * @param previousDistanceToFinish on recalculation what was left of the previous route: passes that get that
-	 *                                 far are preferred, nothing more than SEARCH_BACK_DISTANCE behind it is
-	 *                                 considered; a negative value when there is no previous route
+	 * @param previousDistanceToFinish on recalculation what was left of the previous route: of lines equally near,
+	 *                                 the one nearest to that place on the track is taken; a negative value when
+	 *                                 there is no previous route
 	 * @return index of the point to start from, 0 for an empty track or no position
 	 */
 	public int findStartIndex(Location position, float previousDistanceToFinish) {
@@ -56,106 +54,94 @@ public class TrackStartPointFinder {
 			return 0;
 		}
 		boolean recalculation = previousDistanceToFinish >= 0;
-		float[] toFinish = recalculation ? new float[size] : null;
-		int first = 0;
-		if (recalculation) {
-			first = size - 1;
-			while (first > 0) {
-				float d = toFinish[first] + track.get(first - 1).distanceTo(track.get(first));
-				if (d > previousDistanceToFinish + SEARCH_BACK_DISTANCE) {
-					break;
-				}
-				toFinish[--first] = d;
-			}
-		}
-		float[] dist = new float[size];
-		float minDist = Float.MAX_VALUE;
-		for (int i = first; i < size; i++) {
-			dist[i] = track.get(i).distanceTo(position);
-			minDist = Math.min(minDist, dist[i]);
-		}
 		// the tail of a loop or an out-and-back passes the start too: whichever way the position moves, start from
-		// the beginning, even of a loop that never leaves the area, unless the recalculation window excludes it
-		if (first == 0 && dist[0] <= SAME_PLACE_DISTANCE) {
+		// the beginning, even of a loop that never leaves the area. Not on recalculation, the loop is driven already
+		if (size == 1 || (!recalculation && track.get(0).distanceTo(position) <= SAME_PLACE_DISTANCE)) {
 			return 0;
+		}
+		double[] segDist = new double[size - 1];
+		double[] fromStart = new double[size];
+		double minDist = Double.MAX_VALUE;
+		for (int s = 0; s < size - 1; s++) {
+			segDist[s] = segmentDistance(s, position);
+			minDist = Math.min(minDist, segDist[s]);
+			fromStart[s + 1] = fromStart[s] + track.get(s).distanceTo(track.get(s + 1));
 		}
 		boolean moving = !routePoints && position.hasBearing()
 				&& (!position.hasSpeed() || position.getSpeed() >= MIN_SPEED_FOR_BEARING);
-		float nearDist = minDist + SAME_PLACE_DISTANCE;
-		float leaveDist = nearDist + SAME_PLACE_DISTANCE;
-		// passes as {first point, last point, nearest point}
-		List<int[]> passes = new ArrayList<>();
-		int passFirst = -1;
-		int passNearest = -1;
-		for (int i = first; i <= size; i++) {
-			if (i == size || dist[i] > leaveDist) {
-				// the track left the area (or ended): the pass so far is done
-				if (passNearest != -1 && dist[passNearest] <= nearDist) {
-					passes.add(new int[] {passFirst, i - 1, passNearest});
-				}
-				passFirst = -1;
-				passNearest = -1;
+		// lines as {first segment, last segment, nearest segment}
+		List<int[]> lines = new ArrayList<>();
+		for (int s = 0; s < size - 1; s++) {
+			if (segDist[s] > minDist + NEAR_DISTANCE) {
+				continue;
+			}
+			int[] line = lines.isEmpty() ? null : lines.get(lines.size() - 1);
+			if (line == null || line[1] != s - 1) {
+				lines.add(new int[] {s, s, s});
 			} else {
-				if (passFirst == -1) {
-					passFirst = i;
-				}
-				if (passNearest == -1 || dist[i] < dist[passNearest]) {
-					passNearest = i;
-				}
-			}
-		}
-		// the road the position is on: the segments next to the nearest one, of any pass. A route has points only
-		// at turns, so the segments to the points out of the area count too
-		double roadDist = Double.MAX_VALUE;
-		for (int[] pass : passes) {
-			for (int s = Math.max(pass[0] - 1, 0); moving && s <= pass[1] && s < size - 1; s++) {
-				roadDist = Math.min(roadDist, segmentDistance(s, position));
-			}
-		}
-		roadDist += SAME_ROAD_DISTANCE;
-		int best = -1;
-		int bestRank = -1;
-		double bestBearingDiff = 0;
-		for (int[] pass : passes) {
-			boolean reachesPrevious = !recalculation || toFinish[pass[1]] <= previousDistanceToFinish;
-			// the segment of the pass on that road fitting the heading best; a pass not on that road does not go
-			// the way the position moves. Only the visit of the road nearest to the position counts: a pass may come
-			// by twice, e.g. both legs of a hairpin, and the bend between them leaves the road
-			double bearingDiff = moving ? 180 : 0;
-			int nearSeg = -1;
-			double nearSegDist = Double.MAX_VALUE;
-			for (int s = Math.max(pass[0] - 1, 0); moving && s <= pass[1] && s < size - 1; s++) {
-				double d = segmentDistance(s, position);
-				if (d < nearSegDist) {
-					nearSegDist = d;
-					nearSeg = s;
-				}
-			}
-			int lo = nearSeg, hi = nearSeg;
-			while (moving && lo > Math.max(pass[0] - 1, 0) && segmentDistance(lo - 1, position) <= roadDist) {
-				lo--;
-			}
-			while (moving && hi < Math.min(pass[1], size - 2) && segmentDistance(hi + 1, position) <= roadDist) {
-				hi++;
-			}
-			for (int s = lo; moving && s <= hi; s++) {
+				line[1] = s;
 				// a repeated point has no direction of its own
-				if (track.get(s).distanceTo(track.get(s + 1)) > 0 && segmentDistance(s, position) <= roadDist) {
-					bearingDiff = Math.min(bearingDiff, bearingDiff(s, position));
+				if (segDist[s] < segDist[line[2]] || fromStart[line[2]] == fromStart[line[2] + 1]) {
+					line[2] = s;
 				}
 			}
-			boolean sameWay = bearingDiff <= MAX_BEARING_DIFF;
-			int rank = (reachesPrevious ? 2 : 0) + (sameWay ? 1 : 0);
-			// the earliest pass of the best rank, unless a later one going the same way clearly fits better: next to
-			// a turn the passes share it, but only one goes on the way the position moves
-			if (rank > bestRank || (sameWay && rank == bestRank
-					&& bearingDiff < bestBearingDiff - CLEARLY_BETTER_FIT)) {
-				best = pass[2];
-				bestRank = rank;
-				bestBearingDiff = bearingDiff;
+		}
+		// lines going the way the position moves; when none does, all of them, to be followed with a U-turn. The way
+		// a line goes is that of its segment nearest to the position: next to a turn the other road does not count
+		List<int[]> candidates = new ArrayList<>();
+		for (int[] line : lines) {
+			if (!moving || lineBearingDiff(line, segDist, position) <= MAX_BEARING_DIFF) {
+				candidates.add(line);
 			}
 		}
-		return best;
+		boolean fits = moving && !candidates.isEmpty();
+		if (candidates.isEmpty()) {
+			candidates = lines;
+		}
+		double bestDist = Double.MAX_VALUE;
+		for (int[] line : candidates) {
+			bestDist = Math.min(bestDist, segDist[line[2]]);
+		}
+		// of lines equally near (a road driven twice the same way, laps of a loop) the earliest one at the start, the
+		// one nearest to where the previous route was on recalculation
+		double previous = recalculation ? fromStart[size - 1] - previousDistanceToFinish : 0;
+		double minDiff = Double.MAX_VALUE;
+		for (int[] line : candidates) {
+			if (fits && segDist[line[2]] <= bestDist + SAME_ROAD_DISTANCE) {
+				minDiff = Math.min(minDiff, lineBearingDiff(line, segDist, position));
+			}
+		}
+		int[] best = new int[] {0, 0};
+		double bestFromPrevious = Double.MAX_VALUE;
+		for (int[] line : candidates) {
+			if (segDist[line[2]] <= bestDist + SAME_ROAD_DISTANCE
+					&& (!fits || lineBearingDiff(line, segDist, position) <= minDiff + MAX_BEARING_DIFF / 2)) {
+				double fromPrevious = Math.abs(projection(line[2], position, fromStart) - previous);
+				if (fromPrevious < bestFromPrevious) {
+					best = line;
+					bestFromPrevious = fromPrevious;
+				}
+			}
+		}
+		int nearest = best[0];
+		for (int i = best[0]; i <= best[1] + 1; i++) {
+			if (track.get(i).distanceTo(position) < track.get(nearest).distanceTo(position)) {
+				nearest = i;
+			}
+		}
+		return nearest;
+	}
+
+	// the heading fit of a line: the best of its segments as near as its nearest one within GPS error. A route has
+	// points only at turns, and next to a turn the nearest segment may be the other road by a fraction of a metre
+	private double lineBearingDiff(int[] line, double[] segDist, Location position) {
+		double diff = 180;
+		for (int s = line[0]; s <= line[1]; s++) {
+			if (segDist[s] <= segDist[line[2]] + SAME_ROAD_DISTANCE && track.get(s).distanceTo(track.get(s + 1)) > 0) {
+				diff = Math.min(diff, bearingDiff(s, position));
+			}
+		}
+		return diff;
 	}
 
 	private double segmentDistance(int segment, Location position) {
@@ -165,8 +151,16 @@ public class TrackStartPointFinder {
 				a.getLatitude(), a.getLongitude(), b.getLatitude(), b.getLongitude());
 	}
 
+	// how far along the track the position projects onto the segment
+	private double projection(int segment, Location position, double[] fromStart) {
+		Location a = track.get(segment);
+		Location b = track.get(segment + 1);
+		return fromStart[segment] + a.distanceTo(b) * MapUtils.getProjectionCoeff(position.getLatitude(),
+				position.getLongitude(), a.getLatitude(), a.getLongitude(), b.getLatitude(), b.getLongitude());
+	}
+
 	// difference of the heading from the way the track goes on over MIN_BEARING_DISTANCE from where the position
-	// projects onto the segment: a jittery recorded track is smoothed, and a pass turning away right there does
+	// projects onto the segment: a jittery recorded track is smoothed, and a line turning away right there does
 	// not go the way of a position moving on
 	private double bearingDiff(int segment, Location position) {
 		Location a = track.get(segment);
