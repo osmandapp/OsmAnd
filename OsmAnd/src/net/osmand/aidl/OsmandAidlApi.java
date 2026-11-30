@@ -253,7 +253,8 @@ public class OsmandAidlApi {
 	private static final int DEFAULT_ZOOM = 15;
 
 	private final OsmandApplication app;
-	private Map<String, BroadcastReceiver> receivers = new TreeMap<>();
+	// per activity: the next MapActivity can be created before the old one gets onDestroy
+	private final Map<MapActivity, List<BroadcastReceiver>> receivers = new HashMap<>();
 	private static final String CONNECTIONS_PREFS = "aidl_connections";
 	private static final String CONNECTED_APPS_KEY = "connected_apps";
 
@@ -312,19 +313,20 @@ public class OsmandAidlApi {
 
 	public void onDestroyMapActivity(MapActivity mapActivity) {
 		app.getAppCustomization().removeListener(mapActivity);
-		this.mapActivity = null;
-		mapActivityActive = false;
-		for (BroadcastReceiver b : receivers.values()) {
-			if (b == null) {
-				continue;
-			}
-			try {
-				mapActivity.unregisterReceiver(b);
-			} catch (IllegalArgumentException e) {
-				LOG.error(e.getMessage(), e);
+		if (this.mapActivity == mapActivity) {
+			this.mapActivity = null;
+			mapActivityActive = false;
+		}
+		List<BroadcastReceiver> activityReceivers = receivers.remove(mapActivity);
+		if (activityReceivers != null) {
+			for (BroadcastReceiver b : activityReceivers) {
+				try {
+					mapActivity.unregisterReceiver(b);
+				} catch (IllegalArgumentException e) {
+					LOG.error(e.getMessage(), e);
+				}
 			}
 		}
-		receivers = new TreeMap<>();
 	}
 
 	public boolean isUpdateAllowed() {
@@ -486,7 +488,7 @@ public class OsmandAidlApi {
 
 	private void registerReceiver(BroadcastReceiver rec, MapActivity ma, String filter) {
 		try {
-			receivers.put(filter, rec);
+			receivers.computeIfAbsent(ma, a -> new ArrayList<>()).add(rec);
 			ContextCompat.registerReceiver(ma, rec, new IntentFilter(filter), ContextCompat.RECEIVER_NOT_EXPORTED);
 		} catch (IllegalStateException e) {
 			LOG.error(e);
