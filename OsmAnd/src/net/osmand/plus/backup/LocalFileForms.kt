@@ -13,7 +13,7 @@ class LocalFileForms {
 		if (parent == null || KUnicode.isAscii(file.path)) {
 			return file
 		}
-		val dir = if (parent.exists()) parent else fileToWrite(parent)
+		val dir = fileToWrite(parent)
 		val name = file.name
 		if (KUnicode.isAscii(name)) {
 			return File(dir, name)

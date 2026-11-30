@@ -34,6 +34,7 @@ public class GpxDirSettingsItem extends SettingsItem {
 	private GpxDbHelper gpxDbHelper;
 
 	private GpxDirItem dirItem;
+	private LocalFileForms localFileForms = new LocalFileForms();
 
 	public GpxDirSettingsItem(@NonNull OsmandApplication app, @NonNull GpxDirItem dirItem) {
 		super(app);
@@ -106,9 +107,13 @@ public class GpxDirSettingsItem extends SettingsItem {
 		}
 	}
 
+	public void useExistingFileForm(@NonNull LocalFileForms localFileForms) {
+		this.localFileForms = localFileForms;
+	}
+
 	@NonNull
 	private GpxDirItem getExistingFormDirItem() {
-		File dir = new LocalFileForms().fileToWrite(SharedUtil.jFile(dirItem.getFile()));
+		File dir = localFileForms.fileToWrite(SharedUtil.jFile(dirItem.getFile()));
 		KFile file = SharedUtil.kFile(dir);
 		if (file.path().equals(dirItem.getFile().path())) {
 			return dirItem;

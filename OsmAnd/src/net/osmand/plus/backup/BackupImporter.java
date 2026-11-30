@@ -20,9 +20,11 @@ import net.osmand.plus.settings.backend.backup.SettingsItemsFactory;
 import net.osmand.plus.settings.backend.backup.items.CollectionSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem.FileSubtype;
+import net.osmand.plus.settings.backend.backup.items.GpxDirSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.GpxSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.plus.utils.FileUtils;
+import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 
@@ -175,6 +177,8 @@ class BackupImporter {
 				if (!error) {
 					if (item instanceof FileSettingsItem fileItem) {
 						fileItem.useExistingFileForm(localFileForms);
+					} else if (item instanceof GpxDirSettingsItem dirItem) {
+						dirItem.useExistingFileForm(localFileForms);
 					}
 					is = new FileInputStream(tempFile);
 					File file = reader.readFromStream(is, tempFile, remoteFile.getName());
@@ -347,8 +351,9 @@ class BackupImporter {
 			if (fileName.endsWith(INFO_EXT)) {
 				boolean delete = false;
 				String origFileName = remoteFile.getName().substring(0, remoteFile.getName().length() - INFO_EXT.length());
+				String nfcOrigFileName = KUnicode.INSTANCE.normalizeNFC(origFileName);
 				for (RemoteFile file : filesToDelete) {
-					if (file.getName().equals(origFileName)) {
+					if (KUnicode.INSTANCE.normalizeNFC(file.getName()).equals(nfcOrigFileName)) {
 						delete = true;
 						break;
 					}
@@ -360,7 +365,7 @@ class BackupImporter {
 					remoteInfoFilesMap.put(getInfoTempFile(tempDir, remoteFile), remoteFile);
 				}
 				String itemFileName = fileName.substring(0, fileName.length() - INFO_EXT.length());
-				remoteInfoNames.add(itemFileName);
+				remoteInfoNames.add(KUnicode.INSTANCE.normalizeNFC(itemFileName));
 				remoteInfoFiles.add(remoteFile);
 			} else if (!remoteItemFilesMap.containsKey(fileName)) {
 				remoteItemFilesMap.put(fileName, remoteFile);
@@ -382,7 +387,7 @@ class BackupImporter {
 	                                          @NonNull Map<String, RemoteFile> remoteItemFilesMap,
 	                                          @NonNull Set<String> remoteInfoNames) {
 		for (Entry<String, RemoteFile> remoteFileEntry : remoteItemFilesMap.entrySet()) {
-			String itemFileName = remoteFileEntry.getKey();
+			String itemFileName = KUnicode.INSTANCE.normalizeNFC(remoteFileEntry.getKey());
 			RemoteFile remoteFile = remoteFileEntry.getValue();
 			boolean hasInfo = false;
 			for (String remoteInfoName : remoteInfoNames) {

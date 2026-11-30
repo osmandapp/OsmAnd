@@ -8,6 +8,7 @@ import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ public class PrepareBackupResult {
 	private Map<String, RemoteFile> remoteFiles;
 	private Map<String, RemoteFile> uniqueRemoteFiles;
 	private Map<String, RemoteFile> normalizedRemoteFiles;
+	private Map<String, RemoteFile> normalizedInfoRemoteFiles;
 	private Map<String, RemoteFile> uniqueInfoRemoteFiles;
 	private Map<String, RemoteFile> deletedRemoteFiles;
 	private Map<String, RemoteFile> oldRemoteFiles;
@@ -80,7 +82,9 @@ public class PrepareBackupResult {
 
 	@Nullable
 	public RemoteFile getNormalizedRemoteFile(@NonNull String type, @NonNull String fileName) {
-		return normalizedRemoteFiles.get(KUnicode.INSTANCE.normalizeNFC(getTypeWithName(type, fileName)));
+		String key = KUnicode.INSTANCE.normalizeNFC(getTypeWithName(type, fileName));
+		RemoteFile remoteFile = normalizedRemoteFiles.get(key);
+		return remoteFile != null ? remoteFile : normalizedInfoRemoteFiles.get(key);
 	}
 
 	public Map<String, RemoteFile> getNormalizedRemoteFiles() {
@@ -137,7 +141,10 @@ public class PrepareBackupResult {
 			}
 		}
 		this.uniqueRemoteFiles = uniqueRemoteFiles;
-		this.normalizedRemoteFiles = normalizeRemoteFiles(uniqueRemoteFiles, deletedRemoteFiles);
+		List<RemoteFile> uniqueAndDeletedFiles = new ArrayList<>(uniqueRemoteFiles.values());
+		uniqueAndDeletedFiles.addAll(deletedRemoteFiles.values());
+		this.normalizedRemoteFiles = normalizeRemoteFiles(uniqueAndDeletedFiles);
+		this.normalizedInfoRemoteFiles = normalizeRemoteFiles(uniqueInfoRemoteFiles.values());
 		this.uniqueInfoRemoteFiles = uniqueInfoRemoteFiles;
 		this.deletedRemoteFiles = deletedRemoteFiles;
 		this.oldRemoteFiles = oldRemoteFiles;
@@ -145,10 +152,7 @@ public class PrepareBackupResult {
 	}
 
 	@NonNull
-	private Map<String, RemoteFile> normalizeRemoteFiles(@NonNull Map<String, RemoteFile> uniqueRemoteFiles,
-			@NonNull Map<String, RemoteFile> deletedRemoteFiles) {
-		List<RemoteFile> files = new ArrayList<>(uniqueRemoteFiles.values());
-		files.addAll(deletedRemoteFiles.values());
+	private Map<String, RemoteFile> normalizeRemoteFiles(@NonNull Collection<RemoteFile> files) {
 		Map<String, RemoteFile> result = new HashMap<>(files.size());
 		for (RemoteFile remoteFile : files) {
 			String key = remoteFile.getNormalizedTypeNamePath();

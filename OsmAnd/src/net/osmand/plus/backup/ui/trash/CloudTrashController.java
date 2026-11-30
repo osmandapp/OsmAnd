@@ -35,6 +35,7 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -85,7 +86,7 @@ public class CloudTrashController {
 
 	@NonNull
 	public List<TrashItem> collectTrashItems() {
-		List<TrashItem> items = new ArrayList<>();
+		Map<String, TrashItem> items = new HashMap<>();
 		PrepareBackupResult backup = backupHelper.getBackup();
 		Map<String, RemoteFile> oldFiles = backup.getRemoteFiles(OLD);
 		Map<String, RemoteFile> deletedFiles = backup.getRemoteFiles(DELETED);
@@ -93,11 +94,16 @@ public class CloudTrashController {
 			for (Map.Entry<String, RemoteFile> entry : deletedFiles.entrySet()) {
 				RemoteFile oldFile = oldFiles.get(entry.getKey());
 				if (oldFile != null) {
-					items.add(new TrashItem(oldFile, entry.getValue()));
+					RemoteFile deletedFile = entry.getValue();
+					String key = deletedFile.getNormalizedTypeNamePath();
+					TrashItem existing = items.get(key);
+					if (existing == null || deletedFile.getUpdatetimems() > existing.deletedFile.getUpdatetimems()) {
+						items.put(key, new TrashItem(oldFile, deletedFile));
+					}
 				}
 			}
 		}
-		return items;
+		return new ArrayList<>(items.values());
 	}
 
 	public void showClearConfirmationDialog() {

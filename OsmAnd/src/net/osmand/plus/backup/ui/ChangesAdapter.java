@@ -20,6 +20,7 @@ import net.osmand.plus.backup.ui.status.ItemViewHolder;
 import net.osmand.plus.backup.ui.status.StatusViewHolder;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.utils.UiUtilities;
+import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
@@ -164,8 +165,9 @@ public class ChangesAdapter extends RecyclerView.Adapter<ViewHolder> implements 
 
 	@Nullable
 	private CloudChangeItem getChangeItem(@NonNull String type, @NonNull String fileName) {
+		String nfcFileName = KUnicode.INSTANCE.normalizeNFC(fileName);
 		for (CloudChangeItem item : cloudChangeItems) {
-			if (Algorithms.stringsEqual(item.fileName, fileName)
+			if (item.fileName != null && KUnicode.INSTANCE.normalizeNFC(item.fileName).equals(nfcFileName)
 					&& item.settingsItem.getType() == SettingsItemType.fromName(type)) {
 				return item;
 			}
