@@ -907,7 +907,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		openTrackMenu();
 		scenarioRule.getScenario().onActivity(activity -> mapView.setElevationAngle(45));
 		zoomIntoTrack();
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 
 		clickViewWithId(R.id.map_center_on_track);
 		awaitTrackMenuSettled();
@@ -1106,7 +1106,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		openTrackMenu();
 
 		zoomIntoTrack();
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		clickViewWithId(R.id.map_center_on_track);
 		awaitTrackMenuSettled();
 		float fitted = app.getOsmandMap().getMapView().getZoom();
@@ -1118,7 +1118,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			mapView.refreshMap();
 		});
 		awaitTrackMenuSettled();
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		clickViewWithId(R.id.map_center_on_track);
 		awaitTrackMenuSettled();
 		assertEquals("The tap has to zoom in to fit the track", fitted, app.getOsmandMap().getMapView().getZoom(), 1f);
@@ -1152,7 +1152,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		openTrackMenu();
 
 		zoomIntoTrack();
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		float startZoom = getRendererZoom();
 		List<Float> zooms = sampleDuringSyncTap(1000, this::getRendererZoom);
 		float endZoom = getRendererZoom();
@@ -1255,7 +1255,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertManualActionTurnsSyncOff(@NonNull String action, @NonNull Runnable perform) {
-		onTrackMenu(fragment -> fragment.setMapInSync(true));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(true));
 		assertTrue(isTrackMenuInSync());
 		perform.run();
 		awaitTrackMenuSettled();
@@ -1547,7 +1547,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		requireSelectedTrack();
 		openTrackMenu();
 		zoomIntoTrack();
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		LatLon target = getMapTarget();
 		float zoom = app.getOsmandMap().getMapView().getZoom();
 
@@ -1659,7 +1659,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		int state = fromTrackMenu(TrackMenuFragment::getCurrentMenuState);
 		assertTrackFittedAboveMenu(state);
 
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		scenarioRule.getScenario().onActivity(open::accept);
 		awaitTrackMenuSettled();
 		zoomIntoTrack();
@@ -1674,7 +1674,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private boolean isTrackMenuInSync() {
-		return fromTrackMenu(TrackMenuFragment::isMapInSync);
+		return fromTrackMenu(fragment -> app.getMapViewTrackingUtilities().isTrackMapInSync());
 	}
 
 	@Test
@@ -1682,7 +1682,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		requireSelectedTrack();
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 		openTrackMenu();
-		onTrackMenu(fragment -> fragment.setMapInSync(true));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(true));
 		awaitTrackMenuSettled();
 
 		openPlanRouteFromTrackMenu();
@@ -1822,7 +1822,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		clickViewWithId(R.id.action_track);
 		awaitTrackMenuSettled();
 		zoomIntoTrack();
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		LatLon target = getMapTarget();
 
 		TrkSegment segment = selectedGpxFile.getGpxFile().getTracks().get(0).getSegments().get(0);
@@ -1886,7 +1886,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 		boolean inSync = fromActivity(activity -> {
 			MeasurementToolFragment fragment = activity.getFragmentsHelper().getMeasurementToolFragment();
-			fragment.setMapInSync(true);
+			app.getMapViewTrackingUtilities().setTrackMapInSync(true);
 			fragment.clearAllOnClick();
 			return fragment.isMapInSync();
 		});
@@ -2639,11 +2639,11 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private float zoomTwoLevelsIntoFittedTrack() throws Throwable {
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		clickViewWithId(R.id.map_center_on_track);
 		awaitTrackMenuSettled();
 		float fittedZoom = getRendererZoom();
-		onTrackMenu(fragment -> fragment.setMapInSync(false));
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		scenarioRule.getScenario().onActivity(activity -> {
 			OsmandMapTileView mapView = activity.getMapView();
 			mapView.setIntZoom((int) fittedZoom + 2);
@@ -2733,7 +2733,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitTrackMenuSettled();
 			onTrackMenu(fragment -> assertEquals("Menu state", MenuState.HALF_SCREEN, fragment.getCurrentMenuState()));
 			assertTrue("Opening the Track tab has to keep the track centered", MapUtils.getDistance(target, getMapTarget()) < 1);
-			onTrackMenu(fragment -> fragment.setMapInSync(true));
+			onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(true));
 			scenarioRule.getScenario().onActivity(activity -> activity.getMapView().setIntZoom(ZOOM_INTO_TRACK));
 			awaitTrackMenuSettled();
 			boolean chartShown = fromTrackMenu(fragment -> findChart(fragment.requireView()) != null);

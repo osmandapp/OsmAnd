@@ -158,7 +158,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 				obs.removeOnGlobalLayoutListener(this);
 				if (getMapActivity() != null) {
 					updateInfo(false);
-					if (forceFitTrackOnMap && app.getMapViewTrackingUtilities().isTrackMapInSync()) {
+					if (forceFitTrackOnMap && menu.isMapSyncActive()) {
 						menu.fitTrackOnMap();
 					}
 				}

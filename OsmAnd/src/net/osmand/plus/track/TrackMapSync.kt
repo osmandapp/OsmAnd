@@ -25,10 +25,13 @@ class TrackMapSync @JvmOverloads constructor(
 
 	private var button: TrackMapSyncButton? = null
 
-	var rememberedSync: Boolean? = null
+	private var rememberedSync: Boolean? = null
 
 	val isInSync: Boolean
 		get() = app.mapViewTrackingUtilities.isTrackMapInSync
+
+	val syncToSave: Boolean
+		get() = rememberedSync ?: isInSync
 
 	fun attach(button: TrackMapSyncButton, nightMode: Boolean) {
 		detach()
