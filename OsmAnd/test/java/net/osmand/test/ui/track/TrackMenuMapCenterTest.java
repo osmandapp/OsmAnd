@@ -137,6 +137,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -160,6 +161,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	private static final int ZOOM_INTO_TRACK = 18;
 	private static final int PICKED_TWICE_COUNT = 80;
 	private static final int SMALL_DRAG_PX = 40;
+	private static final float ABOVE_PANEL_RATIO = 0.62f;
 
 	@Rule
 	public ActivityScenarioRule<MapActivity> scenarioRule = new ActivityScenarioRule<>(MapActivity.class);
@@ -239,6 +241,12 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 	}
 
+	private void openTrackMenuFromMap() {
+		requireSelectedTrack();
+		scenarioRule.getScenario().onActivity(activity -> TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
+		awaitTrackMenuSettled();
+	}
+
 	private <T> T fromActivity(@NonNull Function<MapActivity, T> read) {
 		List<T> holder = new ArrayList<>(1);
 		scenarioRule.getScenario().onActivity(activity -> holder.add(read.apply(activity)));
@@ -262,14 +270,28 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		return true;
 	}
 
-	private <T> List<T> sampleDuringSyncTap(long durationMs, @NonNull Supplier<T> sample) {
+	@NonNull
+	private Runnable turnOnMapAnimations() {
 		OsmandPreference<Boolean> noAnimations = app.getSettings().DO_NOT_USE_ANIMATIONS;
 		boolean noAnimationsBefore = noAnimations.get();
+		noAnimations.set(false);
+		return () -> noAnimations.set(noAnimationsBefore);
+	}
+
+	private void tapSyncButton() {
+		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+	}
+
+	@NonNull
+	private OsmandMapTileView getMapView() {
+		return app.getOsmandMap().getMapView();
+	}
+
+	private <T> List<T> sampleDuringSyncTap(long durationMs, @NonNull Supplier<T> sample) {
 		List<T> samples = new ArrayList<>();
+		Runnable restoreAnimations = turnOnMapAnimations();
 		try {
-			noAnimations.set(false);
-			scenarioRule.getScenario().onActivity(activity ->
-					findShownView(activity.getWindow().getDecorView(), R.id.map_center_on_track).performClick());
+			tapSyncButton();
 			long end = SystemClock.uptimeMillis() + durationMs;
 			while (SystemClock.uptimeMillis() < end) {
 				samples.add(sample.get());
@@ -277,14 +299,13 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			}
 			awaitTrackMenuSettled();
 		} finally {
-			noAnimations.set(noAnimationsBefore);
+			restoreAnimations.run();
 		}
 		return samples;
 	}
 
 	@Test
 	public void testMapCenterMovedAboveTrackMenu() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 
 		openTrackMenu();
@@ -305,11 +326,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testOnlyTrackMenuZoomButtonsShownInPortrait() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("The track menu has its own zoom buttons in portrait only", isPortrait());
-		scenarioRule.getScenario().onActivity(activity ->
-				TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
-		awaitTrackMenuSettled();
+		openTrackMenuFromMap();
 		onTrackMenu(fragment -> assertEquals("Menu state", MenuState.HEADER_ONLY, fragment.getCurrentMenuState()));
 
 		assertEquals("Shown zoom in buttons", 1, countShownMapButtons(ZoomInButton.class));
@@ -323,7 +341,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@Test
 	public void testMapCenterAboveMenuOnEveryTab() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 		openTrackMenu();
 
@@ -343,7 +360,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@Test
 	public void testTrackFittedAboveMenuWhenOpened() {
-		requireSelectedTrack();
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 
 		zoomIntoTrack();
@@ -357,7 +373,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@Test
 	public void testMapCenterKeptAfterSmallMenuDrag() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("Only the menu at the bottom of the screen is dragged", isPortrait());
 		openTrackMenu();
 		clickTrackMenuTab(R.id.action_track);
@@ -383,7 +398,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@Test
 	public void testMapCenterKeptAfterReturnFromBackground() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 		clickTrackMenuTab(R.id.action_track);
 		awaitTrackMenuSettled();
@@ -474,7 +488,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@Test
 	public void testMapCenterRestoredBelowTopPanelAfterMenuClosed() throws Throwable {
-		requireSelectedTrack();
 		// without a map of the track region, the map download suggestion hides the top panel once the track is fitted
 		boolean suggestMapEnabled = setSuggestMapEnabled(false);
 		boolean widgetEnabled = setTopPanelWidget(true);
@@ -561,7 +574,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		scenarioRule.getScenario().onActivity(activity -> {
 			Rect visibleRect = getDisplayPositionManager().getVisibleMapRect();
 			assertNotNull("No visible map part", visibleRect);
-			int[] mapOnScreen = AndroidUtils.getLocationOnScreen(app.getOsmandMap().getMapView().getView());
+			int[] mapOnScreen = AndroidUtils.getLocationOnScreen(getMapView().getView());
 			for (int panelId : new int[] {R.id.top_widgets_panel, R.id.map_bottom_widgets_panel}) {
 				View panel = activity.findViewById(panelId);
 				if (panel.isShown()) {
@@ -577,7 +590,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	private void assertTrackStartInVisibleMapRect() {
 		scenarioRule.getScenario().onActivity(activity -> {
-			RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+			RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 			int x = (int) tileBox.getPixXFromLatLon(TRACK_START.getLatitude(), TRACK_START.getLongitude());
 			int y = (int) tileBox.getPixYFromLatLon(TRACK_START.getLatitude(), TRACK_START.getLongitude());
 			Rect visibleRect = getDisplayPositionManager().getVisibleMapRect();
@@ -652,16 +665,13 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@Test
 	public void testMapCenterNotBelowTopPanelHiddenInLandscape() throws Throwable {
-		requireSelectedTrack();
 		boolean suggestMapEnabled = setSuggestMapEnabled(false);
 		boolean widgetEnabled = setTopPanelWidget(true);
-		int rotation = getRotation();
 		restoreLater(() -> {
-			setRotation(rotation);
 			setTopPanelWidget(widgetEnabled);
 			setSuggestMapEnabled(suggestMapEnabled);
 		});
-		turnToLandscape(rotation);
+		turnToLandscape();
 		awaitTrackMenuSettled();
 		assumeTrue("A top toolbar hides the top panel", isTopPanelShown());
 
@@ -677,14 +687,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@Test
 	public void testTrackAndMapCenterBesideMenuInLandscape() throws Throwable {
-		requireSelectedTrack();
 		boolean suggestMapEnabled = setSuggestMapEnabled(false);
-		int rotation = getRotation();
-		restoreLater(() -> {
-			setRotation(rotation);
-			setSuggestMapEnabled(suggestMapEnabled);
-		});
-		turnToLandscape(rotation);
+		restoreLater(() -> setSuggestMapEnabled(suggestMapEnabled));
+		turnToLandscape();
 		zoomIntoTrack();
 		openTrackMenu();
 		assertTrackFittedBesideMenu();
@@ -711,10 +716,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertMapControlsAboveSystemBarsInLandscape(@NonNull String tag, @NonNull Consumer<MapActivity> open) {
-		requireSelectedTrack();
-		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
-		turnToLandscape(rotation);
+		turnToLandscape();
 		openTrackMenu();
 		scenarioRule.getScenario().onActivity(open::accept);
 		awaitTrackMenuSettled();
@@ -736,7 +738,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		return fromActivity(activity -> activity.getWindowManager().getDefaultDisplay().getRotation());
 	}
 
-	private void turnToLandscape(int rotation) {
+	private void turnToLandscape() {
+		int rotation = getRotation();
+		restoreLater(() -> setRotation(rotation));
 		// ROTATION_FREEZE_0..270 are the Surface rotations: a quarter turn of a portrait screen is landscape,
 		// whatever the natural orientation of the device
 		setRotation(isPortrait() ? (rotation + 1) % 4 : UiAutomation.ROTATION_FREEZE_CURRENT);
@@ -744,7 +748,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assertFalse("The screen did not turn to landscape", isPortrait());
 	}
 
-	private void rotateQuarterTurn(int rotation) {
+	private void rotateQuarterTurn() {
+		int rotation = getRotation();
+		restoreLater(() -> setRotation(rotation));
 		MapActivity activityBefore = fromActivity(activity -> activity);
 		boolean portrait = isPortrait();
 		setRotation((rotation + 1) % 4);
@@ -763,24 +769,39 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@NonNull
 	private Rect getMapPartBesideMenu() {
-		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
-		RotatedTileBox tileBox = mapView.getRotatedTileBox();
 		View menuView = getTrackMenuView();
 		assertNotNull("Track menu is not shown", menuView);
-		Rect menu = AndroidUtils.getViewBoundOnScreen(menuView);
+		return getMapPartBeside(null, menuView);
+	}
+
+	@NonNull
+	private Rect getMapPartBeside(@Nullable View bottomPanel, @Nullable View sidePanel, @Nullable View... topViews) {
+		OsmandMapTileView mapView = getMapView();
+		RotatedTileBox tileBox = mapView.getRotatedTileBox();
 		int[] mapLocation = AndroidUtils.getLocationOnScreen(mapView.getView());
-		menu.offset(-mapLocation[0], -mapLocation[1]);
-		Rect part = new Rect(0, 0, tileBox.getPixWidth(), tileBox.getPixHeight());
-		if (menu.centerX() < part.centerX()) {
-			part.left = menu.right;
-		} else {
-			part.right = menu.left;
+		Rect free = new Rect(0, 0, tileBox.getPixWidth(), tileBox.getPixHeight());
+		if (bottomPanel != null) {
+			free.bottom = Math.min(free.bottom, AndroidUtils.getViewBoundOnScreen(bottomPanel).top - mapLocation[1]);
 		}
-		return part;
+		if (sidePanel != null) {
+			Rect panel = AndroidUtils.getViewBoundOnScreen(sidePanel);
+			panel.offset(-mapLocation[0], -mapLocation[1]);
+			if (panel.centerX() < free.centerX()) {
+				free.left = Math.max(free.left, panel.right);
+			} else {
+				free.right = Math.min(free.right, panel.left);
+			}
+		}
+		for (View topView : topViews) {
+			if (topView != null && topView.isShown()) {
+				free.top = Math.max(free.top, AndroidUtils.getViewBoundOnScreen(topView).bottom - mapLocation[1]);
+			}
+		}
+		return free;
 	}
 
 	private void assertMapCenteredBesideMenu() {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		Rect part = getMapPartBesideMenu();
 		PointF ratio = getMapRatio();
 		String message = "The map center is at " + ratio.x * tileBox.getPixWidth() + ", "
@@ -790,7 +811,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertTrackFittedBesideMenu() {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		KQuadRect rect = selectedGpxFile.getGpxFile().getRect();
 		float left = tileBox.getPixXFromLatLon(rect.centerY(), rect.getLeft());
 		float right = tileBox.getPixXFromLatLon(rect.centerY(), rect.getRight());
@@ -862,7 +883,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 */
 	@Test
 	public void testTrackFittedAboveMenuAfterMenuStateChange() {
-		requireSelectedTrack();
 		assumeTrue("The menu has its half screen and header states only in portrait", isPortrait());
 
 		openTrackMenu();
@@ -879,19 +899,17 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testMapStaysAfterManualMoveUntilSyncButtonTapped() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("The menu has its half screen and header states only in portrait", isPortrait());
 		assertMapStaysAfterManualMoveUntilSyncButtonTapped();
 	}
 
 	@Test
 	public void testLegacyRendererFitsTrackAndKeepsMapAfterManualMove() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("The menu has its half screen and header states only in portrait", isPortrait());
 		boolean openglBefore = app.getSettings().USE_OPENGL_RENDER.get();
 		restoreLater(() -> setOpenGlRenderer(openglBefore));
 		setOpenGlRenderer(false);
-		assertNull(app.getOsmandMap().getMapView().getMapRenderer());
+		assertNull(getMapView().getMapRenderer());
 
 		zoomIntoTrack();
 		openTrackMenu();
@@ -914,8 +932,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testTiltedMapSyncFitsTrackAboveMenu() throws Throwable {
-		requireSelectedTrack();
-		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
+		OsmandMapTileView mapView = getMapView();
 		assumeTrue(mapView.getMapRenderer() != null);
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 		float elevationBefore = mapView.getElevationAngle();
@@ -940,7 +957,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertTrackOnTiltedMapAboveMenu(@NonNull String message) {
-		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
+		OsmandMapTileView mapView = getMapView();
 		MapRendererView renderer = mapView.getMapRenderer();
 		assertNotNull(renderer);
 		float width = mapView.getRotatedTileBox().getPixWidth();
@@ -994,13 +1011,13 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		openTrackMenu();
 		onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(isSelected()));
 
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
+		float width = getMapView().getRotatedTileBox().getPixWidth();
 		dragOnScreen(width / 2, height * 0.2f, height * 0.3f);
 		awaitTrackMenuSettled();
 		onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(not(isSelected())));
 
-		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
+		OsmandMapTileView mapView = getMapView();
 		LatLon targetBefore = getMapTarget();
 		float zoomBefore = mapView.getZoom() + mapView.getZoomFloatPart();
 
@@ -1021,7 +1038,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testMyLocationTurnsSyncOffAndSyncButtonUnlinksMap() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 		onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(isSelected()));
 
@@ -1074,10 +1090,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 
 		assertTrue("Appearance opened with a track off My location has to start in sync", isTopSyncButtonSelected());
-		float[] fitted = getTrackVerticalPx();
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		assertTrue("The track " + fitted[0] + ".." + fitted[1] + " has to be fitted above the panel when Appearance opens",
-				!isPortrait() || fitted[0] >= 0 && fitted[1] <= height * 0.62f);
+		assertTrackAbovePanel("has to be fitted above the panel when Appearance opens");
 	}
 
 	private void assertMenuOpenedOnMyLocationKeepsMap(boolean openWithFit) throws Throwable {
@@ -1106,26 +1119,25 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assertTrue("The menu must not unlink the map from My location",
 				app.getMapViewTrackingUtilities().isMapLinkedToLocation());
 		assertEquals("The menu must not zoom the map on My location", ZOOM_INTO_TRACK,
-				app.getOsmandMap().getMapView().getZoom(), 0.01f);
+				getMapView().getZoom(), 0.01f);
 
 		clickViewWithId(R.id.map_center_on_track);
 		awaitTrackMenuSettled();
 		assertTrue("A tap has to turn the sync on", isTrackMenuInSync());
 		assertFalse("A tap has to unlink the map from My location",
 				app.getMapViewTrackingUtilities().isMapLinkedToLocation());
-		assertTrue("A tap has to fit the whole track", app.getOsmandMap().getMapView().getZoom() < ZOOM_INTO_TRACK);
+		assertTrue("A tap has to fit the whole track", getMapView().getZoom() < ZOOM_INTO_TRACK);
 	}
 
 	@Test
 	public void testSyncButtonZoomsOutWhenZoomedInAndInWhenZoomedOut() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 
 		zoomIntoTrack();
 		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		clickViewWithId(R.id.map_center_on_track);
 		awaitTrackMenuSettled();
-		float fitted = app.getOsmandMap().getMapView().getZoom();
+		float fitted = getMapView().getZoom();
 		assertTrue("The tap has to zoom out to fit the track, zoom " + fitted, fitted < ZOOM_INTO_TRACK - 2);
 
 		scenarioRule.getScenario().onActivity(activity -> {
@@ -1137,13 +1149,12 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		clickViewWithId(R.id.map_center_on_track);
 		awaitTrackMenuSettled();
-		assertEquals("The tap has to zoom in to fit the track", fitted, app.getOsmandMap().getMapView().getZoom(), 1f);
+		assertEquals("The tap has to zoom in to fit the track", fitted, getMapView().getZoom(), 1f);
 	}
 
 	@Test
 	public void testSyncTapFitsTrackSmoothlyOnSmallZoomChange() throws Throwable {
-		requireSelectedTrack();
-		assumeTrue(app.getOsmandMap().getMapView().getMapRenderer() != null);
+		assumeTrue(getMapView().getMapRenderer() != null);
 		openTrackMenu();
 
 		zoomTwoLevelsIntoFittedTrack();
@@ -1154,17 +1165,13 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		long between = zooms.stream().filter(zoom -> zoom < startZoom - 0.1f && zoom > endZoom + 0.1f).distinct().count();
 		assertTrue("The fit went from zoom " + startZoom + " to " + endZoom + " with " + between + " frames between: "
 				+ zooms, between >= 3);
-		float[] fitted = getTrackVerticalPx();
-		float screenHeight = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		assertTrue("The smooth fit has to put the track " + fitted[0] + ".." + fitted[1] + " above the panel",
-				!isPortrait() || fitted[0] >= 0 && fitted[1] <= screenHeight * 0.62f);
+		assertTrackAbovePanel("has to be above the panel after the smooth fit");
 		assertTrue("The smooth fit has to keep the sync on", isTrackMenuInSync());
 	}
 
 	@Test
 	public void testSyncTapJumpsOnLargeZoomChange() throws Throwable {
-		requireSelectedTrack();
-		assumeTrue(app.getOsmandMap().getMapView().getMapRenderer() != null);
+		assumeTrue(getMapView().getMapRenderer() != null);
 		openTrackMenu();
 
 		zoomIntoTrack();
@@ -1177,17 +1184,13 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		long between = zooms.stream().filter(zoom -> zoom < startZoom - 0.1f && zoom > endZoom + 0.1f).distinct().count();
 		assertTrue("A change by " + AnimateDraggingMapThread.ZOOM_DIFF_SKIP_ANIMATION
 				+ " or more levels has to jump as startMoving does, frames between: " + zooms, between <= 1);
-		float[] fitted = getTrackVerticalPx();
-		float screenHeight = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		assertTrue("The fit has to put the track " + fitted[0] + ".." + fitted[1] + " above the panel",
-				!isPortrait() || fitted[0] >= 0 && fitted[1] <= screenHeight * 0.62f);
+		assertTrackAbovePanel("has to be above the panel after the fit");
 		assertTrue("The fit has to keep the sync on", isTrackMenuInSync());
 	}
 
 	@Test
 	public void testSyncTapMovesMapSmoothlyWithoutZoomChange() throws Throwable {
-		requireSelectedTrack();
-		assumeTrue(app.getOsmandMap().getMapView().getMapRenderer() != null);
+		assumeTrue(getMapView().getMapRenderer() != null);
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 		openTrackMenu();
 		clickViewWithId(R.id.map_center_on_track);
@@ -1195,8 +1198,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		LatLon fittedTarget = getMapTarget();
 		float fittedZoom = getRendererZoom();
 
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
+		float width = getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
 		dragOnScreen(width / 2, height * 0.15f, height * 0.4f);
 		awaitTrackMenuSettled();
 		assertFalse("A manual move has to turn the sync off", isTrackMenuInSync());
@@ -1214,46 +1217,43 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private LatLon getRendererTarget() {
-		PointI target = app.getOsmandMap().getMapView().getMapRenderer().getTarget();
+		PointI target = getMapView().getMapRenderer().getTarget();
 		return new LatLon(MapUtils.get31LatitudeY(target.getY()), MapUtils.get31LongitudeX(target.getX()));
 	}
 
 	@Test
 	public void testTouchDuringFitTurnsSyncOff() throws Throwable {
-		requireSelectedTrack();
-		assumeTrue(app.getOsmandMap().getMapView().getMapRenderer() != null);
+		assumeTrue(getMapView().getMapRenderer() != null);
 		openTrackMenu();
 
 		zoomTwoLevelsIntoFittedTrack();
 		float startZoom = getRendererZoom();
-		OsmandPreference<Boolean> noAnimations = app.getSettings().DO_NOT_USE_ANIMATIONS;
-		boolean noAnimationsBefore = noAnimations.get();
-		noAnimations.set(false);
-		restoreLater(() -> noAnimations.set(noAnimationsBefore));
-		scenarioRule.getScenario().onActivity(activity ->
-				findShownView(activity.getWindow().getDecorView(), R.id.map_center_on_track).performClick());
-		waitUntil(() -> getRendererZoom() <= startZoom - 0.2f, 1000);
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		dragOnScreen(width / 2, height * 0.2f, height * 0.25f);
-		waitUntil(() -> !app.getOsmandMap().getMapView().getAnimatedDraggingThread().isAnimating(), 5000);
+		float width = getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
+		restoreLater(turnOnMapAnimations());
+		tapSyncButton();
+		assertTrue("The fit did not start", waitUntil(() -> getRendererZoom() <= startZoom - 0.2f, 1000));
+		assertTrue("The drag has to start during the fit", getMapView().getAnimatedDraggingThread().isAnimating());
+		dragOnScreen(getMapTouchX(width), height * 0.2f, height * 0.3f);
+		boolean inSyncAfterDrag = isTrackMenuInSync();
+		waitUntil(() -> !getMapView().getAnimatedDraggingThread().isAnimating(), 5000);
 		awaitTrackMenuSettled();
 		float stoppedZoom = getRendererZoom();
-		assertFalse("A touch during the fit has to turn the sync off", isTrackMenuInSync());
+		assertFalse("A drag that stops the fit on the way has to turn the sync off", inSyncAfterDrag);
+		assertFalse("A drag during the fit has to turn the sync off", isTrackMenuInSync());
 		assertEquals("The tile box has to keep the zoom of the renderer", stoppedZoom,
-				app.getOsmandMap().getMapView().getZoom() + app.getOsmandMap().getMapView().getZoomFloatPart(), 0.1f);
+				getMapView().getZoom() + getMapView().getZoomFloatPart(), 0.1f);
 	}
 
 	private float getRendererZoom() {
-		return app.getOsmandMap().getMapView().getMapRenderer().getZoom();
+		return getMapView().getMapRenderer().getZoom();
 	}
 
 	@Test
 	public void testManualZoomAndMapScrollTurnSyncOff() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
+		float width = getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
 		float mapX = getMapTouchX(width);
 		float mapY = height * 0.2f;
 
@@ -1317,54 +1317,19 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		}
 	}
 
-	private static void tapOnScreen(float x, float y) {
-		UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
-		long downTime = SystemClock.uptimeMillis();
-		for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-			MotionEvent event = MotionEvent.obtain(downTime, downTime + (action == MotionEvent.ACTION_UP ? 50L : 0L), action, x, y, 0);
-			event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-			uiAutomation.injectInputEvent(event, true);
-			event.recycle();
-		}
-	}
-
 	@Test
 	public void testQuickTapsAtDifferentPlacesKeepSync() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("The taps are placed on the map above the panel", isPortrait());
 		openTrackMenu();
 		scenarioRule.getScenario().onActivity(this::openGpsFilter);
 		awaitTrackMenuSettled();
 		assertTrue("GPS filter has to start in sync", isTopSyncButtonSelected());
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
+		float width = getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
 		float x = getMapTouchX(width);
 		tapTwiceOnScreen(x - width * 0.15f, height * 0.15f, x + width * 0.15f, height * 0.35f);
 		awaitTrackMenuSettled();
 		assertTrue("Two quick taps at different places are not a double tap", isTopSyncButtonSelected());
-	}
-
-	@Test
-	public void testTapDuringSmoothFitTurnsSyncOff() throws Throwable {
-		requireSelectedTrack();
-		assumeTrue(app.getOsmandMap().getMapView().getMapRenderer() != null);
-		assumeTrue("In landscape a tap on the map closes the track menu", isPortrait());
-		openTrackMenu();
-		zoomTwoLevelsIntoFittedTrack();
-		PointF tap = getMapTouchPointBesideTrack();
-		float startZoom = getRendererZoom();
-		OsmandPreference<Boolean> noAnimations = app.getSettings().DO_NOT_USE_ANIMATIONS;
-		boolean noAnimationsBefore = noAnimations.get();
-		noAnimations.set(false);
-		restoreLater(() -> noAnimations.set(noAnimationsBefore));
-		scenarioRule.getScenario().onActivity(activity ->
-				findShownView(activity.getWindow().getDecorView(), R.id.map_center_on_track).performClick());
-		waitUntil(() -> getRendererZoom() <= startZoom - 0.2f, 1000);
-		tapOnScreen(tap.x, tap.y);
-		boolean inSyncAfterTap = isTrackMenuInSync();
-		waitUntil(() -> !app.getOsmandMap().getMapView().getAnimatedDraggingThread().isAnimating(), 5000);
-		awaitTrackMenuSettled();
-		assertFalse("A tap that stops the fit on the way has to turn the sync off", inSyncAfterTap);
 	}
 
 	private static void pinchOnScreen(float x, float y) {
@@ -1411,7 +1376,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			app.getMapViewTrackingUtilities().setMapLinkedToLocation(true);
 		});
 		awaitTrackMenuSettled();
-		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+		tapSyncButton();
 		awaitTrackMenuSettled();
 		assertFalse("A tap without a track must not turn the sync on", isTopSyncButtonSelected());
 		assertTrue("A tap without a track must keep the map linked to the location",
@@ -1421,17 +1386,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	@Test
 	public void testTallTrackRefittedAboveOverviewAfterMenuMoveAndReturn() throws Throwable {
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
-		GpxFile gpxFile = createTallTrack();
-		File file = new File(ImportHelper.getGpxDestinationDir(app, true), TALL_GPX_NAME);
-		assertNull(SharedUtil.writeGpxFile(file, gpxFile));
-		gpxFile.setPath(file.getAbsolutePath());
-		SelectedGpxFile defaultTrack = selectedGpxFile;
-		selectedGpxFile = app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.getDefaultSelectionParams());
-		restoreLater(() -> {
-			selectedGpxFile = defaultTrack;
-			app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.newInstance().hideFromMap());
-			file.delete();
-		});
+		GpxFile gpxFile = selectTallTrackAsCurrent();
 		openTrackMenu();
 		onTrackMenu(fragment -> fragment.openMenuScreen(MenuState.HEADER_ONLY, true));
 		awaitTrackMenuSettled();
@@ -1475,29 +1430,25 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testTrackMenuOpenedFromMapStartsOutOfSync() throws Throwable {
-		requireSelectedTrack();
 		awaitTrackMenuSettled();
 		LatLon target = getMapTarget();
-		float zoom = app.getOsmandMap().getMapView().getZoom();
-		scenarioRule.getScenario().onActivity(activity ->
-				TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
-		awaitTrackMenuSettled();
+		float zoom = getMapView().getZoom();
+		openTrackMenuFromMap();
 
 		assertFalse("A track opened by a tap on the map has to start with the sync off", isTrackMenuInSync());
 		assertFalse("The sync button has to be off", isTopSyncButtonSelected());
 		assertTrue("Opening the menu from the map must not move the map", MapUtils.getDistance(target, getMapTarget()) < 1);
-		assertEquals("Opening the menu from the map must not zoom", zoom, app.getOsmandMap().getMapView().getZoom(), 0.01f);
+		assertEquals("Opening the menu from the map must not zoom", zoom, getMapView().getZoom(), 0.01f);
 
 		clickTrackMenuTab(R.id.action_track);
 		awaitTrackMenuSettled();
 
 		assertTrue("The track tab must not move the map while the sync is off", MapUtils.getDistance(target, getMapTarget()) < 1);
-		assertEquals("The track tab must not zoom while the sync is off", zoom, app.getOsmandMap().getMapView().getZoom(), 0.01f);
+		assertEquals("The track tab must not zoom while the sync is off", zoom, getMapView().getZoom(), 0.01f);
 	}
 
 	@Test
 	public void testPlanRouteSyncFollowsPointsPanel() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("The points panel is below the map only in portrait", isPortrait());
 		assertPlanRouteSyncFollowsPointsPanel();
 	}
@@ -1505,9 +1456,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	@Test
 	public void testPlanRouteSyncFollowsPointsPanelInLandscape() throws Throwable {
 		requireSelectedTrack();
-		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
-		turnToLandscape(rotation);
+		turnToLandscape();
 		assertPlanRouteSyncFollowsPointsPanel();
 	}
 
@@ -1516,7 +1465,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		scenarioRule.getScenario().onActivity(this::openPlanRoute);
 		awaitTrackMenuSettled();
 		zoomIntoTrack();
-		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+		tapSyncButton();
 		awaitTrackMenuSettled();
 		clickPlanRouteUpDownRow();
 		awaitTrackMenuSettled();
@@ -1540,7 +1489,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testPlanRoutePointFromListTurnsSyncOff() throws Throwable {
-		requireSelectedTrack();
 		openPlanRoutePointsPanelInSync();
 		assertTrue("The sync button has to be on before a point is opened", isTopSyncButtonSelected());
 
@@ -1560,24 +1508,22 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testGpsFilterKeepsSyncOffFromTrackMenu() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 		zoomIntoTrack();
 		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(false));
 		LatLon target = getMapTarget();
-		float zoom = app.getOsmandMap().getMapView().getZoom();
+		float zoom = getMapView().getZoom();
 
 		scenarioRule.getScenario().onActivity(this::openGpsFilter);
 		awaitTrackMenuSettled();
 
 		assertFalse("GPS filter has to start with the sync off", isTopSyncButtonSelected());
 		assertTrue("GPS filter must not move the map while the sync is off", MapUtils.getDistance(target, getMapTarget()) < 1);
-		assertEquals("GPS filter must not zoom while the sync is off", zoom, app.getOsmandMap().getMapView().getZoom(), 0.01f);
+		assertEquals("GPS filter must not zoom while the sync is off", zoom, getMapView().getZoom(), 0.01f);
 	}
 
 	@Test
 	public void testPlanRouteGpsFilterShowsOneSyncButton() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 		scenarioRule.getScenario().onActivity(this::openPlanRoute);
 		awaitTrackMenuSettled();
@@ -1591,7 +1537,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assertEquals("GPS filter over Plan route shows one sync button", 1, countShownSyncButtons());
 
 		zoomIntoTrack();
-		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+		tapSyncButton();
 		awaitTrackMenuSettled();
 		assertTrackInsideMapPart(getMapPartBesideGpsFilter(), "the GPS filter panel");
 	}
@@ -1599,30 +1545,13 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	@NonNull
 	private Rect getMapPartBesideGpsFilter() {
 		return fromActivity(activity -> {
-			OsmandMapTileView mapView = activity.getMapView();
-			RotatedTileBox tileBox = mapView.getRotatedTileBox();
-			int[] mapLocation = AndroidUtils.getLocationOnScreen(mapView.getView());
-			Rect free = new Rect(0, 0, tileBox.getPixWidth(), tileBox.getPixHeight());
 			Fragment fragment = activity.getSupportFragmentManager().findFragmentByTag(GpsFilterFragment.TAG);
 			assertTrue("GPS filter is not shown", fragment instanceof GpsFilterFragment && fragment.isVisible());
-			Rect panel = AndroidUtils.getViewBoundOnScreen(((GpsFilterFragment) fragment).getMainView());
-			panel.offset(-mapLocation[0], -mapLocation[1]);
-			if (AndroidUiHelper.isOrientationPortrait(activity)) {
-				free.bottom = Math.min(free.bottom, panel.top);
-				View toolbar = fragment.requireView().findViewById(R.id.toolbar);
-				if (toolbar != null && toolbar.isShown()) {
-					free.top = Math.max(free.top, AndroidUtils.getViewBoundOnScreen(toolbar).bottom - mapLocation[1]);
-				}
-			} else if (panel.centerX() < free.centerX()) {
-				free.left = Math.max(free.left, panel.right);
-			} else {
-				free.right = Math.min(free.right, panel.left);
-			}
-			View topBar = activity.findViewById(R.id.widget_top_bar);
-			if (topBar != null && topBar.isShown()) {
-				free.top = Math.max(free.top, AndroidUtils.getViewBoundOnScreen(topBar).bottom - mapLocation[1]);
-			}
-			return free;
+			View mainView = ((GpsFilterFragment) fragment).getMainView();
+			boolean portrait = AndroidUiHelper.isOrientationPortrait(activity);
+			View toolbar = portrait ? fragment.requireView().findViewById(R.id.toolbar) : null;
+			return getMapPartBeside(portrait ? mainView : null, portrait ? null : mainView, toolbar,
+					activity.findViewById(R.id.widget_top_bar));
 		});
 	}
 
@@ -1662,7 +1591,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertReturnKeepsSyncState(@NonNull Consumer<MapActivity> open) {
-		requireSelectedTrack();
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 		openTrackMenu();
 
@@ -1684,7 +1612,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 		assertFalse("The track menu has to stay out of sync after the return", isTrackMenuInSync());
 		assertEquals("The return must not zoom while the sync is off", ZOOM_INTO_TRACK,
-				app.getOsmandMap().getMapView().getZoom(), 0.01f);
+				getMapView().getZoom(), 0.01f);
 		double moved = MapUtils.getDistance(target, getMapTarget());
 		assertTrue("The return moved the map by " + moved + " m while the sync is off", moved < 1);
 	}
@@ -1695,7 +1623,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testBackFromPlanRouteKeepsTrackMenuSync() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 		openTrackMenu();
 		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().setTrackMapInSync(true));
@@ -1703,16 +1630,16 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 		openPlanRouteFromTrackMenu();
 		assertFalse("Plan route has to start out of sync", app.getMapViewTrackingUtilities().isTrackMapInSync());
-		pressBackUntilPlanRouteClosed();
+		pressBackUntilPlanRouteClosed("Back did not close Plan route");
 		assertTrue("Back from Plan route without changes has to keep the track menu in sync", isTrackMenuInSync());
 		onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(isSelected()));
 
 		openPlanRouteFromTrackMenu();
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
+		float width = getMapView().getRotatedTileBox().getPixWidth();
 		dragOnScreen(getMapTouchX(width), height * 0.3f, height * 0.45f);
 		awaitTrackMenuSettled();
-		pressBackUntilPlanRouteClosed();
+		pressBackUntilPlanRouteClosed("Back did not close Plan route");
 		assertFalse("A map drag in Plan route has to turn the track menu sync off", isTrackMenuInSync());
 		onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(not(isSelected())));
 	}
@@ -1723,36 +1650,28 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		onTrackMenu(fragment -> assertTrue("The track menu is not hidden under Plan route", fragment.isHidden()));
 	}
 
-	private void pressBackUntilPlanRouteClosed() {
-		boolean planRouteOpen = true;
-		for (int i = 0; i < 2 && planRouteOpen; i++) {
+	private void pressBackUntilPlanRouteClosed(@NonNull String failure) {
+		pressBackUntilClosed(failure, activity -> activity.getFragmentsHelper().getMeasurementToolFragment() != null);
+		onTrackMenu(fragment -> assertFalse("Plan route closed without showing the hidden track menu", fragment.isHidden()));
+	}
+
+	private void pressBackUntilClosed(@NonNull String failure, @NonNull Predicate<MapActivity> isOpen) {
+		boolean open = true;
+		for (int i = 0; i < 2 && open; i++) {
 			Espresso.pressBackUnconditionally();
 			awaitTrackMenuSettled();
-			planRouteOpen = fromActivity(activity ->
-					activity.getFragmentsHelper().getMeasurementToolFragment() != null);
+			open = fromActivity(isOpen::test);
 		}
-		assertFalse("Back did not close Plan route", planRouteOpen);
-		onTrackMenu(fragment -> assertFalse("Plan route closed without showing the hidden track menu", fragment.isHidden()));
+		assertFalse(failure, open);
 	}
 
 	@Test
 	public void testAnalyzeChartMovesMapOnlyInSync() throws Throwable {
-		requireSelectedTrack();
-		GpxFile gpxFile = createTallTrack();
-		File file = new File(ImportHelper.getGpxDestinationDir(app, true), TALL_GPX_NAME);
-		assertNull(SharedUtil.writeGpxFile(file, gpxFile));
-		gpxFile.setPath(file.getAbsolutePath());
-		SelectedGpxFile defaultTrack = selectedGpxFile;
-		selectedGpxFile = app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.getDefaultSelectionParams());
+		GpxFile gpxFile = selectTallTrackAsCurrent();
 		OsmandPreference<GPXDataSetAxisType> xAxis = app.getSettings().TRACK_CHART_X_AXIS;
 		GPXDataSetAxisType xAxisBefore = xAxis.get();
 		xAxis.set(GPXDataSetAxisType.DISTANCE);
-		restoreLater(() -> {
-			xAxis.set(xAxisBefore);
-			selectedGpxFile = defaultTrack;
-			app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.newInstance().hideFromMap());
-			file.delete();
-		});
+		restoreLater(() -> xAxis.set(xAxisBefore));
 		openTrackMenu();
 		clickTrackMenuTab(R.id.action_track);
 		awaitTrackMenuSettled();
@@ -1761,8 +1680,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitAnalyzeChartLaidOut();
 		zoomIntoTrack();
 
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
+		float width = getMapView().getRotatedTileBox().getPixWidth();
 		dragOnScreen(getMapTouchX(width), height * 0.2f, height * 0.3f);
 		awaitTrackMenuSettled();
 		assertFalse("A manual move has to turn the sync off", isTopSyncButtonSelected());
@@ -1774,7 +1693,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			assertTrue("A chart point moved the map by " + moved + " m while the sync is off", moved < 1);
 		}
 
-		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+		tapSyncButton();
 		awaitTrackMenuSettled();
 		zoomIntoTrack();
 		assertTrue("A programmatic zoom must keep the sync on", isTopSyncButtonSelected());
@@ -1785,7 +1704,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitTrackMenuSettled();
 			maxMoved = Math.max(maxMoved, MapUtils.getDistance(before, getMapTarget()));
 			LatLon point = getTrackEnd(gpxFile, chartEnd);
-			RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+			RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 			float x = tileBox.getPixXFromLatLon(point.getLatitude(), point.getLongitude());
 			float y = tileBox.getPixYFromLatLon(point.getLatitude(), point.getLongitude());
 			assertTrue("The chart point picked in sync is at " + x + ", " + y + " px, off the map",
@@ -1833,7 +1752,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testTrackTabChartPointKeepsMapWhenSyncOff() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 		clickTrackMenuTab(R.id.action_track);
 		awaitTrackMenuSettled();
@@ -1857,15 +1775,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		WptPt waypoint = new WptPt(50.1855, 18.452);
 		waypoint.setName("Waypoint");
 		gpxFile.addPoint(waypoint);
-		File file = new File(ImportHelper.getGpxDestinationDir(app, true), TALL_GPX_NAME);
-		assertNull(SharedUtil.writeGpxFile(file, gpxFile));
-		gpxFile.setPath(file.getAbsolutePath());
-		SelectedGpxFile track = app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.getDefaultSelectionParams());
-		restoreLater(() -> {
-			app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.newInstance().hideFromMap());
-			file.delete();
-		});
-		openTrackMenu(track);
+		openTrackMenu(selectTallTrack(gpxFile));
 			onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(isSelected()));
 			clickTrackMenuTab(R.id.action_points);
 			awaitTrackMenuSettled();
@@ -1884,7 +1794,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testFollowTrackShowsNoSyncButtonAndKeepsGraphInSync() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.FOLLOW_TRACK_MODE));
 		awaitTrackMenuSettled();
@@ -1896,7 +1805,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testPlanRouteClearAllTurnsSyncOff() throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
 		awaitTrackMenuSettled();
@@ -1912,29 +1820,24 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testHiddenTrackMenuKeepsMapOnRotation() throws Throwable {
-		requireSelectedTrack();
-		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
 		openTrackMenu();
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
 		awaitTrackMenuSettled();
 		zoomIntoTrack();
 
-		rotateQuarterTurn(rotation);
+		rotateQuarterTurn();
 		awaitTrackMenuSettled();
 		assertEquals("The hidden track menu must not fit the track after the rotation", ZOOM_INTO_TRACK,
-				app.getOsmandMap().getMapView().getZoom(), 0.01f);
+				getMapView().getZoom(), 0.01f);
 		assertEquals("Plan route shows its sync button after the rotation", 1, countShownSyncButtons());
 	}
 
 	@Test
 	public void testBackAfterRotationCollapsesTrackMenu() throws Throwable {
-		requireSelectedTrack();
 		assumeTrue("Back collapses the menu only in portrait", isPortrait());
 		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
 		openTrackMenu();
-		turnToLandscape(rotation);
+		turnToLandscape();
 		awaitTrackMenuSettled();
 		setRotation(rotation);
 		waitUntil(this::isPortrait, 5000);
@@ -1950,9 +1853,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testBackAfterRotationReturnsFromGpsFilterToPlanRoute() throws Throwable {
-		requireSelectedTrack();
-		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
 		openTrackMenu();
 		scenarioRule.getScenario().onActivity(this::openPlanRoute);
 		awaitTrackMenuSettled();
@@ -1960,7 +1860,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 				activity.getFragmentsHelper().getMeasurementToolFragment().gpsFilterOnClick());
 		awaitTrackMenuSettled();
 
-		rotateQuarterTurn(rotation);
+		rotateQuarterTurn();
 		awaitTrackMenuSettled();
 		scenarioRule.getScenario().onActivity(activity -> assertNotNull("Plan route is gone after the rotation, fragments "
 				+ activity.getSupportFragmentManager().getFragments(), activity.getFragmentsHelper().getMeasurementToolFragment()));
@@ -2007,8 +1907,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertBackFromAddWaypointHidesTemporarilySelectedTrack() throws Throwable {
-		scenarioRule.getScenario().onActivity(activity -> TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
-		awaitTrackMenuSettled();
+		openTrackMenuFromMap();
 		onTrackMenu(fragment -> fragment.setTemporarySelected(true));
 		restoreLater(() -> scenarioRule.getScenario().onActivity(activity -> {
 			if (activity.getMapLayers().getContextMenuLayer().isInAddGpxPointMode()) {
@@ -2045,11 +1944,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testCancelledSaveFromExitDialogKeepsTrackMenuHidden() throws Throwable {
-		requireSelectedTrack();
 		ApplicationMode appMode = app.getSettings().getApplicationMode();
 		boolean mapLinkedToLocation = app.getMapViewTrackingUtilities().isMapLinkedToLocation();
-		scenarioRule.getScenario().onActivity(activity -> TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
-		awaitTrackMenuSettled();
+		openTrackMenuFromMap();
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
 		awaitTrackMenuSettled();
 		restoreLater(() -> {
@@ -2086,10 +1983,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testSaveFromExitDialogShowsHiddenTrackMenu() throws Throwable {
-		requireSelectedTrack();
 		File savedFile = new File(app.getAppPath(IndexConstants.GPX_INDEX_DIR), "track_menu_exit_save_test" + IndexConstants.GPX_FILE_EXT);
-		scenarioRule.getScenario().onActivity(activity -> TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
-		awaitTrackMenuSettled();
+		openTrackMenuFromMap();
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
 		awaitTrackMenuSettled();
 		restoreLater(() -> {
@@ -2125,9 +2020,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testBackAfterPlanRouteDoneHidesTemporarilySelectedTrack() throws Throwable {
-		requireSelectedTrack();
-		scenarioRule.getScenario().onActivity(activity -> TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
-		awaitTrackMenuSettled();
+		openTrackMenuFromMap();
 		onTrackMenu(fragment -> fragment.setTemporarySelected(true));
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
 		awaitTrackMenuSettled();
@@ -2158,9 +2051,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testBackInPlanRouteAfterGpsFilterClosesPlanRoute() throws Throwable {
-		requireSelectedTrack();
-		scenarioRule.getScenario().onActivity(activity -> TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
-		awaitTrackMenuSettled();
+		openTrackMenuFromMap();
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
 		awaitTrackMenuSettled();
 		scenarioRule.getScenario().onActivity(activity ->
@@ -2172,15 +2063,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			assertNull("Back did not close GPS filter", activity.getSupportFragmentManager().findFragmentByTag(GpsFilterFragment.TAG));
 			assertNotNull("Back from GPS filter closed Plan route", activity.getFragmentsHelper().getMeasurementToolFragment());
 		});
-		boolean planRouteOpen = true;
-		for (int i = 0; i < 2 && planRouteOpen; i++) {
-			Espresso.pressBackUnconditionally();
-			awaitTrackMenuSettled();
-			planRouteOpen = fromActivity(activity ->
-					activity.getFragmentsHelper().getMeasurementToolFragment() != null);
-		}
-		assertFalse("Back in Plan route after GPS filter did not close Plan route", planRouteOpen);
-		onTrackMenu(fragment -> assertFalse("Plan route closed without showing the hidden track menu", fragment.isHidden()));
+		pressBackUntilPlanRouteClosed("Back in Plan route after GPS filter did not close Plan route");
 	}
 
 	@Test
@@ -2194,14 +2077,11 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertBackAfterRotationReturnsToTrackMenu(@NonNull Consumer<MapActivity> open, @NonNull String tag) {
-		requireSelectedTrack();
-		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
 		openTrackMenu();
 		scenarioRule.getScenario().onActivity(open::accept);
 		awaitTrackMenuSettled();
 
-		rotateQuarterTurn(rotation);
+		rotateQuarterTurn();
 		awaitTrackMenuSettled();
 		ContextMenuFragment opened = fromActivity(activity ->
 				(ContextMenuFragment) activity.getSupportFragmentManager().findFragmentByTag(tag));
@@ -2228,9 +2108,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	@Test
 	public void testPlanRouteTrackFittedBesidePointsPanelInLandscape() throws Throwable {
 		requireSelectedTrack();
-		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
-		turnToLandscape(rotation);
+		turnToLandscape();
 		assertPlanRouteTrackFittedWithPointsPanel();
 	}
 
@@ -2241,7 +2119,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		clickPlanRouteUpDownRow();
 		awaitTrackMenuSettled();
 		zoomIntoTrack();
-		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+		tapSyncButton();
 		awaitTrackMenuSettled();
 		assertPlanRouteTrackInsideMapPart(true);
 	}
@@ -2251,7 +2129,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertTrackInsideMapPart(@NonNull Rect part, @NonNull String panels) {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		KQuadRect rect = selectedGpxFile.getGpxFile().getRect();
 		float left = tileBox.getPixXFromLatLon(rect.centerY(), rect.getLeft());
 		float right = tileBox.getPixXFromLatLon(rect.centerY(), rect.getRight());
@@ -2269,32 +2147,14 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	@NonNull
 	private Rect getMapPartBesidePlanRoutePanels(boolean panelOpen) {
 		return fromActivity(activity -> {
-			OsmandMapTileView mapView = activity.getMapView();
-			RotatedTileBox tileBox = mapView.getRotatedTileBox();
-			int[] mapLocation = AndroidUtils.getLocationOnScreen(mapView.getView());
-			Rect free = new Rect(0, 0, tileBox.getPixWidth(), tileBox.getPixHeight());
 			View fragmentView = activity.getFragmentsHelper().getMeasurementToolFragment().requireView();
-			Rect content = AndroidUtils.getViewBoundOnScreen(fragmentView.findViewById(R.id.main_content));
-			free.bottom = Math.min(free.bottom, content.top - mapLocation[1]);
-			View topBar = activity.findViewById(R.id.widget_top_bar);
-			if (topBar != null && topBar.isShown()) {
-				free.top = Math.max(free.top, AndroidUtils.getViewBoundOnScreen(topBar).bottom - mapLocation[1]);
-			}
 			boolean portrait = AndroidUiHelper.isOrientationPortrait(activity);
 			View panel = portrait ? fragmentView.findViewById(R.id.cards_container) : activity.findViewById(R.id.left_side_menu);
 			if (panelOpen) {
 				assertTrue("The points panel is not open", panel != null && panel.isShown());
 			}
-			if (panelOpen && !portrait) {
-				Rect panelRect = AndroidUtils.getViewBoundOnScreen(panel);
-				panelRect.offset(-mapLocation[0], -mapLocation[1]);
-				if (panelRect.centerX() < free.centerX()) {
-					free.left = Math.max(free.left, panelRect.right);
-				} else {
-					free.right = Math.min(free.right, panelRect.left);
-				}
-			}
-			return free;
+			return getMapPartBeside(fragmentView.findViewById(R.id.main_content), panelOpen && !portrait ? panel : null,
+					activity.findViewById(R.id.widget_top_bar));
 		});
 	}
 
@@ -2302,21 +2162,14 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	public void testOverviewMenuOnScreenAndTrackFittedAfterWindowResize() throws Throwable {
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 		GpxFile gpxFile = createTallTrack();
-		File file = new File(ImportHelper.getGpxDestinationDir(app, true), TALL_GPX_NAME);
-		assertNull(SharedUtil.writeGpxFile(file, gpxFile));
-		gpxFile.setPath(file.getAbsolutePath());
-		SelectedGpxFile tallTrack = app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.getDefaultSelectionParams());
+		SelectedGpxFile tallTrack = selectTallTrack(gpxFile);
 		Point size = new Point();
 		scenarioRule.getScenario().onActivity(activity -> activity.getWindowManager().getDefaultDisplay().getRealSize(size));
 		String restoreSizeCommand = getSizeOverrideCommand();
-		restoreLater(() -> {
-			app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.newInstance().hideFromMap());
-			file.delete();
-		});
 		openTrackMenu(tallTrack);
 		assertOverviewOnScreen("before the resize");
 
-		int mapHeight = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
+		int mapHeight = getMapView().getRotatedTileBox().getPixHeight();
 		runShellCommand("wm size " + size.x + "x" + size.y * 4 / 5);
 		restoreLater(() -> {
 			runShellCommand(restoreSizeCommand);
@@ -2349,8 +2202,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void awaitMapHeightChanged(int mapHeight) {
-		waitUntil(() -> app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight() != mapHeight, 10_000);
-		assertTrue("The map height did not change", app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight() != mapHeight);
+		waitUntil(() -> getMapView().getRotatedTileBox().getPixHeight() != mapHeight, 10_000);
+		assertTrue("The map height did not change", getMapView().getRotatedTileBox().getPixHeight() != mapHeight);
 	}
 
 	@NonNull
@@ -2396,7 +2249,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		clickViewWithId(portrait ? R.id.widget_top_bar_close_button : R.id.top_bar_close_button);
 		awaitTrackMenuSettled();
 		onTrackMenu(fragment -> assertTrue("Closing Analyze on map showed the hidden track menu", fragment.isHidden()));
-		pressBackUntilTrackMenuClosed();
+		pressBackUntilClosed("Back did not close the track menu", activity ->
+				activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG) != null);
 		scenarioRule.getScenario().onActivity(activity -> {
 			QuickSearchDialogFragment search = activity.getFragmentsHelper().getQuickSearchDialogFragment();
 			assertTrue("Back did not return to the search, fragments "
@@ -2406,14 +2260,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@Test
 	public void testBackAfterRotationReturnsFromAnalyzeOnMapToTrackMenu() throws Throwable {
-		requireSelectedTrack();
-		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
-		scenarioRule.getScenario().onActivity(activity ->
-				TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
-		awaitTrackMenuSettled();
+		openTrackMenuFromMap();
 		openAnalyzeOnMapFromOptions();
-		rotateQuarterTurn(rotation);
+		rotateQuarterTurn();
 		awaitTrackMenuSettled();
 		Espresso.pressBackUnconditionally();
 		awaitTrackMenuSettled();
@@ -2432,17 +2281,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		onTrackMenu(fragment -> assertTrue("The track menu is not hidden under Analyze on map", fragment.isHidden()));
 	}
 
-	private void pressBackUntilTrackMenuClosed() throws Throwable {
-		boolean trackMenuOpen = true;
-		for (int i = 0; i < 2 && trackMenuOpen; i++) {
-			Espresso.pressBackUnconditionally();
-			awaitTrackMenuSettled();
-			trackMenuOpen = fromActivity(activity ->
-					activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG) != null);
-		}
-		assertFalse("Back did not close the track menu", trackMenuOpen);
-	}
-
 	private void openPlanRoute(@NonNull MapActivity activity) {
 		activity.getFragmentsHelper().getTrackMenuFragment().dismiss();
 		MeasurementToolFragment.showInstance(activity.getSupportFragmentManager(),
@@ -2457,58 +2295,49 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	private void assertSyncButtonOnScreenInLandscape(@NonNull String name, @NonNull Consumer<MapActivity> open,
 	                                                 boolean syncOnOpen, boolean checkOpenFit) throws Throwable {
-		int rotation = getRotation();
-		restoreLater(() -> setRotation(rotation));
-		turnToLandscape(rotation);
+		turnToLandscape();
 		assertSyncButtonOnScreen(name + "-land", open, syncOnOpen, checkOpenFit);
 	}
 
 	private void assertSyncButtonOnScreen(@NonNull String name, @NonNull Consumer<MapActivity> open, boolean syncOnOpen,
 	                                      boolean checkOpenFit) throws Throwable {
-		requireSelectedTrack();
 		openTrackMenu();
 		scenarioRule.getScenario().onActivity(open::accept);
 		awaitTrackMenuSettled();
 		assertEquals("The sync button state on the opened screen", syncOnOpen, isTopSyncButtonSelected());
 		assertSyncButtonAboveSystemBars();
 		if (checkOpenFit && isPortrait()) {
-			float[] fittedOnOpen = getTrackVerticalPx();
-			float openHeight = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-			assertTrue("The track " + fittedOnOpen[0] + ".." + fittedOnOpen[1] + " has to be fitted above the panel when the screen opens",
-					fittedOnOpen[0] >= 0 && fittedOnOpen[1] <= openHeight * 0.62f);
+			assertTrackAbovePanel("has to be fitted above the panel when the screen opens");
 		}
 
 		if (checkOpenFit && !isPortrait()) {
 			assertTrackBesideTopPanel("when the screen opens");
 		}
 
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
+		float width = getMapView().getRotatedTileBox().getPixWidth();
 		dragOnScreen(getMapTouchX(width), height * 0.2f, height * 0.3f);
 		awaitTrackMenuSettled();
 		assertFalse("A manual move has to turn the sync off", isTopSyncButtonSelected());
 
 		zoomIntoTrack();
-		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+		tapSyncButton();
 		awaitTrackMenuSettled();
 		assertTrue("The sync button has to be selected after a tap", isTopSyncButtonSelected());
 		if (checkOpenFit && !isPortrait()) {
 			assertTrackBesideTopPanel("after the tap");
 		}
-		float[] fitted = getTrackVerticalPx();
-		float zoomFitted = app.getOsmandMap().getMapView().getZoom();
+		float zoomFitted = getMapView().getZoom();
 		assertTrue("The tap has to fit the whole track, zoom " + zoomFitted, zoomFitted < ZOOM_INTO_TRACK);
-		float screenHeight = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		assertTrue("The track " + fitted[0] + ".." + fitted[1] + " has to be in the map part above the panel",
-				!isPortrait() || fitted[0] >= 0 && fitted[1] <= screenHeight * 0.62f);
+		float[] fitted = assertTrackAbovePanel("has to be in the map part above the panel");
 
 		dragOnScreen(isPortrait() ? width / 2 : isLayoutRtl() ? width * 0.05f : width * 0.95f, height * (isPortrait() ? 0.2f : 0.5f), height * (isPortrait() ? 0.3f : 0.6f));
 		awaitTrackMenuSettled();
 		assertFalse("A manual move has to turn the sync off", isTopSyncButtonSelected());
-		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+		tapSyncButton();
 		awaitTrackMenuSettled();
 		float[] fittedAgain = getTrackVerticalPx();
-		assertEquals("Zoom after the second tap", zoomFitted, app.getOsmandMap().getMapView().getZoom(), 0.5f);
+		assertEquals("Zoom after the second tap", zoomFitted, getMapView().getZoom(), 0.5f);
 		assertEquals("Track top after the second tap", fitted[0], fittedAgain[0], 40f);
 		assertEquals("Track bottom after the second tap", fitted[1], fittedAgain[1], 40f);
 	}
@@ -2516,7 +2345,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	private void assertTrackBesideTopPanel(@NonNull String when) {
 		float[] fitted = getTrackHorizontalPx();
 		int panelWidth = getTopPanelWidth();
-		int mapWidth = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
+		int mapWidth = getMapView().getRotatedTileBox().getPixWidth();
 		float left = isLayoutRtl() ? 0 : panelWidth - 2;
 		float right = isLayoutRtl() ? mapWidth - panelWidth + 2 : mapWidth;
 		assertTrue("The track " + fitted[0] + ".." + fitted[1] + " has to be fitted beside the panel of width "
@@ -2591,56 +2420,26 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private float[] getTrackHorizontalPx() {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		KQuadRect rect = selectedGpxFile.getGpxFile().getRect();
 		double centerLat = (rect.getTop() + rect.getBottom()) / 2;
 		return new float[] {tileBox.getPixXFromLatLon(centerLat, rect.getLeft()),
 				tileBox.getPixXFromLatLon(centerLat, rect.getRight())};
 	}
 
+	private float[] assertTrackAbovePanel(@NonNull String reason) {
+		float[] fitted = getTrackVerticalPx();
+		float screenHeight = getMapView().getRotatedTileBox().getPixHeight();
+		assertTrue("The track " + fitted[0] + ".." + fitted[1] + " " + reason,
+				!isPortrait() || fitted[0] >= 0 && fitted[1] <= screenHeight * ABOVE_PANEL_RATIO);
+		return fitted;
+	}
+
 	private float[] getTrackVerticalPx() {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		KQuadRect rect = selectedGpxFile.getGpxFile().getRect();
 		return new float[] {tileBox.getPixYFromLatLon(rect.getTop(), rect.centerX()),
 				tileBox.getPixYFromLatLon(rect.getBottom(), rect.centerX())};
-	}
-
-	@NonNull
-	private PointF getMapTouchPointBesideTrack() {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
-		List<PointF> line = new ArrayList<>();
-		for (WptPt point : selectedGpxFile.getGpxFile().getAllSegmentsPoints()) {
-			line.add(new PointF(tileBox.getPixXFromLatLon(point.getLatitude(), point.getLongitude()),
-					tileBox.getPixYFromLatLon(point.getLatitude(), point.getLongitude())));
-		}
-		float width = tileBox.getPixWidth();
-		float height = tileBox.getPixHeight();
-		PointF best = null;
-		double bestDistance = -1;
-		for (float x = width * 0.25f; x <= width * 0.75f; x += width * 0.05f) {
-			for (float y = height * 0.15f; y <= height * 0.4f; y += height * 0.025f) {
-				double distance = Double.MAX_VALUE;
-				for (int i = 1; i < line.size(); i++) {
-					PointF a = line.get(i - 1);
-					PointF b = line.get(i);
-					distance = Math.min(distance, getDistanceToSegmentPx(x, y, a, b));
-				}
-				if (distance > bestDistance) {
-					bestDistance = distance;
-					best = new PointF(x, y);
-				}
-			}
-		}
-		assumeTrue("No point of the upper map part is far enough from the track line", bestDistance > width * 0.08f);
-		return best;
-	}
-
-	private static double getDistanceToSegmentPx(float x, float y, @NonNull PointF a, @NonNull PointF b) {
-		float dx = b.x - a.x;
-		float dy = b.y - a.y;
-		float lengthSquared = dx * dx + dy * dy;
-		float t = lengthSquared == 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / lengthSquared));
-		return Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy));
 	}
 
 	private void zoomIntoTrack() {
@@ -2670,7 +2469,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertTrackFittedAboveMenu(int state) {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		KQuadRect rect = selectedGpxFile.getGpxFile().getRect();
 		float top = tileBox.getPixYFromLatLon(rect.getTop(), rect.centerX());
 		float bottom = tileBox.getPixYFromLatLon(rect.getBottom(), rect.centerX());
@@ -2687,29 +2486,21 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 
 		GpxFile gpxFile = createTallTrack();
-		File file = new File(ImportHelper.getGpxDestinationDir(app, true), TALL_GPX_NAME);
-		assertNull(SharedUtil.writeGpxFile(file, gpxFile));
-		gpxFile.setPath(file.getAbsolutePath());
-		SelectedGpxFile tallTrack = app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.getDefaultSelectionParams());
-		restoreLater(() -> {
-			app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.newInstance().hideFromMap());
-			file.delete();
-		});
-		openTrackMenu(tallTrack);
+		openTrackMenu(selectTallTrack(gpxFile));
 		assertRectFittedAboveMenu("Tall track when the menu opens", gpxFile.getRect());
 
-		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
-		float width = app.getOsmandMap().getMapView().getRotatedTileBox().getPixWidth();
+		float height = getMapView().getRotatedTileBox().getPixHeight();
+		float width = getMapView().getRotatedTileBox().getPixWidth();
 		dragOnScreen(width / 2, height * 0.2f, height * 0.3f);
 		awaitTrackMenuSettled();
 		assertFalse("A manual move has to turn the sync off", isTopSyncButtonSelected());
-		scenarioRule.getScenario().onActivity(activity -> getTopSyncButton(activity).performClick());
+		tapSyncButton();
 		awaitTrackMenuSettled();
 		assertRectFittedAboveMenu("Tall track after the sync button tap", gpxFile.getRect());
 	}
 
 	private void assertRectFittedAboveMenu(@NonNull String message, @NonNull KQuadRect rect) {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		float top = tileBox.getPixYFromLatLon(rect.getTop(), rect.centerX());
 		float bottom = tileBox.getPixYFromLatLon(rect.getBottom(), rect.centerX());
 		float menuTop = getMenuTopRatio() * tileBox.getPixHeight();
@@ -2726,14 +2517,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 
 		GpxFile gpxFile = createTallTrack();
-		File file = new File(ImportHelper.getGpxDestinationDir(app, true), TALL_GPX_NAME);
-		assertNull(SharedUtil.writeGpxFile(file, gpxFile));
-		gpxFile.setPath(file.getAbsolutePath());
-		SelectedGpxFile tallTrack = app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.getDefaultSelectionParams());
-		restoreLater(() -> {
-			app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.newInstance().hideFromMap());
-			file.delete();
-		});
+		SelectedGpxFile tallTrack = selectTallTrack(gpxFile);
 		List<WptPt> points = gpxFile.getTracks().get(0).getSegments().get(0).getPoints();
 			KQuadRect rect = gpxFile.getRect();
 			scenarioRule.getScenario().onActivity(activity -> activity.getMapView()
@@ -2769,7 +2553,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		float zoom = getZoom();
 		onTrackMenu(fragment -> pick.accept(findChart(fragment.requireView())));
 		awaitTrackMenuSettled();
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		float x = tileBox.getPixXFromLatLon(point.getLat(), point.getLon());
 		float y = tileBox.getPixYFromLatLon(point.getLat(), point.getLon());
 		float menuTop = getMenuTopRatio() * tileBox.getPixHeight();
@@ -2785,7 +2569,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	 * the reports 0 to 4 ms apart.
 	 */
 	private void assertPointPickedTwiceShownAboveMenu(@NonNull TrkSegment segment, @NonNull List<WptPt> points) {
-		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
+		OsmandMapTileView mapView = getMapView();
 		for (int i = 0; i < PICKED_TWICE_COUNT; i++) {
 			WptPt point = points.get(i % 2 == 0 ? points.size() - 1 : 0);
 			long gapNanos = i % 40 * 100_000L;
@@ -2806,6 +2590,28 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			assertTrue("Picked twice " + gapNanos / 1000 + " us apart, pick " + i + ": the track point is at " + x + ", "
 					+ y + " px, the menu at " + menuTop + " px", x >= 0 && x <= tileBox.getPixWidth() && y >= 0 && y <= menuTop);
 		}
+	}
+
+	@NonNull
+	private SelectedGpxFile selectTallTrack(@NonNull GpxFile gpxFile) {
+		File file = new File(ImportHelper.getGpxDestinationDir(app, true), TALL_GPX_NAME);
+		assertNull(SharedUtil.writeGpxFile(file, gpxFile));
+		gpxFile.setPath(file.getAbsolutePath());
+		SelectedGpxFile track = app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.getDefaultSelectionParams());
+		restoreLater(() -> {
+			app.getSelectedGpxHelper().selectGpxFile(gpxFile, GpxSelectionParams.newInstance().hideFromMap());
+			file.delete();
+		});
+		return track;
+	}
+
+	@NonNull
+	private GpxFile selectTallTrackAsCurrent() {
+		GpxFile gpxFile = createTallTrack();
+		SelectedGpxFile defaultTrack = selectedGpxFile;
+		selectedGpxFile = selectTallTrack(gpxFile);
+		restoreLater(() -> selectedGpxFile = defaultTrack);
+		return gpxFile;
 	}
 
 	/**
@@ -2900,12 +2706,12 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	@NonNull
 	private LatLon getMapTarget() {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		return new LatLon(tileBox.getLatitude(), tileBox.getLongitude());
 	}
 
 	private float getZoom() {
-		RotatedTileBox tileBox = app.getOsmandMap().getMapView().getRotatedTileBox();
+		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		return (float) (tileBox.getZoom() + tileBox.getZoomFloatPart());
 	}
 
@@ -2952,7 +2758,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private float getMenuTopRatio() {
-		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
+		OsmandMapTileView mapView = getMapView();
 		RotatedTileBox tileBox = mapView.getRotatedTileBox();
 		View mapViewContainer = mapView.getView();
 		assertNotNull(mapViewContainer);
@@ -2986,7 +2792,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private boolean areScreensReady() {
-		MapActivity activity = app.getOsmandMap().getMapView().getMapActivity();
+		MapActivity activity = getMapView().getMapActivity();
 		if (activity == null) {
 			return false;
 		}
@@ -3055,7 +2861,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 				}
 				View menuView = getTrackMenuView();
 				int menuTop = menuView != null ? AndroidUtils.getViewBoundOnScreen(menuView).top : Integer.MIN_VALUE;
-				if (menuTop == lastMenuTop && !app.getOsmandMap().getMapView().getAnimatedDraggingThread().isAnimating()
+				if (menuTop == lastMenuTop && !getMapView().getAnimatedDraggingThread().isAnimating()
 						&& areScreensReady()) {
 					stableChecks++;
 				} else {
