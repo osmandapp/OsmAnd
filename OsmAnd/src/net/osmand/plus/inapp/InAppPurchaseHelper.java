@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.TrafficStats;
 import android.os.AsyncTask;
 import android.text.TextUtils;
@@ -79,6 +80,9 @@ public abstract class InAppPurchaseHelper {
 	protected Map<String, InAppStateHolder> inAppStateMap = new HashMap<>();
 
 	private static final long PURCHASE_VALIDATION_PERIOD_MSEC = 1000 * 60 * 60 * 24; // daily
+	// Not in OsmandBackupAgent on purpose: tells whether this very install saw the purchase in the store
+	private static final String LOCAL_BILLING_PREFS = "billing_local";
+	private static final String FULL_VERSION_SEEN_IN_STORE = "full_version_seen_in_store";
 
 	protected boolean isDeveloperVersion;
 	protected String token = "";
@@ -357,7 +361,7 @@ public abstract class InAppPurchaseHelper {
 			if (taskType == InAppPurchaseTaskType.REQUEST_INVENTORY) {
 				// External purchases are fetched from the server and need no billing service,
 				// so they still have to be applied on a build that never queries the store.
-				applyPurchases();
+				applyPurchases(true, false);
 				notifyGetItems();
 			}
 			stop(true);
@@ -698,7 +702,7 @@ public abstract class InAppPurchaseHelper {
 	}
 
 	protected void applyPurchases() {
-		applyPurchases(true);
+		applyPurchases(true, true);
 	}
 
 	/**
@@ -706,22 +710,25 @@ public abstract class InAppPurchaseHelper {
 	 *                 service and the server. When false (billing setup or query failure)
 	 *                 the state is unknown, so purchases may only be granted, never revoked
 	 *                 - otherwise an offline user loses paid features they own.
+	 * @param storeQueried true if the local store answered the purchases query, so an empty
+	 *                     local list means "not owned by this store account"
 	 */
-	protected void applyPurchases(boolean verified) {
+	protected void applyPurchases(boolean verified, boolean storeQueried) {
 		boolean canRevoke = verified && (!ctx.getBackupHelper().isRegistered()
 				|| this.externalPurchasesRequested);
 
 		boolean localFullVersion = isPurchasedLocalFullVersion();
 		boolean depthContoursPurchased = isPurchasedLocalDeepContours();
+		if (localFullVersion) {
+			setFullVersionSeenInStore(true);
+		}
 		if (localFullVersion || isPurchasedExternalFullVersion()) {
 			ctx.getSettings().FULL_VERSION_FROM_ACCOUNT.set(!localFullVersion);
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(true);
-		} else if (ctx.getSettings().FULL_VERSION_PURCHASED.get()
-				&& ctx.getSettings().FULL_VERSION_FROM_ACCOUNT.get() && canRevoke) {
-			// Only a full version that came with the OsmAnd Cloud account is taken back (logout).
-			// A store purchase stays: an empty local list may mean another Google account or no Play.
+		} else if (ctx.getSettings().FULL_VERSION_PURCHASED.get() && canRevoke && canRevokeFullVersion(storeQueried)) {
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(false);
 			ctx.getSettings().FULL_VERSION_FROM_ACCOUNT.set(false);
+			setFullVersionSeenInStore(false);
 		}
 		if (depthContoursPurchased) {
 			ctx.getSettings().DEPTH_CONTOURS_PURCHASED.set(true);
@@ -757,6 +764,29 @@ public abstract class InAppPurchaseHelper {
 		logDebug("User " + (subscribedToMaps ? "HAS" : "DOES NOT HAVE") + " Maps purchased.");
 
 		refreshAndroidAuto();
+	}
+
+	/**
+	 * A one-time purchase is taken back only when it is known where it came from: the OsmAnd Cloud
+	 * account (logout, refund on the account) or the store of this very install, which no longer has
+	 * it (refund). A flag restored from the Android backup, or kept on a phone without working
+	 * Google Play, stays - there the store cannot tell another account from a refund.
+	 */
+	private boolean canRevokeFullVersion(boolean storeQueried) {
+		return ctx.getSettings().FULL_VERSION_FROM_ACCOUNT.get() || (storeQueried && isFullVersionSeenInStore());
+	}
+
+	@NonNull
+	private SharedPreferences getLocalBillingPrefs() {
+		return ctx.getSharedPreferences(LOCAL_BILLING_PREFS, Context.MODE_PRIVATE);
+	}
+
+	private boolean isFullVersionSeenInStore() {
+		return getLocalBillingPrefs().getBoolean(FULL_VERSION_SEEN_IN_STORE, false);
+	}
+
+	private void setFullVersionSeenInStore(boolean seen) {
+		getLocalBillingPrefs().edit().putBoolean(FULL_VERSION_SEEN_IN_STORE, seen).apply();
 	}
 
 	protected boolean isPurchasedExternalFullVersion() {
@@ -1145,7 +1175,7 @@ public abstract class InAppPurchaseHelper {
 				// Also reached on error paths, where the local purchase flags were never
 				// populated. Their emptiness is only meaningful when the store is missing
 				// from the device - a failed query says nothing about what the user owns.
-				applyPurchases(localBillingUnavailable);
+				applyPurchases(localBillingUnavailable, false);
 			}
 		}
 	}
