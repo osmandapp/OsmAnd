@@ -4,6 +4,7 @@ import static net.osmand.aidlapi.OsmAndCustomizationConstants.BACK_TO_LOC_HUD_ID
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.ZOOM_IN_HUD_ID;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.ZOOM_OUT_HUD_ID;
 
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,6 +18,8 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment.ContextMenuFragmentListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.helpers.MapDisplayPositionManager;
+import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.AndroidUtils;
@@ -33,7 +36,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public abstract class ContextMenuScrollFragment extends ContextMenuFragment implements ContextMenuFragmentListener {
+public abstract class ContextMenuScrollFragment extends ContextMenuFragment implements ContextMenuFragmentListener,
+		ICoveredScreenRectProvider {
 
 	public static final String TAG = ContextMenuScrollFragment.class.getSimpleName();
 
@@ -51,6 +55,8 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	@Nullable
 	protected TrackMapSync mapSync;
 	private boolean fitOnFirstLayout;
+	protected MapDisplayPositionManager mapDisplayPositionManager;
+	private int menuPosY;
 
 	public float getMiddleStateKoef() {
 		return 0.5f;
@@ -63,6 +69,12 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	@Override
 	public int getSupportedMenuStatesPortrait() {
 		return MenuState.HEADER_ONLY | MenuState.HALF_SCREEN;
+	}
+
+	@Override
+	public void onCreate(@Nullable Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+		mapDisplayPositionManager = app.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 	}
 
 	@Override
@@ -94,6 +106,55 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 		if (usesSharedMapSync()) {
 			fitOnFirstLayout = true;
 		}
+	}
+
+	@Override
+	public void onResume() {
+		super.onResume();
+		if (usesSharedMapSync()) {
+			mapDisplayPositionManager.registerCoveredScreenRectProvider(this);
+			mapDisplayPositionManager.updateMapDisplayPosition(true);
+		}
+	}
+
+	@Override
+	public void onPause() {
+		super.onPause();
+		if (usesSharedMapSync()) {
+			mapDisplayPositionManager.unregisterCoveredScreenRectProvider(this);
+			mapDisplayPositionManager.updateMapDisplayPosition(true);
+		}
+	}
+
+	@Override
+	protected void updateMainViewLayout(int posY) {
+		super.updateMainViewLayout(posY);
+		if (usesSharedMapSync()) {
+			menuPosY = posY;
+			if (posY == getViewY()) {
+				mapDisplayPositionManager.updateMapDisplayPosition(true);
+			}
+		}
+	}
+
+	@NonNull
+	@Override
+	public List<Rect> getCoveredScreenRects() {
+		View mainView = getMainView();
+		if (isHidden() || mainView == null) {
+			return Collections.emptyList();
+		}
+		List<Rect> rects = new ArrayList<>();
+		addCoveredScreenRects(rects);
+		Rect menuRect = AndroidUtils.getViewBoundOnScreen(mainView);
+		if (isPortrait()) {
+			menuRect.offset(0, menuPosY - getViewY());
+		}
+		rects.add(menuRect);
+		return rects;
+	}
+
+	protected void addCoveredScreenRects(@NonNull List<Rect> rects) {
 	}
 
 	@Override
@@ -186,7 +247,7 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 		if (!usesSharedMapSync()) {
 			return null;
 		}
-		return new TrackMapSync(app, () -> fitSyncedTrack(getViewY()), this::getSelectedGpxFile);
+		return new TrackMapSync(app, () -> fitSyncedTrack(getViewY()), this::hasTrackToFit);
 	}
 
 	protected boolean isMapSyncActive() {
@@ -196,6 +257,12 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	@Nullable
 	protected SelectedGpxFile getSelectedGpxFile() {
 		return null;
+	}
+
+	protected boolean hasTrackToFit() {
+		SelectedGpxFile selectedGpxFile = getSelectedGpxFile();
+		GpxFile gpxFile = selectedGpxFile != null ? selectedGpxFile.getGpxFileToDisplay() : null;
+		return gpxFile != null && !gpxFile.isEmpty();
 	}
 
 	@Nullable
@@ -209,6 +276,12 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	}
 
 	protected void fitSyncedTrack(int y) {
+		MapActivity mapActivity = getMapActivity();
+		KQuadRect rect = getTrackBounds();
+		if (mapActivity != null && rect != null) {
+			menuPosY = y;
+			mapActivity.getMapView().fitRectToVisibleMap(rect);
+		}
 	}
 
 	@Override

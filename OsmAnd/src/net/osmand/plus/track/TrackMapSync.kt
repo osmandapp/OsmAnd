@@ -2,10 +2,8 @@ package net.osmand.plus.track
 
 import android.view.MotionEvent
 import java.util.function.BooleanSupplier
-import java.util.function.Supplier
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
-import net.osmand.plus.track.helpers.SelectedGpxFile
 import net.osmand.plus.views.OsmandMapTileView
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
 
@@ -14,10 +12,6 @@ class TrackMapSync @JvmOverloads constructor(
 	private val fitTrack: Runnable,
 	private val hasTrack: BooleanSupplier = BooleanSupplier { true }
 ) : OsmandMapTileView.TouchListener, OsmandMapTileView.ManualMapMoveListener {
-
-	constructor(app: OsmandApplication, fitTrack: Runnable, selectedGpxFile: Supplier<SelectedGpxFile?>) : this(
-		app, fitTrack, BooleanSupplier { selectedGpxFile.get()?.gpxFileToDisplay?.isEmpty() == false }
-	)
 
 	private val mapView: OsmandMapTileView = app.osmandMap.mapView
 

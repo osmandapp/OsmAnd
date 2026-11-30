@@ -174,7 +174,7 @@ import java.util.List;
 public class TrackMenuFragment extends ContextMenuScrollFragment implements CardListener,
 		SegmentActionsListener, RenameCallback, OnTrackFileMoveListener, OnPointsDeleteListener,
 		OsmAndLocationListener, OsmAndCompassListener, OnSegmentSelectedListener, GpsFilterFragmentLister,
-		DisplayPointGroupsCallback, CalculateAltitudeListener, OnSaveDescriptionCallback, MapDisplayPositionManager.ICoveredScreenRectProvider, MapDisplayPositionManager.IMapDisplayPositionProvider {
+		DisplayPointGroupsCallback, CalculateAltitudeListener, OnSaveDescriptionCallback, MapDisplayPositionManager.IMapDisplayPositionProvider {
 
 	public static final String TAG = TrackMenuFragment.class.getName();
 
@@ -245,7 +245,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private Boolean restoredRememberedSync;
 	private boolean overviewInitialHeight = true;
 	private int overviewInitialPosY;
-	private MapDisplayPositionManager mapDisplayPositionManager;
 	private View mainContentView;
 
 	public enum TrackMenuTab {
@@ -334,7 +333,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 		FragmentActivity activity = requireMyActivity();
-		mapDisplayPositionManager = app.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 
 		displayHelper = new TrackDisplayHelper(app);
 		gpxSelectionHelper = app.getSelectedGpxHelper();
@@ -1447,7 +1445,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		}
 	}
 
-	private boolean hasTrackToFit() {
+	@Override
+	protected boolean hasTrackToFit() {
 		GpxFile gpxFile = displayHelper.getGpxFileToDisplay();
 		return gpxFile != null && !gpxFile.isEmpty();
 	}
