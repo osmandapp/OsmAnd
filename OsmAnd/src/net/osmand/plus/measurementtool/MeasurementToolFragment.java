@@ -200,7 +200,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private boolean progressBarVisible;
 	private boolean infoExpanded;
-	private boolean showTrackMenuAfterSave;
 
 	private int modes;
 
@@ -969,9 +968,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			if (editingCtx.getPointsCount() > 0) {
 				if (editingCtx.isNewData()) {
 					if (showDialog) {
-						openSaveAsNewTrackMenu(mapActivity, false);
+						openSaveAsNewTrackMenu(mapActivity);
 					} else {
-						saveNewGpx("", getSuggestedFileName(), true, false, finalSaveAction, false);
+						saveNewGpx("", getSuggestedFileName(), true, false, finalSaveAction);
 					}
 				} else {
 					addToGpx(finalSaveAction);
@@ -1035,7 +1034,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 				showHiddenTrackMenu(mapActivity);
 				dismiss(mapActivity);
 			} else if (resultCode == ExitBottomSheetDialogFragment.SAVE_RESULT_CODE) {
-				openSaveAsNewTrackMenu(mapActivity, true);
+				openSaveAsNewTrackMenu(mapActivity);
 			}
 		});
 	}
@@ -1125,7 +1124,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	@Override
 	public void saveAsNewTrackOnClick() {
-		callMapActivity(mapActivity -> openSaveAsNewTrackMenu(mapActivity, false));
+		callMapActivity(this::openSaveAsNewTrackMenu);
 	}
 
 	@Override
@@ -1481,9 +1480,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	@Override
 	public void onSaveAsNewTrack(@NonNull String folderPath, @NonNull String fileName, boolean showOnMap, boolean simplified) {
-		boolean showTrackMenu = showTrackMenuAfterSave;
-		showTrackMenuAfterSave = false;
-		saveNewGpx(folderPath, fileName, showOnMap, simplified, FinalSaveAction.SHOW_IS_SAVED_FRAGMENT, showTrackMenu);
+		saveNewGpx(folderPath, fileName, showOnMap, simplified, FinalSaveAction.SHOW_IS_SAVED_FRAGMENT);
 	}
 
 	MeasurementAdapterListener createMeasurementAdapterListener(ItemTouchHelper touchHelper) {
@@ -1594,8 +1591,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		SelectedPointBottomSheetDialogFragment.showInstance(mapActivity.getSupportFragmentManager(), this);
 	}
 
-	private void openSaveAsNewTrackMenu(@NonNull MapActivity mapActivity, boolean afterExitDialog) {
-		showTrackMenuAfterSave = afterExitDialog && editingCtx.getPointsCount() > 0;
+	private void openSaveAsNewTrackMenu(@NonNull MapActivity mapActivity) {
 		if (editingCtx.getPointsCount() > 0) {
 			FragmentManager manager = mapActivity.getSupportFragmentManager();
 			SaveAsNewTrackBottomSheetDialogFragment.showInstance(manager, getSuggestedFileName(), this, true, true);
@@ -1888,33 +1884,33 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	private void saveNewGpx(String folderPath, String fileName, boolean showOnMap,
-	                        boolean simplified, FinalSaveAction finalSaveAction, boolean showTrackMenu) {
+	                        boolean simplified, FinalSaveAction finalSaveAction) {
 		fileName += GPX_FILE_EXT;
 		File dir = Algorithms.isEmpty(folderPath) ? app.getAppPath(GPX_INDEX_DIR) : new File(folderPath);
-		saveNewGpx(dir, fileName, showOnMap, simplified, finalSaveAction, showTrackMenu);
+		saveNewGpx(dir, fileName, showOnMap, simplified, finalSaveAction);
 	}
 
 	private void saveNewGpx(@NonNull File dir, @NonNull String fileName, boolean showOnMap,
-	                        boolean simplified, FinalSaveAction finalSaveAction, boolean showTrackMenu) {
-		saveGpx(new File(dir, fileName), null, simplified, false, finalSaveAction, showOnMap, showTrackMenu);
+	                        boolean simplified, FinalSaveAction finalSaveAction) {
+		saveGpx(new File(dir, fileName), null, simplified, false, finalSaveAction, showOnMap);
 	}
 
 	private void saveExistingGpx(@NonNull GpxFile gpx, boolean showOnMap,
 	                             boolean simplified, boolean addToTrack, FinalSaveAction finalSaveAction) {
-		saveGpx(new File(gpx.getPath()), gpx, simplified, addToTrack, finalSaveAction, showOnMap, false);
+		saveGpx(new File(gpx.getPath()), gpx, simplified, addToTrack, finalSaveAction, showOnMap);
 	}
 
 	private void saveGpx(@NonNull File outFile, @Nullable GpxFile gpxFile, boolean simplified,
-	                     boolean addToTrack, FinalSaveAction finalSaveAction, boolean showOnMap, boolean showTrackMenu) {
+	                     boolean addToTrack, FinalSaveAction finalSaveAction, boolean showOnMap) {
 		SaveGpxRouteListener listener = (warning, savedGpxFile, backupFile) ->
-				onGpxSaved(warning, savedGpxFile, outFile, backupFile, finalSaveAction, showOnMap, showTrackMenu);
+				onGpxSaved(warning, savedGpxFile, outFile, backupFile, finalSaveAction, showOnMap);
 		SaveGpxRouteAsyncTask saveTask = new SaveGpxRouteAsyncTask(this, outFile, gpxFile, simplified,
 				addToTrack, showOnMap, listener);
 		OsmAndTaskManager.executeTask(saveTask);
 	}
 
 	private void onGpxSaved(Exception warning, GpxFile savedGpxFile, File outFile, File backupFile,
-	                        FinalSaveAction finalSaveAction, boolean showOnMap, boolean showTrackMenu) {
+	                        FinalSaveAction finalSaveAction, boolean showOnMap) {
 		callMapActivity(mapActivity -> {
 			mapActivity.refreshMap();
 			if (warning == null) {
@@ -1925,9 +1921,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 				}
 				if (isInEditMode()) {
 					editingCtx.setChangesSaved();
-					if (showTrackMenu) {
-						showHiddenTrackMenu(mapActivity);
-					}
+					showHiddenTrackMenu(mapActivity);
 					dismiss(mapActivity);
 				} else {
 					switch (finalSaveAction) {
@@ -1938,9 +1932,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 							editingCtx.setChangesSaved();
 							SavedTrackBottomSheetDialogFragment.showInstance(mapActivity.getSupportFragmentManager(),
 									outFile.getAbsolutePath(), true);
-							if (showTrackMenu) {
-								showHiddenTrackMenu(mapActivity);
-							}
+							showHiddenTrackMenu(mapActivity);
 							dismiss(mapActivity);
 							break;
 						case SHOW_TOAST:
