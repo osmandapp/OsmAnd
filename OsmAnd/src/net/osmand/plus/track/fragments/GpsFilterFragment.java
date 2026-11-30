@@ -26,8 +26,6 @@ import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuScrollFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
-import net.osmand.plus.helpers.MapDisplayPositionManager;
-import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.measurementtool.SaveAsNewTrackBottomSheetDialogFragment.SaveAsNewTrackFragmentListener;
 import net.osmand.plus.measurementtool.SavedTrackBottomSheetDialogFragment;
 import net.osmand.plus.track.GpsFilterScreensAdapter;
@@ -43,18 +41,16 @@ import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.views.controls.PagerSlidingTabStrip;
 import net.osmand.plus.views.controls.WrapContentHeightViewPager;
-import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 
 public class GpsFilterFragment extends ContextMenuScrollFragment implements SaveAsNewTrackFragmentListener,
-		SaveIntoFileListener, GpsFilterListener, ICoveredScreenRectProvider {
+		SaveIntoFileListener, GpsFilterListener {
 
 	public static final String TAG = GpsFilterFragment.class.getName();
 
@@ -75,8 +71,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 
 	private View routeMenuTopShadowAll;
 	private View view;
-	private MapDisplayPositionManager mapDisplayPositionManager;
-	private int menuPosY;
 	private GpsFilterScreensAdapter gpsFilterScreensAdapter;
 
 	private String savedGpxFilePath;
@@ -137,7 +131,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		super.onCreate(savedInstanceState);
 		gpsFilterHelper = app.getGpsFilterHelper();
 		gpxSelectionHelper = app.getSelectedGpxHelper();
-		mapDisplayPositionManager = app.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 		toolbarHeight = getResources().getDimensionPixelSize(R.dimen.toolbar_height);
 
 		if (savedInstanceState != null) {
@@ -272,44 +265,16 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	public void onResume() {
 		super.onResume();
 		app.getGpsFilterHelper().addListener(this);
-		mapDisplayPositionManager.registerCoveredScreenRectProvider(this);
-		mapDisplayPositionManager.updateMapDisplayPosition(true);
 	}
 
 	@Override
-	public void onPause() {
-		super.onPause();
-		mapDisplayPositionManager.unregisterCoveredScreenRectProvider(this);
-		mapDisplayPositionManager.updateMapDisplayPosition(true);
-	}
-
-	@Override
-	protected void updateMainViewLayout(int posY) {
-		super.updateMainViewLayout(posY);
-		menuPosY = posY;
-		if (posY == getViewY()) {
-			mapDisplayPositionManager.updateMapDisplayPosition(true);
-		}
-	}
-
-	@NonNull
-	@Override
-	public List<Rect> getCoveredScreenRects() {
-		View mainView = getMainView();
-		List<Rect> rects = new ArrayList<>();
-		if (isHidden() || view == null || mainView == null) {
-			return rects;
-		}
-		Rect menuRect = AndroidUtils.getViewBoundOnScreen(mainView);
-		if (isPortrait()) {
+	protected void addCoveredScreenRects(@NonNull List<Rect> rects) {
+		if (isPortrait() && view != null) {
 			View toolbar = view.findViewById(R.id.toolbar);
 			if (toolbar != null && toolbar.isShown()) {
 				rects.add(AndroidUtils.getViewBoundOnScreen(toolbar));
 			}
-			menuRect.offset(0, menuPosY - getViewY());
 		}
-		rects.add(menuRect);
-		return rects;
 	}
 
 	@Override
@@ -371,20 +336,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			mapActivity.updateStatusBarColor();
-		}
-	}
-
-	@Override
-	protected void fitSyncedTrack(int y) {
-		adjustMapPosition(y);
-	}
-
-	private void adjustMapPosition(int y) {
-		MapActivity mapActivity = getMapActivity();
-		KQuadRect rect = getTrackBounds();
-		if (mapActivity != null && rect != null) {
-			menuPosY = y;
-			mapActivity.getMapView().fitRectToVisibleMap(rect);
 		}
 	}
 
