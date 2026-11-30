@@ -449,6 +449,20 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		return null;
 	}
 
+	private void dragVisibleMapUntilMoved(float distance) {
+		Rect visibleRect = fromActivity(activity -> getDisplayPositionManager().getVisibleMapRect());
+		assertNotNull("The visible map rect is not known", visibleRect);
+		int[] mapOnScreen = fromActivity(activity -> AndroidUtils.getLocationOnScreen(getMapView().getView()));
+		float x = mapOnScreen[0] + visibleRect.exactCenterX();
+		float y = mapOnScreen[1] + visibleRect.exactCenterY();
+		LatLon before = getMapTarget();
+		for (int attempt = 0; attempt < 3 && before.equals(getMapTarget()); attempt++) {
+			dragOnScreen(x, y, y + distance);
+			awaitTrackMenuSettled();
+		}
+		assertNotEquals("The drag did not move the map", before, getMapTarget());
+	}
+
 	/**
 	 * Drags a finger on the screen from fromY to toY and lifts it, as a user would.
 	 */
@@ -459,10 +473,14 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		for (int i = 0; i <= steps + 1; i++) {
 			int action = i == 0 ? MotionEvent.ACTION_DOWN : i <= steps ? MotionEvent.ACTION_MOVE : MotionEvent.ACTION_UP;
 			float y = fromY + (toY - fromY) * Math.min(i, steps) / steps;
-			MotionEvent event = MotionEvent.obtain(downTime, downTime + i * 16L, action, x, y, 0);
+			long eventTime = i == 0 ? downTime : SystemClock.uptimeMillis();
+			MotionEvent event = MotionEvent.obtain(downTime, eventTime, action, x, y, 0);
 			event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
 			uiAutomation.injectInputEvent(event, true);
 			event.recycle();
+			if (i <= steps) {
+				SystemClock.sleep(16);
+			}
 		}
 	}
 
@@ -2301,9 +2319,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		}
 
 		float height = getMapView().getRotatedTileBox().getPixHeight();
-		float width = getMapView().getRotatedTileBox().getPixWidth();
-		dragOnScreen(getMapTouchX(width), height * 0.2f, height * 0.3f);
-		awaitTrackMenuSettled();
+		dragVisibleMapUntilMoved(height * 0.1f);
 		assertFalse("A manual move has to turn the sync off", isTopSyncButtonSelected());
 
 		zoomIntoTrack();
@@ -2317,8 +2333,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assertTrue("The tap has to fit the whole track, zoom " + zoomFitted, zoomFitted < ZOOM_INTO_TRACK);
 		float[] fitted = assertTrackAbovePanel("has to be in the map part above the panel");
 
-		dragOnScreen(isPortrait() ? width / 2 : isLayoutRtl() ? width * 0.05f : width * 0.95f, height * (isPortrait() ? 0.2f : 0.5f), height * (isPortrait() ? 0.3f : 0.6f));
-		awaitTrackMenuSettled();
+		dragVisibleMapUntilMoved(height * 0.1f);
 		assertFalse("A manual move has to turn the sync off", isTopSyncButtonSelected());
 		tapSyncButton();
 		awaitTrackMenuSettled();
