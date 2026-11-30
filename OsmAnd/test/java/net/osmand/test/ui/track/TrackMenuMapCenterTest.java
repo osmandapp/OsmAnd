@@ -2154,7 +2154,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assertOverviewOnScreen("before the resize");
 
 		int mapHeight = getMapView().getRotatedTileBox().getPixHeight();
-		runShellCommand("wm size " + size.x + "x" + size.y * 4 / 5);
+		boolean quarterTurned = getRotation() % 2 == 1;
+		String resized = quarterTurned ? size.y * 4 / 5 + "x" + size.x : size.x + "x" + size.y * 4 / 5;
+		runShellCommand("wm size " + resized);
 		restoreLater(() -> {
 			runShellCommand(restoreSizeCommand);
 			awaitDisplayHeight(size.y);
