@@ -117,7 +117,8 @@ public class SelectFolderBottomSheet extends BasePreferenceBottomSheet {
 				fragment.setBtnTitle(btnTitle);
 				fragment.setUsedOnMap(usedOnMap);
 				fragment.setArguments(args);
-				fragment.show(fm, TAG);
+				// Add it while the target is still here: a Back gesture may remove the target before a queued add runs
+				fragment.showNow(fm, TAG);
 			}
 			return true;
 		} catch (RuntimeException e) {
@@ -138,7 +139,8 @@ public class SelectFolderBottomSheet extends BasePreferenceBottomSheet {
 	@Override
 	protected void onRightBottomButtonClick() {
 		Fragment fragment = getTargetFragment();
-		if (fragment instanceof BaseSettingsFragment) {
+		// A Back gesture may have closed the screen under this sheet
+		if (fragment instanceof BaseSettingsFragment && fragment.isAdded()) {
 			String newPath = editText.getText().toString().trim();
 			if (!newPath.isEmpty()) {
 				boolean pathChanged = !newPath.equals(currentPath);
