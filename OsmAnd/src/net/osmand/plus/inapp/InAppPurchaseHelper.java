@@ -711,14 +711,12 @@ public abstract class InAppPurchaseHelper {
 		boolean canRevoke = verified && (!ctx.getBackupHelper().isRegistered()
 				|| this.externalPurchasesRequested);
 
-		boolean purchasedFullVersion = isPurchasedLocalFullVersion() || isPurchasedExternalFullVersion();
+		boolean purchasedLocalFullVersion = isPurchasedLocalFullVersion();
+		boolean purchasedExternalFullVersion = isPurchasedExternalFullVersion();
+		boolean purchasedFullVersion = purchasedLocalFullVersion || purchasedExternalFullVersion;
+		applyFullVersion(purchasedLocalFullVersion, purchasedExternalFullVersion, canRevoke);
+
 		boolean depthContoursPurchased = isPurchasedLocalDeepContours();
-		if (purchasedFullVersion) {
-			ctx.getSettings().FULL_VERSION_PURCHASED.set(true);
-		} else if (ctx.getSettings().FULL_VERSION_PURCHASED.get() && canRevoke) {
-			// e.g. the full version came with the OsmAnd Cloud account and the user logged out
-			ctx.getSettings().FULL_VERSION_PURCHASED.set(false);
-		}
 		if (depthContoursPurchased) {
 			ctx.getSettings().DEPTH_CONTOURS_PURCHASED.set(true);
 		}
@@ -753,6 +751,28 @@ public abstract class InAppPurchaseHelper {
 		logDebug("User " + (subscribedToMaps ? "HAS" : "DOES NOT HAVE") + " Maps purchased.");
 
 		refreshAndroidAuto();
+	}
+
+	/**
+	 * The full version is a one-time purchase, so it is not revoked when the store does not
+	 * return it: the store answers only for the Google account signed in on this device, and
+	 * reports a missing or disabled Play Store as an empty purchase list. Only a full version
+	 * that came with the OsmAnd Cloud account is revoked, e.g. after the logout.
+	 */
+	private void applyFullVersion(boolean purchasedLocal, boolean purchasedExternal, boolean canRevoke) {
+		OsmandSettings settings = ctx.getSettings();
+		if (purchasedLocal) {
+			settings.FULL_VERSION_PURCHASED.set(true);
+			settings.FULL_VERSION_FROM_ACCOUNT.set(false);
+		} else if (purchasedExternal) {
+			if (!settings.FULL_VERSION_PURCHASED.get()) {
+				settings.FULL_VERSION_PURCHASED.set(true);
+				settings.FULL_VERSION_FROM_ACCOUNT.set(true);
+			}
+		} else if (settings.FULL_VERSION_FROM_ACCOUNT.get() && canRevoke) {
+			settings.FULL_VERSION_PURCHASED.set(false);
+			settings.FULL_VERSION_FROM_ACCOUNT.set(false);
+		}
 	}
 
 	protected boolean isPurchasedExternalFullVersion() {
@@ -1049,6 +1069,7 @@ public abstract class InAppPurchaseHelper {
 			logDebug("Full version purchased.");
 			showToast(ctx.getString(R.string.full_version_thanks));
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(true);
+			ctx.getSettings().FULL_VERSION_FROM_ACCOUNT.set(false);
 
 			sendPurchaseComplete(info);
 
