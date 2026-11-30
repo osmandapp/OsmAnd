@@ -384,9 +384,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		KQuadRect rect = getTrackBounds();
 		if (mapActivity != null && rect != null) {
 			menuPosY = y;
-			if (rect.getLeft() != 0 && rect.getRight() != 0) {
-				mapActivity.getMapView().fitRectToVisibleMap(rect.getLeft(), rect.getRight(), rect.getTop(), rect.getBottom());
-			}
+			mapActivity.getMapView().fitRectToVisibleMap(rect);
 		}
 	}
 

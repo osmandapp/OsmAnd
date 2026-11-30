@@ -1501,9 +1501,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private void adjustMapPosition(KQuadRect r) {
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
-			if (r.getLeft() != 0 && r.getRight() != 0) {
-				mapActivity.getMapView().fitRectToVisibleMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom());
-			}
+			mapActivity.getMapView().fitRectToVisibleMap(r);
 			adjustMapPosition = false;
 		}
 	}

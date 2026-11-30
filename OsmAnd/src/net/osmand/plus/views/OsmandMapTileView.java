@@ -74,6 +74,7 @@ import net.osmand.plus.views.layers.base.OsmandMapLayer.MapGestureType;
 import net.osmand.render.RenderingRuleSearchRequest;
 import net.osmand.render.RenderingRuleStorageProperties;
 import net.osmand.render.RenderingRulesStorage;
+import net.osmand.shared.data.KQuadRect;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 import net.osmand.util.MapUtils;
@@ -1875,6 +1876,12 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		RotatedTileBox tb = currentViewport.copy();
 		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
 				marginTopPx, marginLeftPx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false);
+	}
+
+	public void fitRectToVisibleMap(@NonNull KQuadRect rect) {
+		if (rect.getLeft() != 0 && rect.getRight() != 0) {
+			fitRectToVisibleMap(rect.getLeft(), rect.getRight(), rect.getTop(), rect.getBottom());
+		}
 	}
 
 	public void fitRectToVisibleMap(double left, double right, double top, double bottom) {
