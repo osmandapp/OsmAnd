@@ -154,7 +154,7 @@ public class OsmandSettings {
 	private Object globalPreferences;
 	private Object profilePreferences;
 	private ApplicationMode currentMode;
-	private final Map<String, OsmandPreference<?>> registeredPreferences = new LinkedHashMap<>();
+	private final Map<String, OsmandPreference<?>> registeredPreferences = Collections.synchronizedMap(new LinkedHashMap<>());
 
 	// cache variables
 	private final long lastTimeInternetConnectionChecked = 0;
