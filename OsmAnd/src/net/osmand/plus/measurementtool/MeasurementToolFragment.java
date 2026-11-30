@@ -540,7 +540,10 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 					|| (isCalculateSrtmMode() || isCalculateHeightmapMode()) && editingCtx.hasElevationData()) {
 				saveChanges(FinalSaveAction.SHOW_SNACK_BAR_AND_CLOSE, false);
 			} else {
-				callMapActivity(activity -> dismiss(activity, false));
+				callMapActivity(activity -> {
+					showHiddenTrackMenu(activity);
+					dismiss(activity, false);
+				});
 			}
 		});
 		mapHudLayout = mapActivity.findViewById(R.id.map_hud_layout);

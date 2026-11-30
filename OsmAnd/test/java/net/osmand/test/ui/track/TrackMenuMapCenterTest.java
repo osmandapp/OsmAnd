@@ -1030,7 +1030,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 		scenarioRule.getScenario().onActivity(activity ->
 				assertNull("Done did not close Plan route", activity.getFragmentsHelper().getMeasurementToolFragment()));
-		onTrackMenu(fragment -> assertTrue("Done showed the hidden track menu", fragment.isHidden()));
+		onTrackMenu(fragment -> assertFalse("Done did not show the hidden track menu", fragment.isHidden()));
 		Espresso.pressBackUnconditionally();
 		awaitTrackMenuSettled();
 		Fragment[] trackMenuCheck = new Fragment[1];
