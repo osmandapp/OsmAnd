@@ -5265,8 +5265,6 @@
     <string name="aidl_group_recording">旅程錄製</string>
     <string name="visualization">視覺化</string>
     <string name="terrain_shadows">地形陰影</string>
-    <string name="terrain_shadows_description">套用到 3D 地形的即時動態陰影，在最小的效能影響下突顯地景地理形狀。</string>
-    <string name="terrain_shadows_relief_3d_footer">3D 浮雕功能會自動啟用，因為這是顯示地形陰影所必需的。</string>
     <string name="update_maps_to_use_new_search">更新地圖以使用新的搜尋功能 (%1$s)</string>
     <string name="free_region_not_chosen_descr">您首次下載的地圖所對應的區域，即成為您的免費區域。</string>
     <string name="free_region_banner_descr">%1$s 的所有地圖均為免費。</string>
@@ -5359,4 +5357,13 @@
     <string name="city_type_boundary">區域</string>
     <string name="file_name_containes_illegal_char">名稱不能包含：%1$s</string>
     <string name="attach_to_track">附加至軌跡</string>
+    <string name="gpx_line_style_desc_unavailable_for_3d">3D 軌跡不支援虛線與點線樣式。</string>
+    <string name="terrain_shadows_hillshade_footer">當「地形」顯示「地形陰影」時，將會關閉原有的地形功能，因為「地形陰影」已對地形起伏繪製陰影。</string>
+    <string name="shadows_on_description">「陰影」功能開啟：建築物會因陽光而投射陰影。</string>
+    <string name="shadows_off_description">「陰影」功能關閉：建築物將以無陰影的樣式繪製。</string>
+    <string name="shared_string_new">新</string>
+    <string name="sun_light_live">即時</string>
+    <string name="free_region_maps_deactivated">%2$s 的地圖目前處於停用狀態。%1$s 尚未下載。</string>
+    <string name="free_region_activate_title">變更您的免費區域？</string>
+    <string name="free_region_activate_descr">免費版本包含一個區域的地圖。%1$s 將成為您的免費區域，而 %2$s 的地圖將被停用。</string>
 </resources>
