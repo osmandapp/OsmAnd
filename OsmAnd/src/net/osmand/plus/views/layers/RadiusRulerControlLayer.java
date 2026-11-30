@@ -330,7 +330,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 			boolean radiusRulerNightMode = radiusRulerMode == RadiusRulerMode.SECOND;
 			drawCenterIcon(canvas, tb, center, drawSettings.isNightMode(), radiusRulerNightMode);
 
-			if (showRadiusRuler) {
+			if (showRadiusRuler && currentCenterLatLon != null) {
 				boolean zoomAnimating = tb.isZoomAnimated() || animatedThread.isAnimatingMapZoom();
 				updateData(tb, center, zoomAnimating);
 				if (showCompass) {
@@ -937,13 +937,35 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		canvas.drawPath(redCompassLines, redLinesPaint);
 	}
 
+	@Nullable
 	private LatLon getCenterLatLon(@NonNull RotatedTileBox tb) {
 		MapRendererView mapRenderer = getMapRenderer();
-		if (mapRenderer != null) {
-			QuadPoint centerPixel = tb.getCenterPixelPoint();
-			return NativeUtilities.getLatLonFromElevatedPixel(mapRenderer, tb, centerPixel.x, centerPixel.y);
-		} else {
+		if (mapRenderer == null) {
 			return tb.getCenterLatLon();
+		}
+		QuadPoint centerPixel = tb.getCenterPixelPoint();
+		if (sphericalMap) {
+			return getGlobeLatLonFromPixel(mapRenderer, centerPixel);
+		}
+		return NativeUtilities.getLatLonFromElevatedPixel(mapRenderer, tb, centerPixel.x, centerPixel.y);
+	}
+
+	// A pixel beside the globe has no location: the tile box fallback lies far from it,
+	// so circles drawn around that fallback would not match their screen radius
+	@Nullable
+	private LatLon getGlobeLatLonFromPixel(@NonNull MapRendererView mapRenderer, @NonNull QuadPoint pixel) {
+		initNativePoints();
+		screenPoint31.setX((int) pixel.x);
+		screenPoint31.setY((int) pixel.y);
+		return mapRenderer.getLocationFromElevatedPoint(screenPoint31, location31)
+				? NativeUtilities.getLatLonFromPoint31(location31)
+				: null;
+	}
+
+	private void initNativePoints() {
+		if (location31 == null) { // PointI needs the native library, which loads after the layer is created
+			location31 = new PointI();
+			screenPoint31 = new PointI();
 		}
 	}
 
@@ -1033,10 +1055,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 	@Nullable
 	private PointF getElevatedPixel(@NonNull MapRendererView mapRenderer, int x31, int y31, double bearing,
 	                                boolean allowOffscreen) {
-		if (location31 == null) { // PointI needs the native library, which loads after the layer is created
-			location31 = new PointI();
-			screenPoint31 = new PointI();
-		}
+		initNativePoints();
 		location31.setX(x31);
 		location31.setY(y31);
 		if (!mapRenderer.getElevatedPointFromLocation(location31, screenPoint31, allowOffscreen)) {
