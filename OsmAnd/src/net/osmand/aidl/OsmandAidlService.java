@@ -1153,7 +1153,7 @@ public class OsmandAidlService extends Service implements AidlCallbackListener {
 						return -1;
 					} else {
 						long id = addAidlCallback(callback, KEY_ON_NAV_DATA_UPDATE);
-						api.registerForNavigationUpdates(id);
+						api.registerForNavigationUpdates(id, false);
 						return id;
 					}
 				} else {
@@ -1253,7 +1253,7 @@ public class OsmandAidlService extends Service implements AidlCallbackListener {
 						return -1;
 					} else {
 						long id = addAidlCallback(callback, KEY_ON_VOICE_MESSAGE);
-						api.registerForVoiceRouterMessages(id);
+						api.registerForVoiceRouterMessages(id, false);
 						return id;
 					}
 				} else {

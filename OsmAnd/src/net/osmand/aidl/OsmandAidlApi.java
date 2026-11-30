@@ -2789,10 +2789,10 @@ public class OsmandAidlApi {
 		return app.getAppCustomization().changePluginStatus(pluginId, newState);
 	}
 
-	void registerForNavigationUpdates(long id) {
+	void registerForNavigationUpdates(long id, boolean v2) {
 		NextDirectionInfo baseNdi = new NextDirectionInfo();
 		IRoutingDataUpdateListener listener = () -> {
-			if (aidlCallbackListener != null) {
+			if (!v2 && aidlCallbackListener != null) {
 				ADirectionInfo directionInfo = new ADirectionInfo(-1, -1, false);
 				RoutingHelper rh = app.getRoutingHelper();
 				if (rh.isDeviatedFromRoute()) {
@@ -2805,17 +2805,16 @@ public class OsmandAidlApi {
 						directionInfo.setTurnType(ndi.directionInfo.getTurnType().getValue());
 					}
 				}
-				for (OsmandAidlService.AidlCallbackParams cb : aidlCallbackListener.getAidlCallbacks().values()) {
-					if (!aidlCallbackListener.getAidlCallbacks().isEmpty() && (cb.getKey() & KEY_ON_NAV_DATA_UPDATE) > 0) {
-						try {
-							cb.getCallback().updateNavigationInfo(directionInfo);
-						} catch (Exception e) {
-							LOG.error(e.getMessage(), e);
-						}
+				OsmandAidlService.AidlCallbackParams cb = aidlCallbackListener.getAidlCallbacks().get(id);
+				if (cb != null && (cb.getKey() & KEY_ON_NAV_DATA_UPDATE) > 0) {
+					try {
+						cb.getCallback().updateNavigationInfo(directionInfo);
+					} catch (Exception e) {
+						LOG.error(e.getMessage(), e);
 					}
 				}
 			}
-			if (aidlCallbackListenerV2 != null) {
+			if (v2 && aidlCallbackListenerV2 != null) {
 				net.osmand.aidlapi.navigation.ADirectionInfo directionInfo = new net.osmand.aidlapi.navigation.ADirectionInfo(-1, -1, false);
 				RoutingHelper rh = app.getRoutingHelper();
 				if (rh.isDeviatedFromRoute()) {
@@ -2839,13 +2838,12 @@ public class OsmandAidlApi {
 					directionInfo.setLeftTime(rh.getLeftTime());
 					directionInfo.setLeftDistance(rh.getLeftDistance());
 				}
-				for (OsmandAidlServiceV2.AidlCallbackParams cb : aidlCallbackListenerV2.getAidlCallbacks().values()) {
-					if (!aidlCallbackListenerV2.getAidlCallbacks().isEmpty() && (cb.getKey() & KEY_ON_NAV_DATA_UPDATE) > 0) {
-						try {
-							cb.getCallback().updateNavigationInfo(directionInfo);
-						} catch (Exception e) {
-							LOG.error(e.getMessage(), e);
-						}
+				OsmandAidlServiceV2.AidlCallbackParams cb = aidlCallbackListenerV2.getAidlCallbacks().get(id);
+				if (cb != null && (cb.getKey() & KEY_ON_NAV_DATA_UPDATE) > 0) {
+					try {
+						cb.getCallback().updateNavigationInfo(directionInfo);
+					} catch (Exception e) {
+						LOG.error(e.getMessage(), e);
 					}
 				}
 			}
@@ -2861,27 +2859,25 @@ public class OsmandAidlApi {
 		}
 	}
 
-	public void registerForVoiceRouterMessages(long id) {
+	public void registerForVoiceRouterMessages(long id, boolean v2) {
 		VoiceRouter.VoiceMessageListener listener = (cmds, played) -> {
-			if (aidlCallbackListener != null) {
-				for (OsmandAidlService.AidlCallbackParams cb : aidlCallbackListener.getAidlCallbacks().values()) {
-					if (!aidlCallbackListener.getAidlCallbacks().isEmpty() && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
-						try {
-							cb.getCallback().onVoiceRouterNotify(new OnVoiceNavigationParams(cmds, played));
-						} catch (Exception e) {
-							LOG.error(e.getMessage(), e);
-						}
+			if (!v2 && aidlCallbackListener != null) {
+				OsmandAidlService.AidlCallbackParams cb = aidlCallbackListener.getAidlCallbacks().get(id);
+				if (cb != null && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
+					try {
+						cb.getCallback().onVoiceRouterNotify(new OnVoiceNavigationParams(cmds, played));
+					} catch (Exception e) {
+						LOG.error(e.getMessage(), e);
 					}
 				}
 			}
-			if (aidlCallbackListenerV2 != null) {
-				for (OsmandAidlServiceV2.AidlCallbackParams cb : aidlCallbackListenerV2.getAidlCallbacks().values()) {
-					if (!aidlCallbackListenerV2.getAidlCallbacks().isEmpty() && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
-						try {
-							cb.getCallback().onVoiceRouterNotify(new net.osmand.aidlapi.navigation.OnVoiceNavigationParams(cmds, played));
-						} catch (Exception e) {
-							LOG.error(e.getMessage(), e);
-						}
+			if (v2 && aidlCallbackListenerV2 != null) {
+				OsmandAidlServiceV2.AidlCallbackParams cb = aidlCallbackListenerV2.getAidlCallbacks().get(id);
+				if (cb != null && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
+					try {
+						cb.getCallback().onVoiceRouterNotify(new net.osmand.aidlapi.navigation.OnVoiceNavigationParams(cmds, played));
+					} catch (Exception e) {
+						LOG.error(e.getMessage(), e);
 					}
 				}
 			}
