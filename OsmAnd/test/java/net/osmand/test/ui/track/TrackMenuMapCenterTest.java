@@ -1032,6 +1032,38 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assertMenuOpenedOnMyLocationKeepsMap(true);
 	}
 
+	@Test
+	public void testAppearanceOpenedOutsideTrackMenuOnMyLocationStartsOutOfSync() throws Throwable {
+		requireSelectedTrack();
+		scenarioRule.getScenario().onActivity(activity ->
+				app.getMapViewTrackingUtilities().setMapLinkedToLocation(true));
+		awaitTrackMenuSettled();
+		scenarioRule.getScenario().onActivity(activity ->
+				TrackAppearanceFragment.showInstance(activity, selectedGpxFile, null));
+		awaitTrackMenuSettled();
+
+		assertFalse("Appearance opened on My location has to start out of sync",
+				app.getMapViewTrackingUtilities().isTrackMapInSync());
+		assertFalse("The sync button has to be off", isTopSyncButtonSelected());
+		assertTrue("Appearance must not unlink the map from My location",
+				app.getMapViewTrackingUtilities().isMapLinkedToLocation());
+	}
+
+	@Test
+	public void testAppearanceOpenedOutsideTrackMenuWithTrackStartsInSyncAndFitsTrack() throws Throwable {
+		requireSelectedTrack();
+		zoomIntoTrack();
+		scenarioRule.getScenario().onActivity(activity ->
+				TrackAppearanceFragment.showInstance(activity, selectedGpxFile, null));
+		awaitTrackMenuSettled();
+
+		assertTrue("Appearance opened with a track off My location has to start in sync", isTopSyncButtonSelected());
+		float[] fitted = getTrackVerticalPx();
+		float height = app.getOsmandMap().getMapView().getRotatedTileBox().getPixHeight();
+		assertTrue("The track " + fitted[0] + ".." + fitted[1] + " has to be fitted above the panel when Appearance opens",
+				!isPortrait() || fitted[0] >= 0 && fitted[1] <= height * 0.62f);
+	}
+
 	private void assertMenuOpenedOnMyLocationKeepsMap(boolean openWithFit) throws Throwable {
 		requireSelectedTrack();
 		boolean linkedBefore = app.getMapViewTrackingUtilities().isMapLinkedToLocation();
