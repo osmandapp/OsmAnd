@@ -174,6 +174,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class OsmandAidlApi {
 
@@ -259,6 +260,7 @@ public class OsmandAidlApi {
 	private static final String CONNECTED_APPS_KEY = "connected_apps";
 
 	private final Map<String, ConnectedApp> connectedApps = new ConcurrentHashMap<>();
+	private final AtomicLong callbackId = new AtomicLong(0);
 	private final Map<Long, IRoutingDataUpdateListener> navUpdateCallbacks = new ConcurrentHashMap<>();
 	private final Map<String, AidlContextMenuButtonsWrapper> contextMenuButtonsParams = new ConcurrentHashMap<>();
 	private final Map<Long, VoiceRouter.VoiceMessageListener> voiceRouterMessageCallbacks = new ConcurrentHashMap<>();
@@ -2789,10 +2791,14 @@ public class OsmandAidlApi {
 		return app.getAppCustomization().changePluginStatus(pluginId, newState);
 	}
 
-	void registerForNavigationUpdates(long id, boolean v2) {
+	long getAndIncrementCallbackId() {
+		return callbackId.getAndIncrement();
+	}
+
+	void registerForNavigationUpdates(long id) {
 		NextDirectionInfo baseNdi = new NextDirectionInfo();
 		IRoutingDataUpdateListener listener = () -> {
-			if (!v2 && aidlCallbackListener != null) {
+			if (aidlCallbackListener != null) {
 				ADirectionInfo directionInfo = new ADirectionInfo(-1, -1, false);
 				RoutingHelper rh = app.getRoutingHelper();
 				if (rh.isDeviatedFromRoute()) {
@@ -2814,7 +2820,7 @@ public class OsmandAidlApi {
 					}
 				}
 			}
-			if (v2 && aidlCallbackListenerV2 != null) {
+			if (aidlCallbackListenerV2 != null) {
 				net.osmand.aidlapi.navigation.ADirectionInfo directionInfo = new net.osmand.aidlapi.navigation.ADirectionInfo(-1, -1, false);
 				RoutingHelper rh = app.getRoutingHelper();
 				if (rh.isDeviatedFromRoute()) {
@@ -2859,9 +2865,9 @@ public class OsmandAidlApi {
 		}
 	}
 
-	public void registerForVoiceRouterMessages(long id, boolean v2) {
+	public void registerForVoiceRouterMessages(long id) {
 		VoiceRouter.VoiceMessageListener listener = (cmds, played) -> {
-			if (!v2 && aidlCallbackListener != null) {
+			if (aidlCallbackListener != null) {
 				OsmandAidlService.AidlCallbackParams cb = aidlCallbackListener.getAidlCallbacks().get(id);
 				if (cb != null && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
 					try {
@@ -2871,7 +2877,7 @@ public class OsmandAidlApi {
 					}
 				}
 			}
-			if (v2 && aidlCallbackListenerV2 != null) {
+			if (aidlCallbackListenerV2 != null) {
 				OsmandAidlServiceV2.AidlCallbackParams cb = aidlCallbackListenerV2.getAidlCallbacks().get(id);
 				if (cb != null && (cb.getKey() & KEY_ON_VOICE_MESSAGE) > 0) {
 					try {
