@@ -253,7 +253,7 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		FragmentActivity activity = getActivity();
 		if (activity != null && !activity.isChangingConfigurations()) {
 			EditorColorController.onDestroy(app);
-			EditorIconController.onDestroy(app);
+			EditorIconController.onDestroy(app, this);
 		}
 	}
 

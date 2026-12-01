@@ -148,7 +148,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 		super.onDestroy();
 		FragmentActivity activity = getActivity();
 		if (originalIconKey != null && activity != null && !activity.isChangingConfigurations()) {
-			EditorIconController.onDestroy(app, originalIconKey);
+			EditorIconController.onDestroy(app, this, originalIconKey);
 		}
 	}
 
