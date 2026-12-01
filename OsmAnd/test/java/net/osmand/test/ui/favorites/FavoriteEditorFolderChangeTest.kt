@@ -1,6 +1,7 @@
 package net.osmand.test.ui.favorites
 
 import android.graphics.Color
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -8,9 +9,13 @@ import androidx.test.filters.LargeTest
 import net.osmand.data.Amenity
 import net.osmand.data.BackgroundType
 import net.osmand.data.FavouritePoint
+import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.mapcontextmenu.editors.EditorFragment
 import net.osmand.plus.mapcontextmenu.editors.FavoritePointEditor
 import net.osmand.plus.mapcontextmenu.editors.FavoritePointEditorFragment
+import net.osmand.plus.mapcontextmenu.editors.FavouriteGroupEditorFragment
+import net.osmand.plus.mapcontextmenu.editors.GroupEditorFragment
 import net.osmand.plus.myplaces.favorites.FavoriteGroup
 import net.osmand.plus.render.RenderingIcons
 import net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME
@@ -38,6 +43,7 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		private const val HOUSE_ICON = "special_house"
 		private const val FLAG_ICON = "special_flag"
 		private const val PICKED_ICON = "special_star"
+		private const val SCROLL_PX = 100_000
 	}
 
 	@get:Rule
@@ -76,6 +82,54 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		assertEquals("An icon picked by hand is kept", PICKED_ICON, editor.iconName)
 		assertEquals(Color.RED, editor.color)
 		assertEquals(BackgroundType.CIRCLE, editor.backgroundType)
+	}
+
+	/**
+	 * "Add new folder" opened over the editor shows another icon category in its own picker. The
+	 * icons under the editor's row stay: when the two screens shared one picker, the row kept its
+	 * old item count and RecyclerView crashed with "Inconsistency detected" on a scroll (#27357).
+	 */
+	@Test
+	fun iconCategoryOfAddNewFolderKeepsTheEditorIconRow() {
+		skipAppStartDialogs(app)
+		val lastUsedIcons = settings.LAST_USED_FAV_ICONS.get()
+		try {
+			settings.LAST_USED_FAV_ICONS.set(null) // no "Last used" category
+			val folder = addGroup("Test 27357", Color.RED, DEFAULT_ICON_NAME, BackgroundType.CIRCLE)
+			val favorite = FavouritePoint(50.0, 30.0, "Icon row", folder.name)
+			assertTrue("The favorite was not added", app.favoritesHelper.addFavourite(favorite))
+			val editor = openEditor(favorite)
+			val categories = editor.iconController.categories
+			val large = categories.maxBy { it.iconKeys.size }
+			val small = categories.minBy { it.iconKeys.size }
+			assertTrue("No smaller category", small.iconKeys.size < large.iconKeys.size)
+
+			lateinit var row: RecyclerView
+			onMain {
+				editor.iconController.setSelectedCategory(large)
+				row = editor.requireView().findViewById(R.id.icons_list)
+			}
+			onMain { row.scrollBy(SCROLL_PX, 0) }
+			onMain { row.scrollBy(-SCROLL_PX, 0) }
+
+			onMain { FavouriteGroupEditorFragment.showInstance(it.supportFragmentManager, null, null, false) }
+			onMain {
+				val folderEditor = it.supportFragmentManager.findFragmentByTag(GroupEditorFragment.TAG) as EditorFragment
+				val folderController = folderEditor.iconController
+				folderController.setSelectedCategory(folderController.categories.first { c -> c.key == small.key })
+			}
+			onMain { it.supportFragmentManager.popBackStack() }
+
+			onMain { row.scrollBy(SCROLL_PX, 0) }
+			onMain { assertEquals("The editor's icon row changed", large.iconKeys.size, row.adapter!!.itemCount) }
+		} finally {
+			settings.LAST_USED_FAV_ICONS.set(lastUsedIcons)
+		}
+	}
+
+	private fun onMain(action: (MapActivity) -> Unit) {
+		scenarioRule.scenario.onActivity(action)
+		Espresso.onIdle()
 	}
 
 	private fun addGroup(name: String, color: Int, icon: String, shape: BackgroundType): FavoriteGroup {

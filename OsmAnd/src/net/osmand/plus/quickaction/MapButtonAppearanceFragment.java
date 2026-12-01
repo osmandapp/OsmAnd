@@ -15,6 +15,8 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.snackbar.Snackbar;
 
@@ -23,6 +25,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.card.icon.OnIconsPaletteListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.mapcontextmenu.editors.icon.EditorIconController;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard.CardListener;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
@@ -81,8 +84,13 @@ public class MapButtonAppearanceFragment extends BaseFullScreenFragment implemen
 			if (savedInstanceState != null) {
 				appearanceParams.readBundle(savedInstanceState);
 			}
-			iconController = new MapButtonIconController(app, buttonState, appearanceParams);
-			iconController.init();
+			IconControllerHolder holder = new ViewModelProvider(this).get(IconControllerHolder.class);
+			if (holder.iconController == null) {
+				holder.iconController = new MapButtonIconController(app, buttonState, appearanceParams);
+				holder.iconController.init();
+			}
+			iconController = holder.iconController;
+			appearanceParams = iconController.getAppearanceParams();
 			iconController.setTargetFragment(this);
 		}
 	}
@@ -263,6 +271,11 @@ public class MapButtonAppearanceFragment extends BaseFullScreenFragment implemen
 		}
 	}
 
+	@Nullable
+	public EditorIconController getIconController() {
+		return iconController;
+	}
+
 	public static void showInstance(@NonNull FragmentManager manager, @NonNull MapButtonState buttonState) {
 		if (AndroidUtils.isFragmentCanBeAdded(manager, TAG)) {
 			Bundle args = new Bundle();
@@ -280,5 +293,14 @@ public class MapButtonAppearanceFragment extends BaseFullScreenFragment implemen
 	@Override
 	public String getAnalyticsScreen() {
 		return "map_button_appearance";
+	}
+
+	/**
+	 * Keeps the icon controller of the screen, and with it the appearance being edited, over a
+	 * rotation: an open "All icons" screen keeps the same controller, so what is picked there
+	 * reaches the new screen, and the browsed icon category stays.
+	 */
+	public static class IconControllerHolder extends ViewModel {
+		private MapButtonIconController iconController;
 	}
 }

@@ -30,6 +30,8 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -460,7 +462,11 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	@NonNull
 	private SolidPaletteController getColorController() {
 		if (colorController == null) {
-			colorController = new EditorColorController(app, getColor());
+			PaletteControllers controllers = getPaletteControllers();
+			if (controllers.colorController == null) {
+				controllers.colorController = new EditorColorController(app, getColor());
+			}
+			colorController = controllers.colorController;
 			colorController.setTargetFragment(this);
 			colorController.setPaletteListener(this);
 		}
@@ -468,15 +474,25 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	}
 
 	@NonNull
-	protected EditorIconController getIconController() {
+	public EditorIconController getIconController() {
 		if (iconController == null) {
-			iconController = new EditorIconController(app);
-			iconController.setSelectedIconKey(iconName);
-			iconController.setOriginalIconKey(getOriginalIconKey());
-			iconController.init();
+			PaletteControllers controllers = getPaletteControllers();
+			if (controllers.iconController == null) {
+				EditorIconController controller = new EditorIconController(app);
+				controller.setSelectedIconKey(iconName);
+				controller.setOriginalIconKey(getOriginalIconKey());
+				controller.init();
+				controllers.iconController = controller;
+			}
+			iconController = controllers.iconController;
 			iconController.setTargetFragment(this);
 		}
 		return iconController;
+	}
+
+	@NonNull
+	private PaletteControllers getPaletteControllers() {
+		return new ViewModelProvider(this).get(PaletteControllers.class);
 	}
 
 	@Nullable
@@ -642,5 +658,14 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	public void exitEditing() {
 		cancelled = true;
 		dismiss();
+	}
+
+	/**
+	 * Keeps the palette controllers of the editor over a rotation: an open "All colors" or
+	 * "All icons" screen keeps the same controller, so what is picked there reaches the new editor.
+	 */
+	public static class PaletteControllers extends ViewModel {
+		private EditorColorController colorController;
+		private EditorIconController iconController;
 	}
 }
