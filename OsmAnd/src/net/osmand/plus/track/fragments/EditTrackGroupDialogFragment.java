@@ -11,6 +11,7 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -41,6 +42,9 @@ import net.osmand.plus.myplaces.tracks.tasks.UpdatePointsGroupsTask.UpdateGpxLis
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.GroupPointsSelection;
+import net.osmand.plus.track.SelectTrackTabsFragment;
+import net.osmand.plus.track.SelectTrackTabsFragment.GpxFileSelectionListener;
 import net.osmand.plus.track.fragments.DisplayGroupsBottomSheet.DisplayPointGroupsCallback;
 import net.osmand.plus.track.helpers.GpxDisplayGroup;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
@@ -53,6 +57,7 @@ import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxUtilities.PointsGroup;
 import net.osmand.util.Algorithms;
 
+import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -114,6 +119,9 @@ public class EditTrackGroupDialogFragment extends MenuBottomSheetDialogFragment 
 			items.add(createCopyToMarkersItem());
 		}
 		items.add(createAddToFavorites());
+		if (trackPoints) {
+			items.add(createCopyToTrackItem());
+		}
 		if (!currentTrack) {
 			items.add(createAddToNavigationItem());
 		}
@@ -244,12 +252,41 @@ public class EditTrackGroupDialogFragment extends MenuBottomSheetDialogFragment 
 				.setIcon(getContentIcon(R.drawable.ic_action_copy))
 				.setTitle(getString(R.string.add_to_favorites))
 				.setLayoutId(R.layout.bottom_sheet_item_simple_pad_32dp)
-				.setOnClickListener(v -> callActivity(activity -> {
+				.setOnClickListener(v -> callActivity(activity -> selectPoints(activity, R.string.add_to_favorites, selected -> {
 					FragmentManager manager = activity.getSupportFragmentManager();
-					AddToFavoritesBottomSheet.showInstance(manager, EditTrackGroupDialogFragment.this, displayGroup);
+					AddToFavoritesBottomSheet.showInstance(manager, EditTrackGroupDialogFragment.this, selected);
 					dismiss();
-				}))
+				})))
 				.create();
+	}
+
+	@NonNull
+	private BaseBottomSheetItem createCopyToTrackItem() {
+		return new SimpleBottomSheetItem.Builder()
+				.setIcon(getContentIcon(R.drawable.ic_action_track_add))
+				.setTitle(getString(R.string.copy_to_another_track))
+				.setLayoutId(R.layout.bottom_sheet_item_simple_pad_32dp)
+				.setOnClickListener(v -> callActivity(activity -> selectPoints(activity, R.string.shared_string_copy, selected -> {
+					GroupPointsSelection selection = new GroupPointsSelection(app, displayGroup);
+					String sourcePath = gpxFile.getPath();
+					GpxFileSelectionListener listener = target -> {
+						int copied = selection.copyToTrack(selected, target);
+						String trackName = Algorithms.getFileNameWithoutExtension(new File(target.getPath()));
+						app.showShortToastMessage(app.getString(R.string.msg_points_copied_to_track, copied, trackName));
+					};
+					SelectTrackTabsFragment.showInstance(activity.getSupportFragmentManager(), listener,
+							trackItem -> !Algorithms.objectEquals(trackItem.getPath(), sourcePath));
+					dismiss();
+				})))
+				.create();
+	}
+
+	private void selectPoints(@NonNull FragmentActivity activity, int applyTitleId,
+	                          @NonNull GroupPointsSelection.OnPointsSelected callback) {
+		if (activity instanceof AppCompatActivity appCompatActivity) {
+			GroupPointsSelection selection = new GroupPointsSelection(app, displayGroup);
+			selection.select(appCompatActivity, R.string.select_points, applyTitleId, callback);
+		}
 	}
 
 	@NonNull
@@ -298,11 +335,12 @@ public class EditTrackGroupDialogFragment extends MenuBottomSheetDialogFragment 
 				.setIcon(getContentIcon(R.drawable.ic_action_gdirections_dark))
 				.setTitle(getString(R.string.add_to_navigation))
 				.setLayoutId(R.layout.bottom_sheet_item_simple_pad_32dp)
-				.setOnClickListener(v -> addToNavigation()).create();
+				.setOnClickListener(v -> callActivity(activity -> selectPoints(activity, R.string.add_to_navigation,
+						this::addToNavigation))).create();
 	}
 
-	private void addToNavigation() {
-		List<GpxDisplayItem> displayItems = displayGroup.getDisplayItems();
+	private void addToNavigation(@NonNull GpxDisplayGroup group) {
+		List<GpxDisplayItem> displayItems = group.getDisplayItems();
 		TargetPointsHelper targetPointsHelper = app.getTargetPointsHelper();
 		if (!Algorithms.isEmpty(displayItems)) {
 			int i = 0;
