@@ -46,6 +46,8 @@ import net.osmand.util.MapUtils;
 
 public class Amenity extends MapObject {
 
+	/** Stable prefix for persisted Amenity origins, independent of runtime class names and R8 obfuscation. */
+	public static final String ORIGIN_PREFIX = "Amenity";
 	public static final String WEBSITE = "website";
 	public static final String URL = "url";
 	public static final String PHONE = "phone";
@@ -56,6 +58,10 @@ public class Amenity extends MapObject {
 	public static final String SHORT_DESCRIPTION = "short_description";
 	public static final String ROUTE = "route";
 	public static final String OPENING_HOURS = "opening_hours";
+	public static final String CHECK_DATE = "check_date";
+	public static final String CHECK_DATE_OPENING_HOURS = "check_date_opening_hours";
+	public static final String XMAS_OPENING_HOURS = "xmas_opening_hours";
+	public static final String XMAS_DAY_DATE = "xmas_day_date";
 	public static final String NOTE = "note";
 	public static final String POPULATION = "population";
 	public static final String WIDTH = "width";
@@ -412,7 +418,7 @@ public class Amenity extends MapObject {
 
 	@Override
 	public String toStringEn() {
-		return super.toStringEn() + ": " + type.getKeyName() + ":" + subType;
+		return ORIGIN_PREFIX + ":" + getEnName(true) + ": " + type.getKeyName() + ":" + subType;
 	}
 
 	@Override
@@ -651,6 +657,10 @@ public class Amenity extends MapObject {
 		final String gpxFileName = lang != null ? getName(lang) : getEnName(true);
 		if (!Algorithms.isEmpty(gpxFileName)) {
 			return Algorithms.sanitizeFileName(gpxFileName);
+		}
+		String ref = getRef();
+		if (!Algorithms.isEmpty(ref)) {
+			return Algorithms.sanitizeFileName(ref);
 		}
 		if (!Algorithms.isEmpty(getRouteId())) {
 			return getRouteId();
@@ -924,7 +934,7 @@ public class Amenity extends MapObject {
 				}
 			}
 			//save all other values to separate lines
-			if (key.endsWith(OPENING_HOURS)) {
+			if (key.endsWith(OPENING_HOURS) && !CHECK_DATE_OPENING_HOURS.equals(key) && !XMAS_OPENING_HOURS.equals(key)) {
 				continue;
 			}
 			if (!HIDING_EXTENSIONS_AMENITY_TAGS.contains(key) && addPrefixes) {

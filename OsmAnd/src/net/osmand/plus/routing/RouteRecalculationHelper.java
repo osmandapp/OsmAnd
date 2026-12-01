@@ -2,12 +2,15 @@ package net.osmand.plus.routing;
 
 import static net.osmand.plus.notifications.OsmandNotification.NotificationType.NAVIGATION;
 
+import android.text.TextUtils;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.PlatformUtil;
 import net.osmand.data.LatLon;
+import net.osmand.map.WorldRegion;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.onlinerouting.engine.OnlineRoutingEngine;
@@ -22,6 +25,7 @@ import net.osmand.util.Algorithms;
 import org.apache.commons.logging.Log;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -42,13 +46,13 @@ class RouteRecalculationHelper {
 	private static final int RECALCULATE_THRESHOLD_COUNT_CAUSING_FULL_RECALCULATE = 3;
 	private static final int RECALCULATE_THRESHOLD_CAUSING_FULL_RECALCULATE_INTERVAL = 2 * 60 * 1000;
 	private static final long SUGGEST_MAPS_ONLINE_SEARCH_WAITING_TIME = 60000;
-	private static final long MAX_SUPPRESSED_RECALCULATION_PROMPT_TIME = 15000;
 
 	private final OsmandApplication app;
 	private final RoutingHelper routingHelper;
 
 	private final ExecutorService executor = new RouteRecalculationExecutor();
 	private final Map<Future<?>, RouteRecalculationTask> tasksMap = new LinkedHashMap<>();
+	private final SuppressedRecalculationPrompt suppressedRecalculationPrompt = new SuppressedRecalculationPrompt();
 	private RouteRecalculationTask lastTask;
 
 	private long lastTimeEvaluatedRoute;
@@ -56,9 +60,6 @@ class RouteRecalculationHelper {
 	private String lastRouteCalcErrorShort;
 	private long recalculateCountInInterval;
 	private int evalWaitInterval;
-	private long firstSuppressedRecalculationPromptTime;
-	private long lastSuppressedRecalculationPromptTime;
-	private boolean suppressedRecalculationPromptAnnounced;
 	private boolean memoryLimitExceeded; // the last navigation calculation was stopped by NativeRoutingMemoryGuard
 
 	private Set<RouteCalculationProgressListener> calculationProgressListeners = new HashSet<>();
@@ -161,7 +162,6 @@ class RouteRecalculationHelper {
 	}
 
 	private void setNewRoute(RouteCalculationResult prevRoute, RouteCalculationResult res, Location start) {
-		routingHelper.setRoute(res);
 		boolean newRoute = !prevRoute.isCalculated();
 		if (isFollowingMode()) {
 			Location lastFixedLocation = getLastFixedLocation();
@@ -171,29 +171,23 @@ class RouteRecalculationHelper {
 			// try remove false route-recalculated prompts by checking direction to second route node
 			boolean wrongMovementDirection = false;
 			List<Location> routeNodes = res.getImmutableAllLocations();
-			if (routeNodes != null && !routeNodes.isEmpty()) {
-				int newCurrentRoute = RoutingHelperUtils.lookAheadFindMinOrthogonalDistance(start, routeNodes, res.currentRoute, 15);
-				if (newCurrentRoute + 1 < routeNodes.size()) {
-					// This check is valid for Online/GPX services (offline routing is aware of route direction)
-					Location prev = res.getRouteLocationByDistance(-15);
-					wrongMovementDirection = RoutingHelperUtils.checkWrongMovementDirection(start, prev, routeNodes.get(newCurrentRoute + 1));
-					// set/reset evalWaitInterval only if new route is in forward direction
-					if (wrongMovementDirection) {
-						evalWaitInterval = 3000;
-					} else {
-						evalWaitInterval = Math.max(3000, evalWaitInterval * 3 / 2);
-						evalWaitInterval = Math.min(evalWaitInterval, 120000);
-					}
-
+			if (routeNodes != null && res.currentRoute + 1 < routeNodes.size()) {
+				wrongMovementDirection = SuppressedRecalculationPrompt.isRouteAgainstMovement(start, res);
+				// set/reset evalWaitInterval only if new route is in forward direction
+				if (wrongMovementDirection) {
+					evalWaitInterval = 3000;
+				} else {
+					evalWaitInterval = Math.max(3000, evalWaitInterval * 3 / 2);
+					evalWaitInterval = Math.min(evalWaitInterval, 120000);
 				}
 			}
 			// trigger voice prompt only if new route is in forward direction
 			// If route is in wrong direction after one more setLocation it will be recalculated
 			if (shouldAnnounceNewRoute(res)) {
-				if (!wrongMovementDirection || newRoute) {
-					firstSuppressedRecalculationPromptTime = 0;
-					getVoiceRouter().newRouteIsCalculated(newRoute);
-				} else if (shouldAnnounceSuppressedRecalculation()) {
+				if (newRoute) {
+					suppressedRecalculationPrompt.reset();
+					getVoiceRouter().newRouteIsCalculated(true);
+				} else if (suppressedRecalculationPrompt.shouldAnnounce(System.currentTimeMillis(), wrongMovementDirection)) {
 					getVoiceRouter().newRouteIsCalculated(false);
 				}
 			}
@@ -205,21 +199,16 @@ class RouteRecalculationHelper {
 		}
 	}
 
-	// engines unaware of the movement direction (e.g. BRouter) may keep returning routes that start backwards,
-	// announce such a recalculation once per deviation instead of never (#25544)
-	private boolean shouldAnnounceSuppressedRecalculation() {
-		long now = System.currentTimeMillis();
-		if (firstSuppressedRecalculationPromptTime == 0
-				|| now - lastSuppressedRecalculationPromptTime > 4 * MAX_SUPPRESSED_RECALCULATION_PROMPT_TIME) {
-			firstSuppressedRecalculationPromptTime = now;
-			suppressedRecalculationPromptAnnounced = false;
-		}
-		lastSuppressedRecalculationPromptTime = now;
-		if (!suppressedRecalculationPromptAnnounced && now - firstSuppressedRecalculationPromptTime > MAX_SUPPRESSED_RECALCULATION_PROMPT_TIME) {
-			suppressedRecalculationPromptAnnounced = true;
-			return true;
-		}
-		return false;
+	void onRouteFollowed(long now) {
+		suppressedRecalculationPrompt.onRouteFollowed(now);
+	}
+
+	void onRouteNotFollowed() {
+		suppressedRecalculationPrompt.onRouteNotFollowed();
+	}
+
+	void onRouteCleared() {
+		suppressedRecalculationPrompt.onRouteCleared();
 	}
 
 	private boolean shouldAnnounceNewRoute(RouteCalculationResult res) {
@@ -431,6 +420,25 @@ class RouteRecalculationHelper {
 			return routingHelper.getSettings();
 		}
 
+		private void showMixedMapsWarning(@NonNull OsmandApplication app, @Nullable RouteCalculationResult prev,
+		                                  @NonNull RouteCalculationResult res) {
+			List<WorldRegion> maps = getMapsToUpdate(res);
+			if (res.isCalculated() && params.calculationProgress.getFastRoutingStatus() == FastRoutingState.Status.SUCCESS
+					&& !Algorithms.isEmpty(maps) && !maps.equals(getMapsToUpdate(prev))) {
+				List<String> names = new ArrayList<>();
+				for (WorldRegion region : maps) {
+					names.add(region.getLocaleName());
+				}
+				app.showToastMessage(R.string.route_calculation_fast_mixed_maps_warning, TextUtils.join(", ", names));
+			}
+		}
+
+		@Nullable
+		private List<WorldRegion> getMapsToUpdate(@Nullable RouteCalculationResult route) {
+			MissingMapsCalculationResult result = route != null ? route.getMissingMapsCalculationResult() : null;
+			return result != null ? result.getMapsToUpdate() : null;
+		}
+
 		@Override
 		public void run() {
 			if (!updateProgress) {
@@ -456,7 +464,11 @@ class RouteRecalculationHelper {
 				if (params.alternateResultListener != null) {
 					params.alternateResultListener.onRouteCalculated(res);
 				} else {
+					if (!routingHelper.setRoute(res, params.calculationProgress)) {
+						return; // stopped while waiting for a location update, e.g. one that reached the destination
+					}
 					routingThreadHelper.setNewRoute(prev, res, params.start);
+					showMixedMapsWarning(app, prev, res);
 				}
 			} else {
 				if (params.alternateResultListener == null) { // only the navigation route is recalculated on location updates

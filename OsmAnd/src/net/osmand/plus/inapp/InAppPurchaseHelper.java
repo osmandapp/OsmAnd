@@ -48,7 +48,7 @@ public abstract class InAppPurchaseHelper {
 
 	// Debug tag, for logging
 	protected static final org.apache.commons.logging.Log LOG = PlatformUtil.getLog(InAppPurchaseHelper.class);
-	private static final String TAG = InAppPurchaseHelper.class.getSimpleName();
+	private static final String TAG = "InAppPurchaseHelper";
 
 	public static final String SERVER_URL = "https://osmand.net";
 	public static final String SUBSCRIPTION_REGISTER_URL = SERVER_URL + "/subscription/register";
@@ -357,7 +357,7 @@ public abstract class InAppPurchaseHelper {
 			if (taskType == InAppPurchaseTaskType.REQUEST_INVENTORY) {
 				// External purchases are fetched from the server and need no billing service,
 				// so they still have to be applied on a build that never queries the store.
-				applyPurchases();
+				applyPurchases(true, false);
 				notifyGetItems();
 			}
 			stop(true);
@@ -698,7 +698,7 @@ public abstract class InAppPurchaseHelper {
 	}
 
 	protected void applyPurchases() {
-		applyPurchases(true);
+		applyPurchases(true, true);
 	}
 
 	/**
@@ -706,8 +706,10 @@ public abstract class InAppPurchaseHelper {
 	 *                 service and the server. When false (billing setup or query failure)
 	 *                 the state is unknown, so purchases may only be granted, never revoked
 	 *                 - otherwise an offline user loses paid features they own.
+	 * @param storeQueried false if the store (Google Play) is missing or not working on the device:
+	 *                     an empty local list then says nothing about a one-time purchase
 	 */
-	protected void applyPurchases(boolean verified) {
+	protected void applyPurchases(boolean verified, boolean storeQueried) {
 		boolean canRevoke = verified && (!ctx.getBackupHelper().isRegistered()
 				|| this.externalPurchasesRequested);
 
@@ -715,6 +717,9 @@ public abstract class InAppPurchaseHelper {
 		boolean depthContoursPurchased = isPurchasedLocalDeepContours();
 		if (purchasedFullVersion) {
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(true);
+		} else if (ctx.getSettings().FULL_VERSION_PURCHASED.get() && canRevoke && storeQueried) {
+			// e.g. the full version came with the OsmAnd Cloud account and the user logged out
+			ctx.getSettings().FULL_VERSION_PURCHASED.set(false);
 		}
 		if (depthContoursPurchased) {
 			ctx.getSettings().DEPTH_CONTOURS_PURCHASED.set(true);
@@ -981,6 +986,7 @@ public abstract class InAppPurchaseHelper {
 		parameters.put("lang", ctx.getLanguage());
 		parameters.put("nd", String.valueOf(ctx.getAppInitializer().getFirstInstalledDays()));
 		parameters.put("ns", String.valueOf(ctx.getAppInitializer().getNumberOfStarts()));
+		InstallReferrer.addParams(ctx, parameters);
 		if (ctx.isUserAndroidIdAllowed()) {
 			parameters.put("aid", ctx.getUserAndroidId());
 		}
@@ -1137,7 +1143,7 @@ public abstract class InAppPurchaseHelper {
 				// Also reached on error paths, where the local purchase flags were never
 				// populated. Their emptiness is only meaningful when the store is missing
 				// from the device - a failed query says nothing about what the user owns.
-				applyPurchases(localBillingUnavailable);
+				applyPurchases(localBillingUnavailable, false);
 			}
 		}
 	}

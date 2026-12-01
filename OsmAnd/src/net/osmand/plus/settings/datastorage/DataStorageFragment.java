@@ -87,6 +87,11 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 	private FilesCollectTask collectTask;
 	private final ExecutorService singleThreadExecutor = Executors.newSingleThreadExecutor();
 
+	@Nullable
+	private String writeError;
+	@Nullable
+	private AlertDialog writeErrorDialog;
+
 	@Override
 	public void onCreate(@Nullable Bundle savedInstanceState) {
 		activity = requireActionBarActivity();
@@ -101,6 +106,25 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 			refreshDataInfo();
 		}
 		super.onCreate(savedInstanceState);
+	}
+
+	@Override
+	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+		super.onViewCreated(view, savedInstanceState);
+		if (writeError != null) {
+			showWriteError();
+		}
+	}
+
+	@Override
+	public void onDestroyView() {
+		if (writeErrorDialog != null) {
+			// The fragment is retained: keep the error and show it again with the new view after a rotation
+			writeErrorDialog.setOnDismissListener(null);
+			writeErrorDialog.dismiss();
+			writeErrorDialog = null;
+		}
+		super.onDestroyView();
 	}
 
 	@Override
@@ -177,8 +201,10 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 						newDataStorage.setDirectory(directory);
 					}
 					if (moveMaps) {
-						File fromDirectory = new File(currentDataStorage.getDirectory());
-						updateSelectedFolderFiles(fromDirectory);
+						if (checkWritable(new File(newDataStorage.getDirectory()), true)) {
+							File fromDirectory = new File(currentDataStorage.getDirectory());
+							updateSelectedFolderFiles(fromDirectory);
+						}
 					} else {
 						confirm(app, activity, newDataStorage, false);
 					}
@@ -419,17 +445,16 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 	}
 
 	private void confirm(OsmandApplication app, OsmandActionBarActivity activity, StorageItem newStorageDirectory, boolean silentRestart) {
-		confirm(app, activity, newStorageDirectory);
-		if (!firstUsage) {
+		if (confirm(app, activity, newStorageDirectory) && !firstUsage) {
 			RestartActivity.doRestart(activity, silentRestart);
 		}
 	}
 
-	private void confirm(OsmandApplication app, OsmandActionBarActivity activity, StorageItem newStorageDirectory) {
+	private boolean confirm(OsmandApplication app, OsmandActionBarActivity activity, StorageItem newStorageDirectory) {
 		String newDirectory = newStorageDirectory.getDirectory();
 		int type = newStorageDirectory.getType();
 		File newDirectoryFile = new File(newDirectory);
-		boolean wr = FileUtils.isWritable(newDirectoryFile);
+		boolean wr = checkWritable(newDirectoryFile, false);
 		if (wr) {
 			if (storageMigration) {
 				dismiss();
@@ -441,11 +466,34 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 			if (target instanceof StorageSelectionListener) {
 				((StorageSelectionListener) target).onStorageSelected(newStorageDirectory);
 			}
-		} else {
-			app.showToastMessage(R.string.specified_directiory_not_writeable);
 		}
 		refreshDataInfo();
 		updateAllSettings();
+		return wr;
+	}
+
+	private boolean checkWritable(@NonNull File dir, boolean testWrite) {
+		String error = FileUtils.getWriteError(dir, testWrite);
+		if (error != null) {
+			if (getContext() != null) {
+				writeError = getString(R.string.specified_directiory_not_writeable) + "\n\n" + dir + "\n" + error;
+				showWriteError();
+			} else {
+				app.showToastMessage(R.string.specified_directiory_not_writeable);
+			}
+		}
+		return error == null;
+	}
+
+	private void showWriteError() {
+		writeErrorDialog = new AlertDialog.Builder(requireContext())
+				.setMessage(writeError)
+				.setPositiveButton(R.string.shared_string_ok, null)
+				.setOnDismissListener(dialog -> {
+					writeError = null;
+					writeErrorDialog = null;
+				})
+				.show();
 	}
 
 	private void refreshDataInfo() {

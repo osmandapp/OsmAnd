@@ -5651,4 +5651,12 @@
     <string name="rendering_attr_surface_clay_name">Klei</string>
     <string name="rendering_attr_surface_laterite_name">Lateriet</string>
     <string name="astro_eclipse_column_below_horizon">Onder de horizon</string>
+    <string name="astro_ar_mode">AR-modus</string>
+    <string name="route_calculation_fast_mixed_maps_warning">De kaarten verschillen van datum: %1$s. De snelste route is mogelijk incompleet, update de kaarten.</string>
+    <string name="sun_light_manual">Manueel</string>
+    <string name="fullscreen_mode_also_hide">Verberg ook</string>
+    <string name="fullscreen_mode_status_bar">Statusbalk</string>
+    <string name="fullscreen_mode_status_bar_descr">Klok, Meldingen, Batterij</string>
+    <string name="fullscreen_mode_navigation_bar">Navigatiebalk</string>
+    <string name="fullscreen_mode_navigation_bar_descr">Terug, Home, Recente</string>
 </resources>

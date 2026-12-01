@@ -63,7 +63,8 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 		savedInstanceState: Bundle?
 	): View {
 		val view = inflater.inflate(R.layout.fragment_ais_settings, container, false)
-		setupToolbar(view, R.string.plugin_ais_tracker_name, R.string.ais_reset_plugin_settings) {
+		setupToolbar(view, R.string.plugin_ais_tracker_name)
+		addResetAction(view, R.string.ais_reset_plugin_settings) {
 			confirmResetPluginSettings()
 		}
 		bindViews(view)
@@ -138,6 +139,9 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 		updateContent()
+		/* the view is already attached here, so the switches would animate from off to their
+		 * stored state every time the screen opens */
+		view.jumpDrawablesToCurrentState()
 	}
 
 	override fun onResume() {
