@@ -42,6 +42,11 @@ class MapButtonIconController extends EditorIconController {
 		this.appearanceParams = appearanceParams;
 	}
 
+	@NonNull
+	public ButtonAppearanceParams getAppearanceParams() {
+		return appearanceParams;
+	}
+
 	@Nullable
 	@Override
 	public String getSelectedIconKey() {

@@ -285,6 +285,8 @@ public class EditorIconController {
 
 	public void setTargetFragment(@NonNull Fragment targetFragment) {
 		this.targetFragment = targetFragment;
+		// the palette elements of the previous screen inflate with its activity
+		this.paletteElements = null;
 	}
 
 	public void setIconsPaletteListener(@Nullable OnIconsPaletteListener<String> iconsPaletteListener) {
