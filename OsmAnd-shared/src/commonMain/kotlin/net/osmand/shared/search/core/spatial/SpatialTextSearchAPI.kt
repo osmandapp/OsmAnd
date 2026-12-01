@@ -10,6 +10,7 @@ import net.osmand.shared.data.KLatLon
 import net.osmand.shared.data.KQuadRect
 import net.osmand.shared.data.MapObject
 import net.osmand.shared.data.Street
+import net.osmand.shared.map.OsmandRegions
 import net.osmand.shared.osm.MapPoiTypes
 import net.osmand.shared.osm.PoiAdditionalLabels
 import net.osmand.shared.search.SearchUICore.SearchResultMatcher
@@ -69,6 +70,19 @@ open class SpatialTextSearchAPI(
 		}
 		val settings = createSpatialSettings(phrase)
 		val files = getSpatialSearchFiles(phrase, settings)
+		val regionsReader = openRegionsReader(searchSettings.getRegions())
+		addFile(files, regionsReader)
+		try {
+			return search(phrase, resultMatcher, settings, files)
+		} finally {
+			regionsReader?.close()
+		}
+	}
+
+	private fun search(
+		phrase: SearchPhrase, resultMatcher: SearchResultMatcher, settings: SpatialTextSearchSettings,
+		files: List<BinaryMapIndexReader>
+	): Boolean {
 		if (KAlgorithms.isEmpty(files)) {
 			return false
 		}
@@ -179,10 +193,9 @@ open class SpatialTextSearchAPI(
 		return getSpatialSearchFiles(phrase, createSpatialSettings(phrase))
 	}
 
-	private fun getSpatialSearchFiles(phrase: SearchPhrase, settings: SpatialTextSearchSettings): List<BinaryMapIndexReader> {
+	private fun getSpatialSearchFiles(phrase: SearchPhrase, settings: SpatialTextSearchSettings): MutableList<BinaryMapIndexReader> {
 		val files = ArrayList<BinaryMapIndexReader>()
 		addFiles(files, getSpatialSearchOfflineIndexes(phrase, settings))
-		addRegionsFile(files, phrase)
 		return files
 	}
 
@@ -192,13 +205,6 @@ open class SpatialTextSearchAPI(
 		val latLon = phrase.getLastTokenLocation()!!
 		val rect = KMapUtils.calculate31Bbox(latLon.latitude, latLon.longitude, settings.SUGGESTED_SEARCH_RADIUS_KM * 1000)
 		return phrase.getOfflineIndexes(rect, SearchPhraseDataType.MAP)
-	}
-
-	private fun addRegionsFile(files: MutableList<BinaryMapIndexReader>, phrase: SearchPhrase) {
-		val regions = phrase.getSettings()!!.getRegions()
-		if (regions != null) {
-			addFile(files, regions.getReader())
-		}
 	}
 
 	private fun addFiles(files: MutableList<BinaryMapIndexReader>, iterator: Iterator<BinaryMapIndexReader>) {
@@ -419,6 +425,21 @@ open class SpatialTextSearchAPI(
 
 	companion object {
 		private val LOG = LoggerFactory.getLogger("SpatialTextSearch")
+
+		/**
+		 * A copy of the regions file for one search, closed after it: OsmandRegions reads its own reader only under
+		 * its lock, which a search does not take, and a region lookup on another thread during the search broke the
+		 * shared stream.
+		 */
+		fun openRegionsReader(regions: OsmandRegions?): BinaryMapIndexReader? {
+			val reader = regions?.getReader() ?: return null
+			return try {
+				BinaryMapIndexReader(reader)
+			} catch (e: Exception) {
+				LOG.error("Failed to open the regions file for the search", e)
+				null
+			}
+		}
 
 		private val INCREASED_SEARCH_RADIUS_KM = intArrayOf(500, 700)
 

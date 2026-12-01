@@ -39,6 +39,7 @@ import net.osmand.util.MapUtils;
 import org.apache.commons.logging.Log;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -79,6 +80,19 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		}
 		SpatialTextSearchSettings settings = createSpatialSettings(phrase);
 		List<BinaryMapIndexReader> files = getSpatialSearchFiles(phrase, settings);
+		BinaryMapIndexReader regionsReader = openRegionsReader(phrase.getSettings().getRegions());
+		addFile(files, regionsReader);
+		try {
+			return search(phrase, resultMatcher, settings, files);
+		} finally {
+			if (regionsReader != null) {
+				regionsReader.close();
+			}
+		}
+	}
+
+	private boolean search(SearchPhrase phrase, SearchResultMatcher resultMatcher, SpatialTextSearchSettings settings,
+			List<BinaryMapIndexReader> files) throws IOException {
 		if (Algorithms.isEmpty(files)) {
 			return false;
 		}
@@ -199,7 +213,6 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 	private List<BinaryMapIndexReader> getSpatialSearchFiles(SearchPhrase phrase, SpatialTextSearchSettings settings) {
 		List<BinaryMapIndexReader> files = new ArrayList<>();
 		addFiles(files, getSpatialSearchOfflineIndexes(phrase, settings));
-		addRegionsFile(files, phrase);
 		return files;
 	}
 
@@ -210,10 +223,20 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		return phrase.getOfflineIndexes(rect, SearchPhraseDataType.MAP);
 	}
 
-	private void addRegionsFile(List<BinaryMapIndexReader> files, SearchPhrase phrase) {
-		OsmandRegions regions = phrase.getSettings().getRegions();
-		if (regions != null) {
-			addFile(files, regions.getReader());
+	/**
+	 * A copy of the regions file for one search, closed after it: OsmandRegions reads its own reader only under its
+	 * lock, which a search does not take, and a region lookup on another thread during the search broke the shared stream.
+	 */
+	public static BinaryMapIndexReader openRegionsReader(OsmandRegions regions) {
+		BinaryMapIndexReader reader = regions == null ? null : regions.getReader();
+		if (reader == null || reader.getFile() == null) {
+			return null;
+		}
+		try {
+			return new BinaryMapIndexReader(new RandomAccessFile(reader.getFile(), "r"), reader);
+		} catch (IOException e) {
+			LOG.error("Failed to open the regions file for the search", e);
+			return null;
 		}
 	}
 
