@@ -388,17 +388,13 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		} else if (!Algorithms.isBlank(gpxFile.getArticleTitle())) {
 			gpxTitle = gpxFile.getArticleTitle();
 		} else {
-			String filenameTitle = GpxHelper.INSTANCE.getGpxTitle(Algorithms.getFileWithoutDirs(gpxFile.getPath()));
+			gpxTitle = GpxHelper.INSTANCE.getGpxTitle(Algorithms.getFileWithoutDirs(gpxFile.getPath()));
 			String routeId = gpxFile.getExtensionsToRead().get(Amenity.ROUTE_ID);
-			boolean isOsmRoute = routeId != null && ObfConstants.getOsmIdFromPrefixedRouteId(routeId) > 0;
-			if (isOsmRoute) {
-				// an OSM route keeps its real name in the metadata, its file name is that name with the illegal characters replaced
-				String routeName = gpxFile.getMetadata().getName();
-				boolean isFileNamedAfterRoute = !Algorithms.isEmpty(routeName)
-						&& filenameTitle.equals(Algorithms.sanitizeFileName(routeName));
-				gpxTitle = isFileNamedAfterRoute ? routeName : filenameTitle;
-			} else {
-				gpxTitle = filenameTitle;
+			String routeName = gpxFile.getMetadata().getName();
+			if (routeId != null && ObfConstants.getOsmIdFromPrefixedRouteId(routeId) > 0
+					&& Algorithms.isNotEmpty(routeName) && gpxTitle.equals(Algorithms.sanitizeFileName(routeName))) {
+				// Restore characters replaced in the sanitized file name.
+				gpxTitle = routeName;
 			}
 		}
 	}
