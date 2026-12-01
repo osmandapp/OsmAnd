@@ -81,7 +81,9 @@ public class MapButtonAppearanceFragment extends BaseFullScreenFragment implemen
 			if (savedInstanceState != null) {
 				appearanceParams.readBundle(savedInstanceState);
 			}
-			iconController = MapButtonIconController.getInstance(app, buttonState, appearanceParams, this);
+			iconController = new MapButtonIconController(app, buttonState, appearanceParams);
+			iconController.init();
+			iconController.setTargetFragment(this);
 		}
 	}
 
@@ -258,16 +260,6 @@ public class MapButtonAppearanceFragment extends BaseFullScreenFragment implemen
 		MapActivity activity = getMapActivity();
 		if (activity != null) {
 			activity.enableDrawer();
-		}
-	}
-
-	@Override
-	public void onDestroy() {
-		super.onDestroy();
-
-		FragmentActivity activity = getActivity();
-		if (activity != null && !activity.isChangingConfigurations()) {
-			MapButtonIconController.onDestroy(app);
 		}
 	}
 
