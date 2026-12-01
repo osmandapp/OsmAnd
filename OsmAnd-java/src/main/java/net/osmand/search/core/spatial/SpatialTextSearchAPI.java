@@ -55,7 +55,6 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 	private final MapPoiTypes poiTypes;
 	private final SpatialTextSearch spatialTextSearch = new SpatialTextSearch();
 	private final SpatialPoiSearch poiSearch;
-	private BinaryMapIndexReader regionsSource;
 	private BinaryMapIndexReader regionsReader;
 
 	public SpatialTextSearchAPI(MapPoiTypes poiTypes) {
@@ -82,7 +81,10 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		}
 		SpatialTextSearchSettings settings = createSpatialSettings(phrase);
 		List<BinaryMapIndexReader> files = getSpatialSearchFiles(phrase, settings);
-		addFile(files, getRegionsReader(phrase.getSettings().getRegions()));
+		if (regionsReader == null) {
+			regionsReader = openRegionsReader(phrase.getSettings().getRegions());
+		}
+		addFile(files, regionsReader);
 		if (Algorithms.isEmpty(files)) {
 			return false;
 		}
@@ -213,24 +215,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		return phrase.getOfflineIndexes(rect, SearchPhraseDataType.MAP);
 	}
 
-	// the searches of one SearchUICore run on its single thread, so they share one copy of the regions file
-	private BinaryMapIndexReader getRegionsReader(OsmandRegions regions) throws IOException {
-		BinaryMapIndexReader source = regions == null ? null : regions.getReader();
-		if (source != regionsSource) {
-			// the regions file was opened again (another data folder): the old copy reads the old file
-			if (regionsReader != null) {
-				regionsReader.close();
-			}
-			regionsSource = source;
-			regionsReader = openRegionsReader(regions);
-		}
-		return regionsReader;
-	}
-
-	/**
-	 * A copy of the regions file with a file handle of its own: OsmandRegions reads its reader only under its lock,
-	 * which a search does not take, and a region lookup on another thread during the search broke the shared stream.
-	 */
+	// own file handle: OsmandRegions reads its reader under a lock the search does not take
 	public static BinaryMapIndexReader openRegionsReader(OsmandRegions regions) {
 		BinaryMapIndexReader reader = regions == null ? null : regions.getReader();
 		if (reader == null || reader.getFile() == null) {
@@ -239,7 +224,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		try {
 			return new BinaryMapIndexReader(new RandomAccessFile(reader.getFile(), "r"), reader);
 		} catch (IOException e) {
-			LOG.error("Failed to open the regions file for the search", e);
+			LOG.error(e.getMessage(), e);
 			return null;
 		}
 	}

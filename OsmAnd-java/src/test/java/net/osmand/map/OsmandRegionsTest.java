@@ -129,9 +129,7 @@ public class OsmandRegionsTest {
 
     @Test
     public void testRegionLookupsDuringSpatialSearch() throws Exception {
-        // the spatial search reads the regions file on its own thread, without the lock of OsmandRegions;
-        // when it read regions.getReader(), a lookup on the main thread broke the shared stream:
-        // "InputStream#read(byte[]) returned invalid result: 0" (5.5.2, NearbyPlacesCard -> getWorldRegionsAt)
+        // with the shared regions.getReader() this failed: "InputStream#read(byte[]) returned invalid result: 0"
         BinaryMapIndexReader searchReader = SpatialTextSearchAPI.openRegionsReader(osmandRegions);
         Assert.assertNotNull(searchReader);
         try {
@@ -144,7 +142,6 @@ public class OsmandRegionsTest {
         }
     }
 
-    // reads the whole file with reader on another thread while region lookups run on this one
     private Throwable readWhileLookingUp(BinaryMapIndexReader reader) throws InterruptedException {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         AtomicBoolean done = new AtomicBoolean();

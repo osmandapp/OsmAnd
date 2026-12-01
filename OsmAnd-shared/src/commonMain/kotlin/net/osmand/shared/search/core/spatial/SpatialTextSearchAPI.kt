@@ -54,7 +54,6 @@ open class SpatialTextSearchAPI(
 
 	private val spatialTextSearch = SpatialTextSearch(searchRulesDir)
 	internal val poiSearch = SpatialPoiSearch(poiTypes)
-	private var regionsSource: BinaryMapIndexReader? = null
 	private var regionsReader: BinaryMapIndexReader? = null
 
 	override fun isSearchAvailable(p: SearchPhrase): Boolean {
@@ -72,7 +71,10 @@ open class SpatialTextSearchAPI(
 		}
 		val settings = createSpatialSettings(phrase)
 		val files = getSpatialSearchFiles(phrase, settings)
-		addFile(files, getRegionsReader(searchSettings.getRegions()))
+		if (regionsReader == null) {
+			regionsReader = openRegionsReader(searchSettings.getRegions())
+		}
+		addFile(files, regionsReader)
 		if (KAlgorithms.isEmpty(files)) {
 			return false
 		}
@@ -181,18 +183,6 @@ open class SpatialTextSearchAPI(
 
 	fun getSpatialSearchFiles(phrase: SearchPhrase): List<BinaryMapIndexReader> {
 		return getSpatialSearchFiles(phrase, createSpatialSettings(phrase))
-	}
-
-	// the searches of one SearchUICore run on its single thread, so they share one copy of the regions file
-	private fun getRegionsReader(regions: OsmandRegions?): BinaryMapIndexReader? {
-		val source = regions?.getReader()
-		if (source !== regionsSource) {
-			// the regions file was opened again (another data folder): the old copy reads the old file
-			regionsReader?.close()
-			regionsSource = source
-			regionsReader = openRegionsReader(regions)
-		}
-		return regionsReader
 	}
 
 	private fun getSpatialSearchFiles(phrase: SearchPhrase, settings: SpatialTextSearchSettings): MutableList<BinaryMapIndexReader> {
@@ -428,17 +418,13 @@ open class SpatialTextSearchAPI(
 	companion object {
 		private val LOG = LoggerFactory.getLogger("SpatialTextSearch")
 
-		/**
-		 * A copy of the regions file with a file handle of its own: OsmandRegions reads its reader only under its
-		 * lock, which a search does not take, and a region lookup on another thread during the search broke the
-		 * shared stream.
-		 */
+		// own file handle: OsmandRegions reads its reader under a lock the search does not take
 		fun openRegionsReader(regions: OsmandRegions?): BinaryMapIndexReader? {
 			val reader = regions?.getReader() ?: return null
 			return try {
 				BinaryMapIndexReader(reader)
 			} catch (e: Exception) {
-				LOG.error("Failed to open the regions file for the search", e)
+				LOG.error(e.message, e)
 				null
 			}
 		}
