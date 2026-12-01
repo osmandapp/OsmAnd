@@ -6,12 +6,10 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
-import net.osmand.plus.base.dialog.DialogManager;
 import net.osmand.plus.card.base.simple.DescriptionCard;
 import net.osmand.plus.mapcontextmenu.editors.icon.EditorIconCardController;
 import net.osmand.plus.mapcontextmenu.editors.icon.EditorIconController;
@@ -28,7 +26,6 @@ import java.util.Set;
 
 class MapButtonIconController extends EditorIconController {
 
-	public static final String PROCESS_ID = "map_button_select_icon";
 	public static final String CUSTOM_KEY = "custom";
 	public static final String DYNAMIC_KEY = "use_dynamic_icon";
 
@@ -43,12 +40,6 @@ class MapButtonIconController extends EditorIconController {
 		super(app);
 		this.buttonState = buttonState;
 		this.appearanceParams = appearanceParams;
-	}
-
-	@NonNull
-	@Override
-	public String getProcessId() {
-		return PROCESS_ID;
 	}
 
 	@Nullable
@@ -79,7 +70,7 @@ class MapButtonIconController extends EditorIconController {
 
 	protected void initCustomCategory() {
 		Set<String> iconNames = new LinkedHashSet<>();
-		iconNames.add(buttonState.createDefaultAppearanceParams(isNightMode()).getIconName());
+		iconNames.add(buttonState.createDefaultAppearanceParams(false).getIconName());
 
 		if (buttonState instanceof QuickActionButtonState state) {
 			for (QuickAction action : state.getQuickActions()) {
@@ -157,26 +148,5 @@ class MapButtonIconController extends EditorIconController {
 
 	private boolean isDynamicIconCategory(@NonNull IconsCategory category) {
 		return Objects.equals(category.getKey(), DYNAMIC_KEY);
-	}
-
-	public static void onDestroy(@NonNull OsmandApplication app) {
-		DialogManager manager = app.getDialogManager();
-		manager.unregister(PROCESS_ID);
-	}
-
-	@NonNull
-	public static MapButtonIconController getInstance(@NonNull OsmandApplication app,
-	                                                  @NonNull MapButtonState buttonState,
-	                                                  @NonNull ButtonAppearanceParams params,
-	                                                  @NonNull Fragment fragment) {
-		DialogManager dialogManager = app.getDialogManager();
-		MapButtonIconController controller = (MapButtonIconController) dialogManager.findController(PROCESS_ID);
-		if (controller == null) {
-			controller = new MapButtonIconController(app, buttonState, params);
-			controller.init();
-			controller.setTargetFragment(fragment);
-			dialogManager.register(PROCESS_ID, controller);
-		}
-		return controller;
 	}
 }

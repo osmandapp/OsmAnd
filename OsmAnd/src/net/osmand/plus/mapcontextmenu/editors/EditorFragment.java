@@ -87,6 +87,8 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	private boolean selectingIconInPalette;
 	private String iconName = DEFAULT_ICON_NAME;
 	private BackgroundType backgroundType = DEFAULT_BACKGROUND_TYPE;
+	private EditorColorController colorController;
+	private EditorIconController iconController;
 
 	private int scrollViewY;
 	private int layoutHeightPrevious;
@@ -249,11 +251,6 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		if (mediaCardBuilder != null) {
 			mediaCardBuilder.detach();
 			mediaCardBuilder = null;
-		}
-		FragmentActivity activity = getActivity();
-		if (activity != null && !activity.isChangingConfigurations()) {
-			EditorColorController.onDestroy(app);
-			EditorIconController.onDestroy(app);
 		}
 	}
 
@@ -462,12 +459,29 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 
 	@NonNull
 	private SolidPaletteController getColorController() {
-		return EditorColorController.getInstance(app, this, getColor());
+		if (colorController == null) {
+			colorController = new EditorColorController(app, getColor());
+			colorController.setTargetFragment(this);
+			colorController.setPaletteListener(this);
+		}
+		return colorController;
 	}
 
 	@NonNull
 	protected EditorIconController getIconController() {
-		return EditorIconController.getInstance(app, this, iconName);
+		if (iconController == null) {
+			iconController = new EditorIconController(app);
+			iconController.setSelectedIconKey(iconName);
+			iconController.setOriginalIconKey(getOriginalIconKey());
+			iconController.init();
+			iconController.setTargetFragment(this);
+		}
+		return iconController;
+	}
+
+	@Nullable
+	protected String getOriginalIconKey() {
+		return null;
 	}
 
 	protected void updateContent() {
