@@ -44,6 +44,10 @@ public class TransportRoutingConfiguration {
 	private int defaultChangeTime = 0;
 	private Map<String, Integer> changingTimes = new HashMap<String, Integer>();
 	
+	// Departure time in ms since epoch. When set (> 0), a route with opening_hours=* is not boarded at a time
+	// when it does not run (e.g. night buses during the day). 0 - opening_hours are ignored.
+	public long departureTime = 0;
+
 	public boolean useSchedule;
 	// 10 seconds based
 	public int scheduleTimeOfDay = 12 * 60 * 6; // 12:00 - 60*6*12
