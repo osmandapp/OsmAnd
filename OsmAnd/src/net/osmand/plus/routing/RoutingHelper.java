@@ -55,8 +55,6 @@ public class RoutingHelper {
 	private static final float POS_TOLERANCE = 60; // 60m or 30m + accuracy
 	private static final float POS_TOLERANCE_DEVIATION_MULTIPLIER = 2;
 	private static final int MAX_POSSIBLE_SPEED = 340; // ~ 1 Mach
-	// slower than this the heading of a location is noise, same as in TrackStartPointFinder
-	private static final float MIN_SPEED_FOR_BEARING = 1;
 	private static final boolean ENABLE_LOG_POS_PROCESSED = false;
 	private static final int STOP_NAVIGATION_ON_AA_DISCONNECT_DISTANCE_THRESHOLD = 100;
 	private static final int PAUSE_NAVIGATION_ON_AA_DISCONNECT_SPEED_THRESHOLD = 1;
@@ -85,8 +83,6 @@ public class RoutingHelper {
 	private List<LatLon> intermediatePoints;
 	private Location lastProjection;
 	private Location lastFixedLocation;
-	// heading of the last location moving at MIN_SPEED_FOR_BEARING at least, null when there was none
-	private Float lastMovingBearing;
 	private Location lastGoodRouteLocation;
 	private boolean routeWasFinished;
 	private ApplicationMode mode;
@@ -284,7 +280,6 @@ public class RoutingHelper {
 			settings.FOLLOW_THE_GPX_ROUTE.set(null);
 			// clear last fixed location
 			this.lastProjection = null;
-			this.lastMovingBearing = null;
 			setFollowingMode(false);
 		}
 		transportRoutingHelper.clearCurrentRoute(newFinalLocation);
@@ -549,9 +544,6 @@ public class RoutingHelper {
 			}
 			lastFixedLocation = currentLocation;
 			lastProjection = locationProjection;
-			if (isMoving(currentLocation)) {
-				lastMovingBearing = currentLocation.getBearing();
-			}
 			if (!route.isEmpty()) {
 				lastGoodRouteLocation = currentLocation;
 			}
@@ -563,9 +555,8 @@ public class RoutingHelper {
 		}
 
 		if (calculateRoute) {
-			routeRecalculationHelper.recalculateRouteInBackground(withMovingBearing(currentLocation), finalLocation,
-					intermediatePoints, currentGPXRoute, previousRoute.isCalculated() ? previousRoute : null, false,
-					!targetPointsChanged);
+			routeRecalculationHelper.recalculateRouteInBackground(currentLocation, finalLocation, intermediatePoints, currentGPXRoute,
+					previousRoute.isCalculated() ? previousRoute : null, false, !targetPointsChanged);
 		} else {
 			routeRecalculationHelper.stopCalculationIfParamsNotChanged();
 		}
@@ -959,27 +950,9 @@ public class RoutingHelper {
 				transportRoutingHelper.recalculateRouteDueToSettingsChange();
 			}
 		} else {
-			routeRecalculationHelper.recalculateRouteInBackground(withMovingBearing(lastFixedLocation), finalLocation,
+			routeRecalculationHelper.recalculateRouteInBackground(lastFixedLocation, finalLocation,
 					intermediatePoints, currentGPXRoute, route, true, false);
 		}
-	}
-
-	private static boolean isMoving(@Nullable Location location) {
-		return location != null && location.hasBearing()
-				&& (!location.hasSpeed() || location.getSpeed() >= MIN_SPEED_FOR_BEARING);
-	}
-
-	// #15013: a track is followed the way the position moves; a position standing still has no heading of its own,
-	// so it keeps the last one it moved with
-	@Nullable
-	private Location withMovingBearing(@Nullable Location location) {
-		if (currentGPXRoute == null || lastMovingBearing == null || location == null || isMoving(location)) {
-			return location;
-		}
-		Location moving = new Location(location);
-		moving.setBearing(lastMovingBearing);
-		moving.removeSpeed();
-		return moving;
 	}
 
 	public void startRouteCalculationThread(RouteCalculationParams params) {
