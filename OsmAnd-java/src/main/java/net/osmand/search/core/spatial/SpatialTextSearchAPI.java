@@ -55,6 +55,8 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 	private final MapPoiTypes poiTypes;
 	private final SpatialTextSearch spatialTextSearch = new SpatialTextSearch();
 	private final SpatialPoiSearch poiSearch;
+	private BinaryMapIndexReader regionsSource;
+	private BinaryMapIndexReader regionsReader;
 
 	public SpatialTextSearchAPI(MapPoiTypes poiTypes) {
 		super(ObjectType.CITY, ObjectType.VILLAGE, ObjectType.BOUNDARY, ObjectType.POSTCODE,
@@ -80,19 +82,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		}
 		SpatialTextSearchSettings settings = createSpatialSettings(phrase);
 		List<BinaryMapIndexReader> files = getSpatialSearchFiles(phrase, settings);
-		BinaryMapIndexReader regionsReader = openRegionsReader(phrase.getSettings().getRegions());
-		addFile(files, regionsReader);
-		try {
-			return search(phrase, resultMatcher, settings, files);
-		} finally {
-			if (regionsReader != null) {
-				regionsReader.close();
-			}
-		}
-	}
-
-	private boolean search(SearchPhrase phrase, SearchResultMatcher resultMatcher, SpatialTextSearchSettings settings,
-			List<BinaryMapIndexReader> files) throws IOException {
+		addFile(files, getRegionsReader(phrase.getSettings().getRegions()));
 		if (Algorithms.isEmpty(files)) {
 			return false;
 		}
@@ -223,9 +213,23 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		return phrase.getOfflineIndexes(rect, SearchPhraseDataType.MAP);
 	}
 
+	// the searches of one SearchUICore run on its single thread, so they share one copy of the regions file
+	private BinaryMapIndexReader getRegionsReader(OsmandRegions regions) throws IOException {
+		BinaryMapIndexReader source = regions == null ? null : regions.getReader();
+		if (source != regionsSource) {
+			// the regions file was opened again (another data folder): the old copy reads the old file
+			if (regionsReader != null) {
+				regionsReader.close();
+			}
+			regionsSource = source;
+			regionsReader = openRegionsReader(regions);
+		}
+		return regionsReader;
+	}
+
 	/**
-	 * A copy of the regions file for one search, closed after it: OsmandRegions reads its own reader only under its
-	 * lock, which a search does not take, and a region lookup on another thread during the search broke the shared stream.
+	 * A copy of the regions file with a file handle of its own: OsmandRegions reads its reader only under its lock,
+	 * which a search does not take, and a region lookup on another thread during the search broke the shared stream.
 	 */
 	public static BinaryMapIndexReader openRegionsReader(OsmandRegions regions) {
 		BinaryMapIndexReader reader = regions == null ? null : regions.getReader();

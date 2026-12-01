@@ -54,6 +54,8 @@ open class SpatialTextSearchAPI(
 
 	private val spatialTextSearch = SpatialTextSearch(searchRulesDir)
 	internal val poiSearch = SpatialPoiSearch(poiTypes)
+	private var regionsSource: BinaryMapIndexReader? = null
+	private var regionsReader: BinaryMapIndexReader? = null
 
 	override fun isSearchAvailable(p: SearchPhrase): Boolean {
 		return super.isSearchAvailable(p) && !p.hasCustomSearchType(ObjectType.ONLINE_SEARCH)
@@ -70,19 +72,7 @@ open class SpatialTextSearchAPI(
 		}
 		val settings = createSpatialSettings(phrase)
 		val files = getSpatialSearchFiles(phrase, settings)
-		val regionsReader = openRegionsReader(searchSettings.getRegions())
-		addFile(files, regionsReader)
-		try {
-			return search(phrase, resultMatcher, settings, files)
-		} finally {
-			regionsReader?.close()
-		}
-	}
-
-	private fun search(
-		phrase: SearchPhrase, resultMatcher: SearchResultMatcher, settings: SpatialTextSearchSettings,
-		files: List<BinaryMapIndexReader>
-	): Boolean {
+		addFile(files, getRegionsReader(searchSettings.getRegions()))
 		if (KAlgorithms.isEmpty(files)) {
 			return false
 		}
@@ -191,6 +181,18 @@ open class SpatialTextSearchAPI(
 
 	fun getSpatialSearchFiles(phrase: SearchPhrase): List<BinaryMapIndexReader> {
 		return getSpatialSearchFiles(phrase, createSpatialSettings(phrase))
+	}
+
+	// the searches of one SearchUICore run on its single thread, so they share one copy of the regions file
+	private fun getRegionsReader(regions: OsmandRegions?): BinaryMapIndexReader? {
+		val source = regions?.getReader()
+		if (source !== regionsSource) {
+			// the regions file was opened again (another data folder): the old copy reads the old file
+			regionsReader?.close()
+			regionsSource = source
+			regionsReader = openRegionsReader(regions)
+		}
+		return regionsReader
 	}
 
 	private fun getSpatialSearchFiles(phrase: SearchPhrase, settings: SpatialTextSearchSettings): MutableList<BinaryMapIndexReader> {
@@ -427,8 +429,8 @@ open class SpatialTextSearchAPI(
 		private val LOG = LoggerFactory.getLogger("SpatialTextSearch")
 
 		/**
-		 * A copy of the regions file for one search, closed after it: OsmandRegions reads its own reader only under
-		 * its lock, which a search does not take, and a region lookup on another thread during the search broke the
+		 * A copy of the regions file with a file handle of its own: OsmandRegions reads its reader only under its
+		 * lock, which a search does not take, and a region lookup on another thread during the search broke the
 		 * shared stream.
 		 */
 		fun openRegionsReader(regions: OsmandRegions?): BinaryMapIndexReader? {
