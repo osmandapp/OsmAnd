@@ -444,25 +444,25 @@ public class EditorIconController extends BaseDialogController {
 	@NonNull
 	@Override
 	public String getProcessId() {
-		return getProcessId(targetFragment, originalIconKey);
+		return getProcessId(originalIconKey);
 	}
 
 	/**
-	 * Every editor has its own controller: a folder editor opened from a point editor
-	 * must not change the icons or the original icon of the point editor.
+	 * A controller with the original icon of a point is registered separately,
+	 * so that a folder editor opened from the point editor does not get the original icon.
 	 */
 	@NonNull
-	private static String getProcessId(@NonNull Fragment editor, @Nullable String originalIconKey) {
-		return (originalIconKey != null ? ORIGINAL_ICON_PROCESS_ID : PROCESS_ID) + "_" + editor.getClass().getName();
+	private static String getProcessId(@Nullable String originalIconKey) {
+		return originalIconKey != null ? ORIGINAL_ICON_PROCESS_ID : PROCESS_ID;
 	}
 
-	public static void onDestroy(@NonNull OsmandApplication app, @NonNull Fragment editor) {
-		onDestroy(app, editor, null);
+	public static void onDestroy(@NonNull OsmandApplication app) {
+		onDestroy(app, null);
 	}
 
-	public static void onDestroy(@NonNull OsmandApplication app, @NonNull Fragment editor, @Nullable String originalIconKey) {
+	public static void onDestroy(@NonNull OsmandApplication app, @Nullable String originalIconKey) {
 		DialogManager manager = app.getDialogManager();
-		manager.unregister(getProcessId(editor, originalIconKey));
+		manager.unregister(getProcessId(originalIconKey));
 	}
 
 	@NonNull
@@ -478,7 +478,7 @@ public class EditorIconController extends BaseDialogController {
 	                                               @Nullable String preselectedIconKey,
 	                                               @Nullable String originalIconKey) {
 		DialogManager dialogManager = app.getDialogManager();
-		String processId = getProcessId(targetFragment, originalIconKey);
+		String processId = getProcessId(originalIconKey);
 		EditorIconController controller = (EditorIconController) dialogManager.findController(processId);
 		if (controller != null && !Objects.equals(controller.getOriginalIconKey(), originalIconKey)) {
 			// left by the editor of another point that was not destroyed normally
