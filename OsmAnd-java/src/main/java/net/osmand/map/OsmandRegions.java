@@ -60,6 +60,9 @@ public class OsmandRegions {
 	public static final String FIELD_LEFT_HAND_DRIVING = "region_left_hand_navigation";
 	public static final String FIELD_WIKI_LINK = "region_wiki_link";
 	public static final String FIELD_POPULATION = "region_population";
+	public static final String FIELD_TIMEZONE = "region_timezone";
+	public static final String FIELD_TIMEZONE_PRIORITY = "region_timezone_priority";
+	public static final String TIMEZONE_TYPE = "timezone";
 	public static final String LOCALE_NAME_DEFAULT_FORMAT = "%1$s %2$s";
 	public static final String LOCALE_NAME_REVERSED_FORMAT = "%2$s, %1$s";
 
@@ -73,6 +76,7 @@ public class OsmandRegions {
 	Map<String, WorldRegion> fullNamesToRegionData = new HashMap<>();
 	Map<String, String> downloadNamesToFullNames = new HashMap<>();
 	Map<String, LinkedList<BinaryMapDataObject>> countriesByDownloadName = new HashMap<>();
+	Map<String, Double> regionAreas = new HashMap<>();
 
 
 	QuadTree<String> quadTree;
@@ -95,6 +99,9 @@ public class OsmandRegions {
 		Integer roadSignsType = null;
 		Integer wikiLinkType = null;
 		Integer populationType = null;
+		Integer timezoneType = null;
+		Integer timezonePriorityType = null;
+		Integer timezoneObjectType = null;
 
 		public String get(Integer tp, BinaryMapDataObject object) {
 			if (tp == null) {
@@ -188,6 +195,9 @@ public class OsmandRegions {
 
 				if (region.regionDownloadName != null) {
 					downloadNamesToFullNames.put(region.regionDownloadName, region.regionFullName);
+				}
+				if (object.getPointsLength() >= 3) {
+					regionAreas.put(region.regionFullName, getArea(object));
 				}
 				fullNamesToRegionData.put(region.regionFullName, region);
 				return false;
@@ -473,6 +483,9 @@ public class OsmandRegions {
 							return false;
 						}
 						initTypes(object);
+						if (isTimezoneObject(object)) {
+							return false;
+						}
 						if (!checkCenter || contain(object, mx, my)) {
 							result.add(object);
 						}
@@ -596,6 +609,7 @@ public class OsmandRegions {
 		rd.params.regionRoadSigns = mapIndexFields.get(mapIndexFields.roadSignsType, object);
 		rd.params.wikiLink = mapIndexFields.get(mapIndexFields.wikiLinkType, object);
 		rd.params.population = mapIndexFields.get(mapIndexFields.populationType, object);
+		rd.params.regionTimezone = mapIndexFields.get(mapIndexFields.timezoneType, object);
 		rd.regionSearchText = getSearchIndex(object);
 		rd.regionMapDownload = isDownloadOfType(object, MAP_TYPE);
 		rd.regionRoadsDownload = isDownloadOfType(object, ROADS_TYPE);
@@ -718,6 +732,9 @@ public class OsmandRegions {
 					return false;
 				}
 				initTypes(object);
+				if (isTimezoneObject(object)) {
+					return false;
+				}
 				String nm = mapIndexFields.get(useDownloadName ? mapIndexFields.downloadNameType : mapIndexFields.fullNameType, object);
 				if (!countriesByDownloadName.containsKey(nm)) {
 					LinkedList<BinaryMapDataObject> ls = new LinkedList<BinaryMapDataObject>();
@@ -790,6 +807,9 @@ public class OsmandRegions {
 			mapIndexFields.roadSignsType = object.getMapIndex().getRule(FIELD_ROAD_SIGNS, null);
 			mapIndexFields.wikiLinkType = object.getMapIndex().getRule(FIELD_WIKI_LINK, null);
 			mapIndexFields.populationType = object.getMapIndex().getRule(FIELD_POPULATION, null);
+			mapIndexFields.timezoneType = object.getMapIndex().getRule(FIELD_TIMEZONE, null);
+			mapIndexFields.timezonePriorityType = object.getMapIndex().getRule(FIELD_TIMEZONE_PRIORITY, null);
+			mapIndexFields.timezoneObjectType = object.getMapIndex().getRule("osmand_region", TIMEZONE_TYPE);
 		}
 	}
 
@@ -1007,6 +1027,103 @@ public class OsmandRegions {
 			}
 		}
 		return foundObjects;
+	}
+
+	private boolean isTimezoneObject(BinaryMapDataObject object) {
+		return mapIndexFields.timezoneObjectType != null && object.containsType(mapIndexFields.timezoneObjectType);
+	}
+
+	/**
+	 * IANA time zone ids at the point, offline. Several ids only in disputed areas, the preferred one first.
+	 * Time zone polygons are checked first; otherwise the region_timezone of the deepest (then smallest) region.
+	 */
+	public List<String> getTimezones(LatLon latLon) throws IOException {
+		final int x = MapUtils.get31TileNumberX(latLon.getLongitude());
+		final int y = MapUtils.get31TileNumberY(latLon.getLatitude());
+		final Map<String, Integer> zoneRings = new HashMap<>();
+		final Map<String, Integer> zonePriority = new HashMap<>();
+		final Map<String, Integer> regionRings = new HashMap<>();
+		BinaryMapIndexReader.SearchRequest<BinaryMapDataObject> sr = BinaryMapIndexReader.buildSearchRequest(x, x, y, y,
+				5, new BinaryMapIndexReader.SearchFilter() {
+					@Override
+					public boolean accept(TIntArrayList types, BinaryMapIndexReader.MapIndex index) {
+						return true;
+					}
+				}, new ResultMatcher<BinaryMapDataObject>() {
+
+					@Override
+					public boolean publish(BinaryMapDataObject object) {
+						if (object.getPointsLength() < 3 || !contain(object, x, y)) {
+							return false;
+						}
+						initTypes(object);
+						if (isTimezoneObject(object)) {
+							String zone = mapIndexFields.get(mapIndexFields.timezoneType, object);
+							if (zone != null) {
+								zoneRings.merge(zone, 1, Integer::sum);
+								String p = mapIndexFields.get(mapIndexFields.timezonePriorityType, object);
+								zonePriority.put(zone, Algorithms.parseIntSilently(p, 0));
+							}
+						} else {
+							String fullName = getFullName(object);
+							if (fullName != null) {
+								regionRings.merge(fullName, 1, Integer::sum);
+							}
+						}
+						return false;
+					}
+
+					@Override
+					public boolean isCancelled() {
+						return false;
+					}
+				});
+		sr.log = false;
+		synchronized (this) {
+			if (reader == null) {
+				throw new IOException("Reader == null");
+			}
+			reader.searchMapIndex(sr);
+		}
+		List<String> zones = new ArrayList<>();
+		for (Map.Entry<String, Integer> e : zoneRings.entrySet()) {
+			if (e.getValue() % 2 == 1) {
+				zones.add(e.getKey());
+			}
+		}
+		if (!zones.isEmpty()) {
+			Collections.sort(zones, (a, b) -> {
+				int c = Integer.compare(zonePriority.get(b), zonePriority.get(a));
+				return c != 0 ? c : a.compareTo(b);
+			});
+			return zones;
+		}
+		WorldRegion best = null;
+		double bestArea = 0;
+		for (Map.Entry<String, Integer> e : regionRings.entrySet()) {
+			WorldRegion r = getRegionData(e.getKey());
+			if (e.getValue() % 2 == 0 || r == null || Algorithms.isEmpty(r.params.regionTimezone)) {
+				continue;
+			}
+			Double area = regionAreas.get(e.getKey());
+			area = area == null ? Double.MAX_VALUE : area;
+			int level = r.getLevel();
+			if (best == null || level > best.getLevel() || (level == best.getLevel()
+					&& (area < bestArea || (area == bestArea && r.regionFullName.compareTo(best.regionFullName) < 0)))) {
+				best = r;
+				bestArea = area;
+			}
+		}
+		if (best != null) {
+			zones.add(best.params.regionTimezone);
+		}
+		return zones;
+	}
+
+	/** Preferred IANA time zone id at the point, or null when the point is in no region (open sea). */
+	public String getTimezone(LatLon latLon) throws IOException {
+		List<String> zones = getTimezones(latLon);
+		return zones.isEmpty() ? null : zones.get(0);
 	}
 
 	public List<BinaryMapDataObject> getRegionsToDownload(double lat, double lon) throws IOException {
