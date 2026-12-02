@@ -382,6 +382,7 @@ public class RoutingOptionsHelper {
 			case CalculateAltitudeItem.KEY -> new CalculateAltitudeItem();
 			case ShowAlongTheRouteItem.KEY -> new ShowAlongTheRouteItem();
 			case AvoidPTTypesRoutingParameter.KEY -> new AvoidPTTypesRoutingParameter();
+			case AvoidPTOperatorsRoutingParameter.KEY -> new AvoidPTOperatorsRoutingParameter();
 			case AvoidRoadsRoutingParameter.KEY -> new AvoidRoadsRoutingParameter();
 			case GpxLocalRoutingParameter.KEY -> new GpxLocalRoutingParameter();
 			case TimeConditionalRoutingItem.KEY -> new TimeConditionalRoutingItem();

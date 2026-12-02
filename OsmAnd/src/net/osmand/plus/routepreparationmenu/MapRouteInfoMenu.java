@@ -67,6 +67,8 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.activities.actions.AppModeDialog;
 import net.osmand.plus.avoidroads.AvoidRoadInfo;
 import net.osmand.plus.avoidroads.AvoidRoadsBottomSheetDialogFragment;
+import net.osmand.plus.avoidroads.PublicTransportOperators;
+import net.osmand.plus.routepreparationmenu.data.parameters.AvoidPTOperatorsRoutingParameter;
 import net.osmand.plus.base.ContextMenuFragment.MenuState;
 import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -1123,6 +1125,11 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		RoutingHelper routingHelper = app.getRoutingHelper();
 		ApplicationMode applicationMode = routingHelper.getAppMode();
 		RouteMenuAppModes mode = app.getRoutingOptionsHelper().getRouteMenuAppMode(applicationMode);
+		if (mode != null && applicationMode.isDerivedRoutingFrom(ApplicationMode.PUBLIC_TRANSPORT)
+				&& !new PublicTransportOperators(app).getAvoided(applicationMode).isEmpty()) {
+			// avoided operators hide lines, keep them visible in the route menu
+			app.getRoutingOptionsHelper().addNewRouteMenuParameter(applicationMode, new AvoidPTOperatorsRoutingParameter());
+		}
 		boolean isLayoutRTL = AndroidUtils.isLayoutRtl(app);
 
 		updateControlButtons(mapActivity, mainView);
@@ -1255,6 +1262,8 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				createMuteSoundRoutingParameterButton(mapActivity, (MuteSoundRoutingParameter) parameter, mode, optionsContainer);
 			} else if (parameter instanceof ShowAlongTheRouteItem) {
 				createShowAlongTheRouteItems(mapActivity, optionsContainer);
+			} else if (parameter instanceof AvoidPTOperatorsRoutingParameter) {
+				createAvoidPTOperatorsButton(mapActivity, parameter, mode, optionsContainer);
 			} else if (parameter instanceof AvoidRoadsRoutingParameter || parameter instanceof AvoidPTTypesRoutingParameter) {
 				createAvoidRoadsRoutingParameterButton(mapActivity, parameter, mode, optionsContainer);
 			} else if (parameter instanceof LocalRoutingParameterGroup) {
@@ -1387,6 +1396,44 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				optionsContainer.addView(item, getContainerButtonLayoutParams(mapActivity, true));
 			}
 		}
+	}
+
+	private void createAvoidPTOperatorsButton(MapActivity mapActivity, LocalRoutingParameter parameter,
+	                                          RouteMenuAppModes mode, LinearLayout optionsContainer) {
+		OsmandApplication app = mapActivity.getApp();
+		PublicTransportOperators ptOperators = new PublicTransportOperators(app);
+		Set<String> operators = ptOperators.getAvoided(app.getRoutingHelper().getAppMode());
+		LinearLayout item = createToolbarOptionView(false, null, -1, -1, null);
+		if (item == null || operators.isEmpty()) {
+			return;
+		}
+		item.findViewById(R.id.route_option_container).setVisibility(View.GONE);
+		Iterator<String> iterator = new ArrayList<>(operators).iterator();
+		while (iterator.hasNext()) {
+			String operator = iterator.next();
+			View container = createToolbarSubOptionView(false, ptOperators.getName(operator),
+					R.drawable.ic_action_remove_dark, !iterator.hasNext(), v -> {
+						OsmandApplication application = getApp();
+						if (application == null) {
+							return;
+						}
+						operators.remove(operator);
+						ptOperators.setAvoided(application.getRoutingHelper().getAppMode(), operators);
+						application.getRoutingHelper().onSettingsChanged(true);
+						if (operators.isEmpty()) {
+							mode.parameters.remove(parameter);
+						}
+						if (mode.parameters.size() > 2) {
+							item.removeView(v);
+						} else {
+							updateOptionsButtons();
+						}
+					});
+			if (container != null) {
+				item.addView(container, getContainerButtonLayoutParams(mapActivity, false));
+			}
+		}
+		optionsContainer.addView(item, getContainerButtonLayoutParams(mapActivity, true));
 	}
 
 	@NonNull

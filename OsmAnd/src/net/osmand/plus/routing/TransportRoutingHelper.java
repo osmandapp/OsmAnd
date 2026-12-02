@@ -572,6 +572,9 @@ public class TransportRoutingHelper {
 			TransportRoutingConfiguration cfg = new TransportRoutingConfiguration(prouter, params.params);
 			// don't board lines that are not running at the departure time (opening_hours)
 			cfg.departureTime = params.departureTime;
+			for (String operator : settings.PT_AVOID_OPERATORS.getModeValue(params.mode).split("\n")) {
+				cfg.addAvoidOperator(operator);
+			}
 
 			TransportRoutingContext ctx = new TransportRoutingContext(cfg, library, files);
 			ctx.calculationProgress = params.calculationProgress;
