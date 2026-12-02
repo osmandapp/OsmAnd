@@ -225,10 +225,16 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 		val actionShown = plugin.isActiveMode(appMode) || state == AisConnectionState.NOT_SET_UP
 		val action = if (state.filledTonalAction) connectionAction else connectionActionOutlined
 		val unusedAction = if (state.filledTonalAction) connectionActionOutlined else connectionAction
+		/* the two buttons stand for one action: when the other one becomes visible, keyboard focus
+		 * moves to it instead of getting lost with the hidden button */
+		val hadFocus = unusedAction.isFocused
 		action.setText(state.actionId)
 		action.setOnClickListener { onConnectionAction(state) }
 		action.visibility = if (actionShown) View.VISIBLE else View.GONE
 		unusedAction.visibility = View.GONE
+		if (actionShown && hadFocus) {
+			action.requestFocus()
+		}
 		/* the bottom padding of the row belongs to the button */
 		connectionRow.setPaddingRelative(connectionRow.paddingStart, connectionRow.paddingTop,
 			connectionRow.paddingEnd, if (actionShown) dp(16) else 0)
