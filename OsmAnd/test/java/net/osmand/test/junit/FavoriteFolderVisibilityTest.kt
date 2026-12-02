@@ -328,6 +328,17 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
+	fun applyingRootVisibilityDoesNotTouchOtherFolders() {
+		createTree()
+		findPoint("b").isVisible = false
+
+		helper.applyFolderVisibility("")
+
+		assertPointVisible("b", false)
+		assertPointVisible("a", true)
+	}
+
+	@Test
 	fun showingSubfolderWithoutRemovalStillRemovesPlaceholderParent() {
 		createTree()
 		helper.updateFolderVisibility(prefix, false, false)

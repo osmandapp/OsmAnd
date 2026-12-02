@@ -1272,7 +1272,14 @@ public class FavouritesHelper {
 		String normalizedRoot = normalizeFolderPath(rootPath);
 		List<FavoriteGroup> groups = new ArrayList<>();
 		for (FavoriteGroup group : favoriteGroups) {
-			if (FavoriteFolderPath.isDescendantOrSelf(normalizeFolderPath(group.getName()), normalizedRoot)) {
+			String path = normalizeFolderPath(group.getName());
+			boolean inSubtree;
+			if (Algorithms.isEmpty(normalizedRoot)) {
+				inSubtree = Algorithms.isEmpty(path);
+			} else {
+				inSubtree = FavoriteFolderPath.isDescendantOrSelf(path, normalizedRoot);
+			}
+			if (inSubtree) {
 				groups.add(group);
 			}
 		}
