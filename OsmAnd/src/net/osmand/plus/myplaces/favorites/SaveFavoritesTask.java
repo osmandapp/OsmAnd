@@ -234,10 +234,8 @@ final class SaveFavoritesTask extends AsyncTask<Void, String, Void> {
 	}
 
 	private static boolean visibilityEqual(@NonNull FavoriteGroup localGroup, @NonNull FavoriteGroup fileGroup) {
-		List<FavouritePoint> localPoints = localGroup.getPoints();
-		List<FavouritePoint> filePoints = fileGroup.getPoints();
-		for (int i = 0; i < localPoints.size(); i++) {
-			if (localPoints.get(i).isVisible() != filePoints.get(i).isVisible()) {
+		for (FavouritePoint point : fileGroup.getPoints()) {
+			if (point.isVisible() != localGroup.isVisible()) {
 				return false;
 			}
 		}

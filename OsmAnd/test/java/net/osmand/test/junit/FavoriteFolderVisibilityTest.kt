@@ -10,6 +10,7 @@ import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions
 import net.osmand.plus.settings.backend.backup.items.FavoritesSettingsItem
 import net.osmand.plus.shared.SharedUtil
 import net.osmand.shared.gpx.GpxUtilities.PointsGroup
+import net.osmand.shared.gpx.primitives.WptPt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -127,19 +128,30 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
-	fun hidingFolderWritesHiddenPointsOfSubfolders() {
+	fun hidingFolderWritesOwnFlagsToFiles() {
 		createTree()
 		helper.saveCurrentPointsIntoFile(false)
 		helper.loadFavorites()
 		helper.updateFolderVisibility(folderA, false, false)
 		helper.saveCurrentPointsIntoFile(false)
 
-		val file = helper.fileHelper.getExternalFile(group(folderB))
-		val gpx = SharedUtil.loadGpxFile(file)
-		val points = gpx.getPointsList().filter { it.name == "$prefix-b" }
-		assertEquals(1, points.size)
-		assertTrue(points.single().isHidden())
-		assertFalse(gpx.pointsGroups.values.single().isHidden())
+		val fileB = helper.fileHelper.getExternalFile(group(folderB))
+		val gpxB = SharedUtil.loadGpxFile(fileB)
+		val pointsB = gpxB.getPointsList().filter { it.name == "$prefix-b" }
+		assertEquals(1, pointsB.size)
+		assertFalse(pointsB.single().isHidden())
+		val pointsGroupB = gpxB.pointsGroups.values.single()
+		assertFalse(pointsGroupB.isHidden())
+		assertTrue(FavoriteGroup.fromPointsGroup(pointsGroupB).isVisible)
+
+		val fileA = helper.fileHelper.getExternalFile(group(folderA))
+		val gpxA = SharedUtil.loadGpxFile(fileA)
+		val pointsA = gpxA.getPointsList().filter { it.name == "$prefix-a" }
+		assertEquals(1, pointsA.size)
+		assertTrue(pointsA.single().isHidden())
+		assertTrue(gpxA.pointsGroups.values.single().isHidden())
+
+		assertPointVisible("b", false)
 	}
 
 	@Test
@@ -225,16 +237,16 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
-	fun loadTakesFolderVisibilityFromFirstPointWithoutHiddenParent() {
-		createTree()
-		findPoint("d").isVisible = false
-		group(folderB).isVisible = false
-		helper.saveCurrentPointsIntoFile(false)
-		helper.loadFavorites()
+	fun fromPointsGroupTakesFlagFromFirstPoint() {
+		val pointsGroup = PointsGroup("$prefix/L")
+		val wpt = WptPt()
+		wpt.name = "$prefix-l"
+		wpt.lat = 50.0
+		wpt.lon = 30.0
+		wpt.setHidden("true")
+		pointsGroup.points.add(wpt)
 
-		assertOwnVisible(folderD, false)
-		assertOwnVisible(folderB, true)
-		assertPointVisible("b", true)
+		assertFalse(FavoriteGroup.fromPointsGroup(pointsGroup).isVisible)
 	}
 
 	@Test
@@ -251,6 +263,16 @@ class FavoriteFolderVisibilityTest {
 		helper.updateFolderVisibility(prefix, true, false)
 
 		assertPointVisible("a", true)
+	}
+
+	@Test
+	fun trackPointKeepsOwnFlagOfFolderHiddenByParent() {
+		createTree()
+		helper.updateFolderVisibility(folderA, false, false)
+
+		assertPointVisible("b", false)
+		assertFalse(group(folderB).toWpt(app, findPoint("b")).isHidden())
+		assertTrue(group(folderA).toWpt(app, findPoint("a")).isHidden())
 	}
 
 	@Test

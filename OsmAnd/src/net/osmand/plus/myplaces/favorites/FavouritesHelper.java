@@ -1269,13 +1269,9 @@ public class FavouritesHelper {
 
 	private void resolveLoadedGroupVisibility(@NonNull Map<String, FavoriteGroup> groups) {
 		Map<String, FavoriteGroup> folderGroups = buildFolderGroups(groups);
-		List<FavoriteGroup> sortedGroups = new ArrayList<>(groups.values());
-		sortedGroups.sort(Comparator.comparingInt(group -> FavoriteFolderPath.split(group.getName()).size()));
-		for (FavoriteGroup group : sortedGroups) {
+		for (FavoriteGroup group : groups.values()) {
 			if (hasHiddenAncestor(folderGroups, group.getName())) {
 				setPointsVisible(group, false);
-			} else if (!Algorithms.isEmpty(group.getPoints())) {
-				group.setVisible(group.getPoints().get(0).isVisible());
 			}
 		}
 	}
