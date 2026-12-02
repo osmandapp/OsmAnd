@@ -572,9 +572,13 @@ public class BackupHelper {
 					int status;
 					String message;
 					List<RemoteFile> remoteFiles = new ArrayList<>();
+					if (resultCode != null && RegisterDeviceCommand.isTemporallyUnavailableErrorCode(resultCode)) {
+						error = "{\"error\":{\"errorCode\":" + STATUS_SERVER_TEMPORALLY_UNAVAILABLE_ERROR
+								+ ",\"message\":\"Download file list error code: " + resultCode + "\"}}";
+					}
 					if (!Algorithms.isEmpty(error)) {
 						status = STATUS_SERVER_ERROR;
-						message = "Download file list error: " + new BackupError(error);
+						message = error;
 					} else if (!Algorithms.isEmpty(resultJson)) {
 						try {
 							JSONObject res = new JSONObject(resultJson);
