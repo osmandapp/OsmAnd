@@ -750,18 +750,19 @@ public class WaypointHelper {
 					addPointWrapper(alarmInfo, array, settings.SPEAK_PEDESTRIAN.getModeValue(mode));
 				}
 			} else if (type == RAILWAY) {
+				// one crossing often has several tracks: compare with the previous track, not the first shown one
 				if (prevRailway == null || MapUtils.getDistance(prevRailway.getLatitude(), prevRailway.getLongitude(),
 						alarmInfo.getLatitude(), alarmInfo.getLongitude()) >= DISTANCE_IGNORE_DOUBLE_RAILWAYS) {
 					addPointWrapper(alarmInfo, array, settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode));
-					prevRailway = alarmInfo;
 				}
+				prevRailway = alarmInfo;
 			} else if (type == TRAM) {
-				// one junction often has several tram tracks
+				// one junction often has several tram tracks: compare with the previous track, not the first shown one
 				if (prevTram == null || MapUtils.getDistance(prevTram.getLatitude(), prevTram.getLongitude(),
 						alarmInfo.getLatitude(), alarmInfo.getLongitude()) >= DISTANCE_IGNORE_DOUBLE_RAILWAYS) {
 					addPointWrapper(alarmInfo, array, settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode));
-					prevTram = alarmInfo;
 				}
+				prevTram = alarmInfo;
 			} else if (settings.SHOW_TRAFFIC_WARNINGS.getModeValue(mode) || settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode)) {
 				addPointWrapper(alarmInfo, array, settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode));
 			}
