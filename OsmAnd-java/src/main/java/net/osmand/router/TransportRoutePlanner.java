@@ -246,8 +246,8 @@ public class TransportRoutePlanner {
 		if (ctx.cfg.departureTime <= 0) {
 			return false;
 		}
-		ctx.boardingTime.setTimeInMillis(ctx.cfg.departureTime + (long) (secondsFromStart * 1000));
-		return route.isClosedByOpeningHours(ctx.boardingTime);
+		long minute = (ctx.cfg.departureTime + (long) (secondsFromStart * 1000)) / 60_000L;
+		return route.isClosedByOpeningHours(minute, ctx.boardingTime);
 	}
 
 	private void initProgressBar(TransportRoutingContext ctx, LatLon start, LatLon end) {

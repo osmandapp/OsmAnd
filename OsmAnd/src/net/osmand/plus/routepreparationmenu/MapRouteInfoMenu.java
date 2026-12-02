@@ -550,6 +550,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			menuCards.add(simpleRouteCard);
 			bottomShadowVisible = false;
 		} else if (isTransportRouteCalculated()) {
+			menuCards.add(new PublicTransportDepartureTimeCard(mapActivity));
 			TransportRoutingHelper transportRoutingHelper = app.getTransportRoutingHelper();
 			List<TransportRouteResult> routes = transportRoutingHelper.getRoutes();
 			if (routes != null && !routes.isEmpty()) {
@@ -615,6 +616,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			}
 		} else if (routeCalculationInProgress) {
 			if (app.getRoutingHelper().isPublicTransportMode()) {
+				menuCards.add(new PublicTransportDepartureTimeCard(mapActivity));
 				menuCards.add(new PublicTransportBetaWarningCard(mapActivity));
 			} else if (app.getRoutingHelper().isBoatMode()) {
 				menuCards.add(new NauticalBridgeHeightWarningCard(mapActivity));

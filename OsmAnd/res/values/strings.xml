@@ -11,6 +11,12 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="pt_departure_time">Departure</string>
+	<string name="pt_departure_any_time">Any time</string>
+	<string name="pt_departure_any_time_descr">All lines, whatever their opening hours</string>
+	<string name="pt_departure_now">Now</string>
+	<string name="pt_departure_now_descr">Only lines that run now</string>
+	<string name="pt_departure_choose_time">Choose date and time…</string>
 	<string name="route_calculation_fast_mixed_maps_warning">Maps have different dates: %1$s. The fast route may be incomplete, update the maps.</string>
 	<string name="shadows_hillshade_description">Shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.</string>
 	<string name="sun_light_manual">Manual</string>

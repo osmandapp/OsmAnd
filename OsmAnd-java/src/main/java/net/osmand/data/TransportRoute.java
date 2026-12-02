@@ -30,6 +30,8 @@ public class TransportRoute extends MapObject {
 	private int intervalInSeconds = -1;
 	private OpeningHoursParser.OpeningHours openingHours;
 	private boolean openingHoursParsed;
+	private long checkedMinute = Long.MIN_VALUE;
+	private boolean closedAtCheckedMinute;
 
 	public TransportRoute() {
 	}
@@ -62,11 +64,32 @@ public class TransportRoute extends MapObject {
 	 * Routes without opening_hours or with values that cannot be parsed are always open.
 	 */
 	public boolean isClosedByOpeningHours(Calendar time) {
+		return hasOpeningHours() && !openingHours.isOpenedForTime(time);
+	}
+
+	public boolean hasOpeningHours() {
 		if (!openingHoursParsed) {
 			openingHours = OpeningHoursParser.parseOpenedHours(getTags().get(OPENING_HOURS_KEY));
 			openingHoursParsed = true;
 		}
-		return openingHours != null && !openingHours.isOpenedForTime(time);
+		return openingHours != null;
+	}
+
+	/**
+	 * Same as {@link #isClosedByOpeningHours(Calendar)} for a minute since epoch; the last answer is cached
+	 * because the router checks the same line many times at nearly the same time.
+	 * @param calendar reused to evaluate opening_hours
+	 */
+	public boolean isClosedByOpeningHours(long minute, Calendar calendar) {
+		if (!hasOpeningHours()) {
+			return false;
+		}
+		if (minute != checkedMinute) {
+			calendar.setTimeInMillis(minute * 60_000L);
+			closedAtCheckedMinute = !openingHours.isOpenedForTime(calendar);
+			checkedMinute = minute;
+		}
+		return closedAtCheckedMinute;
 	}
 
 	public boolean hasInterval() {
