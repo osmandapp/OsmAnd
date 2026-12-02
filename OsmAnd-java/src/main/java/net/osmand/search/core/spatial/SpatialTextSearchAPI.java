@@ -81,8 +81,12 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		}
 		SpatialTextSearchSettings settings = createSpatialSettings(phrase);
 		List<BinaryMapIndexReader> files = getSpatialSearchFiles(phrase, settings);
-		if (regionsReader == null) {
-			regionsReader = openRegionsReader(phrase.getSettings().getRegions());
+		OsmandRegions regions = phrase.getSettings().getRegions();
+		BinaryMapIndexReader regionsFile = regions == null ? null : regions.getReader();
+		// the copy shares the File of the reader it was opened from: another one means Data storage moved the file,
+		// and a copy opened before the move fails on an SD card
+		if (regionsReader == null || regionsFile != null && regionsFile.getFile() != regionsReader.getFile()) {
+			regionsReader = openRegionsReader(regions);
 		}
 		addFile(files, regionsReader);
 		if (Algorithms.isEmpty(files)) {
