@@ -115,7 +115,7 @@ public class AlarmWidget {
 
 		AlarmInfo alarm = null;
 		if (shouldProcess) {
-			alarm = getMostImportantAlarm(showCameras);
+			alarm = getMostImportantAlarm();
 		}
 		if (shouldProcess && showRoutingAlarms && (trafficWarnings || showCameras)) {
 			boolean changed = false;
@@ -195,16 +195,16 @@ public class AlarmWidget {
 	}
 
 	@Nullable
-	private AlarmInfo getMostImportantAlarm(boolean showCameras) {
+	private AlarmInfo getMostImportantAlarm() {
 		if (routingHelper.isFollowingMode() && !routingHelper.isDeviatedFromRoute()
 				&& (routingHelper.getCurrentGPXRoute() == null || routingHelper.isCurrentGPXRouteV2())) {
-			return wh.getMostImportantAlarm(settings.SPEED_SYSTEM.get(), showCameras);
+			return wh.getMostImportantAlarm(settings.SPEED_SYSTEM.get());
 		} else {
 			Location location = locationProvider.getLastKnownLocation();
 			RouteDataObject routeObject = locationProvider.getLastKnownRouteSegment();
 			if (routeObject != null && location != null) {
 				return wh.calculateMostImportantAlarm(routeObject, location,
-						settings.METRIC_SYSTEM.get(), settings.SPEED_SYSTEM.get(), showCameras);
+						settings.METRIC_SYSTEM.get(), settings.SPEED_SYSTEM.get());
 			}
 		}
 		return null;
@@ -257,11 +257,6 @@ public class AlarmWidget {
 
 	public AlarmWidgetInfo createWidgetInfo(@NonNull AlarmInfo alarm) {
 		DrivingRegion region = settings.DRIVING_REGION.get();
-		boolean trafficWarnings = settings.SHOW_TRAFFIC_WARNINGS.get();
-		boolean cams = settings.SHOW_CAMERAS.get();
-		boolean peds = settings.SHOW_PEDESTRIAN.get();
-		boolean speedLimitExceed = settings.SHOW_SPEED_LIMIT_WARNINGS.get();
-		boolean tunnels = settings.SHOW_TUNNELS.get();
 		boolean americanType = region.isAmericanTypeSigns();
 
 		int locImgId = R.drawable.warnings_limit;
@@ -323,19 +318,7 @@ public class AlarmWidget {
 			text = null;
 			bottomText = null;
 		}
-		boolean visible;
-		if (alarm.getType() == SPEED_CAMERA || alarm.getType() == RED_LIGHT_CAMERA) {
-			visible = cams;
-		} else if (alarm.getType() == PEDESTRIAN) {
-			visible = peds;
-		} else if (alarm.getType() == SPEED_LIMIT) {
-			visible = speedLimitExceed;
-		} else if (alarm.getType() == TUNNEL) {
-			visible = tunnels;
-		} else {
-			visible = trafficWarnings;
-		}
-		if (visible) {
+		if (wh.isAlarmVisible(alarm.getType())) {
 			AlarmWidgetInfo info = new AlarmWidgetInfo();
 			info.alarm = alarm;
 			info.americanType = americanType;
