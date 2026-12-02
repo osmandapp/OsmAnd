@@ -23,6 +23,7 @@ import android.os.ParcelFileDescriptor;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.Lifecycle;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -30,6 +31,7 @@ import com.google.gson.reflect.TypeToken;
 import net.osmand.IndexConstants;
 import net.osmand.Location;
 import net.osmand.PlatformUtil;
+import net.osmand.ResultMatcher;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.aidl.AidlPermissionGroup;
 import net.osmand.aidl.AidlSearchResultWrapper;
@@ -64,6 +66,7 @@ import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.router.TurnType;
 import net.osmand.search.SearchUICore;
 import net.osmand.search.core.ObjectType;
+import net.osmand.search.core.SearchResult;
 import net.osmand.search.core.SearchSettings;
 import net.osmand.util.Algorithms;
 
@@ -792,7 +795,9 @@ public class ExternalApiHelper {
 			ProgressDialog dlg = new ProgressDialog(mapActivity);
 			dlg.setTitle("");
 			dlg.setMessage(mapActivity.getString(R.string.searching_address));
-			dlg.show();
+			if (AndroidUtils.isStateAtLeast(mapActivity, Lifecycle.State.STARTED)) {
+				dlg.show();
+			}
 			WeakReference<ProgressDialog> dlgRef = new WeakReference<>(dlg);
 			runSearch(app, searchQuery, SearchParams.SEARCH_TYPE_ALL,
 					searchLocation.getLatitude(), searchLocation.getLongitude(),
@@ -836,15 +841,19 @@ public class ExternalApiHelper {
 		int limit = totalLimit;
 
 		SearchUICore core = app.getSearchUICore().getCore();
-		core.setOnResultsComplete(() -> {
+		Runnable onSearchFinished = () -> {
 			List<AidlSearchResultWrapper> resultSet = new ArrayList<>();
 			SearchUICore.SearchResultCollection resultCollection = core.getCurrentSearchResult();
 			int count = 0;
 			for (net.osmand.search.core.SearchResult r : resultCollection.getCurrentSearchResults()) {
+				if (r.location == null) {
+					continue; // poi categories and "did you mean" rows have no point to return
+				}
 				String name = QuickSearchListItem.getName(app, r);
 				String typeName = QuickSearchListItem.getTypeName(app, r);
+				List<String> otherNames = r.otherNames != null ? new ArrayList<>(r.otherNames) : new ArrayList<>();
 				AidlSearchResultWrapper result = new AidlSearchResultWrapper(r.location.getLatitude(), r.location.getLongitude(),
-						name, typeName, r.alternateName, new ArrayList<>(r.otherNames));
+						name, typeName, r.alternateName, otherNames);
 				resultSet.add(result);
 				count++;
 				if (limit != -1 && count >= limit) {
@@ -852,7 +861,7 @@ public class ExternalApiHelper {
 				}
 			}
 			callback.onSearchComplete(resultSet);
-		});
+		};
 
 		SearchSettings searchSettings = new SearchSettings(core.getSearchSettings())
 				.setRadiusLevel(radiusLevel)
@@ -875,7 +884,21 @@ public class ExternalApiHelper {
 		}
 		searchSettings = searchSettings.setSearchTypes(searchTypes.toArray(new ObjectType[0]));
 
-		core.search(searchQuery, false, null, searchSettings);
+		// answer this search only: the core is shared with the search screen and Android Auto
+		core.search(searchQuery, false, new ResultMatcher<SearchResult>() {
+			@Override
+			public boolean publish(SearchResult object) {
+				if (object.objectType == ObjectType.SEARCH_FINISHED) {
+					onSearchFinished.run();
+				}
+				return true;
+			}
+
+			@Override
+			public boolean isCancelled() {
+				return false;
+			}
+		}, searchSettings);
 	}
 
 	public void testApi(OsmandApplication app, String command) {

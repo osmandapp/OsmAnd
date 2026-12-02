@@ -3,6 +3,7 @@ package net.osmand.plus.views.layers;
 import static net.osmand.plus.views.mapwidgets.WidgetType.RADIUS_RULER;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.*;
 import android.graphics.Paint.Style;
 import android.os.SystemClock;
@@ -15,6 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 
+import net.osmand.core.android.MapRendererContext;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.core.jni.PointI;
 import net.osmand.data.LatLon;
@@ -37,9 +39,11 @@ import net.osmand.plus.utils.OsmAndFormatterParams;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.OsmandMapTileView;
+import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.plus.views.mapwidgets.MapWidgetInfo;
 import net.osmand.plus.views.mapwidgets.MapWidgetRegistry;
+import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.shared.settings.enums.AngularConstants;
 import net.osmand.shared.settings.enums.MetricsConstants;
@@ -56,11 +60,15 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 	private static final float CIRCLE_ANGLE_STEP = 5;
 	private static final int SHOW_COMPASS_MIN_ZOOM = 8;
 	private static final long COMPASS_REFRESH_INTERVAL_MS = 100L;
+	private static final long SAVED_WIDGETS_CHECK_INTERVAL_MS = 1000L;
+	private static final int CIRCLE_SAMPLES_COUNT = (int) (360 / CIRCLE_ANGLE_STEP);
 	private static final double CIRCLE_ANGLE_STEP_RADIANS = Math.toRadians(CIRCLE_ANGLE_STEP);
 	private static final double MAX_GLOBE_DISTANCE = Math.PI * MapUtils.HAVERSINE_EARTH_RADIUS_METERS;
 	private static final double MAX_VISIBLE_GLOBE_DISTANCE = MAX_GLOBE_DISTANCE / 2;
 	private static final float PROJECTED_STEP_SLACK = 4;
 	private static final float MIN_PROJECTED_STEP_DP = 24;
+	private static final int HEADING_ARC_HALF_ANGLE = 45;
+	private static final int HEADING_ARC_SAMPLES_COUNT = (int) (2 * HEADING_ARC_HALF_ANGLE / CIRCLE_ANGLE_STEP) + 1;
 	private static final double MAX_GLOBE_MERCATOR_ANGLE = 2 * Math.PI - 1e-7;
 	private static final long POINT31_FULL_RANGE = 1L << 31;
 
@@ -80,7 +88,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 	private QuadPoint cacheCenter;
 	private float cacheMapDensity;
 	private MetricsConstants cacheMetricSystem;
-	private int cacheIntZoom;
+	private double cacheZoom;
 	private boolean cacheSphericalMap;
 	private float cacheElevationAngle = Float.NaN;
 	private LatLon cacheCenterLatLon;
@@ -116,6 +124,22 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 
 	private float cachedHeading;
 	private boolean sphericalMap;
+
+	private PointI location31;
+	private PointI screenPoint31;
+	private boolean heightmapsActive;
+	private final RulerTerrainShifts terrainShifts = new RulerTerrainShifts(CIRCLE_SAMPLES_COUNT);
+	private final LatLon[] circleLatLons = new LatLon[CIRCLE_SAMPLES_COUNT];
+	private final PointF[] circlePixels = new PointF[CIRCLE_SAMPLES_COUNT + 1];
+	private final PointF[] headingArcPixels = new PointF[HEADING_ARC_SAMPLES_COUNT];
+	private final RulerProjectedSteps projectedSteps = new RulerProjectedSteps(CIRCLE_SAMPLES_COUNT + 1);
+	private final RulerGlobeDistance globeDistance = new RulerGlobeDistance(MAX_GLOBE_DISTANCE, MAX_VISIBLE_GLOBE_DISTANCE);
+
+	private ApplicationMode savedWidgetsAppMode;
+	private ScreenLayoutMode savedWidgetsLayoutMode;
+	private long savedWidgetsCheckTime;
+	private boolean savedRulerWidgetEnabled;
+
 	private long lastCompassRefreshTime;
 	@Nullable
 	private View compassRefreshView;
@@ -285,11 +309,12 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
 		AnimateDraggingMapThread animatedThread = mapView.getAnimatedDraggingThread();
 
-		if (isRulerWidgetOn() && !animatedThread.isAnimatingMapZoom()) {
+		if (isRulerWidgetOn()) {
 			OsmandApplication app = view.getApplication();
 			OsmandSettings settings = app.getSettings();
 			sphericalMap = hasMapRenderer() && settings.SPHERICAL_MAP.get();
 			currentCenterLatLon = getCenterLatLon(tb);
+			updateHeightmapsActive();
 			circleAttrs.updatePaints(app, drawSettings, tb);
 			circleAttrs.paint2.setStyle(Style.FILL);
 			circleAttrsAlt.updatePaints(app, drawSettings, tb);
@@ -305,8 +330,9 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 			boolean radiusRulerNightMode = radiusRulerMode == RadiusRulerMode.SECOND;
 			drawCenterIcon(canvas, tb, center, drawSettings.isNightMode(), radiusRulerNightMode);
 
-			if (showRadiusRuler) {
-				updateData(tb, center);
+			if (showRadiusRuler && currentCenterLatLon != null) {
+				boolean zoomAnimating = tb.isZoomAnimated() || animatedThread.isAnimatingMapZoom();
+				updateData(tb, center, zoomAnimating);
 				if (showCompass) {
 					updateHeading();
 					resetDrawingPaths();
@@ -330,21 +356,70 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 
 	public boolean isRulerWidgetOn() {
 		MapActivity activity = getMapActivity();
-		boolean on = false;
-		if (activity != null) {
-			ApplicationMode appMode = app.getSettings().getApplicationMode();
-			ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(activity);
-
-			rulerWidgets.clear();
-			widgetRegistry.collectWidgetsInfo(rulerWidgets, appMode, layoutMode, null, RADIUS_RULER, true);
-
-			for (int i = 0; i < rulerWidgets.size() && !on; i++) {
-				on = isPanelVisible(rulerWidgets.get(i).getWidgetPanel());
-			}
-			// the widgets hold their activity: keep none of them between two draws
-			rulerWidgets.clear();
+		if (activity == null) {
+			// Android Auto can show the map before the phone activity and its widgets exist
+			return isSavedRulerWidgetEnabled();
 		}
+		savedWidgetsAppMode = null;
+		ApplicationMode appMode = app.getSettings().getApplicationMode();
+		ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(activity);
+
+		rulerWidgets.clear();
+		widgetRegistry.collectWidgetsInfo(rulerWidgets, appMode, layoutMode, null, RADIUS_RULER, true);
+
+		boolean on = false;
+		for (int i = 0; i < rulerWidgets.size() && !on; i++) {
+			on = isPanelVisible(rulerWidgets.get(i).getWidgetPanel());
+		}
+		// the widgets hold their activity: keep none of them between two draws
+		rulerWidgets.clear();
 		return on;
+	}
+
+	private boolean isSavedRulerWidgetEnabled() {
+		OsmandSettings settings = app.getSettings();
+		ApplicationMode appMode = settings.getApplicationMode();
+		ScreenLayoutMode layoutMode = getPhoneLayoutMode(settings);
+		long time = SystemClock.elapsedRealtime();
+		if (appMode != savedWidgetsAppMode || layoutMode != savedWidgetsLayoutMode
+				|| time - savedWidgetsCheckTime >= SAVED_WIDGETS_CHECK_INTERVAL_MS) {
+			savedWidgetsAppMode = appMode;
+			savedWidgetsLayoutMode = layoutMode;
+			savedWidgetsCheckTime = time;
+			savedRulerWidgetEnabled = isRulerWidgetSaved(settings, appMode, layoutMode);
+		}
+		return savedRulerWidgetEnabled;
+	}
+
+	private boolean isRulerWidgetSaved(@NonNull OsmandSettings settings, @NonNull ApplicationMode appMode,
+	                                   @Nullable ScreenLayoutMode layoutMode) {
+		List<String> visibility = MapWidgetInfo.getWidgetsVisibility(app, appMode, layoutMode);
+		if (MapWidgetInfo.isEnabledForAppMode(app, RADIUS_RULER.id, appMode, visibility)) {
+			return true;
+		}
+		for (WidgetsPanel panel : WidgetsPanel.values()) {
+			List<String> pages = panel.getOrderPreference(settings, layoutMode).getStringsListForProfile(appMode);
+			if (pages != null) {
+				for (String page : pages) {
+					for (String widgetId : page.split(WidgetsPanel.WIDGET_SEPARATOR)) {
+						if (RADIUS_RULER.id.equals(WidgetType.getDefaultWidgetId(widgetId))
+								&& MapWidgetInfo.isEnabledForAppMode(app, widgetId, appMode, visibility)) {
+							return true;
+						}
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	@Nullable
+	private ScreenLayoutMode getPhoneLayoutMode(@NonNull OsmandSettings settings) {
+		if (!settings.USE_SEPARATE_LAYOUTS.get()) {
+			return null;
+		}
+		int orientation = app.getResources().getConfiguration().orientation;
+		return orientation == Configuration.ORIENTATION_LANDSCAPE ? ScreenLayoutMode.LANDSCAPE : ScreenLayoutMode.PORTRAIT;
 	}
 
 	private boolean isPanelVisible(WidgetsPanel widgetsPanel) {
@@ -427,7 +502,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		return getApplication().getOsmandMap().getMapView().getAACanvasOffset();
 	}
 
-	private void updateData(RotatedTileBox tb, QuadPoint center) {
+	private void updateData(RotatedTileBox tb, QuadPoint center, boolean zoomAnimating) {
 		if (tb.getPixHeight() > 0 && tb.getPixWidth() > 0 && maxRadiusInDp > 0
 				&& !Double.isNaN(tb.getLatitude()) && !Double.isNaN(tb.getLongitude())) {
 			if (cacheCenter.y != center.y || cacheCenter.x != center.x) {
@@ -439,14 +514,15 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 			float mapDensity = getMapDensity();
 			MapRendererView mapRenderer = getMapRenderer();
 			float elevationAngle = mapRenderer != null ? mapRenderer.getElevationAngle() : view.getElevationAngle();
-			boolean updateCache = tb.getZoom() != cacheIntZoom
+			double zoom = tb.getZoom() + tb.getZoomFloatPart();
+			boolean updateCache = zoom != cacheZoom
 					|| !currentCenterLatLon.equals(cacheCenterLatLon) || mapDensity != cacheMapDensity
 					|| cacheMetricSystem != currentMetricSystem || cacheSphericalMap != sphericalMap
 					|| Float.compare(cacheElevationAngle, elevationAngle) != 0;
 
-			if (!tb.isZoomAnimated() && updateCache) {
+			if (updateCache && (radius == 0 || !zoomAnimating)) {
 				cacheMetricSystem = currentMetricSystem;
-				cacheIntZoom = tb.getZoom();
+				cacheZoom = zoom;
 				cacheSphericalMap = sphericalMap;
 				cacheElevationAngle = elevationAngle;
 				cacheCenterLatLon = new LatLon(currentCenterLatLon.getLatitude(), currentCenterLatLon.getLongitude());
@@ -500,22 +576,9 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 	private double getGlobeDistanceForPixelRadius(@NonNull RotatedTileBox tb, int pixelRadius) {
 		// RotatedTileBox density follows Web Mercator, so calibrate it against the active globe projection.
 		double distance = pixelRadius / tb.getPixDensity();
-		if (!isValidGlobeDistance(distance)) {
-			return Double.NaN;
-		}
 		QuadPoint center = tb.getCenterPixelPoint();
-		for (int i = 0; i < 2; i++) {
-			double projectedRadius = getGlobePixelRadius(tb, currentCenterLatLon, center, distance);
-			if (!Double.isFinite(projectedRadius) || projectedRadius < 1) {
-				return Double.NaN;
-			}
-			double correctedDistance = distance * pixelRadius / projectedRadius;
-			if (!isValidGlobeDistance(correctedDistance)) {
-				return Double.NaN;
-			}
-			distance = correctedDistance;
-		}
-		return distance;
+		return globeDistance.find(pixelRadius, distance,
+				d -> getGlobePixelRadius(tb, currentCenterLatLon, center, d));
 	}
 
 	private double getGlobePixelRadius(@NonNull RotatedTileBox tb, @NonNull LatLon centerLatLon,
@@ -527,7 +590,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		int samplesCount = 0;
 		for (int bearing = -90; bearing <= 90; bearing += 180) {
 			LatLon latLon = calculateDestinationPoint(centerLatLon, distance, bearing, true);
-			PointF screenPoint = getRulerPixelFromLatLon(tb, latLon, true);
+			PointF screenPoint = getRulerPixelFromLatLon(tb, latLon, bearing, true);
 			if (screenPoint != null) {
 				radiusSum += MapUtils.getSqrtDistance(center.x, center.y, screenPoint.x, screenPoint.y);
 				samplesCount++;
@@ -579,15 +642,20 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		if (sphericalMap && !isVisibleGlobeDistance(distance)) {
 			return;
 		}
-		for (int a = -180; a <= 180; a += CIRCLE_ANGLE_STEP) {
-			LatLon latLon = calculateDestinationPoint(currentCenterLatLon, distance, a, sphericalMap);
-			PointF screenPoint = getRulerPixelFromLatLon(tb, latLon);
+		sampleCircle(distance);
+		for (int i = 0; i <= CIRCLE_SAMPLES_COUNT; i++) {
+			LatLon latLon = circleLatLons[i % CIRCLE_SAMPLES_COUNT];
+			circlePixels[i] = getRulerPixelFromLatLon(tb, latLon, getSampleBearing(i));
+		}
+		float maxStep = getMaxProjectedStep(circlePixels, circlePixels.length, circleRadius);
+		for (int i = 0; i <= CIRCLE_SAMPLES_COUNT; i++) {
+			PointF screenPoint = circlePixels[i];
 			if (screenPoint == null) {
 				drawCircleLines(canvas, attrs);
 				previousPoint = null;
 				continue;
 			}
-			if (previousPoint != null && isProjectionDiscontinuity(previousPoint, screenPoint, circleRadius)) {
+			if (previousPoint != null && isProjectionDiscontinuity(previousPoint, screenPoint, maxStep)) {
 				// Do not connect points across a globe projection discontinuity.
 				drawCircleLines(canvas, attrs);
 				previousPoint = null;
@@ -601,6 +669,26 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 			previousPoint = screenPoint;
 		}
 		drawCircleLines(canvas, attrs);
+	}
+
+	private void sampleCircle(double distance) {
+		MapRendererView mapRenderer = getMapRenderer();
+		boolean sampleTerrain = heightmapsActive && mapRenderer != null;
+		if (sampleTerrain) {
+			terrainShifts.startCircle(mapRenderer);
+		}
+		for (int i = 0; i < CIRCLE_SAMPLES_COUNT; i++) {
+			LatLon latLon = calculateDestinationPoint(currentCenterLatLon, distance, getSampleBearing(i), sphericalMap);
+			circleLatLons[i] = latLon;
+			if (sampleTerrain && Math.abs(latLon.getLatitude()) <= MapUtils.MAX_LATITUDE) {
+				terrainShifts.setSample(i, MapUtils.get31TileNumberX(latLon.getLongitude()),
+						MapUtils.get31TileNumberY(latLon.getLatitude()));
+			}
+		}
+	}
+
+	private static double getSampleBearing(int sampleIndex) {
+		return -180 + sampleIndex * CIRCLE_ANGLE_STEP;
 	}
 
 	// Separate segments instead of a Path: the UI renderer rasterizes an antialiased stroked
@@ -759,24 +847,27 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		blueLinesPaint.setStrokeWidth(attrs.paint.getStrokeWidth() * (isCarView ? mapView.getDensity() : 1));
 
 		arrowArc.reset();
-		int startArcAngle = (int) angle - 45;
-		int endArcAngle = (int) angle + 45;
+		int startArcAngle = (int) angle - HEADING_ARC_HALF_ANGLE;
 		double distance = getDistanceForPixelRadius(radius, tb);
 		if (sphericalMap && !isVisibleGlobeDistance(distance)) {
 			return;
 		}
 		QuadPoint canvasOffset = getCachedAACanvasOffset();
+		for (int i = 0; i < HEADING_ARC_SAMPLES_COUNT; i++) {
+			int bearing = startArcAngle + i * (int) CIRCLE_ANGLE_STEP;
+			LatLon latLon = calculateDestinationPoint(currentCenterLatLon, distance, bearing, sphericalMap);
+			headingArcPixels[i] = getRulerPixelFromLatLon(tb, latLon, bearing);
+		}
+		float maxStep = getMaxProjectedStep(headingArcPixels, headingArcPixels.length, radius);
 		PointF previousPoint = null;
-		for (int a = startArcAngle; a <= endArcAngle; a += CIRCLE_ANGLE_STEP) {
-			LatLon latLon = calculateDestinationPoint(currentCenterLatLon, distance, a, sphericalMap);
-			PointF screenPoint = getRulerPixelFromLatLon(tb, latLon);
+		for (PointF screenPoint : headingArcPixels) {
 			if (screenPoint == null) {
 				drawArrowArcPath(canvas);
 				arrowArc.reset();
 				previousPoint = null;
 				continue;
 			}
-			if (previousPoint != null && isProjectionDiscontinuity(previousPoint, screenPoint, radius)) {
+			if (previousPoint != null && isProjectionDiscontinuity(previousPoint, screenPoint, maxStep)) {
 				drawArrowArcPath(canvas);
 				arrowArc.reset();
 			}
@@ -846,13 +937,35 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		canvas.drawPath(redCompassLines, redLinesPaint);
 	}
 
+	@Nullable
 	private LatLon getCenterLatLon(@NonNull RotatedTileBox tb) {
 		MapRendererView mapRenderer = getMapRenderer();
-		if (mapRenderer != null) {
-			QuadPoint centerPixel = tb.getCenterPixelPoint();
-			return NativeUtilities.getLatLonFromElevatedPixel(mapRenderer, tb, centerPixel.x, centerPixel.y);
-		} else {
+		if (mapRenderer == null) {
 			return tb.getCenterLatLon();
+		}
+		QuadPoint centerPixel = tb.getCenterPixelPoint();
+		if (sphericalMap) {
+			return getGlobeLatLonFromPixel(mapRenderer, centerPixel);
+		}
+		return NativeUtilities.getLatLonFromElevatedPixel(mapRenderer, tb, centerPixel.x, centerPixel.y);
+	}
+
+	// A pixel beside the globe has no location: the tile box fallback lies far from it,
+	// so circles drawn around that fallback would not match their screen radius
+	@Nullable
+	private LatLon getGlobeLatLonFromPixel(@NonNull MapRendererView mapRenderer, @NonNull QuadPoint pixel) {
+		initNativePoints();
+		screenPoint31.setX((int) pixel.x);
+		screenPoint31.setY((int) pixel.y);
+		return mapRenderer.getLocationFromElevatedPoint(screenPoint31, location31)
+				? NativeUtilities.getLatLonFromPoint31(location31)
+				: null;
+	}
+
+	private void initNativePoints() {
+		if (location31 == null) { // PointI needs the native library, which loads after the layer is created
+			location31 = new PointI();
+			screenPoint31 = new PointI();
 		}
 	}
 
@@ -874,27 +987,29 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 			return null;
 		}
 		LatLon latLon = calculateDestinationPoint(currentCenterLatLon, distance, angle, sphericalMap);
-		return getRulerPixelFromLatLon(tb, latLon);
+		return getRulerPixelFromLatLon(tb, latLon, angle);
 	}
 
 	private double getDistanceForPixelRadius(double pixelRadius, @NonNull RotatedTileBox tb) {
-		return sphericalMap && radius > 0
+		return radius > 0
 				? roundedDist * pixelRadius / radius
 				: pixelRadius / tb.getPixDensity();
 	}
 
 	@Nullable
-	private PointF getRulerPixelFromLatLon(@NonNull RotatedTileBox tb, @NonNull LatLon latLon) {
-		return getRulerPixelFromLatLon(tb, latLon, true);
+	private PointF getRulerPixelFromLatLon(@NonNull RotatedTileBox tb, @NonNull LatLon latLon, double bearing) {
+		return getRulerPixelFromLatLon(tb, latLon, bearing, true);
 	}
 
-	private boolean isProjectionDiscontinuity(@NonNull PointF previousPoint, @NonNull PointF currentPoint,
-	                                          double pixelRadius) {
-		double expectedStep = 2 * Math.abs(pixelRadius) * Math.sin(CIRCLE_ANGLE_STEP_RADIANS / 2);
-		double maxProjectedStep = Math.max(MIN_PROJECTED_STEP_DP * density,
-				expectedStep * PROJECTED_STEP_SLACK);
-		return MapUtils.getSqrtDistance(previousPoint.x, previousPoint.y, currentPoint.x, currentPoint.y)
-				> maxProjectedStep;
+	private float getMaxProjectedStep(@NonNull PointF[] points, int count, double pixelRadius) {
+		float flatStep = (float) (2 * Math.abs(pixelRadius) * Math.sin(CIRCLE_ANGLE_STEP_RADIANS / 2));
+		return projectedSteps.maxStep(points, count, MIN_PROJECTED_STEP_DP * density, flatStep,
+				PROJECTED_STEP_SLACK);
+	}
+
+	private static boolean isProjectionDiscontinuity(@NonNull PointF previousPoint, @NonNull PointF currentPoint,
+	                                                 float maxStep) {
+		return MapUtils.getSqrtDistance(previousPoint.x, previousPoint.y, currentPoint.x, currentPoint.y) > maxStep;
 	}
 
 	private static boolean isValidGlobeDistance(double distance) {
@@ -907,28 +1022,50 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 
 	@Nullable
 	private PointF getRulerPixelFromLatLon(@NonNull RotatedTileBox tb, @NonNull LatLon latLon,
-	                                      boolean allowOffscreen) {
+	                                      double bearing, boolean allowOffscreen) {
 		// Flat maps have no drawable surface beyond the Web Mercator latitude boundary.
 		double maxLatitude = sphericalMap ? 90 : MapUtils.MAX_LATITUDE;
 		if (Math.abs(latLon.getLatitude()) > maxLatitude) {
 			return null;
 		}
 		MapRendererView mapRenderer = getMapRenderer();
-		if (sphericalMap && mapRenderer != null) {
-			double absoluteLatitude = Math.abs(latLon.getLatitude());
-			PointI location31 = absoluteLatitude > MapUtils.MAX_LATITUDE
-					? calculateGlobePoint31(latLon)
-					: NativeUtilities.getPoint31FromLatLon(latLon);
+		if (mapRenderer == null) {
+			return NativeUtilities.getElevatedPixelFromLatLon(null, tb, latLon);
+		}
+		if (sphericalMap && Math.abs(latLon.getLatitude()) > MapUtils.MAX_LATITUDE) {
 			PointI screenPoint = new PointI();
-			boolean projected = absoluteLatitude > MapUtils.MAX_LATITUDE
-					? mapRenderer.getScreenPointFromLocation(location31, screenPoint, allowOffscreen)
-					: mapRenderer.getElevatedPointFromLocation(location31, screenPoint, allowOffscreen);
-			if (projected) {
-				return new PointF(screenPoint.getX(), screenPoint.getY());
-			}
+			boolean projected = mapRenderer.getScreenPointFromLocation(calculateGlobePoint31(latLon), screenPoint, allowOffscreen);
+			return projected ? new PointF(screenPoint.getX(), screenPoint.getY()) : null;
+		}
+		int x31 = MapUtils.get31TileNumberX(latLon.getLongitude());
+		int y31 = MapUtils.get31TileNumberY(latLon.getLatitude());
+		if (sphericalMap) {
+			return getElevatedPixel(mapRenderer, x31, y31, bearing, allowOffscreen);
+		}
+		PointF pixel = getElevatedPixel(mapRenderer, x31, y31, bearing, true);
+		return pixel != null ? pixel : new PointF(tb.getPixXFrom31(x31, y31), tb.getPixYFrom31(x31, y31));
+	}
+
+	private void updateHeightmapsActive() {
+		MapRendererContext mapRendererContext = NativeCoreContext.getMapRendererContext();
+		heightmapsActive = hasMapRenderer() && mapRendererContext != null && mapRendererContext.isHeightmapsActive();
+		terrainShifts.reset();
+	}
+
+	@Nullable
+	private PointF getElevatedPixel(@NonNull MapRendererView mapRenderer, int x31, int y31, double bearing,
+	                                boolean allowOffscreen) {
+		initNativePoints();
+		location31.setX(x31);
+		location31.setY(y31);
+		if (!mapRenderer.getElevatedPointFromLocation(location31, screenPoint31, allowOffscreen)) {
 			return null;
 		}
-		return NativeUtilities.getElevatedPixelFromLatLon(mapRenderer, tb, latLon);
+		PointF pixel = new PointF(screenPoint31.getX(), screenPoint31.getY());
+		if (heightmapsActive) {
+			terrainShifts.applyShift(x31, y31, bearing, pixel);
+		}
+		return pixel;
 	}
 
 	@NonNull

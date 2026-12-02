@@ -27,6 +27,8 @@ import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.router.FastRoutingState;
 import net.osmand.router.GpxRouteApproximation;
 import net.osmand.router.MissingMapsCalculationResult;
+import net.osmand.router.MovingSpeedWindow;
+import net.osmand.router.RouteCalculationProgress;
 import net.osmand.router.RouteExporter;
 import net.osmand.router.RoutePlannerFrontEnd.GpxPoint;
 import net.osmand.router.RouteSegmentResult;
@@ -84,6 +86,7 @@ public class RoutingHelper {
 	private Location lastGoodRouteLocation;
 	private boolean routeWasFinished;
 	private ApplicationMode mode;
+	private long etaSpeedStartTime; // speed measured before navigation or in another profile is not used
 	private boolean deviceHasBearing;
 
 	private boolean isDeviatedFromRoute;
@@ -121,8 +124,12 @@ public class RoutingHelper {
 		routeWasFinished = false;
 	}
 
-	void setRoute(RouteCalculationResult route) {
+	synchronized boolean setRoute(@NonNull RouteCalculationResult route, @NonNull RouteCalculationProgress progress) {
+		if (progress.isCancelled && !progress.memoryLimitExceeded) {
+			return false; // checked under the lock that stopCalculation() holds
+		}
 		this.route = route;
+		return true;
 	}
 
 	long getDeviateFromRouteDetected() {
@@ -210,6 +217,9 @@ public class RoutingHelper {
 	public void setFollowingMode(boolean follow) {
 		app.logRoutingEvent("setFollowingMode follow " + follow);
 		isPausedOnAADisconnect = false;
+		if (follow && !isFollowingMode) {
+			etaSpeedStartTime = System.currentTimeMillis();
+		}
 		isFollowingMode = follow;
 		isPauseNavigation = false;
 		if (!follow) {
@@ -247,6 +257,7 @@ public class RoutingHelper {
 		route = new RouteCalculationResult("");
 		isDeviatedFromRoute = false;
 		routeRecalculationHelper.resetEvalWaitInterval();
+		routeRecalculationHelper.onRouteCleared();
 		app.getWaypointHelper().setNewRoute(route);
 		app.runInUIThread(() -> {
 			Iterator<WeakReference<IRouteInformationListener>> it = listeners.iterator();
@@ -339,6 +350,9 @@ public class RoutingHelper {
 	}
 
 	public void setAppMode(@NonNull ApplicationMode mode) {
+		if (this.mode != mode) {
+			etaSpeedStartTime = System.currentTimeMillis();
+		}
 		this.mode = mode;
 		voiceRouter.updateAppMode();
 	}
@@ -505,6 +519,11 @@ public class RoutingHelper {
 						voiceRouter.interruptRouteCommands();
 						voiceRouterStopped = true; // Prevents excessive execution of stop() code
 					}
+					if (!inRecalc && !wrongMovementDirection && !isDeviatedFromRoute) {
+						routeRecalculationHelper.onRouteFollowed(System.currentTimeMillis());
+					} else {
+						routeRecalculationHelper.onRouteNotFollowed();
+					}
 					voiceRouter.announceOffRoute(distOrth);
 				}
 
@@ -530,7 +549,8 @@ public class RoutingHelper {
 			}
 			deviationChanged = wasDeviatedFromRoute != isDeviatedFromRoute;
 		}
-		if (deviationChanged) {
+		// route point events above fire while the flag is reset, so repeat the update while off route
+		if (deviationChanged || isDeviatedFromRoute) {
 			fireRoutingDataUpdateEvent();
 		}
 
@@ -806,7 +826,7 @@ public class RoutingHelper {
 	}
 
 	public int getLeftTime() {
-		return route.getLeftTime(lastFixedLocation);
+		return applyAverageSpeed(route.getLeftTime(lastFixedLocation), getLeftDistance());
 	}
 
 	public int getLeftTimeNextTurn() {
@@ -818,7 +838,24 @@ public class RoutingHelper {
 	}
 
 	public int getLeftTimeNextIntermediate(int intermediateIndexOffset) {
-		return route.getLeftTimeToNextIntermediate(lastFixedLocation, intermediateIndexOffset);
+		int time = route.getLeftTimeToNextIntermediate(lastFixedLocation, intermediateIndexOffset);
+		return applyAverageSpeed(time, getLeftDistanceToIntermediate(intermediateIndexOffset));
+	}
+
+	/**
+	 * With "Adapt to my speed" the time left follows the speed measured during navigation over
+	 * the profile's interval of movement. Stops don't use up the interval, so after a stop the
+	 * speed before it still counts. Until the interval of movement is filled the route estimate
+	 * is blended in, so the first seconds can't swing the arrival time.
+	 */
+	private int applyAverageSpeed(int routeTime, int distance) {
+		ApplicationMode mode = getAppMode();
+		if (!isFollowingMode || mode == null || distance <= 0 || !settings.ETA_USE_AVERAGE_SPEED.getModeValue(mode)) {
+			return routeTime;
+		}
+		long interval = settings.ETA_AVERAGE_SPEED_INTERVAL.getModeValue(mode);
+		MovingSpeedWindow window = app.getAverageSpeedComputer().getMovingSpeedWindow(etaSpeedStartTime, interval);
+		return window.adaptTime(routeTime, distance);
 	}
 
 	public OsmandSettings getSettings() {

@@ -4,7 +4,10 @@ import static net.osmand.data.Amenity.OPENING_HOURS;
 
 import android.content.DialogInterface;
 import android.graphics.drawable.Drawable;
+import android.os.AsyncTask;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -30,28 +33,38 @@ import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
+import net.osmand.data.Amenity;
+import net.osmand.data.QuadRect;
 import net.osmand.osm.AbstractPoiType;
 import net.osmand.osm.MapPoiTypes;
+import net.osmand.osm.PoiAdditionalLabels;
 import net.osmand.osm.PoiCategory;
 import net.osmand.osm.PoiFilter;
 import net.osmand.osm.PoiType;
+import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.base.BaseFullScreenDialogFragment;
 import net.osmand.plus.dialogs.DirectionsDialogs;
+import net.osmand.plus.poi.PoiFilterUtils.AmenityNameFilter;
 import net.osmand.plus.poi.PoiUIFilter;
 import net.osmand.plus.render.RenderingIcons;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.widgets.TextViewEx;
 import net.osmand.plus.widgets.tools.SimpleTextWatcher;
+import net.osmand.search.core.SearchPhrase;
+import net.osmand.search.core.TopIndexFilter;
 import net.osmand.util.Algorithms;
+import net.osmand.util.MapUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -70,6 +83,12 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 	private static final String QUICK_SEARCH_POI_FILTER_SELECTED_ADDITIONALS = "quick_search_poi_filter_selected_additionals";
 	private static final String QUICK_SEARCH_POI_FILTER_COLLAPSED_CATEGORIES = "quick_search_poi_filter_collapsed_categories";
 	private static final String QUICK_SEARCH_POI_FILTER_SHOW_ALL_CATEGORIES = "quick_search_poi_filter_show_all_categories";
+	// Radius of the first category search, see SearchAmenityByTypeAPI
+	private static final int PLACES_COUNT_RADIUS = 10000;
+	private static final long RECOUNT_DELAY_MS = 500;
+	private static final int MAX_VALUES_WITH_PLACES = 5;
+	// Collapsible section at the end with the categories that no place around has
+	private static final String OTHER_CATEGORIES = "quick_search_poi_filter_other_categories";
 
 	private View view;
 	private ListView listView;
@@ -82,11 +101,21 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 	private TextView applyFilterButton;
 	private View applyFilterButtonShadow;
 	private View bottomButtonContainer;
+	private TextView description;
 	private final Set<String> selectedPoiAdditionals = new TreeSet<>();
 	private Set<String> selectedPoiAdditionalsOrig = new TreeSet<>();
 	private final ArrayList<String> collapsedCategories = new ArrayList<>();
 	private final ArrayList<String> showAllCategories = new ArrayList<>();
+	private final Set<String> showAllCountedCategories = new TreeSet<>();
+	// Groups a count collapsed for having no places: expanded again when a recount (another typed name) finds places
+	private final Set<String> countCollapsedCategories = new HashSet<>();
 	private final Map<PoiType, String> poiAdditionalsTranslations = new HashMap<>();
+	// Places around with a value (by key name) and with any value of a category, null until counted
+	private Map<String, Integer> placesCounts;
+	private Map<String, Integer> categoryPlacesCounts;
+	private int countGeneration;
+	private final Handler recountHandler = new Handler(Looper.getMainLooper());
+	private final Runnable recountTask = this::countPlaces;
 
 	@Override
 	public View onCreateView(@NonNull LayoutInflater inflater,
@@ -130,7 +159,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 
 		view = inflater.inflate(R.layout.search_poi_filter, container, false);
 
-		TextView description = view.findViewById(R.id.description);
+		description = view.findViewById(R.id.description);
 		description.setText(filter.getName());
 
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
@@ -193,6 +222,9 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 			public void afterTextChanged(Editable s) {
 				nameFilterText = s.toString();
 				updateApplyButton();
+				// the counts follow the typed name
+				recountHandler.removeCallbacks(recountTask);
+				recountHandler.postDelayed(recountTask, RECOUNT_DELAY_MS);
 			}
 		});
 
@@ -212,6 +244,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 		listView.addFooterView(bottomShadowView, null, false);
 		adapter = new PoiFilterListAdapter(app, getListItems());
 		listView.setAdapter(adapter);
+		countPlaces();
 		listView.setOnItemClickListener((parent, view, position, id) -> {
 			PoiFilterListItem item = adapter.getItem(position - listView.getHeaderViewsCount());
 			if (item != null) {
@@ -232,7 +265,11 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 						break;
 					case BUTTON_ITEM:
 						if (item.category != null) {
-							showAllCategories.add(item.category);
+							if (placesCounts != null) {
+								showAllCountedCategories.add(item.category);
+							} else {
+								showAllCategories.add(item.category);
+							}
 							updateListView();
 						}
 						break;
@@ -263,6 +300,128 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 		applyFilterButtonShadow.setVisibility(hasChanges ? View.VISIBLE : View.GONE);
 	}
 
+	private void countPlaces() {
+		SearchPhrase phrase = app.getSearchUICore().getCore().getPhrase();
+		QuadRect rect = phrase != null ? phrase.getRadiusBBoxToSearch(PLACES_COUNT_RADIUS) : null;
+		Map<String, PoiType> poiAdditionals = filter.getPoiAdditionals();
+		if (rect == null || poiAdditionals == null || filter.isEmpty()) {
+			return;
+		}
+		Set<String> excludedPoiAdditionalCategories = getExcludedPoiAdditionalCategories();
+		List<PoiType> otherAdditionalCategories = app.getPoiTypes().getOtherMapCategory().getPoiAdditionalsCategorized();
+		Map<String, List<PoiType>> additionalsMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+		extractPoiAdditionals(poiAdditionals.values(), additionalsMap, excludedPoiAdditionalCategories, true);
+		extractPoiAdditionals(otherAdditionalCategories, additionalsMap, excludedPoiAdditionalCategories, true);
+
+		Map<String, Integer> counts = new HashMap<>();
+		Map<String, Integer> categoryCounts = new HashMap<>();
+		int generation = ++countGeneration;
+		// as the list: a saved filter keeps the name in its own name filter; Apply puts the name of a standard
+		// filter into the query too, and a word that names a value ("Pizza") then also requires that value
+		AmenityNameFilter savedNameFilter = filter.getNameFilter(nameFilterText);
+		AmenityNameFilter queryNameFilter = filter.getNameTextFilter(nameFilterText);
+		AmenityNameFilter nameFilter = filter.isStandardFilter()
+				? amenity -> queryNameFilter.accept(amenity) && savedNameFilter.accept(amenity) : savedNameFilter;
+		OsmAndTaskManager.executeTask(new AsyncTask<Void, Void, Integer>() {
+			@Override
+			protected Integer doInBackground(Void... params) {
+				List<Amenity> amenities = app.getResourceManager().getAmenitySearcher().searchAmenities(filter, filter.getAdditionalFilter(),
+						MapUtils.get31LatitudeY((int) rect.top), MapUtils.get31LongitudeX((int) rect.left),
+						MapUtils.get31LatitudeY((int) rect.bottom), MapUtils.get31LongitudeX((int) rect.right),
+						-1, false, null, null);
+				List<PoiType> allPoiAdditionals = new ArrayList<>();
+				for (List<PoiType> categoryPoiAdditionals : additionalsMap.values()) {
+					allPoiAdditionals.addAll(categoryPoiAdditionals);
+				}
+				Map<PoiType, PoiType> textPoiAdditionals = filter.getTextPoiAdditionals(allPoiAdditionals);
+				int placesCount = 0;
+				for (Amenity amenity : amenities) {
+					if (!nameFilter.accept(amenity)) {
+						continue;
+					}
+					placesCount++;
+					for (Entry<String, List<PoiType>> entry : additionalsMap.entrySet()) {
+						boolean accepted = false;
+						for (PoiType poiType : entry.getValue()) {
+							if (filter.acceptedPoiAdditional(amenity, poiType, textPoiAdditionals)) {
+								counts.merge(poiType.getKeyName(), 1, Integer::sum);
+								accepted = true;
+							}
+						}
+						if (accepted) {
+							categoryCounts.merge(entry.getKey(), 1, Integer::sum);
+						}
+					}
+				}
+				return placesCount;
+			}
+
+			@Override
+			protected void onPostExecute(Integer placesCount) {
+				if (generation != countGeneration || !isAdded()) {
+					return;
+				}
+				if (placesCount == 0) {
+					if (placesCounts != null) {
+						// the typed name matches nothing around: the list as without counts
+						placesCounts = null;
+						categoryPlacesCounts = null;
+						description.setText(filter.getName());
+						updateListView();
+					}
+				} else {
+					placesCounts = counts;
+					categoryPlacesCounts = categoryCounts;
+					for (Entry<String, List<PoiType>> entry : additionalsMap.entrySet()) {
+						String category = entry.getKey();
+						if (category.isEmpty()) {
+							continue;
+						}
+						if (getCategoryPlacesCount(category) == 0 && getPoiAdditionalsWithPlaces(entry.getValue()).isEmpty()) {
+							if (!countCollapsedCategories.contains(category) && !collapsedCategories.contains(category)) {
+								collapsedCategories.add(category);
+								countCollapsedCategories.add(category);
+							}
+						} else if (countCollapsedCategories.remove(category)) {
+							collapsedCategories.remove(category);
+						}
+					}
+					// Other starts collapsed, a recount keeps it as the user left it
+					if (countCollapsedCategories.add(OTHER_CATEGORIES) && !collapsedCategories.contains(OTHER_CATEGORIES)) {
+						collapsedCategories.add(OTHER_CATEGORIES);
+					}
+					String places = getString(R.string.ltr_or_rtl_combine_via_colon,
+							getString(R.string.shared_string_places), String.valueOf(placesCount));
+					description.setText(getString(R.string.ltr_or_rtl_combine_via_bold_point, filter.getName(), places));
+					updateListView();
+				}
+			}
+		});
+	}
+
+	private int getPlacesCount(@NonNull PoiType poiType) {
+		Integer count = placesCounts != null ? placesCounts.get(poiType.getKeyName()) : null;
+		return count != null ? count : 0;
+	}
+
+	private int getCategoryPlacesCount(@NonNull String category) {
+		Integer count = categoryPlacesCounts != null ? categoryPlacesCounts.get(category) : null;
+		return count != null ? count : 0;
+	}
+
+	// Selected values count as values with places, so they are never behind Show all
+	@NonNull
+	private List<PoiType> getPoiAdditionalsWithPlaces(@NonNull List<PoiType> poiAdditionals) {
+		List<PoiType> withPlaces = new ArrayList<>();
+		for (PoiType poiType : poiAdditionals) {
+			String keyName = poiType.getKeyName().replace('_', ':').toLowerCase(Locale.ROOT);
+			if (getPlacesCount(poiType) > 0 || selectedPoiAdditionals.contains(keyName)) {
+				withPlaces.add(poiType);
+			}
+		}
+		return withPlaces;
+	}
+
 	private void deleteFilter() {
 		AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
 		builder.setMessage(R.string.edit_filter_delete_dialog_title);
@@ -288,6 +447,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 		AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
 		builder.setTitle(R.string.access_hint_enter_name);
 
+		TopIndexFilter topIndexFilter = filter.getTopIndexFilter();
 		EditText editText = new EditText(getContext());
 		editText.setHint(R.string.new_filter);
 		editText.setText(filter.getName());
@@ -309,6 +469,9 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 		builder.setPositiveButton(R.string.shared_string_save, (dialog, which) -> {
 			String filterName = editText.getText().toString();
 			PoiUIFilter nFilter = new PoiUIFilter(filterName, null, filter.getAcceptedTypes(), app);
+			if (topIndexFilter != null) {
+				nFilter.setTopIndexFilter(topIndexFilter.getTag(), topIndexFilter.getValue());
+			}
 			applyFilterFields();
 			if (!Algorithms.isEmpty(filter.getFilterByName())) {
 				nFilter.setSavedFilterByName(filter.getFilterByName());
@@ -338,6 +501,12 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 	}
 
 	@Override
+	public void onDestroyView() {
+		recountHandler.removeCallbacks(recountTask);
+		super.onDestroyView();
+	}
+
+	@Override
 	public void onDismiss(@NonNull DialogInterface dialog) {
 		hideKeyboard();
 		super.onDismiss(dialog);
@@ -355,8 +524,13 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 	}
 
 	public void refreshList() {
+		// The edited filter has other types: drop the old counts and count again
+		placesCounts = null;
+		categoryPlacesCounts = null;
+		description.setText(filter.getName());
 		initListItems();
 		updateListView();
+		countPlaces();
 	}
 
 	private void updateListView() {
@@ -504,10 +678,55 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 			Map<String, List<PoiType>> additionalsMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 			extractPoiAdditionals(poiAdditionals.values(), additionalsMap, excludedPoiAdditionalCategories, false);
 			extractPoiAdditionals(otherAdditionalCategories, additionalsMap, excludedPoiAdditionalCategories, false);
+			// labels depend on all values of a category, not only on the visible ones
+			Map<String, List<PoiType>> allAdditionalsMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+			extractPoiAdditionals(poiAdditionals.values(), allAdditionalsMap, excludedPoiAdditionalCategories, true);
+			extractPoiAdditionals(otherAdditionalCategories, allAdditionalsMap, excludedPoiAdditionalCategories, true);
 
 			if (!additionalsMap.isEmpty()) {
-				for (Entry<String, List<PoiType>> entry : additionalsMap.entrySet()) {
-					String category = entry.getKey();
+				Comparator<PoiType> poiAdditionalsComparator = (p1, p2) -> {
+					if (placesCounts != null) {
+						int compare = Integer.compare(getPlacesCount(p2), getPlacesCount(p1));
+						if (compare != 0) {
+							return compare;
+						}
+					}
+					String firstPoiTypeTranslation = poiAdditionalsTranslations.get(p1);
+					String secondPoiTypeTranslation = poiAdditionalsTranslations.get(p2);
+					if (firstPoiTypeTranslation != null && secondPoiTypeTranslation != null) {
+						return firstPoiTypeTranslation.compareTo(secondPoiTypeTranslation);
+					} else {
+						return 0;
+					}
+				};
+				List<String> categories = new ArrayList<>(additionalsMap.keySet());
+				if (placesCounts != null) {
+					categories.sort((c1, c2) -> Integer.compare(getCategoryPlacesCount(c2), getCategoryPlacesCount(c1)));
+					List<String> otherCategories = new ArrayList<>();
+					for (String category : categories) {
+						List<PoiType> all = allAdditionalsMap.get(category);
+						if (getCategoryPlacesCount(category) == 0
+								&& (all == null || getPoiAdditionalsWithPlaces(all).isEmpty())) {
+							otherCategories.add(category);
+						}
+					}
+					if (!otherCategories.isEmpty()) {
+						categories.removeAll(otherCategories);
+						categories.add(OTHER_CATEGORIES);
+						if (!collapsedCategories.contains(OTHER_CATEGORIES)) {
+							categories.addAll(otherCategories);
+						}
+					}
+				}
+				for (String category : categories) {
+					if (OTHER_CATEGORIES.equals(category)) {
+						items.add(new PoiFilterListItem(PoiFilterListItemType.DIVIDER, 0, null, -1, false, false, false, null, null));
+						items.add(new PoiFilterListItem(PoiFilterListItemType.GROUP_HEADER, R.drawable.ic_action_folder_stroke,
+								getString(R.string.shared_string_other), ++groupId, true,
+								!collapsedCategories.contains(OTHER_CATEGORIES), false, OTHER_CATEGORIES, null));
+						continue;
+					}
+					List<PoiType> categoryValues = additionalsMap.get(category);
 					String categoryLocalizedName = poiTypes.getPoiTranslation(category);
 					boolean expanded = !collapsedCategories.contains(category);
 					boolean showAll = showAllCategories.contains(category);
@@ -525,25 +744,67 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 						categoryIconId = R.drawable.ic_action_folder_stroke;
 					}
 
+					List<PoiType> allCategoryPoiAdditionals = allAdditionalsMap.get(category);
+					if (allCategoryPoiAdditionals == null) {
+						allCategoryPoiAdditionals = categoryValues;
+					}
+					List<String> translations = new ArrayList<>();
+					List<String> osmValues = new ArrayList<>();
+					for (PoiType poiType : allCategoryPoiAdditionals) {
+						translations.add(poiAdditionalsTranslations.get(poiType));
+						osmValues.add(poiType.getOsmValue());
+					}
+					if (PoiAdditionalLabels.isSingleYes(osmValues)) {
+						PoiType poiType = allCategoryPoiAdditionals.get(0);
+						String keyName = poiType.getKeyName().replace('_', ':').toLowerCase(Locale.ROOT);
+						String label = PoiAdditionalLabels.getSwitchLabel(translations.get(0), categoryLocalizedName);
+						items.add(new PoiFilterListItem(PoiFilterListItemType.SWITCH_ITEM, categoryIconId, label,
+								++groupId, false, false, selectedPoiAdditionals.contains(keyName), category, keyName,
+								placesCounts != null ? getCategoryPlacesCount(category) : -1));
+						continue;
+					}
+					List<String> labels = PoiAdditionalLabels.getGroupLabels(translations, osmValues);
+					Map<PoiType, String> poiAdditionalLabels = new HashMap<>();
+					for (int i = 0; i < allCategoryPoiAdditionals.size(); i++) {
+						poiAdditionalLabels.put(allCategoryPoiAdditionals.get(i), labels.get(i));
+					}
+
 					items.add(new PoiFilterListItem(PoiFilterListItemType.GROUP_HEADER,
-							categoryIconId, categoryLocalizedName, ++groupId, true, expanded, false, category, null));
-					List<PoiType> categoryPoiAdditionals = new ArrayList<>(entry.getValue());
-					Collections.sort(categoryPoiAdditionals, (p1, p2) -> {
-						String firstPoiTypeTranslation = poiAdditionalsTranslations.get(p1);
-						String secondPoiTypeTranslation = poiAdditionalsTranslations.get(p2);
-						if (firstPoiTypeTranslation != null && secondPoiTypeTranslation != null) {
-							return firstPoiTypeTranslation.compareTo(secondPoiTypeTranslation);
-						} else {
-							return 0;
+							categoryIconId, categoryLocalizedName, ++groupId, true, expanded, false, category, null,
+							placesCounts != null ? getCategoryPlacesCount(category) : -1));
+					List<PoiType> categoryPoiAdditionals = new ArrayList<>(categoryValues);
+					boolean hasMore = !showAll && !categoryPoiAdditionals.isEmpty();
+					if (placesCounts != null) {
+						// up to 5 values with places, the others after Show all; selected values stay
+						List<PoiType> sorted = new ArrayList<>(allCategoryPoiAdditionals);
+						Collections.sort(sorted, poiAdditionalsComparator);
+						boolean showAllCounted = showAllCountedCategories.contains(category);
+						List<PoiType> visible = new ArrayList<>();
+						for (PoiType poiType : sorted) {
+							String keyName = poiType.getKeyName().replace('_', ':').toLowerCase(Locale.ROOT);
+							if (showAllCounted || selectedPoiAdditionals.contains(keyName)
+									|| (getPlacesCount(poiType) > 0 && visible.size() < MAX_VALUES_WITH_PLACES)) {
+								visible.add(poiType);
+							}
 						}
-					});
+						if (visible.isEmpty()) {
+							visible = sorted;
+						}
+						categoryPoiAdditionals = expanded ? visible : new ArrayList<>();
+						hasMore = expanded && visible.size() < sorted.size();
+					}
+					Collections.sort(categoryPoiAdditionals, poiAdditionalsComparator);
 					for (PoiType poiType : categoryPoiAdditionals) {
 						String keyName = poiType.getKeyName().replace('_', ':').toLowerCase(Locale.ROOT);
-						String translation = poiAdditionalsTranslations.get(poiType);
+						String label = poiAdditionalLabels.get(poiType);
+						if (label == null) {
+							label = poiAdditionalsTranslations.get(poiType);
+						}
 						items.add(new PoiFilterListItem(PoiFilterListItemType.CHECKBOX_ITEM,
-								0, translation, groupId, false, false, selectedPoiAdditionals.contains(keyName), category, keyName));
+								0, label, groupId, false, false, selectedPoiAdditionals.contains(keyName), category, keyName,
+								placesCounts != null ? getPlacesCount(poiType) : -1));
 					}
-					if (!showAll && !categoryPoiAdditionals.isEmpty()) {
+					if (hasMore) {
 						items.add(new PoiFilterListItem(PoiFilterListItemType.BUTTON_ITEM,
 								0, getString(R.string.shared_string_show_all).toUpperCase(), groupId, false, false, false, category, null));
 					}
@@ -746,6 +1007,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 			SwitchCompat switchItem = view.findViewById(R.id.switchItem);
 			CheckBox checkBoxItem = view.findViewById(R.id.checkboxItem);
 			ImageView expandItem = view.findViewById(R.id.expandItem);
+			TextView countView = view.findViewById(R.id.count);
 			View divider = view.findViewById(R.id.divider);
 
 			if (item != null) {
@@ -765,6 +1027,8 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 				}
 				switchItem.setOnCheckedChangeListener(null);
 				checkBoxItem.setOnCheckedChangeListener(null);
+				countView.setText(String.valueOf(item.count));
+				countView.setVisibility(item.count > 0 ? View.VISIBLE : View.GONE);
 				switch (item.type) {
 					case GROUP_HEADER:
 						titleBold.setText(item.text);
@@ -841,10 +1105,17 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 		private boolean checked;
 		private final String category;
 		private final String keyName;
+		private final int count;
 
 		public PoiFilterListItem(PoiFilterListItemType type, int iconId, String text, int groupIndex,
 								 boolean expandable, boolean expanded, boolean checked, String category,
 								 String keyName) {
+			this(type, iconId, text, groupIndex, expandable, expanded, checked, category, keyName, -1);
+		}
+
+		public PoiFilterListItem(PoiFilterListItemType type, int iconId, String text, int groupIndex,
+								 boolean expandable, boolean expanded, boolean checked, String category,
+								 String keyName, int count) {
 			this.type = type;
 			this.iconId = iconId;
 			this.text = text;
@@ -854,6 +1125,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 			this.checked = checked;
 			this.category = category;
 			this.keyName = keyName;
+			this.count = count;
 		}
 	}
 

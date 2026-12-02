@@ -22,6 +22,7 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -43,6 +44,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -82,6 +84,8 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.activities.RestartActivity;
 import net.osmand.plus.avoidroads.AvoidRoadInfo;
 import net.osmand.plus.card.color.palette.solid.data.DefaultColors;
+import net.osmand.plus.flyover.FlyoverSession;
+import net.osmand.plus.flyover.MapFlyoverRecorder;
 import net.osmand.plus.helpers.ExternalApiHelper;
 import net.osmand.plus.helpers.LockHelper;
 import net.osmand.plus.helpers.NavigateGpxHelper;
@@ -130,6 +134,7 @@ import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
+import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FileUtils;
 import net.osmand.plus.views.OsmandMapTileView;
@@ -137,6 +142,8 @@ import net.osmand.plus.views.layers.AidlMapLayer;
 import net.osmand.plus.views.layers.MapInfoLayer;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.plus.views.mapwidgets.MapWidgetInfo;
+import net.osmand.plus.views.mapwidgets.MapWidgetsFactory;
+import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.MapWidgetRegistry;
 import net.osmand.plus.views.mapwidgets.WidgetInfoCreator;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
@@ -265,6 +272,8 @@ public class OsmandAidlApi {
 
 	public OsmandAidlApi(@NonNull OsmandApplication app) {
 		this.app = app;
+		// before the tracks are loaded: settings a crashed flyover recording left behind
+		FlyoverSession.recover(app);
 		loadConnectedApps();
 	}
 
@@ -370,14 +379,24 @@ public class OsmandAidlApi {
 							zoom = Math.max(zoom, mapView.getMinZoom());
 							zoomFloatPart = 0;
 						}
-						if (!Float.isNaN(rotation)) {
-							mapView.setRotate(rotation, false);
+						// as a pan by hand: a map linked to my location would go back to it at the next fix
+						app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
+						OsmandSettings settings = app.getSettings();
+						if (!settings.MAP_ACTIVITY_ENABLED) {
+							// the map is paused: MapActivity.onResume restores the last known location over this move
+							settings.setLastKnownMapLocation(new LatLon(lat, lon));
+							settings.setLastKnownMapZoom(zoom);
+							settings.setLastKnownMapZoomFloatPart(zoomFloatPart);
 						}
 						if (animated) {
 							mapView.getAnimatedDraggingThread().startMoving(lat, lon, zoom, zoomFloatPart);
 						} else {
 							mapView.setLatLon(lat, lon);
 							mapView.setZoomWithFloatPart(zoom, zoomFloatPart);
+						}
+						// after the move: moving or zooming the map stops a rotation animation started before it
+						if (!Float.isNaN(rotation)) {
+							mapView.setRotate(rotation, false);
 						}
 					}
 					mapActivity.refreshMap();
@@ -466,10 +485,16 @@ public class OsmandAidlApi {
 	private void registerReceiver(BroadcastReceiver rec, MapActivity ma, String filter) {
 		try {
 			receivers.put(filter, rec);
-			AndroidUtils.registerBroadcastReceiver(ma, filter, rec, true);
+			ContextCompat.registerReceiver(ma, rec, new IntentFilter(filter), ContextCompat.RECEIVER_NOT_EXPORTED);
 		} catch (IllegalStateException e) {
 			LOG.error(e);
 		}
+	}
+
+	// the AIDL service checks the caller, then hands the call to MapActivity: no other app may send or read these
+	void sendInternalBroadcast(@NonNull Intent intent) {
+		intent.setPackage(app.getPackageName());
+		app.sendBroadcast(intent);
 	}
 
 	private void registerRemoveMapWidgetReceiver(@NonNull MapActivity mapActivity) {
@@ -909,7 +934,7 @@ public class OsmandAidlApi {
 			public void onReceive(Context context, Intent intent) {
 				int actionNumber = intent.getIntExtra(AIDL_QUICK_ACTION_NUMBER, -1);
 				MapActivity mapActivity = mapActivityRef.get();
-				if (actionNumber != -1 && mapActivity != null) {
+				if (actionNumber >= 0 && mapActivity != null) {
 					List<QuickAction> actionsList = app.getMapButtonsHelper().getFlattenedQuickActions();
 					if (actionNumber < actionsList.size()) {
 						MapButtonsHelper.produceAction(actionsList.get(actionNumber)).onActionSelected(mapActivity, null);
@@ -997,7 +1022,7 @@ public class OsmandAidlApi {
 	private void refreshMap() {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_REFRESH_MAP);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 	}
 
 	boolean reloadMap() {
@@ -1783,7 +1808,7 @@ public class OsmandAidlApi {
 				Intent intent = new Intent();
 				intent.setAction(AIDL_SHOW_SQLITEDB_FILE);
 				intent.putExtra(AIDL_FILE_NAME, fileName);
-				app.sendBroadcast(intent);
+				sendInternalBroadcast(intent);
 			}
 			return true;
 		}
@@ -1800,7 +1825,7 @@ public class OsmandAidlApi {
 				Intent intent = new Intent();
 				intent.setAction(AIDL_HIDE_SQLITEDB_FILE);
 				intent.putExtra(AIDL_FILE_NAME, fileName);
-				app.sendBroadcast(intent);
+				sendInternalBroadcast(intent);
 				return true;
 			}
 		}
@@ -1815,7 +1840,7 @@ public class OsmandAidlApi {
 		intent.putExtra(AIDL_ZOOM, zoom);
 		intent.putExtra(AIDL_ROTATION, rotation);
 		intent.putExtra(AIDL_ANIMATED, animated);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -1847,13 +1872,12 @@ public class OsmandAidlApi {
 		}
 		app.runInUIThread(() -> {
 			OsmandMapTileView mapView = mapActivity.getMapView();
-			if (!Float.isNaN(rotation)) {
-				mapView.setRotate(rotation, false);
-			}
 			if (!Float.isNaN(elevationAngle)) {
 				mapView.setElevationAngle(elevationAngle);
 			}
 			if (!Double.isNaN(latitude) && !Double.isNaN(longitude)) {
+				// as a pan by hand: a map linked to my location would go back to it at the next fix
+				app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
 				int baseZoom = mapView.getZoom();
 				float zoomFloatPart = mapView.getZoomFloatPart();
 				if (!Float.isNaN(zoom) && zoom > 0) {
@@ -1868,9 +1892,31 @@ public class OsmandAidlApi {
 					mapView.setZoomWithFloatPart(baseZoom, zoomFloatPart);
 				}
 			}
+			// after the move: moving or zooming the map stops a rotation animation started before it
+			if (!Float.isNaN(rotation)) {
+				mapView.setRotate(rotation, false);
+			}
 			mapActivity.refreshMap();
 		});
 		return true;
+	}
+
+	boolean recordMapFlyover(@NonNull net.osmand.aidlapi.map.MapFlyoverParams params) {
+		return new MapFlyoverRecorder(app).record(params);
+	}
+
+	boolean getFlyoverFiles(@NonNull List<net.osmand.aidlapi.map.AFlyoverFile> files) {
+		for (File file : MapFlyoverRecorder.listVideos(app)) {
+			files.add(new net.osmand.aidlapi.map.AFlyoverFile(file.getName(), file.length(), file.lastModified(),
+					MapFlyoverRecorder.isBeingRecorded(file)));
+		}
+		return true;
+	}
+
+	@Nullable
+	ParcelFileDescriptor openFlyoverFile(@Nullable String fileName) throws FileNotFoundException {
+		File file = Algorithms.isEmpty(fileName) ? null : MapFlyoverRecorder.getVideo(app, fileName);
+		return file != null ? ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) : null;
 	}
 
 	@Nullable
@@ -2039,6 +2085,243 @@ public class OsmandAidlApi {
 		}
 	}
 
+	@Nullable
+	net.osmand.aidlapi.info.AMapWidgetsLayout getMapWidgetsLayout(@Nullable String appModeKey) {
+		MapActivity mapActivity = this.mapActivity;
+		ApplicationMode appMode = getWidgetsAppMode(appModeKey);
+		if (mapActivity == null || appMode == null) {
+			return null;
+		}
+		ArrayList<net.osmand.aidlapi.info.AMapWidgetInfo> widgets = new ArrayList<>();
+		CountDownLatch latch = new CountDownLatch(1);
+		app.runInUIThread(() -> {
+			try {
+				collectWidgetsLayout(mapActivity, appMode, widgets);
+			} catch (Exception e) {
+				LOG.error(e.getMessage(), e);
+				widgets.clear();
+			} finally {
+				latch.countDown();
+			}
+		});
+		try {
+			if (!latch.await(5, TimeUnit.SECONDS)) {
+				return null;
+			}
+		} catch (InterruptedException e) {
+			return null;
+		}
+		return new net.osmand.aidlapi.info.AMapWidgetsLayout(appMode.getStringKey(),
+				app.getSettings().USE_SEPARATE_LAYOUTS.getModeValue(appMode), widgets);
+	}
+
+	private void collectWidgetsLayout(@NonNull MapActivity mapActivity, @NonNull ApplicationMode appMode,
+	                                  @NonNull List<net.osmand.aidlapi.info.AMapWidgetInfo> widgets) {
+		ScreenLayoutMode layoutMode = getWidgetsLayoutMode(mapActivity, appMode);
+		MapWidgetRegistry registry = mapActivity.getMapLayers().getMapWidgetRegistry();
+		List<MapWidgetInfo> allWidgets = registry.getWidgets(mapActivity, appMode, layoutMode);
+		int filter = MapWidgetRegistry.ENABLED_MODE | MapWidgetRegistry.AVAILABLE_MODE | MapWidgetRegistry.MATCHING_PANELS_MODE;
+		for (WidgetsPanel panel : WidgetsPanel.values()) {
+			int page = -1;
+			int lastPageIndex = Integer.MIN_VALUE;
+			int order = 0;
+			for (MapWidgetInfo info : registry.getFilteredWidgets(allWidgets, appMode, layoutMode, filter, Collections.singletonList(panel))) {
+				if (page == -1 || info.pageIndex != lastPageIndex) {
+					page++;
+					lastPageIndex = info.pageIndex;
+					order = 0;
+				}
+				WidgetType type = info.getWidgetType();
+				widgets.add(new net.osmand.aidlapi.info.AMapWidgetInfo(info.key, type.id, info.getTitle(mapActivity),
+						panel.name(), page, order++, true, type.isPurchased(app)));
+			}
+		}
+		for (WidgetType type : WidgetType.values()) {
+			if (isWidgetTypeAddable(type, appMode, allWidgets)) {
+				WidgetsPanel panel = type.getPanel(type.id, appMode, layoutMode, app.getSettings());
+				widgets.add(new net.osmand.aidlapi.info.AMapWidgetInfo(type.id, type.id, app.getString(type.titleId),
+						panel.name(), -1, 0, false, type.isPurchased(app)));
+			}
+		}
+	}
+
+	/**
+	 * Plugin widgets exist only while their plugin is on, so a type is offered only if the registry has a widget
+	 * of it, as in the add list of Configure screen.
+	 */
+	private boolean isWidgetTypeAddable(@NonNull WidgetType type, @NonNull ApplicationMode appMode,
+	                                    @NonNull List<MapWidgetInfo> allWidgets) {
+		if (type == WidgetType.AIDL_WIDGET || type.titleId == 0 || !type.isAllowed()
+				|| !WidgetsAvailabilityHelper.isWidgetAvailable(app, type.id, appMode)) {
+			return false;
+		}
+		for (MapWidgetInfo info : allWidgets) {
+			if (info.getWidgetType() == type) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	boolean setMapWidgetsPanel(@Nullable String appModeKey, @Nullable String panelName, @Nullable List<String> pages) {
+		MapActivity mapActivity = this.mapActivity;
+		ApplicationMode appMode = getWidgetsAppMode(appModeKey);
+		WidgetsPanel panel = null;
+		for (WidgetsPanel p : WidgetsPanel.values()) {
+			if (p.name().equalsIgnoreCase(panelName)) {
+				panel = p;
+			}
+		}
+		if (mapActivity == null || appMode == null || panel == null || pages == null) {
+			return false;
+		}
+		WidgetsPanel widgetsPanel = panel;
+		boolean[] result = {false};
+		CountDownLatch latch = new CountDownLatch(1);
+		app.runInUIThread(() -> {
+			try {
+				result[0] = applyWidgetsPanel(mapActivity, appMode, widgetsPanel, pages);
+			} catch (Exception e) {
+				LOG.error(e.getMessage(), e);
+			} finally {
+				latch.countDown();
+			}
+		});
+		try {
+			return latch.await(5, TimeUnit.SECONDS) && result[0];
+		} catch (InterruptedException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Saves a panel the way Configure screen does: creates the new widgets, sets the visibility of the panel's
+	 * widgets and writes the paged order. Checks every id first, so nothing changes if one of them is wrong.
+	 */
+	private boolean applyWidgetsPanel(@NonNull MapActivity mapActivity, @NonNull ApplicationMode appMode,
+	                                  @NonNull WidgetsPanel panel, @NonNull List<String> pages) {
+		OsmandSettings settings = app.getSettings();
+		ScreenLayoutMode layoutMode = getWidgetsLayoutMode(mapActivity, appMode);
+		MapWidgetRegistry registry = mapActivity.getMapLayers().getMapWidgetRegistry();
+		List<WidgetsPanel> panels = Collections.singletonList(panel);
+		List<MapWidgetInfo> allWidgets = registry.getWidgets(mapActivity, appMode, layoutMode);
+		Map<String, MapWidgetInfo> panelWidgets = new LinkedHashMap<>();
+		for (MapWidgetInfo info : registry.getFilteredWidgets(allWidgets, appMode, layoutMode,
+				MapWidgetRegistry.AVAILABLE_MODE | MapWidgetRegistry.MATCHING_PANELS_MODE, panels)) {
+			panelWidgets.put(info.key, info);
+		}
+		// pass 1: an id of a widget on this panel keeps it, any other id names the type of a new widget
+		Set<String> usedIds = new HashSet<>();
+		List<List<Object>> resolvedPages = new ArrayList<>();
+		for (String page : pages) {
+			List<Object> resolved = new ArrayList<>();
+			for (String part : page.split(WidgetsPanel.WIDGET_SEPARATOR)) {
+				String id = part.trim();
+				if (id.isEmpty()) {
+					continue;
+				}
+				MapWidgetInfo info = panelWidgets.get(id);
+				if (info == null || usedIds.contains(id)) {
+					WidgetType type = WidgetType.getById(id);
+					if (type == null || !isWidgetTypeAddable(type, appMode, allWidgets) || !type.isPanelsAllowed(panels)) {
+						LOG.error("setMapWidgetsPanel: widget " + id + " can't be on panel " + panel);
+						return false;
+					}
+					MapWidgetInfo original = panelWidgets.get(type.id);
+					info = original != null && !usedIds.contains(type.id) ? original : null;
+					resolved.add(info != null ? info : type);
+				} else {
+					resolved.add(info);
+				}
+				if (info != null) {
+					usedIds.add(info.key);
+				}
+			}
+			if (panel.isPanelVertical() && resolved.size() > 1) {
+				for (Object widget : resolved) {
+					String id = widget instanceof MapWidgetInfo ? ((MapWidgetInfo) widget).key : ((WidgetType) widget).id;
+					if (WidgetType.isComplexWidget(id)) {
+						LOG.error("setMapWidgetsPanel: widget " + id + " takes a whole row");
+						return false;
+					}
+				}
+			}
+			if (!resolved.isEmpty()) {
+				resolvedPages.add(resolved);
+			}
+		}
+		// pass 2: create the new widgets, as ConfigureWidgetsController does for a widget added from the list
+		MapWidgetsFactory factory = new MapWidgetsFactory(mapActivity);
+		WidgetInfoCreator creator = new WidgetInfoCreator(app, appMode, layoutMode);
+		List<MapWidgetInfo> enabled = new ArrayList<>();
+		List<String> newWidgetIds = new ArrayList<>();
+		List<List<String>> pagedOrder = new ArrayList<>();
+		for (List<Object> resolved : resolvedPages) {
+			List<String> order = new ArrayList<>();
+			for (Object widget : resolved) {
+				MapWidgetInfo info;
+				if (widget instanceof MapWidgetInfo) {
+					info = (MapWidgetInfo) widget;
+				} else {
+					WidgetType type = (WidgetType) widget;
+					// ids are type__time; two new widgets of one type in a call need different times
+					long time = System.currentTimeMillis();
+					String id;
+					do {
+						id = type.id + MapWidgetInfo.DELIMITER + time++;
+					} while (usedIds.contains(id) || registry.getWidgetInfoById(id) != null);
+					MapWidget mapWidget = factory.createMapWidget(id, type, panel);
+					info = mapWidget != null ? creator.askCreateWidgetInfo(id, mapWidget, type, panel) : null;
+					if (info == null || registry.getFilteredWidgets(Collections.singletonList(info), appMode, layoutMode,
+							MapWidgetRegistry.AVAILABLE_MODE, panels).isEmpty()) {
+						LOG.error("setMapWidgetsPanel: widget " + type.id + " can't be created on panel " + panel);
+						return false;
+					}
+					usedIds.add(id);
+					newWidgetIds.add(id);
+				}
+				enabled.add(info);
+				order.add(info.key);
+			}
+			pagedOrder.add(order);
+		}
+		// saved only once every new widget is created, so a refused call leaves no widget behind
+		for (String id : newWidgetIds) {
+			settings.getCustomWidgetsKeys(layoutMode).addModeValue(appMode, id);
+		}
+		List<String> visibility = MapWidgetInfo.getWidgetsVisibility(app, appMode, layoutMode);
+		for (MapWidgetInfo info : panelWidgets.values()) {
+			if (!enabled.contains(info) && info.isEnabledForAppMode(appMode, visibility)) {
+				registry.enableDisableWidgetForMode(appMode, info, false, layoutMode, false);
+			}
+		}
+		for (MapWidgetInfo info : enabled) {
+			if (!info.isEnabledForAppMode(appMode, visibility) || !panelWidgets.containsValue(info)) {
+				registry.enableDisableWidgetForMode(appMode, info, true, layoutMode, false);
+			}
+		}
+		panel.setWidgetsOrder(appMode, pagedOrder, settings, layoutMode);
+		MapInfoLayer mapInfoLayer = mapActivity.getMapLayers().getMapInfoLayer();
+		if (mapInfoLayer != null && appMode == settings.getApplicationMode()) {
+			mapInfoLayer.recreateAllControls(mapActivity);
+		}
+		return true;
+	}
+
+	@Nullable
+	private ApplicationMode getWidgetsAppMode(@Nullable String appModeKey) {
+		return Algorithms.isEmpty(appModeKey) ? app.getSettings().getApplicationMode()
+				: ApplicationMode.valueOfStringKey(appModeKey, null);
+	}
+
+	@Nullable
+	private ScreenLayoutMode getWidgetsLayoutMode(@NonNull MapActivity mapActivity, @NonNull ApplicationMode appMode) {
+		if (app.getSettings().USE_SEPARATE_LAYOUTS.getModeValue(appMode)) {
+			return AndroidUiHelper.isPortrait(mapActivity) ? ScreenLayoutMode.PORTRAIT : ScreenLayoutMode.LANDSCAPE;
+		}
+		return null;
+	}
+
 	@NonNull
 	private String getWidgetText(@NonNull MapWidgetInfo info, @NonNull View view) {
 		// text widgets keep "value unit" in the content description; others show it in their text views
@@ -2081,7 +2364,7 @@ public class OsmandAidlApi {
 		intent.setAction(AIDL_TAKE_PHOTO_NOTE);
 		intent.putExtra(AIDL_LATITUDE, latitude);
 		intent.putExtra(AIDL_LONGITUDE, longitude);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2090,7 +2373,7 @@ public class OsmandAidlApi {
 		intent.setAction(AIDL_START_VIDEO_RECORDING);
 		intent.putExtra(AIDL_LATITUDE, latitude);
 		intent.putExtra(AIDL_LONGITUDE, longitude);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2099,14 +2382,14 @@ public class OsmandAidlApi {
 		intent.setAction(AIDL_START_AUDIO_RECORDING);
 		intent.putExtra(AIDL_LATITUDE, latitude);
 		intent.putExtra(AIDL_LONGITUDE, longitude);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
 	boolean stopRecording() {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_STOP_RECORDING);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2124,7 +2407,7 @@ public class OsmandAidlApi {
 		intent.putExtra(AIDL_PROFILE, profile);
 		intent.putExtra(AIDL_FORCE, force);
 		intent.putExtra(AIDL_LOCATION_PERMISSION, requestLocationPermission);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2142,42 +2425,42 @@ public class OsmandAidlApi {
 		intent.putExtra(AIDL_PROFILE, profile);
 		intent.putExtra(AIDL_FORCE, force);
 		intent.putExtra(AIDL_LOCATION_PERMISSION, requestLocationPermission);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
 	boolean pauseNavigation() {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_PAUSE_NAVIGATION);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
 	boolean resumeNavigation() {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_RESUME_NAVIGATION);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
 	boolean stopNavigation() {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_STOP_NAVIGATION);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
 	boolean muteNavigation() {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_MUTE_NAVIGATION);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
 	boolean unmuteNavigation() {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_UNMUTE_NAVIGATION);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2193,7 +2476,7 @@ public class OsmandAidlApi {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_LOCK_STATE);
 		intent.putExtra(AIDL_LOCK_STATE, lock);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2640,7 +2923,7 @@ public class OsmandAidlApi {
 				Intent intent = new Intent();
 				intent.setAction(AIDL_ADD_CONTEXT_MENU_BUTTONS);
 				intent.putExtra(AIDL_OBJECT_ID, buttonsParams.getId());
-				app.sendBroadcast(intent);
+				sendInternalBroadcast(intent);
 			}
 			return true;
 		} else {
@@ -2655,7 +2938,7 @@ public class OsmandAidlApi {
 			Intent intent = new Intent();
 			intent.setAction(AIDL_REMOVE_CONTEXT_MENU_BUTTONS);
 			intent.putExtra(AIDL_OBJECT_ID, buttonsParamsId);
-			app.sendBroadcast(intent);
+			sendInternalBroadcast(intent);
 			return true;
 		} else {
 			return false;
@@ -2809,7 +3092,7 @@ public class OsmandAidlApi {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_EXECUTE_QUICK_ACTION);
 		intent.putExtra(AIDL_QUICK_ACTION_NUMBER, actionNumber);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2931,7 +3214,7 @@ public class OsmandAidlApi {
 		intent.putExtra(AIDL_LOCATION, location);
 		intent.putExtra(AIDL_PACKAGE_NAME, packName);
 		intent.putExtra(AIDL_TIME_TO_NOT_USE_OTHER_GPS, timeToNotUseOtherGPS);
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2939,7 +3222,7 @@ public class OsmandAidlApi {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_EXIT_APP);
 		intent.putExtra(AIDL_EXIT_APP_RESTART, params.shouldRestart());
-		app.sendBroadcast(intent);
+		sendInternalBroadcast(intent);
 		return true;
 	}
 
@@ -2958,11 +3241,17 @@ public class OsmandAidlApi {
 		String prefId = params.getPrefId();
 		OsmandSettings settings = app.getSettings();
 		OsmandPreference<?> pref = settings.getPreference(prefId);
-		if (pref != null && settings.isExportAvailableForPref(pref)) {
+		if (pref != null && settings.isExportAvailableForPref(pref) && !isReadOnlyPreference(prefId)) {
 			String value = params.getValue();
 			ApplicationMode appMode = ApplicationMode.valueOfStringKey(params.getAppModeKey(), null);
 
-			boolean success = settings.setPreference(prefId, value, appMode);
+			boolean success = true;
+			if (settings.isOpenGlRendererPreference(pref) && value != null) {
+				// as in the engine dialog: also clears the device-local V1 fallback
+				settings.setOpenGlRendererEnabled(Boolean.parseBoolean(value));
+			} else {
+				success = settings.setPreference(prefId, value, appMode);
+			}
 			if (success) {
 				if (settings.isRenderProperty(prefId)) {
 					if (mapActivity != null) {
@@ -2980,6 +3269,30 @@ public class OsmandAidlApi {
 			return success;
 		}
 		return false;
+	}
+
+	/**
+	 * Settings connected apps may read but not change: plugins are switched by changePluginState, privacy and
+	 * network choices and purchase banners stay with the user, histories and shown tracks have their own calls,
+	 * map widgets are changed by setMapWidgetsPanel.
+	 */
+	private static final Set<String> READ_ONLY_PREFERENCES = new HashSet<>(Arrays.asList(
+			"enabled_plugins", "send_anonymous_map_downloads_data", "send_anonymous_app_usage_data",
+			"enable_proxy", "proxy_host", "proxy_port", "online_routing_engines", "is_live_updates_on", "speed_cameras_uninstalled",
+			"should_show_free_version_banner", "should_show_discount_bottom_sheet",
+			"search_history", "navigation_history", "map_markers_history", "selected_gpx",
+			"map_info_controls", "custom_widgets_keys", "left_widget_panel_order", "right_widget_panel_order",
+			"top_widget_panel_order", "bottom_widget_panel_order"));
+
+	private static boolean isReadOnlyPreference(@NonNull String prefId) {
+		// portrait_ and landscape_ copies of the widget layout (ScreenLayoutMode)
+		for (ScreenLayoutMode layoutMode : ScreenLayoutMode.values()) {
+			String prefix = layoutMode.name().toLowerCase() + "_";
+			if (prefId.startsWith(prefix) && READ_ONLY_PREFERENCES.contains(prefId.substring(prefix.length()))) {
+				return true;
+			}
+		}
+		return READ_ONLY_PREFERENCES.contains(prefId);
 	}
 
 	public boolean getPreference(PreferenceParams params) {

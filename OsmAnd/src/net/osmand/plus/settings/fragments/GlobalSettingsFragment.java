@@ -15,6 +15,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SwitchPreferenceCompat;
 
+import net.osmand.core.android.MapRendererView;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.RestartActivity;
 import net.osmand.plus.dialogs.LocationSourceBottomSheet;
@@ -140,6 +141,8 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 			return false;
 		} else if (prefId.equals(settings.AUTO_BACKUP_ENABLED.getId())) {
 			BackupManager.dataChanged(app.getPackageName());
+		} else if (prefId.equals(settings.BATTERY_SAVING_MODE.getId()) && newValue instanceof Boolean) {
+			updateSymbolsFade((Boolean) newValue);
 		}
 		return super.onPreferenceChange(preference, newValue);
 	}
@@ -163,6 +166,8 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 			setupLocationSourcePref();
 		} else if (prefId.equals(settings.AUTO_BACKUP_ENABLED.getId())) {
 			BackupManager.dataChanged(app.getPackageName());
+		} else if (prefId.equals(settings.BATTERY_SAVING_MODE.getId())) {
+			updateSymbolsFade(settings.BATTERY_SAVING_MODE.get());
 		}
 	}
 
@@ -265,8 +270,15 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 	private void setupMapRenderingEnginePref() {
 		Preference preference = findPreference(MAP_RENDERING_ENGINE_ID);
 		preference.setIcon(getContentIcon(R.drawable.ic_map));
-		preference.setSummary(settings.USE_OPENGL_RENDER.get() ? R.string.map_rendering_engine_v2 : R.string.map_rendering_engine_v1);
+		preference.setSummary(settings.isOpenGlRendererEnabled() ? R.string.map_rendering_engine_v2 : R.string.map_rendering_engine_v1);
 		//preference.setVisible(Version.isOpenGlAvailable(app));
+	}
+
+	private void updateSymbolsFade(boolean batterySavingMode) {
+		MapRendererView mapRenderer = app.getOsmandMap().getMapView().getMapRenderer();
+		if (mapRenderer != null) {
+			mapRenderer.setSymbolsFade(batterySavingMode ? 0 : 300, -1);
+		}
 	}
 
 	private void setupBatterySavingModePref() {
@@ -274,7 +286,7 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 		preference.setIcon(getPersistentPrefIcon(R.drawable.ic_action_battery));
 		preference.setDescription(R.string.battery_saving_mode_descr);
 		// only the OpenGL (version 2) renderer limits its frame rate
-		preference.setVisible(settings.USE_OPENGL_RENDER.get());
+		preference.setVisible(settings.isOpenGlRendererEnabled());
 	}
 
 	private void setupSendAnonymousDataPref() {

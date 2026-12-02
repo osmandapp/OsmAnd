@@ -28,9 +28,9 @@ import kotlin.jvm.JvmStatic
  * A point of interest read out of the poi section of an obf file: what it is, where it is, and
  * every tag the indexer kept for it.
  *
- * A copy of `Amenity` in OsmAnd-java, which stays there for android and tools; this copy is for
- * iOS. `toJSON` and `parseJSON` are left out for the same reason as in [MapObject]. A track stored
- * in an obf file is an amenity too - [isRouteTrack] - which is how the travel code finds one.
+ * Based on `Amenity` from OsmAnd-java. `toJSON` and `parseJSON` are left out for the same
+ * reason as in [MapObject]. A track stored in an obf file is an amenity too - [isRouteTrack] -
+ * which is how the travel code finds one.
  */
 class Amenity : MapObject() {
 
@@ -306,7 +306,7 @@ class Amenity : MapObject() {
 	}
 
 	override fun toStringEn(): String =
-		super.toStringEn() + ": " + type?.getKeyName() + ":" + subType
+		ORIGIN_PREFIX + ":" + getEnName(true) + ": " + type?.getKeyName() + ":" + subType
 
 	override fun toString(): String = type?.getKeyName() + ": " + subType + " " + getName()
 
@@ -510,6 +510,10 @@ class Amenity : MapObject() {
 		val gpxFileName = if (lang != null) getName(lang) else getEnName(true)
 		if (!KAlgorithms.isEmpty(gpxFileName)) {
 			return KAlgorithms.sanitizeFileName(gpxFileName)
+		}
+		val ref = getRef()
+		if (!ref.isNullOrEmpty()) {
+			return KAlgorithms.sanitizeFileName(ref)
 		}
 		if (!KAlgorithms.isEmpty(getRouteId())) {
 			return getRouteId()
@@ -725,7 +729,7 @@ class Amenity : MapObject() {
 				}
 			}
 			// save all other values to separate lines
-			if (key.endsWith(OPENING_HOURS)) {
+			if (key.endsWith(OPENING_HOURS) && CHECK_DATE_OPENING_HOURS != key && XMAS_OPENING_HOURS != key) {
 				continue
 			}
 			if (!HIDING_EXTENSIONS_AMENITY_TAGS.contains(key) && addPrefixes) {
@@ -927,6 +931,8 @@ class Amenity : MapObject() {
 	}
 
 	companion object {
+		/** Stable prefix for persisted Amenity origins, independent of runtime class names and R8 obfuscation. */
+		const val ORIGIN_PREFIX: String = "Amenity"
 		const val WEBSITE: String = "website"
 		const val URL: String = "url"
 		const val PHONE: String = "phone"
@@ -937,6 +943,9 @@ class Amenity : MapObject() {
 		const val SHORT_DESCRIPTION: String = "short_description"
 		const val ROUTE: String = "route"
 		const val OPENING_HOURS: String = "opening_hours"
+		const val CHECK_DATE_OPENING_HOURS: String = "check_date_opening_hours"
+		const val XMAS_OPENING_HOURS: String = "xmas_opening_hours"
+		const val XMAS_DAY_DATE: String = "xmas_day_date"
 		const val NOTE: String = "note"
 		const val POPULATION: String = "population"
 		const val WIDTH: String = "width"
@@ -950,6 +959,7 @@ class Amenity : MapObject() {
 		const val WIKIDATA: String = "wikidata"
 		const val WIKIMEDIA_COMMONS: String = "wikimedia_commons"
 		const val MAPILLARY: String = "mapillary"
+		const val PANORAMAX: String = "panoramax"
 		const val DISH: String = "dish"
 		const val REF: String = "ref"
 		const val OSM_DELETE_VALUE: String = "delete"

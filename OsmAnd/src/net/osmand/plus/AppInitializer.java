@@ -48,6 +48,7 @@ import net.osmand.plus.helpers.*;
 import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.inapp.InAppPurchaseHelperImpl;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
+import net.osmand.plus.inapp.InstallReferrerReader;
 import net.osmand.plus.keyevent.InputDevicesHelper;
 import net.osmand.plus.keyevent.KeyEventHelper;
 import net.osmand.plus.mapmarkers.MapMarkersDbHelper;
@@ -296,6 +297,7 @@ public class AppInitializer implements IProgress {
 	public void reInitPoiTypes() {
 		MapPoiTypes.setDefault(new MapPoiTypes(null));
 		app.poiTypes = MapPoiTypes.getDefaultNoInit();
+		app.kPoiTypes = KPoiTypes.createEmpty();
 		initPoiTypes();
 	}
 
@@ -306,7 +308,9 @@ public class AppInitializer implements IProgress {
 		} else {
 			app.poiTypes.init();
 		}
-		app.poiTypes.setPoiTranslator(new MapPoiTypesTranslator(app));
+		MapPoiTypesTranslator translator = new MapPoiTypesTranslator(app);
+		app.poiTypes.setPoiTranslator(translator);
+		KPoiTypes.init(app, app.kPoiTypes, translator);
 		notifyEvent(POI_TYPES_INITIALIZED);
 	}
 
@@ -330,6 +334,7 @@ public class AppInitializer implements IProgress {
 		app.panelAppearanceSettingsManager = startupInit(
 				new PanelAppearanceSettingsManager(app, settings), PanelAppearanceSettingsManager.class);
 		app.poiTypes = startupInit(MapPoiTypes.getDefaultNoInit(), MapPoiTypes.class);
+		app.kPoiTypes = KPoiTypes.createEmpty();
 		app.transportRoutingHelper = startupInit(new TransportRoutingHelper(app), TransportRoutingHelper.class);
 		app.routingHelper = startupInit(new RoutingHelper(app), RoutingHelper.class);
 		app.routingOptionsHelper = startupInit(new RoutingOptionsHelper(app), RoutingOptionsHelper.class);
@@ -529,6 +534,8 @@ public class AppInitializer implements IProgress {
 				importBundledSettingsSync();
 				notifyEvent(BUNDLED_OSF_IMPORTED);
 			}
+			// Asynchronous: started first, so that the first motd request finds the campaign stored
+			InstallReferrerReader.readOnce(app);
 			app.getRendererRegistry().initRenderers(warnings);
 			notifyEvent(INIT_RENDERERS);
 			// native depends on renderers
@@ -656,12 +663,12 @@ public class AppInitializer implements IProgress {
 	private void initOpenGl() {
 		OsmandSettings settings = app.getSettings();
 
-		if (!settings.USE_OPENGL_RENDER.get()) {
+		if (!settings.isOpenGlRendererEnabled()) {
 			return;
 		}
 
 		if (!Version.isOpenGlAvailable(app)) {
-			settings.USE_OPENGL_RENDER.set(false);
+			settings.OPENGL_RENDER_AUTO_DISABLED.set(true);
 		} else {
 			int failedCounter = settings.OPENGL_RENDER_FAILED.get();
 			if (failedCounter >= MAX_OPENGL_FAILURES && failedCounter % 2 == 1) {
@@ -669,13 +676,13 @@ public class AppInitializer implements IProgress {
 				// show warnings before disable
 				warnings.add("Native OpenGL library is not supported. Please try again after exit");
 				if (failedCounter > MAX_OPENGL_DISABLE) {
-					settings.USE_OPENGL_RENDER.set(false);
+					settings.OPENGL_RENDER_AUTO_DISABLED.set(true);
 				}
 			} else {
 				try {
 					settings.OPENGL_RENDER_FAILED.set(settings.OPENGL_RENDER_FAILED.get() + 1);
 					NativeCoreContext.init(app);
-					settings.USE_OPENGL_RENDER.setDefaultValue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && NativeCore.is64Bit());
+					settings.setOpenGlRendererDefault(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && NativeCore.is64Bit());
 					settings.OPENGL_RENDER_FAILED.set(0);
 				} catch (Throwable throwable) {
 					LOG.error("NativeCoreContext", throwable);

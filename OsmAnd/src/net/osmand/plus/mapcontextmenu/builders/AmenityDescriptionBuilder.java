@@ -17,7 +17,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.util.Pair;
 
-import net.osmand.data.AdditionalInfoBundle;
 import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
 import net.osmand.plus.OsmandApplication;
@@ -34,6 +33,7 @@ import net.osmand.plus.widgets.TextViewEx;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
 import net.osmand.plus.wikipedia.WikiArticleHelper;
 import net.osmand.plus.wikipedia.WikipediaDialogFragment;
+import net.osmand.shared.data.AdditionalInfoBundle;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
@@ -72,14 +72,12 @@ final class AmenityDescriptionBuilder {
 	boolean buildDescription(@NonNull View view) {
 		Map<String, Object> filteredInfo = infoBundle.getFilteredLocalizedInfo();
 
-		if (buildShortWikiDescription(view, filteredInfo, true)) {
-			return true;
-		}
+		boolean hasShortDescription = buildShortWikiDescription(view, filteredInfo, true);
 
 		Pair<String, Locale> pair = AmenityUIHelper.getDescriptionWithPreferredLang(
 				app, amenity, DESCRIPTION, filteredInfo);
 		if (pair == null) {
-			return false;
+			return hasShortDescription;
 		}
 
 		menuBuilder.buildDescriptionRow(view, pair.first);
