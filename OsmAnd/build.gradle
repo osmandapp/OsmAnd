@@ -1,3 +1,5 @@
+import org.apache.tools.ant.taskdefs.condition.Os
+
 apply plugin: 'com.android.application'
 apply from: 'build-common.gradle'
 apply from: rootProject.file("versions.gradle")
@@ -201,6 +203,25 @@ android {
 		tasks.named(generateResources).configure { osmandTask ->
 			println(osmandTask.getName() + " generate resources")
 			osmandTask.dependsOn(collectExternalResources)
+		}
+		// buildOsmAndCore puts libosmand.so into libs/ and cleanupDuplicatesInCore moves libc++_shared.so
+		// to libc++/: the native libraries of the app are merged from these folders only after both
+		def mergeJniLibFolders = "merge${taskName}JniLibFolders"
+		tasks.named(mergeJniLibFolders).configure { osmandTask ->
+			osmandTask.dependsOn(buildOsmAndCore, cleanupDuplicatesInCore)
+		}
+		// A release without libosmand.so renders Version 1 and routes in Java only; buildOsmAndCore
+		// does not build it on Windows, so the check runs where it does
+		if (variant.buildType.name == "release" && !Os.isFamily(Os.FAMILY_WINDOWS)) {
+			def abis = variant.productFlavors.collectMany { it.ndk.abiFilters }
+			tasks.named("merge${taskName}NativeLibs").configure { osmandTask ->
+				osmandTask.doLast {
+					def missing = abis.findAll { !osmandTask.outputDir.file("lib/${it}/libosmand.so").get().asFile.exists() }
+					if (missing) {
+						throw new GradleException("libosmand.so is missing for ${missing} in ${taskName}, see the output of buildOsmAndCore")
+					}
+				}
+			}
 		}
 	}
 }
