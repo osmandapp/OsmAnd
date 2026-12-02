@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -67,11 +68,17 @@ class MainActivity : AppCompatActivity() {
 		})
 	}
 
+	/* the service's notification posted before the answer is not shown: start it again to post it */
+	private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+		if (granted && !isScreenMode()) restartServer()
+	}
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.activity_main)
-		if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-			requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+			&& checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+			notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
 		}
 		bindViews()
 		if (ConnectorSettings.isEnabled(this) && !isScreenMode()) {
