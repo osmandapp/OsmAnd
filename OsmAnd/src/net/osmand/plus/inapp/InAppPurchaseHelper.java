@@ -713,7 +713,12 @@ public abstract class InAppPurchaseHelper {
 		boolean canRevoke = verified && (!ctx.getBackupHelper().isRegistered()
 				|| this.externalPurchasesRequested);
 
-		boolean purchasedFullVersion = isPurchasedLocalFullVersion() || isPurchasedExternalFullVersion();
+		InAppPurchase fullVersion = getFullVersion();
+		// The store confirmed the full version on this install before (its info is never cleared).
+		// A later answer without it is no proof of a refund: Google Play lists only the purchases
+		// of the account active in Play on the device
+		boolean purchasedFullVersion = isPurchasedLocalFullVersion() || isPurchasedExternalFullVersion()
+				|| (fullVersion != null && fullVersion.restorePurchaseInfo(ctx));
 		boolean depthContoursPurchased = isPurchasedLocalDeepContours();
 		if (purchasedFullVersion) {
 			ctx.getSettings().FULL_VERSION_PURCHASED.set(true);
