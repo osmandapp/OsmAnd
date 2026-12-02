@@ -236,7 +236,7 @@ public class WaypointHelper {
 	}
 
 	@Nullable
-	public AlarmInfo getMostImportantAlarm(SpeedConstants sc) {
+	public AlarmInfo getMostImportantAlarm(SpeedConstants sc, boolean showCameras) {
 		RouteCalculationResult route = this.route;
 		if (route == null) {
 			// following mode is on, but setNewRoute() has not delivered the route yet
@@ -279,8 +279,7 @@ public class WaypointHelper {
 					}
 					float time = speed > 0 ? distanceByRoute / speed : Integer.MAX_VALUE;
 					int priority = inf.updateDistanceAndGetPriority(time, distanceByRoute);
-					// a hidden alarm must not take the widget from a visible one
-					if (priority < mostPriority && isAlarmVisible(inf.getType())) {
+					if (priority < mostPriority && (showCameras || (inf.getType() != SPEED_CAMERA && inf.getType() != RED_LIGHT_CAMERA))) {
 						mostImportant = inf;
 						mostPriority = priority;
 					}
@@ -353,7 +352,8 @@ public class WaypointHelper {
 	}
 
 	@Nullable
-	public AlarmInfo calculateMostImportantAlarm(RouteDataObject ro, Location loc, SpeedConstants sc) {
+	public AlarmInfo calculateMostImportantAlarm(RouteDataObject ro, Location loc, MetricsConstants mc,
+	                                             SpeedConstants sc, boolean showCameras) {
 		float maxSpeed = ro.getMaximumSpeed(ro.bearingVsRouteDirection(loc), getSelectedRouteTypeProfile());
 		float delta = settings.SPEED_LIMIT_EXCEED_KMH.get() / 3.6f;
 		AlarmInfo speedAlarm = createSpeedAlarm(sc, maxSpeed, loc, delta);
@@ -361,36 +361,22 @@ public class WaypointHelper {
 			getVoiceRouter().announceSpeedAlarm(speedAlarm.getIntValue(), loc.getSpeed());
 			return speedAlarm;
 		}
-		float speed = loc.hasSpeed() ? loc.getSpeed() : 0;
 		for (int i = 0; i < ro.getPointsLength(); i++) {
 			int[] pointTypes = ro.getPointTypes(i);
 			RouteRegion reg = ro.region;
 			if (pointTypes != null) {
-				// the way can be long: show only the points that route mode would show at this distance
-				float distance = (float) MapUtils.getDistance(loc.getLatitude(), loc.getLongitude(),
-						MapUtils.get31LatitudeY(ro.getPoint31YTile(i)), MapUtils.get31LongitudeX(ro.getPoint31XTile(i)));
-				float time = speed > 0 ? distance / speed : Integer.MAX_VALUE;
 				for (int pointType : pointTypes) {
 					RouteTypeRule typeRule = reg.quickGetEncodingRule(pointType);
 					AlarmInfo info = AlarmInfo.createAlarmInfo(typeRule, 0, loc);
-					if (info != null && isAlarmVisible(info.getType())
-							&& info.updateDistanceAndGetPriority(time, distance) != Integer.MAX_VALUE) {
-						return info;
+					if (info != null) {
+						if ((info.getType() != SPEED_CAMERA && info.getType() != RED_LIGHT_CAMERA) || showCameras) {
+							return info;
+						}
 					}
 				}
 			}
 		}
 		return null;
-	}
-
-	public boolean isAlarmVisible(@NonNull AlarmInfoType type) {
-        return switch (type) {
-            case SPEED_CAMERA, RED_LIGHT_CAMERA -> settings.SHOW_CAMERAS.get();
-            case PEDESTRIAN -> settings.SHOW_PEDESTRIAN.get();
-            case SPEED_LIMIT -> settings.SHOW_SPEED_LIMIT_WARNINGS.get();
-            case TUNNEL -> settings.SHOW_TUNNELS.get();
-            default -> settings.SHOW_TRAFFIC_WARNINGS.get();
-        };
 	}
 
 	@Nullable
@@ -770,12 +756,12 @@ public class WaypointHelper {
 					prevRailway = alarmInfo;
 				}
 			} else if (type == TRAM) {
-				// one junction often has several tram tracks: compare with the previous track, not the first shown one
+				// one junction often has several tram tracks
 				if (prevTram == null || MapUtils.getDistance(prevTram.getLatitude(), prevTram.getLongitude(),
 						alarmInfo.getLatitude(), alarmInfo.getLongitude()) >= DISTANCE_IGNORE_DOUBLE_RAILWAYS) {
 					addPointWrapper(alarmInfo, array, settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode));
+					prevTram = alarmInfo;
 				}
-				prevTram = alarmInfo;
 			} else if (settings.SHOW_TRAFFIC_WARNINGS.getModeValue(mode) || settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode)) {
 				addPointWrapper(alarmInfo, array, settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode));
 			}
