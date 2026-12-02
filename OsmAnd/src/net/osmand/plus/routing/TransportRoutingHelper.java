@@ -82,6 +82,14 @@ public class TransportRoutingHelper {
 
 	private TransportRouteCalculationProgressCallback progressRoute;
 
+	public enum DepartureTimeMode {
+		ANY_TIME, NOW, AT_TIME
+	}
+
+	// selected in the route preview, kept for the app session only
+	private DepartureTimeMode departureTimeMode = DepartureTimeMode.ANY_TIME;
+	private long departureTime;
+
 
 	public TransportRoutingHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -195,6 +203,32 @@ public class TransportRoutingHelper {
 		}
 	}
 
+	@NonNull
+	public DepartureTimeMode getDepartureTimeMode() {
+		return departureTimeMode;
+	}
+
+	public long getDepartureTime() {
+		return departureTime;
+	}
+
+	public void setDepartureTime(@NonNull DepartureTimeMode mode, long time) {
+		departureTimeMode = mode;
+		departureTime = time;
+		routingHelper.recalculateRouteDueToSettingsChange(true);
+	}
+
+	private long getDepartureTimeForCalculation() {
+		switch (departureTimeMode) {
+			case NOW:
+				return System.currentTimeMillis();
+			case AT_TIME:
+				return departureTime;
+			default:
+				return 0;
+		}
+	}
+
 	public void recalculateRouteDueToSettingsChange() {
 		clearCurrentRoute(endLocation);
 		recalculateRouteInBackground(startLocation, endLocation);
@@ -212,6 +246,7 @@ public class TransportRoutingHelper {
 		params.type = RouteService.OSMAND;
 		params.ctx = app;
 		params.calculationProgress = new RouteCalculationProgress();
+		params.departureTime = getDepartureTimeForCalculation();
 
 		float rd = (float) MapUtils.getDistance(start, end);
 		params.calculationProgress.totalEstimatedDistance = rd * 1.5f;
@@ -416,6 +451,8 @@ public class TransportRoutingHelper {
 		public Map<String, String> params = new TreeMap<>();
 		public RouteCalculationProgress calculationProgress;
 		public TransportRouteCalculationResultListener resultListener;
+		// ms since epoch; 0 - opening_hours of lines are ignored
+		public long departureTime;
 
 		public interface TransportRouteCalculationResultListener {
 			void onRouteCalculated(List<TransportRouteResult> route);
@@ -533,6 +570,11 @@ public class TransportRoutingHelper {
 			}
 			GeneralRouter prouter = config.getRouter(params.mode.getRoutingProfile());
 			TransportRoutingConfiguration cfg = new TransportRoutingConfiguration(prouter, params.params);
+			// don't board lines that are not running at the departure time (opening_hours)
+			cfg.departureTime = params.departureTime;
+			for (String operator : settings.PT_AVOID_OPERATORS.getModeValue(params.mode).split("\n")) {
+				cfg.addAvoidOperator(operator);
+			}
 
 			TransportRoutingContext ctx = new TransportRoutingContext(cfg, library, files);
 			ctx.calculationProgress = params.calculationProgress;

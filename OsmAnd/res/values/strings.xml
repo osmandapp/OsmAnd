@@ -11,6 +11,21 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="pt_avoid_operators">Avoid transport companies</string>
+	<string name="pt_avoid_operators_descr">Avoid transport companies that operate near the start and the destination.</string>
+	<string name="pt_no_operator">Unknown company</string>
+	<string name="pt_operator_not_nearby">No lines near the start and the destination</string>
+	<plurals name="pt_lines_count">
+		<item quantity="one">%1$d line</item>
+		<item quantity="other">%1$d lines</item>
+	</plurals>
+	<string name="pt_operators_searching">Searching lines near the route…</string>
+	<string name="pt_departure_time">Departure</string>
+	<string name="pt_departure_any_time">Any time</string>
+	<string name="pt_departure_any_time_descr">All lines, whatever their opening hours</string>
+	<string name="pt_departure_now">Now</string>
+	<string name="pt_departure_now_descr">Only lines that run now</string>
+	<string name="pt_departure_choose_time">Choose date and time…</string>
 	<string name="route_calculation_fast_mixed_maps_warning">Maps have different dates: %1$s. The fast route may be incomplete, update the maps.</string>
 	<string name="shadows_hillshade_description">Shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.</string>
 	<string name="sun_light_manual">Manual</string>

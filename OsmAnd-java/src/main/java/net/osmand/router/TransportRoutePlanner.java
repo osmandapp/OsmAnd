@@ -61,6 +61,9 @@ public class TransportRoutePlanner {
 		for (TransportRouteSegment r : startStops) {
 			r.walkDist = (float) MapUtils.getDistance(r.getLocation(), start);
 			r.distFromStart = r.walkDist / ctx.cfg.walkSpeed;
+			if (isAvoidedOperator(ctx, r.road) || isClosedByOpeningHours(ctx, r.road, r.distFromStart)) {
+				continue;
+			}
 			if (TRACE_ONBOARD_ID != 0) {
 				long id = ObfConstants.getOsmIdFromBinaryMapObjectId(r.road.getId());
 				if (id == TRACE_ONBOARD_ID) {
@@ -164,6 +167,9 @@ public class TransportRoutePlanner {
 						double walkTime = nextSegment.walkDist / ctx.cfg.walkSpeed + 
 								ctx.cfg.getChangeTime(segment.road.getType(), sgm.road.getType());
 						nextSegment.distFromStart = segment.distFromStart + travelTime + walkTime;
+						if (isAvoidedOperator(ctx, sgm.road) || isClosedByOpeningHours(ctx, sgm.road, nextSegment.distFromStart)) {
+							continue;
+						}
 						nextSegment.nonce = nonce++;
 						if (ctx.cfg.useSchedule) {
 							int tm = (sgm.departureTime - ctx.cfg.scheduleTimeOfDay) * 10;
@@ -236,6 +242,18 @@ public class TransportRoutePlanner {
 				+ segment.getId();
 	}
 	
+	private static boolean isAvoidedOperator(TransportRoutingContext ctx, TransportRoute route) {
+		return ctx.cfg.hasAvoidOperators() && ctx.cfg.isAvoidedOperator(route.getOperator());
+	}
+
+	private static boolean isClosedByOpeningHours(TransportRoutingContext ctx, TransportRoute route, double secondsFromStart) {
+		if (ctx.cfg.departureTime <= 0) {
+			return false;
+		}
+		long minute = (ctx.cfg.departureTime + (long) (secondsFromStart * 1000)) / 60_000L;
+		return route.isClosedByOpeningHours(minute, ctx.boardingTime);
+	}
+
 	private void initProgressBar(TransportRoutingContext ctx, LatLon start, LatLon end) {
 		if (ctx.calculationProgress != null) {
 			ctx.calculationProgress.distanceFromEnd = 0;

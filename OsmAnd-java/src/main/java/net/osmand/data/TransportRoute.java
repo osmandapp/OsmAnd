@@ -1,6 +1,7 @@
 package net.osmand.data;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -11,6 +12,7 @@ import net.osmand.osm.edit.Node;
 import net.osmand.osm.edit.Way;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
+import net.osmand.util.OpeningHoursParser;
 
 public class TransportRoute extends MapObject {
 	private List<TransportStop> forwardStops = new ArrayList<TransportStop>();
@@ -24,7 +26,12 @@ public class TransportRoute extends MapObject {
 	private Map<String, String> tags = new HashMap<>();
 	public static final double SAME_STOP = 40;
 	public static final String INTERVAL_KEY = "interval";
+	public static final String OPENING_HOURS_KEY = "opening_hours";
 	private int intervalInSeconds = -1;
+	private OpeningHoursParser.OpeningHours openingHours;
+	private boolean openingHoursParsed;
+	private long checkedMinute = Long.MIN_VALUE;
+	private boolean closedAtCheckedMinute;
 
 	public TransportRoute() {
 	}
@@ -39,6 +46,7 @@ public class TransportRoute extends MapObject {
 		this.type = r.type;
 		this.color = r.color;
 		this.schedule = r.schedule;
+		this.tags = r.tags;
 		this.forwardStops = forwardStops;
 		this.forwardWays = forwardWay;
 	}
@@ -49,6 +57,39 @@ public class TransportRoute extends MapObject {
 
 	public Map<String, String> getTags() {
 		return tags;
+	}
+
+	/**
+	 * @return true if the route has opening_hours=* and does not run at the given time.
+	 * Routes without opening_hours or with values that cannot be parsed are always open.
+	 */
+	public boolean isClosedByOpeningHours(Calendar time) {
+		return hasOpeningHours() && !openingHours.isOpenedForTime(time);
+	}
+
+	public boolean hasOpeningHours() {
+		if (!openingHoursParsed) {
+			openingHours = OpeningHoursParser.parseOpenedHours(getTags().get(OPENING_HOURS_KEY));
+			openingHoursParsed = true;
+		}
+		return openingHours != null;
+	}
+
+	/**
+	 * Same as {@link #isClosedByOpeningHours(Calendar)} for a minute since epoch; the last answer is cached
+	 * because the router checks the same line many times at nearly the same time.
+	 * @param calendar reused to evaluate opening_hours
+	 */
+	public boolean isClosedByOpeningHours(long minute, Calendar calendar) {
+		if (!hasOpeningHours()) {
+			return false;
+		}
+		if (minute != checkedMinute) {
+			calendar.setTimeInMillis(minute * 60_000L);
+			closedAtCheckedMinute = !openingHours.isOpenedForTime(calendar);
+			checkedMinute = minute;
+		}
+		return closedAtCheckedMinute;
 	}
 
 	public boolean hasInterval() {

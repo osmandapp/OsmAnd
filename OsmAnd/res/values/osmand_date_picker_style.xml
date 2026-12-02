@@ -57,4 +57,27 @@
 		<item name="colorOnError">@color/on_error_dark</item>
 	</style>
 
+	<!-- full Material3 themes: the app theme does not define the attributes MaterialTimePicker needs -->
+	<style name="App.Material.TimePicker.Light" parent="Theme.Material3.Light.Dialog">
+		<item name="colorPrimary">@color/primary_light</item>
+		<item name="colorOnPrimary">@color/on_primary_light</item>
+		<item name="colorSurface">@color/surface_light</item>
+		<item name="colorOnSurface">@color/on_surface_light</item>
+		<item name="colorOnSurfaceVariant">@color/on_surface_variant_light</item>
+		<item name="colorSecondaryContainer">@color/secondary_container_light</item>
+		<item name="colorOnSecondaryContainer">@color/on_secondary_container_light</item>
+		<item name="colorOutline">@color/outline_light</item>
+	</style>
+
+	<style name="App.Material.TimePicker.Dark" parent="Theme.Material3.Dark.Dialog">
+		<item name="colorPrimary">@color/primary_dark</item>
+		<item name="colorOnPrimary">@color/on_primary_dark</item>
+		<item name="colorSurface">@color/surface_dark</item>
+		<item name="colorOnSurface">@color/on_surface_dark</item>
+		<item name="colorOnSurfaceVariant">@color/on_surface_variant_dark</item>
+		<item name="colorSecondaryContainer">@color/secondary_container_dark</item>
+		<item name="colorOnSecondaryContainer">@color/on_secondary_container_dark</item>
+		<item name="colorOutline">@color/outline_dark</item>
+	</style>
+
 </resources>
