@@ -88,7 +88,7 @@ class MapMagnifierScreen(
 		for (value in magnifierValues) {
 			listBuilder.addItem(
 				Row.Builder()
-					.setTitle(String.format(Locale.getDefault(), "%d%%", value))
+					.setTitle(formatPercent(value))
 					.build()
 			)
 		}
@@ -133,5 +133,10 @@ class MapMagnifierScreen(
 
 	companion object {
 		private val DEFAULT_VALUES = listOf(50, 75, 100, 125, 150, 200)
+
+		@JvmStatic
+		fun formatPercent(percent: Int): String {
+			return String.format(Locale.US, "%d %%", percent)
+		}
 	}
 }
