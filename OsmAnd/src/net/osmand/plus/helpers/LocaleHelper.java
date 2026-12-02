@@ -9,6 +9,7 @@ import android.text.format.DateFormat;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.LocaleManagerCompat;
 import androidx.core.os.ConfigurationCompat;
@@ -68,7 +69,14 @@ public class LocaleHelper {
 				Locale locale = SupportedLocale.parseLocale(preferredLocale);
 				if (locale != null) {
 					Locale.setDefault(locale);
-					app.runInUIThread(() -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.create(locale)));
+					app.runInUIThread(() -> {
+						// A newer choice made before this ran has its own hand-over queued: the check here would undo it
+						if (Algorithms.stringsEqual(preferredLocale, app.getSettings().PREFERRED_LOCALE.get())) {
+							AppCompatDelegate.setApplicationLocales(LocaleListCompat.create(locale));
+							// Sync with what Android now reports, so that System default in App info resets this choice
+							checkPreferredLocale();
+						}
+					});
 				}
 			} else {
 				app.runInUIThread(() -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList()));
@@ -81,17 +89,16 @@ public class LocaleHelper {
 		return app.getSharedPreferences(LOCALE_STATE_PREFS, Context.MODE_PRIVATE);
 	}
 
-	private void updateDefaultLocale() {
-		List<String> supportedTags = new ArrayList<>();
-		for (SupportedLocale supportedLocale : SupportedLocale.values()) {
-			if (!Algorithms.isEmpty(supportedLocale.getModernTag())) {
-				supportedTags.add(supportedLocale.getModernTag());
-			}
+	// Android shows the first system language the app has translations for, so resolve the list the same way
+	@VisibleForTesting
+	@NonNull
+	Locale resolveSystemLocale(@NonNull LocaleListCompat systemLocales) {
+		if (systemLocales.isEmpty()) {
+			return defaultLocale;
 		}
-		Locale systemLocale = LocaleManagerCompat.getSystemLocales(app).getFirstMatch(supportedTags.toArray(new String[0]));
-		if (systemLocale != null) {
-			defaultLocale = systemLocale;
-		}
+		Configuration config = new Configuration(app.getBaseContext().getResources().getConfiguration());
+		config.setLocales((android.os.LocaleList) systemLocales.unwrap());
+		return app.createConfigurationContext(config).getResources().getConfiguration().getLocales().get(0);
 	}
 
 	public void checkPreferredLocale() {
@@ -99,7 +106,7 @@ public class LocaleHelper {
 		String locale = settings.PREFERRED_LOCALE.get();
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			updateDefaultLocale();
+			defaultLocale = resolveSystemLocale(LocaleManagerCompat.getSystemLocales(app));
 			SharedPreferences localeState = getLocaleState();
 			LocaleListCompat appLocales = LocaleManagerCompat.getApplicationLocales(app);
 			String currentLocale = appLocales.isEmpty() ? "" : appLocales.get(0).toLanguageTag();
@@ -111,8 +118,7 @@ public class LocaleHelper {
 					settings.PREFERRED_LOCALE.set(locale);
 				}
 				localeState.edit().putString(LAST_SYSTEM_LOCALE, currentLocale).apply();
-			} else if (!Algorithms.isEmpty(locale)
-					&& Algorithms.stringsEqual(locale, localeState.getString(LAST_SYSTEM_LOCALE, null))) {
+			} else if (Algorithms.stringsEqual(locale, localeState.getString(LAST_SYSTEM_LOCALE, null))) {
 				locale = "";
 				settings.PREFERRED_LOCALE.set(locale);
 			}
@@ -150,6 +156,9 @@ public class LocaleHelper {
 			resources.updateConfiguration(newConfig, resources.getDisplayMetrics());
 
 			localizedConf = new Configuration(newConfig);
+			if (localizedResources != null) {
+				localizedResources = app.getBaseContext().createConfigurationContext(localizedConf).getResources();
+			}
 		}
 	}
 

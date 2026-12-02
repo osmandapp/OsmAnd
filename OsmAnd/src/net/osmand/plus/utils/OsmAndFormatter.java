@@ -167,10 +167,7 @@ public class OsmAndFormatter {
 
 	@NonNull
 	public static NumberFormat getNumberFormat(@NonNull OsmandApplication app) {
-		LocaleHelper localeHelper = app.getLocaleHelper();
-		Locale locale = localeHelper.getPreferredLocale() != null
-				? localeHelper.getPreferredLocale() : localeHelper.getDefaultLocale();
-		return NumberFormat.getInstance(locale);
+		return NumberFormat.getInstance(getFormatterLocale(app));
 	}
 
 	public static String getFormattedDurationShort(int seconds) {
