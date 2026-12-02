@@ -106,12 +106,11 @@ class MapMagnifierScreen(
 			.setSingleList(listBuilder.build())
 			.build()
 
-		val templateBuilder = MapWithContentTemplate.Builder()
+		// The host hides the action strip while navigating and shows it again once navigation ends
+		return MapWithContentTemplate.Builder()
 			.setContentTemplate(listTemplate)
-		if (!isNavigationActive()) {
-			templateBuilder.setActionStrip(createApplyActionStrip())
-		}
-		return templateBuilder.build()
+			.setActionStrip(createApplyActionStrip())
+			.build()
 	}
 
 	private fun createApplyActionStrip(): ActionStrip {
