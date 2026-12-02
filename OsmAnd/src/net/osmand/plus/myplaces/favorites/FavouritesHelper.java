@@ -1134,7 +1134,7 @@ public class FavouritesHelper {
 
 	public void updateGroupVisibility(@NonNull FavoriteGroup group, boolean visible, boolean saveImmediately) {
 		if (group.isVisible() != visible) {
-			updateFolderVisibility(group.getName(), visible, false);
+			updateFolderVisibility(group.getName(), visible, false, false);
 		}
 		if (saveImmediately) {
 			saveCurrentPointsIntoFile(true);
@@ -1190,6 +1190,24 @@ public class FavouritesHelper {
 		return false;
 	}
 
+	private boolean hasSubfolderGroups(@NonNull String fullPath) {
+		String path = normalizeFolderPath(fullPath);
+		for (FavoriteGroup group : favoriteGroups) {
+			String groupPath = normalizeFolderPath(group.getName());
+			if (!groupPath.equals(path) && FavoriteFolderPath.isDescendantOrSelf(groupPath, path)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean isFolderPlaceholder(@NonNull FavoriteGroup group) {
+		return !Algorithms.isEmpty(normalizeFolderPath(group.getName()))
+				&& Algorithms.isEmpty(group.getPoints()) && group.getColor() == 0 && !group.isPinned()
+				&& DEFAULT_ICON_NAME.equals(group.getIconName())
+				&& group.getBackgroundType() == DEFAULT_BACKGROUND_TYPE;
+	}
+
 	@NonNull
 	private static String normalizeFolderPath(@NonNull String fullPath) {
 		return FavoriteFolderPath.join(FavoriteFolderPath.split(fullPath));
@@ -1199,18 +1217,26 @@ public class FavouritesHelper {
 	}
 
 	public void updateFolderVisibility(@NonNull String fullPath, boolean visible, boolean saveImmediately) {
+		updateFolderVisibility(fullPath, visible, saveImmediately, true);
+	}
+
+	public void updateFolderVisibility(@NonNull String fullPath, boolean visible, boolean saveImmediately,
+	                                   boolean removePlaceholders) {
 		String recalculationRoot = fullPath;
 		Map<String, FavoriteGroup> folderGroups = getFolderGroups();
 		FavoriteGroup group = findFolderGroup(folderGroups, fullPath);
+		List<FavoriteGroup> shownGroups = new ArrayList<>();
 		if (visible) {
 			if (group != null && !group.isVisible()) {
 				group.setVisible(true);
+				shownGroups.add(group);
 			}
 			for (String path = FavoriteFolderPath.parentPath(fullPath); !Algorithms.isEmpty(path);
 			     path = FavoriteFolderPath.parentPath(path)) {
 				FavoriteGroup ancestor = folderGroups.get(path);
 				if (ancestor != null && !ancestor.isVisible()) {
 					ancestor.setVisible(true);
+					shownGroups.add(ancestor);
 					recalculationRoot = path;
 				}
 			}
@@ -1223,6 +1249,11 @@ public class FavouritesHelper {
 			}
 		}
 		applyFolderVisibility(recalculationRoot);
+		for (FavoriteGroup shownGroup : shownGroups) {
+			if ((removePlaceholders || shownGroup != group) && isFolderPlaceholder(shownGroup) && hasSubfolderGroups(shownGroup.getName())) {
+				deleteGroup(shownGroup, false);
+			}
+		}
 		if (saveImmediately) {
 			saveCurrentPointsIntoFile(true);
 		}

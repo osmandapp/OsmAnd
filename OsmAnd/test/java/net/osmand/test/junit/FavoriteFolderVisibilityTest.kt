@@ -266,6 +266,81 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
+	fun showingFolderWithoutOwnFavoritesRemovesItsEmptyGroup() {
+		createTree()
+		assertNull(helper.getGroup(prefix))
+
+		helper.updateFolderVisibility(prefix, false, false)
+
+		val emptyGroup = group(prefix)
+		helper.saveCurrentPointsIntoFile(false)
+		val file = helper.fileHelper.getExternalFile(emptyGroup)
+		assertTrue(file.exists())
+
+		helper.updateFolderVisibility(prefix, true, false)
+
+		assertNull(helper.getGroup(prefix))
+		assertPointVisible("a", true)
+		assertPointVisible("b", true)
+		assertPointVisible("c", true)
+		assertPointVisible("d", true)
+		helper.saveCurrentPointsIntoFile(false)
+		assertFalse(file.exists())
+	}
+
+	@Test
+	fun customizedEmptyParentSurvivesShow() {
+		helper.addFavoriteGroup("$prefix/P", 0xFFFF0000.toInt())
+		addPoint("w", "$prefix/P/W")
+
+		helper.updateFolderVisibility("$prefix/P", false, false)
+		helper.updateFolderVisibility("$prefix/P", true, false)
+
+		assertNotNull(helper.getGroup("$prefix/P"))
+		assertPointVisible("w", true)
+		helper.saveCurrentPointsIntoFile(false)
+		assertTrue(helper.fileHelper.getExternalFile(group("$prefix/P")).exists())
+	}
+
+	@Test
+	fun pinnedPlaceholderSurvivesShow() {
+		createTree()
+		helper.updateFolderVisibility(prefix, false, false)
+		helper.updateGroupPin(group(prefix), true, false)
+
+		helper.updateFolderVisibility(prefix, true, false)
+
+		assertNotNull(helper.getGroup(prefix))
+		assertPointVisible("a", true)
+	}
+
+	@Test
+	fun updateGroupVisibilityKeepsPlaceholderGroup() {
+		createTree()
+		helper.updateFolderVisibility(prefix, false, false)
+		val placeholder = group(prefix)
+
+		helper.updateGroupVisibility(placeholder, true, false)
+
+		assertNotNull(helper.getGroup(prefix))
+		assertTrue(helper.favoriteGroups.contains(placeholder))
+		assertPointVisible("a", true)
+	}
+
+	@Test
+	fun showingSubfolderWithoutRemovalStillRemovesPlaceholderParent() {
+		createTree()
+		helper.updateFolderVisibility(prefix, false, false)
+		val target = group(folderA)
+
+		helper.updateFolderVisibility(folderA, true, false, false)
+
+		assertNull(helper.getGroup(prefix))
+		assertTrue(helper.favoriteGroups.contains(target))
+		assertPointVisible("a", true)
+	}
+
+	@Test
 	fun trackPointKeepsOwnFlagOfFolderHiddenByParent() {
 		createTree()
 		helper.updateFolderVisibility(folderA, false, false)
@@ -273,6 +348,27 @@ class FavoriteFolderVisibilityTest {
 		assertPointVisible("b", false)
 		assertFalse(group(folderB).toWpt(app, findPoint("b")).isHidden())
 		assertTrue(group(folderA).toWpt(app, findPoint("a")).isHidden())
+	}
+
+	@Test
+	fun showingSubfolderRemovesEmptyGroupOfHiddenParent() {
+		createTree()
+		helper.updateFolderVisibility(prefix, false, false)
+
+		helper.updateFolderVisibility(folderA, true, false)
+
+		assertNull(helper.getGroup(prefix))
+		assertPointVisible("a", true)
+	}
+
+	@Test
+	fun hiddenEmptyFolderWithoutSubfoldersIsKept() {
+		helper.addFavoriteGroup("$prefix/E", 0)
+		helper.updateFolderVisibility("$prefix/E", false, false)
+
+		helper.updateFolderVisibility("$prefix/E", true, false)
+
+		assertNotNull(helper.getGroup("$prefix/E"))
 	}
 
 	@Test
