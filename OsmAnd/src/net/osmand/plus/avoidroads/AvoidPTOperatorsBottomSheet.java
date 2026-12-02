@@ -43,12 +43,14 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 	private Set<String> avoided;
 	private List<OperatorLines> nearby;
 	private boolean loading;
+	private final List<BottomSheetItemWithCompoundButton> operatorItems = new ArrayList<>();
 
 	@Override
 	public void createMenuItems(Bundle savedInstanceState) {
 		if (ptOperators == null) {
 			ptOperators = new PublicTransportOperators(app);
 		}
+		operatorItems.clear();
 		if (avoided == null) {
 			ArrayList<String> saved = savedInstanceState != null ? savedInstanceState.getStringArrayList(AVOIDED_KEY) : null;
 			avoided = saved != null ? new LinkedHashSet<>(saved) : ptOperators.getAvoided(getTargetAppMode());
@@ -101,6 +103,7 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 				.setCompoundButtonColor(color)
 				.setChecked(avoided.contains(key))
 				.setDescription(description)
+				.setDescriptionMaxLines(1)
 				.setTitle(name)
 				.setIcon(getContentIcon(iconId))
 				.setLayoutId(R.layout.bottom_sheet_item_with_descr_and_switch_56dp)
@@ -115,6 +118,30 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 				})
 				.create();
 		items.add(item[0]);
+		operatorItems.add(item[0]);
+	}
+
+	@Override
+	protected void inflateMenuItems() {
+		super.inflateMenuItems();
+		allowTwoLineTitles();
+	}
+
+	@Override
+	public void updateMenuItems() {
+		super.updateMenuItems();
+		allowTwoLineTitles();
+	}
+
+	// long company names ("Empresa Municipal de Transportes de Madrid") get two lines, the lines list stays one line
+	private void allowTwoLineTitles() {
+		for (BottomSheetItemWithCompoundButton item : operatorItems) {
+			View view = item.getView();
+			TextView title = view != null ? view.findViewById(R.id.title) : null;
+			if (title != null) {
+				title.setMaxLines(2);
+			}
+		}
 	}
 
 	private void loadNearby() {
