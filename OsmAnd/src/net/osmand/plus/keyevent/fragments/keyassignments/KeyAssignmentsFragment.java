@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.transition.Hold;
 
+import net.osmand.StateChangedListener;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenFragment;
@@ -42,6 +43,8 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 	private KeyAssignmentsAdapter adapter;
 	private KeyAssignmentsController controller;
 	private InputDevicesHelper deviceHelper;
+	private final StateChangedListener<String> selectedDeviceListener =
+			deviceId -> app.runInUIThread(this::askUpdateScreen);
 
 	@Override
 	public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -177,6 +180,7 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 			controller.setActivity(mapActivity);
 		}
 		deviceHelper.addListener(this);
+		settings.EXTERNAL_INPUT_DEVICE.addListener(selectedDeviceListener);
 		if (controller.isInEditMode() && controller.getDeviceOpenedForEditing() == null) {
 			controller.exitEditMode();
 		} else {
@@ -193,6 +197,7 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 		}
 		controller.setActivity(null);
 		deviceHelper.removeListener(this);
+		settings.EXTERNAL_INPUT_DEVICE.removeListener(selectedDeviceListener);
 	}
 
 	@Override

@@ -956,6 +956,120 @@ class CustomInputDevicesMergeTest {
 		assertFalse(controller.isDeviceTypeEditable)
 	}
 
+	@Test
+	fun clearAllAfterEditedDeviceIsRemovedKeepsOtherDevice() {
+		val instrumentation = InstrumentationRegistry.getInstrumentation()
+		instrumentation.runOnMainSync {
+			settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(globalJson(
+				device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A),
+				device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_B)))
+			settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		}
+		instrumentation.waitForIdleSync()
+		val controller = KeyAssignmentsController(app, ApplicationMode.CAR, false)
+		instrumentation.runOnMainSync { controller.enterEditMode() }
+
+		// While the "Clear all" alert is open, a sync removes the edited device and selects another one,
+		// and the screen leaves edit mode as KeyAssignmentsFragment does
+		instrumentation.runOnMainSync {
+			settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(globalJson(device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_B)))
+			settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_2")
+		}
+		instrumentation.waitForIdleSync()
+		var editedDeviceRemoved = false
+		instrumentation.runOnMainSync {
+			editedDeviceRemoved = controller.deviceOpenedForEditing == null
+			controller.exitEditMode()
+		}
+		assertTrue(editedDeviceRemoved)
+		val removeAllAssignments = KeyAssignmentsController::class.java.getDeclaredMethod("removeAllAssignments")
+		removeAllAssignments.isAccessible = true
+		instrumentation.runOnMainSync { removeAllAssignments.invoke(controller) }
+		instrumentation.waitForIdleSync()
+
+		assertEquals(listOf(KeyEvent.KEYCODE_B),
+			helper.getDeviceById(ApplicationMode.CAR, "custom_2")!!.assignmentsCopy.flatMap { it.keyCodes })
+	}
+
+	@Test
+	fun profileImportRestoresDeviceEditedAfterMergeAndItsStaleCopies() {
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		helper.addAssignment(ApplicationMode.CAR, "custom_1", KeyAssignment("zoom_in", KeyEvent.KEYCODE_C))
+		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+		val file = exportProfileFile(true)
+		try {
+			helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
+			assertEquals(1, removedMarkCount())
+			importProfileFile(file)
+		} finally {
+			file.delete()
+		}
+		helper.releaseCustomizationCollection()
+		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(listOf(KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_C),
+			selectedDeviceKeyCodes(customDevices(ApplicationMode.CAR), ApplicationMode.CAR))
+		assertEquals(0, removedMarkCount())
+
+		// An older client's unchanged copy maps to the restored device
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		helper.releaseCustomizationCollection()
+		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals("custom_1", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+	}
+
+	@Test
+	fun profileImportKeepsItsKeysWhenRemovedDeviceIsBackWithOtherKeys() {
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		val file = exportProfileFile(true)
+		try {
+			helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
+			assertEquals(1, removedMarkCount())
+			// A global settings import brings the device back with other keys
+			settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(globalJson(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_B)))
+			InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+			importProfileFile(file)
+		} finally {
+			file.delete()
+		}
+		helper.releaseCustomizationCollection()
+
+		val devices = customDevices(ApplicationMode.CAR)
+		assertEquals(listOf("custom_1", "custom_1_car"), devices.map { it.id })
+		assertEquals("custom_1_car", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+		assertEquals(listOf(KeyEvent.KEYCODE_A), selectedDeviceKeyCodes(devices, ApplicationMode.CAR))
+	}
+
+	@Test
+	fun editActionsAfterEditModeEndedDoNothing() {
+		val instrumentation = InstrumentationRegistry.getInstrumentation()
+		instrumentation.runOnMainSync {
+			settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(globalJson(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A)))
+			settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		}
+		instrumentation.waitForIdleSync()
+		val controller = KeyAssignmentsController(app, ApplicationMode.CAR, false)
+		val assignment = helper.getDeviceById(ApplicationMode.CAR, "custom_1")!!.assignmentsCopy.first()
+		var failure: Throwable? = null
+		instrumentation.runOnMainSync {
+			controller.enterEditMode()
+			// A sync ends edit mode before clicks on a row and on Save bound in edit mode are delivered
+			controller.exitEditMode()
+			try {
+				controller.askRemoveAssignment(assignment)
+				controller.askSaveChanges()
+			} catch (e: Throwable) {
+				failure = e
+			}
+		}
+		assertNull(failure?.toString(), failure)
+		assertEquals(listOf(KeyEvent.KEYCODE_A),
+			helper.getDeviceById(ApplicationMode.CAR, "custom_1")!!.assignmentsCopy.flatMap { it.keyCodes })
+	}
+
 	private fun resetMergeState() {
 		for (appMode in ApplicationMode.allPossibleValues()) {
 			settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.resetModeToDefault(appMode)

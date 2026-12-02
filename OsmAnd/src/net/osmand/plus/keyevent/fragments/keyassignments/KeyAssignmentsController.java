@@ -99,9 +99,10 @@ public class KeyAssignmentsController extends BaseDialogController {
 	}
 
 	public void enterEditMode() {
-		editedDeviceId = getInputDevice().getId();
+		InputDeviceProfile device = getInputDevice();
+		editedDeviceId = device.getId();
 		editBundle = new EditingBundle();
-		editBundle.assignments = getInputDevice().getAssignmentsCopy();
+		editBundle.assignments = device.getAssignmentsCopy();
 		initialBundle = new EditingBundle();
 		initialBundle.assignments = new ArrayList<>(editBundle.assignments);
 		askRefreshDialog();
@@ -135,8 +136,11 @@ public class KeyAssignmentsController extends BaseDialogController {
 	}
 
 	public void askRemoveAssignment(@NonNull KeyAssignment assignment) {
-		editBundle.assignments.remove(assignment);
-		askRefreshDialog();
+		// A sync may end edit mode before a click on a row bound in edit mode is delivered
+		if (isInEditMode()) {
+			editBundle.assignments.remove(assignment);
+			askRefreshDialog();
+		}
 	}
 
 	public void askRemoveAllAssignments() {
@@ -153,9 +157,8 @@ public class KeyAssignmentsController extends BaseDialogController {
 	}
 
 	private void removeAllAssignments() {
-		InputDeviceProfile device = getDeviceOpenedForEditing();
-		if (device != null) {
-			deviceHelper.clearAllAssignments(appMode, device.getId());
+		if (editedDeviceId != null) {
+			deviceHelper.clearAllAssignments(appMode, editedDeviceId);
 		}
 		exitEditMode();
 	}
@@ -185,8 +188,10 @@ public class KeyAssignmentsController extends BaseDialogController {
 	}
 
 	public void askSaveChanges() {
-		deviceHelper.saveUpdatedAssignmentsList(appMode, editedDeviceId, editBundle.assignments);
-		exitEditMode();
+		if (isInEditMode()) {
+			deviceHelper.saveUpdatedAssignmentsList(appMode, editedDeviceId, editBundle.assignments);
+			exitEditMode();
+		}
 	}
 
 	private void askRefreshDialog() {

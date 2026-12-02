@@ -190,14 +190,17 @@ public class InputDevicesHelper {
 	}
 
 	public void forgetRemovedMergedDevices(@NonNull String deviceListJson) {
+		List<InputDeviceProfile> importedDevices = readCustomDevices(deviceListJson);
+		Set<String> importedIds = new HashSet<>();
 		Set<String> importedFingerprints = new HashSet<>();
-		for (InputDeviceProfile device : readCustomDevices(deviceListJson)) {
+		for (InputDeviceProfile device : importedDevices) {
+			importedIds.add(device.getId());
 			String fingerprint = getFingerprint(device);
 			if (fingerprint != null) {
 				importedFingerprints.add(fingerprint);
 			}
 		}
-		if (importedFingerprints.isEmpty()) {
+		if (importedIds.isEmpty()) {
 			return;
 		}
 		Map<String, String> fingerprints = readMergedFingerprints();
@@ -205,13 +208,25 @@ public class InputDevicesHelper {
 		Iterator<Map.Entry<String, String>> iterator = fingerprints.entrySet().iterator();
 		while (iterator.hasNext()) {
 			Map.Entry<String, String> entry = iterator.next();
-			if (isRemovedMark(entry.getValue()) && importedFingerprints.contains(entry.getKey())) {
+			String storedId = entry.getValue();
+			if (!isRemovedMark(storedId)) {
+				continue;
+			}
+			String targetId = getMergedTargetId(storedId);
+			if (importedFingerprints.contains(entry.getKey())) {
 				iterator.remove();
+				changed = true;
+			} else if (importedIds.contains(targetId)) {
+				// Older states of a type the file brings back, e.g. before it was edited, map to it again
+				entry.setValue(targetId);
 				changed = true;
 			}
 		}
 		if (changed) {
-			writeMergedFingerprints(fingerprints, readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get()));
+			// The imported types are merged later, so their entries must survive this write
+			List<InputDeviceProfile> devices = readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get());
+			devices.addAll(importedDevices);
+			writeMergedFingerprints(fingerprints, devices);
 		}
 	}
 
