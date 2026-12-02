@@ -601,6 +601,12 @@ public class OsmAndLocationProvider implements SensorEventListener {
 			if (l.hasVerticalAccuracy()) {
 				r.setVerticalAccuracy(l.getVerticalAccuracyMeters());
 			}
+			if (l.hasSpeedAccuracy()) {
+				r.setSpeedAccuracy(l.getSpeedAccuracyMetersPerSecond());
+			}
+			if (l.hasBearingAccuracy()) {
+				r.setBearingAccuracy(l.getBearingAccuracyDegrees());
+			}
 		}
 		if (l.hasSpeed()) {
 			r.setSpeed(l.getSpeed());

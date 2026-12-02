@@ -45,6 +45,10 @@ public class Location {
     private float mAccuracy = 0.0f;
     private boolean mHasVerticalAccuracy = false;
     private float mVerticalAccuracy = 0.0f;
+    private boolean mHasSpeedAccuracy = false;
+    private float mSpeedAccuracy = 0.0f;
+    private boolean mHasBearingAccuracy = false;
+    private float mBearingAccuracy = 0.0f;
 
     // Cache the inputs and outputs of computeDistanceAndBearing
     // so calls to distanceTo() and bearingTo() can share work
@@ -101,6 +105,10 @@ public class Location {
         mAccuracy = l.mAccuracy;
         mHasVerticalAccuracy = l.mHasVerticalAccuracy;
         mVerticalAccuracy = l.mVerticalAccuracy;
+        mHasSpeedAccuracy = l.mHasSpeedAccuracy;
+        mSpeedAccuracy = l.mSpeedAccuracy;
+        mHasBearingAccuracy = l.mHasBearingAccuracy;
+        mBearingAccuracy = l.mBearingAccuracy;
     }
 
     /**
@@ -119,6 +127,10 @@ public class Location {
         mBearing = 0;
         mHasAccuracy = false;
         mAccuracy = 0;
+        mHasSpeedAccuracy = false;
+        mSpeedAccuracy = 0;
+        mHasBearingAccuracy = false;
+        mBearingAccuracy = 0;
     }
 
     private static void computeDistanceAndBearing(double lat1, double lon1,
@@ -538,6 +550,48 @@ public class Location {
         mHasVerticalAccuracy = false;
     }
 
+    /**
+     * Returns true if the speed accuracy (1-sigma, meters per second) is known.
+     */
+    public boolean hasSpeedAccuracy() {
+        return mHasSpeedAccuracy;
+    }
+
+    public float getSpeedAccuracy() {
+        return mSpeedAccuracy;
+    }
+
+    public void setSpeedAccuracy(float speedAccuracy) {
+        mSpeedAccuracy = speedAccuracy;
+        mHasSpeedAccuracy = true;
+    }
+
+    public void removeSpeedAccuracy() {
+        mSpeedAccuracy = 0.0f;
+        mHasSpeedAccuracy = false;
+    }
+
+    /**
+     * Returns true if the bearing accuracy (1-sigma, degrees) is known.
+     */
+    public boolean hasBearingAccuracy() {
+        return mHasBearingAccuracy;
+    }
+
+    public float getBearingAccuracy() {
+        return mBearingAccuracy;
+    }
+
+    public void setBearingAccuracy(float bearingAccuracy) {
+        mBearingAccuracy = bearingAccuracy;
+        mHasBearingAccuracy = true;
+    }
+
+    public void removeBearingAccuracy() {
+        mBearingAccuracy = 0.0f;
+        mHasBearingAccuracy = false;
+    }
+
     public LatLon toLatlon() {
         return new LatLon(mLatitude, mLongitude);
     }
@@ -557,6 +611,10 @@ public class Location {
             ",mHasAccuracy=" + mHasAccuracy +
             ",mAccuracy=" + mAccuracy +
             ",mHasVerticalAccuracy=" + mHasVerticalAccuracy +
-            ",mVerticalAccuracy=" + mVerticalAccuracy;
+            ",mVerticalAccuracy=" + mVerticalAccuracy +
+            ",mHasSpeedAccuracy=" + mHasSpeedAccuracy +
+            ",mSpeedAccuracy=" + mSpeedAccuracy +
+            ",mHasBearingAccuracy=" + mHasBearingAccuracy +
+            ",mBearingAccuracy=" + mBearingAccuracy;
     }
 }

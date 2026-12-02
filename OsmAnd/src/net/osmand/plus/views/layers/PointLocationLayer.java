@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
 import net.osmand.Location;
+import net.osmand.MovementDetector;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.core.jni.AnimatedValue;
 import net.osmand.core.jni.FColorRGB;
@@ -71,7 +72,6 @@ public class PointLocationLayer extends OsmandMapLayer
 		implements OsmAndLocationListener, OsmAndCompassListener, IContextMenuProvider {
 
 	private static final int MODEL_3D_MAX_SIZE_DP = 6;
-	protected static final float BEARING_SPEED_THRESHOLD = 0.1f;
 	protected static final int MIN_ZOOM = 3;
 	protected static final int RADIUS = 7;
 
@@ -111,6 +111,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	private boolean nighMode;
 	private boolean locationOutdated;
 	private Location prevLocation;
+	private final MovementDetector movementDetector = new MovementDetector();
 
 	private static final int MARKER_ID_MY_LOCATION = 1;
 	private static final int MARKER_ID_NAVIGATION = 2;
@@ -603,9 +604,9 @@ public class PointLocationLayer extends OsmandMapLayer
 			// Issue 5538: Some devices return positives for hasBearing() at rest, hence add 0.0 check:
 			boolean hasBearing = location.hasBearing() && location.getBearing() != 0.0f;
 			boolean bearingValid = hasBearing || isUseRouting() && lastBearingCached != null;
-			boolean speedValid = !location.hasSpeed() || location.getSpeed() > BEARING_SPEED_THRESHOLD;
+			boolean moving = movementDetector.isMoving(location);
 
-			if (bearingValid && (speedValid || isLocationSnappedToRoad())) {
+			if (bearingValid && (moving || isLocationSnappedToRoad())) {
 				return hasBearing ? location.getBearing() : lastBearingCached;
 			}
 		}
