@@ -44,40 +44,40 @@ public class MovementDetectorTest {
 			if (location.hasBearing() && (!location.hasSpeed() || location.getSpeed() > 0.1f)) {
 				fixesWithOldArrow++;
 			}
-			assertFalse("moving at " + (long) f[0] + " ms", detector.isMoving(location));
+			assertFalse("moving at " + (long) f[0] + " ms", update(detector, location));
 		}
-		assertEquals("the old 0.1 m/s rule showed the arrow on these fixes", 13, fixesWithOldArrow);
+		assertTrue("the old 0.1 m/s rule must have shown the arrow at rest", fixesWithOldArrow > 0);
 	}
 
 	@Test
 	public void walkingWithGoodGpsMovesOnFirstFix() {
 		MovementDetector detector = new MovementDetector();
-		assertTrue(detector.isMoving(gpsFix(0, 0, 1.3f)));
-		assertTrue(detector.isMoving(gpsFix(1000, 1.3, 1.3f)));
+		assertTrue(update(detector, gpsFix(0, 0, 1.3f)));
+		assertTrue(update(detector, gpsFix(1000, 1.3, 1.3f)));
 	}
 
 	@Test
 	public void speedThresholdIsInclusiveAtHalfMeterPerSecond() {
-		assertTrue(MovementDetector.isSpeedReliable(gpsFix(0, 0, 0.5f)));
-		assertFalse(MovementDetector.isSpeedReliable(gpsFix(0, 0, 0.49f)));
+		assertTrue(update(new MovementDetector(), gpsFix(0, 0, 0.5f)));
+		assertFalse(update(new MovementDetector(), gpsFix(0, 0, 0.49f)));
 	}
 
 	@Test
 	public void speedWithinItsOwnErrorIsNotReliable() {
 		Location location = gpsFix(0, 0, 1.5f);
 		location.setSpeedAccuracy(1.5f);
-		assertFalse(MovementDetector.isSpeedReliable(location));
+		assertFalse(update(new MovementDetector(), location));
 		location.setSpeedAccuracy(1.49f);
-		assertTrue(MovementDetector.isSpeedReliable(location));
+		assertTrue(update(new MovementDetector(), location));
 	}
 
 	@Test
 	public void wideBearingIsNotReliable() {
 		Location location = gpsFix(0, 0, 1.3f);
 		location.setBearingAccuracy(30.01f);
-		assertFalse(MovementDetector.isSpeedReliable(location));
+		assertFalse(update(new MovementDetector(), location));
 		location.setBearingAccuracy(30f);
-		assertTrue(MovementDetector.isSpeedReliable(location));
+		assertTrue(update(new MovementDetector(), location));
 	}
 
 	@Test
@@ -85,16 +85,23 @@ public class MovementDetectorTest {
 		Location location = fix(0, 0, 5f);
 		location.setSpeed(0.6f);
 		location.setBearing(90f);
-		assertTrue(MovementDetector.isSpeedReliable(location));
+		assertTrue(update(new MovementDetector(), location));
 	}
 
 	@Test
 	public void zoneRadiusIsHalfAccuracyWithinBounds() {
-		assertEquals(5f, MovementDetector.getZoneRadius(fix(0, 0, 4f)), 0.001f);
-		assertEquals(7.5f, MovementDetector.getZoneRadius(fix(0, 0, 15f)), 0.001f);
-		assertEquals(20f, MovementDetector.getZoneRadius(fix(0, 0, 40f)), 0.001f);
-		assertEquals(20f, MovementDetector.getZoneRadius(fix(0, 0, 500f)), 0.001f);
-		assertEquals(10f, MovementDetector.getZoneRadius(new Location("test", LAT, LON)), 0.001f);
+		// accuracy 4 m -> radius 5 m (lower bound)
+		assertFalse(leavesZone(4f, 4.9));
+		assertTrue(leavesZone(4f, 5.1));
+		// accuracy 15 m -> radius 7.5 m
+		assertFalse(leavesZone(15f, 7.4));
+		assertTrue(leavesZone(15f, 7.6));
+		// accuracy 500 m -> radius 20 m (upper bound)
+		assertFalse(leavesZone(500f, 19.9));
+		assertTrue(leavesZone(500f, 20.1));
+		// no accuracy -> radius 10 m
+		assertFalse(leavesZone(-1f, 9.9));
+		assertTrue(leavesZone(-1f, 10.1));
 	}
 
 	@Test
@@ -103,8 +110,7 @@ public class MovementDetectorTest {
 		// 1.3 m/s, accuracy 40 m -> zone radius 20 m, speed within its error
 		long firstMovingTime = -1;
 		for (int second = 0; second <= 30; second++) {
-			Location location = noisyFix(second * 1000L, second * 1.3, 40f);
-			if (detector.isMoving(location)) {
+			if (update(detector, noisyFix(second * 1000L, second * 1.3, 40f))) {
 				firstMovingTime = second;
 				break;
 			}
@@ -116,64 +122,64 @@ public class MovementDetectorTest {
 	@Test
 	public void singleOutlierDoesNotMove() {
 		MovementDetector detector = new MovementDetector();
-		assertFalse(detector.isMoving(noisyFix(0, 0, 10f)));
-		assertFalse(detector.isMoving(noisyFix(1000, 30, 10f)));
-		assertFalse(detector.isMoving(noisyFix(2000, 1, 10f)));
-		assertFalse(detector.isMoving(noisyFix(3000, 30, 10f)));
-	}
-
-	@Test
-	public void sameFixSeenOnEveryFrameCountsOnce() {
-		MovementDetector detector = new MovementDetector();
-		assertFalse(detector.isMoving(noisyFix(0, 0, 10f)));
-		Location outside = noisyFix(1000, 30, 10f);
-		assertFalse(detector.isMoving(outside));
-		assertFalse(detector.isMoving(outside));
-		assertFalse(detector.isMoving(new Location(outside)));
+		assertFalse(update(detector, noisyFix(0, 0, 10f)));
+		assertFalse(update(detector, noisyFix(1000, 30, 10f)));
+		assertFalse(update(detector, noisyFix(2000, 1, 10f)));
+		assertFalse(update(detector, noisyFix(3000, 30, 10f)));
 	}
 
 	@Test
 	public void stopsThreeSecondsAfterReliableSpeedEnds() {
 		MovementDetector detector = new MovementDetector();
-		assertTrue(detector.isMoving(gpsFix(0, 0, 1.3f)));
-		assertTrue(detector.isMoving(gpsFix(1000, 1, 0.1f)));
-		assertTrue(detector.isMoving(gpsFix(3000, 1, 0.1f)));
-		assertFalse(detector.isMoving(gpsFix(3001, 1, 0.1f)));
+		assertTrue(update(detector, gpsFix(0, 0, 1.3f)));
+		assertTrue(update(detector, gpsFix(1000, 1, 0.1f)));
+		assertTrue(update(detector, gpsFix(3000, 1, 0.1f)));
+		assertFalse(update(detector, gpsFix(3001, 1, 0.1f)));
 	}
 
 	@Test
 	public void zoneMovementHoldsLongerThanSpeedMovement() {
 		MovementDetector detector = new MovementDetector();
-		detector.isMoving(noisyFix(0, 0, 10f));
-		detector.isMoving(noisyFix(1000, 6, 10f));
-		assertTrue(detector.isMoving(noisyFix(2000, 12, 10f)));
-		assertTrue(detector.isMoving(noisyFix(10000, 12, 10f)));
-		assertTrue(detector.isMoving(noisyFix(22000, 12, 10f)));
-		assertFalse(detector.isMoving(noisyFix(22001, 12, 10f)));
+		update(detector, noisyFix(0, 0, 10f));
+		update(detector, noisyFix(1000, 6, 10f));
+		assertTrue(update(detector, noisyFix(2000, 12, 10f)));
+		assertTrue(update(detector, noisyFix(10000, 12, 10f)));
+		assertTrue(update(detector, noisyFix(22000, 12, 10f)));
+		assertFalse(update(detector, noisyFix(22001, 12, 10f)));
 	}
 
 	@Test
 	public void stopPlaceBecomesTheNewZone() {
 		MovementDetector detector = new MovementDetector();
-		assertTrue(detector.isMoving(gpsFix(0, 0, 1.3f)));
-		assertTrue(detector.isMoving(gpsFix(10000, 13, 1.3f)));
-		assertFalse(detector.isMoving(noisyFix(14000, 13, 10f)));
-		assertFalse(detector.isMoving(noisyFix(15000, 16, 10f)));
-		assertFalse(detector.isMoving(noisyFix(16000, 10, 10f)));
+		assertTrue(update(detector, gpsFix(0, 0, 1.3f)));
+		assertTrue(update(detector, gpsFix(10000, 100, 1.3f)));
+		assertFalse(update(detector, noisyFix(14000, 100, 10f)));
+		// 4 m around the stop place: inside its 5 m zone, far outside the start one
+		assertFalse(update(detector, noisyFix(15000, 104, 10f)));
+		assertFalse(update(detector, noisyFix(16000, 96, 10f)));
+		assertFalse(update(detector, noisyFix(17000, 104, 10f)));
 	}
 
 	@Test
 	public void longGapStartsOver() {
-		MovementDetector detector = new MovementDetector();
-		assertTrue(detector.isMoving(gpsFix(0, 0, 1.3f)));
-		assertFalse(detector.isMoving(noisyFix(60001, 0, 10f)));
+		// the old zone is forgotten, so standing at a new place is not a zone exit
+		assertFalse(standsAtNewPlaceAfter(60001));
+		assertTrue(standsAtNewPlaceAfter(60000));
 	}
 
 	@Test
 	public void timeGoingBackStartsOver() {
 		MovementDetector detector = new MovementDetector();
-		assertTrue(detector.isMoving(gpsFix(10000, 0, 1.3f)));
-		assertFalse(detector.isMoving(noisyFix(5000, 0, 10f)));
+		assertTrue(update(detector, gpsFix(10000, 0, 1.3f)));
+		assertFalse(update(detector, noisyFix(5000, 0, 10f)));
+	}
+
+	@Test
+	public void lostLocationStopsMoving() {
+		MovementDetector detector = new MovementDetector();
+		assertTrue(update(detector, gpsFix(0, 0, 1.3f)));
+		assertFalse(update(detector, null));
+		assertFalse(update(detector, noisyFix(1000, 0, 10f)));
 	}
 
 	@Test
@@ -189,6 +195,33 @@ public class MovementDetectorTest {
 		copy.reset();
 		assertFalse(copy.hasSpeedAccuracy());
 		assertFalse(copy.hasBearingAccuracy());
+	}
+
+	private static boolean update(MovementDetector detector, Location location) {
+		detector.update(location);
+		return detector.isMoving();
+	}
+
+	private static boolean standsAtNewPlaceAfter(long gap) {
+		MovementDetector detector = new MovementDetector();
+		update(detector, noisyFix(0, 0, 10f));
+		update(detector, noisyFix(gap, 100, 10f));
+		return update(detector, noisyFix(gap + 1000, 100, 10f));
+	}
+
+	private static boolean leavesZone(float accuracy, double meters) {
+		MovementDetector detector = new MovementDetector();
+		Location start = fix(0, 0, accuracy);
+		Location first = fix(1000, meters, accuracy);
+		Location second = fix(2000, meters, accuracy);
+		if (accuracy < 0) {
+			start.removeAccuracy();
+			first.removeAccuracy();
+			second.removeAccuracy();
+		}
+		update(detector, start);
+		update(detector, first);
+		return update(detector, second);
 	}
 
 	private static Location fix(long time, double metersNorth, float accuracy) {

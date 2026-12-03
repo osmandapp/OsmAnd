@@ -566,11 +566,6 @@ public class Location {
         mHasSpeedAccuracy = true;
     }
 
-    public void removeSpeedAccuracy() {
-        mSpeedAccuracy = 0.0f;
-        mHasSpeedAccuracy = false;
-    }
-
     /**
      * Returns true if the bearing accuracy (1-sigma, degrees) is known.
      */
@@ -585,11 +580,6 @@ public class Location {
     public void setBearingAccuracy(float bearingAccuracy) {
         mBearingAccuracy = bearingAccuracy;
         mHasBearingAccuracy = true;
-    }
-
-    public void removeBearingAccuracy() {
-        mBearingAccuracy = 0.0f;
-        mHasBearingAccuracy = false;
     }
 
     public LatLon toLatlon() {
