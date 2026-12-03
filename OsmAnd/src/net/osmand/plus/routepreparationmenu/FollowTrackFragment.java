@@ -286,7 +286,10 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 				rect.right = Math.max(rect.right, gpxRect.getRight());
 				rect.top = Math.max(rect.top, gpxRect.getTop());
 				rect.bottom = Math.min(rect.bottom, gpxRect.getBottom());
-				for (WptPt point : gpxFile.getAllSegmentsPoints()) {
+				List<WptPt> gpxPoints = new ArrayList<>(gpxFile.getAllSegmentsPoints());
+				gpxPoints.addAll(gpxFile.getPointsList());
+				gpxPoints.addAll(gpxFile.getRoutePoints());
+				for (WptPt point : gpxPoints) {
 					points.add(new LatLon(point.getLat(), point.getLon()));
 				}
 			}
