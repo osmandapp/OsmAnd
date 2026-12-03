@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Gratis versie: alle kaarten van één regio (een land of een staat)\n\n • Android Auto is gratis; recente bestemmingen, Google Assistent en Gemini\n\n • Zoeken rond een plaats, betere rangschikking, synoniemen, tolerantie voor typefouten\n\n • 3D-gebouwen werpen schaduwen, zonrichting instelbaar\n\n • Panoramax: straatfoto\'s op de kaart\n\n • Mediabibliotheek: foto\'s, video\'s en audionotities op één plek\n\n • Gestreepte en gestippelde tracklijnen; reissnelheid instellen voor routeberekening</string>
     <string name="layer_map_appearance">Configureer scherm</string>
     <string name="show_lanes">Rijstroken</string>
     <string name="avoid_unpaved">Geen onverharde wegen</string>

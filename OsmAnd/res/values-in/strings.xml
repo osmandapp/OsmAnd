@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Versi gratis: semua peta satu wilayah (negara atau negara bagian)\n\n • Android Auto gratis; tujuan terakhir, Google Assistant, dan Gemini\n\n • Pencarian di sekitar tempat, peringkat lebih baik, sinonim, toleransi salah ketik\n\n • Bangunan 3D memiliki bayangan, arah matahari dapat diatur\n\n • Panoramax: foto tingkat jalan di peta\n\n • Pustaka media: foto, video, dan catatan audio di satu tempat\n\n • Garis trek putus-putus dan titik-titik; pengaturan kecepatan perjalanan untuk rute</string>
     <string name="rendering_attr_noPolygons_name">Poligon</string>
     <string name="rendering_attr_appMode_name">Modus render</string>
     <string name="rendering_attr_appMode_description">Optimalkan peta untuk</string>
