@@ -1836,8 +1836,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 	/**
 	 * Fits the rect into the middle of the map part a menu leaves uncovered: tileBoxHeightPx below marginTopPx,
-	 * or tileBoxWidthPx at the end side. On a tilted map fits these points of the rect instead of its corners:
-	 * in perspective the rect corners are mostly empty ground and take zoom away.
+	 * or tileBoxWidthPx at the end side. With the OpenGL renderer fits the points on a tilted map and the rect
+	 * on a flat one.
 	 */
 	public void fitRectToUncoveredMap(double left, double right, double top, double bottom, int tileBoxWidthPx,
 	                                  int tileBoxHeightPx, int marginTopPx, @NonNull List<LatLon> points) {
@@ -1887,10 +1887,11 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		}
 
 		MapRendererView renderer = getMapRenderer();
-		if (!rotate && renderer != null && elevationAngle < DEFAULT_ELEVATION_ANGLE) {
+		if (!rotate && renderer != null && (elevationAngle < DEFAULT_ELEVATION_ANGLE || toUncoveredMap)) {
 			float centerX = tb.getCenterPixelX() + dx;
 			float boxTop = tb.getCenterPixelY() + dy - tbh / 2f + tbh * (1 - border) / 2;
-			if (fitRectToTiltedMap(renderer, left, right, top, bottom, points, centerX - tbw * border / 2, boxTop,
+			List<LatLon> fitPoints = elevationAngle < DEFAULT_ELEVATION_ANGLE ? points : null;
+			if (fitRectToTiltedMap(renderer, left, right, top, bottom, fitPoints, centerX - tbw * border / 2, boxTop,
 					centerX + tbw * border / 2, boxTop + tbh * border)) {
 				return;
 			}
