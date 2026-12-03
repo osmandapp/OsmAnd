@@ -116,12 +116,19 @@ public class BackupHelper {
 	private long maximumAccountSize;
 
 	private final BackupListeners backupListeners = new BackupListeners();
+	private final CloudRestoreKey restoreKey;
 
 	public BackupHelper(@NonNull OsmandApplication app) {
 		this.app = app;
 		this.executor = new BackupExecutor(app);
 		this.settings = app.getSettings();
 		this.dbHelper = new BackupDbHelper(app);
+		this.restoreKey = new CloudRestoreKey(app, this);
+	}
+
+	@NonNull
+	public CloudRestoreKey getRestoreKey() {
+		return restoreKey;
 	}
 
 	@NonNull
@@ -261,7 +268,20 @@ public class BackupHelper {
 		settings.BACKUP_LAST_DOWNLOADED_TIME.set(System.currentTimeMillis() + 1);
 	}
 
+	public void saveDeviceRegistration(@NonNull JSONObject result) throws JSONException {
+		settings.BACKUP_DEVICE_ID.set(result.getString("id"));
+		settings.BACKUP_USER_ID.set(result.getString("userid"));
+		settings.BACKUP_NATIVE_DEVICE_ID.set(result.getString("deviceid"));
+		settings.BACKUP_ACCESS_TOKEN.set(result.getString("accesstoken"));
+		settings.BACKUP_ACCESS_TOKEN_UPDATE_TIME.set(result.getString("udpatetime"));
+		if (result.has("email")) {
+			settings.BACKUP_USER_EMAIL.set(result.getString("email"));
+		}
+		resetBackupPurchase();
+	}
+
 	public void logout() {
+		restoreKey.delete();
 		resetBackupPurchase();
 		settings.BACKUP_DEVICE_ID.resetToDefault();
 		settings.BACKUP_ACCESS_TOKEN.resetToDefault();
