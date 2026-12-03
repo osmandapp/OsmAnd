@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Wersja bezpłatna: wszystkie mapy jednego regionu (kraju lub stanu)\n\n • Android Auto za darmo; ostatnie cele, Asystent Google i Gemini\n\n • Wyszukiwanie wokół miejsca, lepsza kolejność wyników, synonimy, tolerancja literówek\n\n • Budynki 3D rzucają cienie, regulowany kierunek słońca\n\n • Panoramax: zdjęcia z poziomu ulicy na mapie\n\n • Biblioteka multimediów: zdjęcia, filmy i notatki audio w jednym miejscu\n\n • Przerywane i kropkowane linie śladów; ustawienia prędkości podróży dla wyznaczania tras</string>
     <string name="release_5_0">
     • Odkrywaj najwyżej oceniane POI w nowym trybie Eksploruj\n\n
     • Wszystkie trasy OSM teraz przeszukiwalne! Wędrówki, jazda na rowerze, MTB i więcej\n\n
