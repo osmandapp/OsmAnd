@@ -1706,8 +1706,10 @@ public class OsmandSettings {
 		return PROXY_HOST.get() != null && PROXY_PORT.get() > 0 && ENABLE_PROXY.get();
 	}
 
-	public final CommonPreference<String> USER_ANDROID_ID = new StringPreference(this, "user_android_id", "").makeGlobal();
-	public final CommonPreference<Long> USER_ANDROID_ID_EXPIRED_TIME = new LongPreference(this, "user_android_id_expired_time", 0).makeGlobal();
+	public static final String USER_ANDROID_ID_ID = "user_android_id";
+	public static final String USER_ANDROID_ID_EXPIRED_TIME_ID = "user_android_id_expired_time";
+	public final CommonPreference<String> USER_ANDROID_ID = new StringPreference(this, USER_ANDROID_ID_ID, "").makeGlobal();
+	public final CommonPreference<Long> USER_ANDROID_ID_EXPIRED_TIME = new LongPreference(this, USER_ANDROID_ID_EXPIRED_TIME_ID, 0).makeGlobal();
 
 
 	public final CommonPreference<Boolean> SAVE_GLOBAL_TRACK_TO_GPX = new BooleanPreference(this, "save_global_track_to_gpx", false).makeGlobal().cache();

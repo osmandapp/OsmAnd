@@ -87,6 +87,9 @@ public class OsmandBackupAgent extends BackupAgentHelper {
 				// The referrer belongs to the backed up install, a new install has to read its own
 				.remove(OsmandSettings.INSTALL_REFERRER_ID)
 				.remove(OsmandSettings.INSTALL_REFERRER_CHECKED_ID)
+				// The install id belongs to the backed up device, a new one is generated on first use
+				.remove(OsmandSettings.USER_ANDROID_ID_ID)
+				.remove(OsmandSettings.USER_ANDROID_ID_EXPIRED_TIME_ID)
 				.apply();
 	}
 }
