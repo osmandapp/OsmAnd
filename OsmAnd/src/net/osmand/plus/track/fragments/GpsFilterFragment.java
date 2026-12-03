@@ -3,7 +3,7 @@ package net.osmand.plus.track.fragments;
 import static net.osmand.IndexConstants.GPX_FILE_EXT;
 
 import android.graphics.Color;
-import android.graphics.drawable.Drawable;
+import android.graphics.PointF;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -135,6 +135,8 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 			if (Algorithms.isEmpty(savedGpxFilePath)) {
 				savedGpxFilePath = savedInstanceState.getString(KEY_SAVED_GPX_FILE_PATH);
 			}
+		} else if (!(getTargetFragment() instanceof TrackMenuFragment)) {
+			startTrackMapSync(true);
 		}
 	}
 
@@ -235,22 +237,8 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	}
 
 	@Override
-	protected void setupControlButtons(@NonNull View view) {
-		super.setupControlButtons(view);
-		setupCenterOnTrackButton(view.findViewById(R.id.map_center_on_track));
-	}
-
-	private void setupCenterOnTrackButton(@NonNull ImageButton centerOnTrackButton) {
-		int backgroundId = isNightMode() ? R.drawable.btn_circle_night : R.drawable.btn_circle;
-		centerOnTrackButton.setBackgroundResource(backgroundId);
-
-		int iconColorId = ColorUtilities.getDefaultIconColorId(isNightMode());
-		Drawable centerOnTrackIcon = getIcon(R.drawable.ic_action_center_on_track, iconColorId);
-		Drawable directedIcon = AndroidUtils.getDrawableForDirection(requireContext(), centerOnTrackIcon);
-		centerOnTrackButton.setImageDrawable(directedIcon);
-
-		centerOnTrackButton.setOnClickListener(v -> adjustMapPosition(getViewY()));
-		AndroidUiHelper.updateVisibility(centerOnTrackButton, true);
+	protected void fitTrackOnMap() {
+		adjustMapPosition(getMenuStatePosY(getCurrentMenuState()));
 	}
 
 	@Override
@@ -268,7 +256,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	@Override
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-		adjustMapPosition(getHeight());
+		postFitTrackOnMap();
 		requireMyActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				dismiss(false);
@@ -348,7 +336,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust,
 	                        int previousMenuState, int newMenuState, int dZoom, boolean animated) {
 		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
-		if (needMapAdjust) {
+		if (needMapAdjust && isTrackMapInSync()) {
 			adjustMapPosition(y);
 		}
 		return y;
@@ -361,6 +349,8 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 			KQuadRect r = gpxFile.getRect();
 
 			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
+			// fitRectToMap takes the offset of the box center from the map center (mirrored in RTL), not its margins
+			PointF mapRatio = app.getMapViewTrackingUtilities().getMapDisplayPositionManager().getMapRatio();
 			int tileBoxWidthPx = 0;
 			int tileBoxHeightPx = 0;
 			int marginStartPx = 0;
@@ -371,9 +361,13 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 				int invisibleMapHeight = contextMenuHeight + getToolbarHeight();
 				tileBoxHeightPx = tb.getPixHeight() - invisibleMapHeight;
 				marginTopPx = getToolbarHeight() + AndroidUtils.getStatusBarHeight(mapActivity);
+				marginTopPx += tileBoxHeightPx / 2 - (int) (mapRatio.y * tb.getPixHeight());
 			} else {
 				tileBoxWidthPx = tb.getPixWidth() - getWidth();
-				marginStartPx = getWidth();
+				boolean rtl = AndroidUtils.isLayoutRtl(app);
+				int offsetX = (rtl ? 0 : getWidth()) + tileBoxWidthPx / 2 - (int) (mapRatio.x * tb.getPixWidth());
+				marginStartPx = rtl ? -offsetX : offsetX;
+				marginTopPx = tb.getPixHeight() / 2 - (int) (mapRatio.y * tb.getPixHeight());
 			}
 			if (r.getLeft() != 0 && r.getRight() != 0) {
 				mapActivity.getMapView().fitRectToMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(),

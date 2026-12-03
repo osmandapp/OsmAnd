@@ -17,8 +17,10 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment.ContextMenuFragmentListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.track.TrackMapSyncButton;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.MapLayers;
+import net.osmand.plus.views.OsmandMapTileView.ViewportListener;
 import net.osmand.plus.views.controls.maphudbuttons.MapButton;
 import net.osmand.plus.views.layers.MapControlsLayer;
 import net.osmand.plus.views.layers.MapInfoLayer;
@@ -28,7 +30,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public abstract class ContextMenuScrollFragment extends ContextMenuFragment implements ContextMenuFragmentListener {
+public abstract class ContextMenuScrollFragment extends ContextMenuFragment implements ContextMenuFragmentListener,
+		ViewportListener {
 
 	public static final String TAG = ContextMenuScrollFragment.class.getSimpleName();
 
@@ -42,6 +45,8 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	@Nullable
 	private RulerWidget rulerWidget;
 	private List<MapButton> mapButtons = new ArrayList<>();
+	@Nullable
+	private TrackMapSyncButton syncButton;
 
 	public float getMiddleStateKoef() {
 		return 0.5f;
@@ -104,6 +109,9 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 
 			MapControlsLayer mapControlsLayer = mapLayers.getMapControlsLayer();
 			mapControlsLayer.removeCustomMapButtons(mapButtons);
+			if (syncButton != null) {
+				mapControlsLayer.removeCustomMapButtons(Collections.singletonList(syncButton));
+			}
 
 			if (rulerWidget != null) {
 				MapInfoLayer mapInfoLayer = mapLayers.getMapInfoLayer();
@@ -120,6 +128,11 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 	protected void setupControlButtons(@NonNull View view) {
 		MapActivity activity = requireMapActivity();
 		MapLayers mapLayers = activity.getMapLayers();
+		syncButton = view.findViewById(R.id.map_center_on_track);
+		if (syncButton != null) {
+			syncButton.setFitTrack(this::fitTrackOnMap);
+			mapLayers.getMapControlsLayer().addCustomizedDefaultMapButton(syncButton);
+		}
 		if (!isPortrait() && hasMapControlsBesideMenuInLandscape()) {
 			AndroidUiHelper.updateVisibility(view.findViewById(R.id.map_hud_controls), false);
 			setupMapRulerWidget(view, mapLayers);
@@ -134,6 +147,56 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 		layer.addCustomizedDefaultMapButtons(mapButtons);
 
 		setupMapRulerWidget(view, mapLayers);
+	}
+
+	protected void fitTrackOnMap() {
+	}
+
+	protected boolean isTrackMapInSync() {
+		return app.getMapViewTrackingUtilities().isTrackMapInSync();
+	}
+
+	protected void startTrackMapSync(boolean inSync) {
+		MapViewTrackingUtilities tracking = app.getMapViewTrackingUtilities();
+		tracking.setTrackMapInSync(inSync && !tracking.isMapLinkedToLocation());
+	}
+
+	@Override
+	public void onResume() {
+		super.onResume();
+		app.getOsmandMap().getMapView().addViewportListener(this);
+	}
+
+	@Override
+	public void onPause() {
+		super.onPause();
+		app.getOsmandMap().getMapView().removeViewportListener(this);
+	}
+
+	/**
+	 * After a rotation the map gets its new size only after this screen has fitted the track: in sync, fit it again.
+	 */
+	@Override
+	public void onViewportChanged() {
+		// a full screen menu leaves no map to fit the track into; a size change of the Android Auto map is not a turn
+		if ((!isPortrait() || getCurrentMenuState() != MenuState.FULL_SCREEN)
+				&& !app.getOsmandMap().getMapView().isCarView()) {
+			postFitTrackOnMap();
+		}
+	}
+
+	/**
+	 * In sync, fits the track once the map position has settled, e.g. after the screen this one replaced is gone.
+	 */
+	protected void postFitTrackOnMap() {
+		View view = getView();
+		if (view != null && isTrackMapInSync()) {
+			view.post(() -> {
+				if (isResumed() && !isHidden() && isTrackMapInSync()) {
+					fitTrackOnMap();
+				}
+			});
+		}
 	}
 
 	protected boolean alwaysShowButtons() {

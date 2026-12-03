@@ -582,9 +582,14 @@ public class TrackDetailsMenu {
 		if (location != null) {
 			mapActivity.refreshMap();
 		}
-		if (!fitTrackOnMapForbidden && fitTrackOnMap) {
+		if (!fitTrackOnMapForbidden && fitTrackOnMap && isMapSyncActive()) {
 			fitTrackOnMap(chart, location, forceFit);
 		}
+	}
+
+	protected boolean isMapSyncActive() {
+		MapActivity mapActivity = getMapActivity();
+		return mapActivity != null && mapActivity.getMapViewTrackingUtilities().isTrackMapInSync();
 	}
 
 	public boolean shouldShowXAxisPoints() {
@@ -630,7 +635,7 @@ public class TrackDetailsMenu {
 		GpxTrackAnalysis analysis = gpxItem.analysis;
 		if (analysis == null || gpxItem.chartTypes == null) {
 			parentView.setVisibility(View.GONE);
-			if (analysis != null && analysis.isBoundsCalculated()) {
+			if (analysis != null && analysis.isBoundsCalculated() && isMapSyncActive()) {
 				mapActivity.getMapView()
 						.fitRectToMap(analysis.getLeft(), analysis.getRight(), analysis.getTop(), analysis.getBottom(), 0, 0, 0);
 			}

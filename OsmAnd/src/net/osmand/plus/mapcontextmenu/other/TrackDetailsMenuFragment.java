@@ -28,17 +28,20 @@ import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.helpers.MapDisplayPositionManager.BoundsChangeListener;
 import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
+import net.osmand.plus.track.TrackMapSyncButton;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
+import net.osmand.plus.views.OsmandMapTileView.ViewportListener;
+import net.osmand.plus.views.controls.MapHudLayout;
 import net.osmand.util.MapUtils;
 
 import java.util.Collections;
 import java.util.List;
 
 public class TrackDetailsMenuFragment extends BaseFullScreenFragment
-		implements OsmAndLocationListener, ICoveredScreenRectProvider {
+		implements OsmAndLocationListener, ICoveredScreenRectProvider, ViewportListener {
 
 	public static final String TAG = "TrackDetailsMenuFragment";
 
@@ -47,6 +50,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	private View view;
 	private View mainView;
 	private BoundsChangeListener boundsChangeListener;
+	private View syncButtonContainer;
+	private TrackMapSyncButton syncButton;
 
 	private boolean locationUpdateStarted;
 
@@ -130,6 +135,12 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		} else {
 			forceFitTrackOnMap = true;
 		}
+		if (!forceFitTrackOnMap && savedInstanceState == null) {
+			app.getMapViewTrackingUtilities().setTrackMapInSync(false);
+		}
+		syncButtonContainer = inflate(R.layout.track_map_sync_button, getMapHudLayout(), false);
+		syncButton = syncButtonContainer.findViewById(R.id.map_center_on_track);
+		syncButton.setFitTrack(() -> updateInfo(true));
 		updateInfo(forceFitTrackOnMap);
 
 		ViewTreeObserver vto = mainView.getViewTreeObserver();
@@ -168,6 +179,15 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		}
 		startLocationUpdate();
 		updateBoundsChangeListener(true);
+		app.getOsmandMap().getMapView().addViewportListener(this);
+		MapHudLayout mapHudLayout = getMapHudLayout();
+		if (mapHudLayout != null && syncButtonContainer != null) {
+			requireMapActivity().getMapLayers().getMapControlsLayer().addCustomizedDefaultMapButton(syncButton);
+			mapHudLayout.addWidget(syncButtonContainer);
+			if (!AndroidUiHelper.isOrientationPortrait(requireMapActivity())) {
+				view.post(() -> updateMapHudVisibleArea(mapHudLayout));
+			}
+		}
 	}
 
 	@Override
@@ -175,6 +195,52 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		super.onPause();
 		stopLocationUpdate();
 		updateBoundsChangeListener(false);
+		app.getOsmandMap().getMapView().removeViewportListener(this);
+		MapHudLayout mapHudLayout = getMapHudLayout();
+		if (mapHudLayout != null && syncButtonContainer != null) {
+			mapHudLayout.removeWidget(syncButtonContainer);
+			requireMapActivity().getMapLayers().getMapControlsLayer().removeCustomMapButtons(Collections.singletonList(syncButton));
+			mapHudLayout.clearExternalVisibleArea();
+		}
+	}
+
+	/**
+	 * In landscape the chart is a panel beside the map: the map controls, the sync button among them, have to be
+	 * laid out on the map part beside it, not under it.
+	 */
+	private void updateMapHudVisibleArea(@NonNull MapHudLayout mapHudLayout) {
+		if (isResumed()) {
+			Rect visibleArea = AndroidUtils.getViewBoundOnScreen(mapHudLayout);
+			Rect panel = AndroidUtils.getViewBoundOnScreen(view);
+			if (panel.centerX() < visibleArea.centerX()) {
+				visibleArea.left = panel.right;
+			} else {
+				visibleArea.right = panel.left;
+			}
+			mapHudLayout.setExternalVisibleArea(visibleArea);
+		}
+	}
+
+	/**
+	 * After a rotation the map gets its new size only after this screen has fitted the track: in sync, fit it again.
+	 */
+	@Override
+	public void onViewportChanged() {
+		// a size change of the Android Auto map is not a turn of this screen
+		if (mainView != null && app.getMapViewTrackingUtilities().isTrackMapInSync()
+				&& !app.getOsmandMap().getMapView().isCarView()) {
+			mainView.post(() -> {
+				if (isResumed() && app.getMapViewTrackingUtilities().isTrackMapInSync()) {
+					updateInfo(true);
+				}
+			});
+		}
+	}
+
+	@Nullable
+	private MapHudLayout getMapHudLayout() {
+		MapActivity mapActivity = getMapActivity();
+		return mapActivity != null ? mapActivity.findViewById(R.id.map_hud_layout) : null;
 	}
 
 	private void updateBoundsChangeListener(boolean listen) {

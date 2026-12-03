@@ -399,6 +399,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 					Zoom zoom = getCurrentZoom();
                     MapRendererView mapRendererView = getMapRenderer();
 					if (zoom.isZoomOutAllowed(mapRendererView)) {
+						mapViewTrackingUtilities.setTrackMapInSync(false);
 						zoom.zoomOut(mapRendererView);
 						getAnimatedDraggingThread().startZooming(zoom.getBaseZoom(), zoom.getZoomFloatPart(), null, false);
 						if (wasMapLinkedBeforeGesture) {
@@ -686,6 +687,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		for (MapZoomChangeListener listener : manualZoomListeners) {
 			listener.onMapZoomChanged(true);
 		}
+		mapViewTrackingUtilities.setTrackMapInSync(false);
 	}
 
 	public boolean is3DMode() {
@@ -1882,7 +1884,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (rtl) {
 			dx = -dx;
 		}
-		boolean routeMenu = mapActivity != null && mapActivity.getMapRouteInfoMenu().isVisible();
+		// a fit to the map center is not shifted into the map part beside the route menu
+		boolean routeMenu = !toMapCenter && mapActivity != null && mapActivity.getMapRouteInfoMenu().isVisible();
 		if (routeMenu) {
 			dx += (rtl ? tbw / 2 : tb.getPixWidth() - tbw / 2) - tb.getCenterPixelX();
 			dy += tbh / 2 - tb.getCenterPixelY();
@@ -2143,6 +2146,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			int zoomDir = event.getAxisValue(MotionEvent.AXIS_VSCROLL) < 0 ? -1 : 1;
 			int endZoom = normalizeZoomWithLimits(getZoom() + zoomDir);
 			float zoomFloatPart = getZoomFloatPart();
+			mapViewTrackingUtilities.setTrackMapInSync(false);
 			if (hasMapRenderer()) {
 				getAnimatedDraggingThread().startZooming(endZoom, zoomFloatPart, latlon, true);
 			} else {
@@ -2628,6 +2632,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			}
 
 			if (deltaZoom != 0 || relAngle != 0) {
+				mapViewTrackingUtilities.setTrackMapInSync(false);
 				if (isPinchZoomMagnificationEnabled && relativeToStart > 1.0 && mapRenderer != null ) {
                     int multiTouchFirstX;
                     int multiTouchFirstY;
@@ -2688,6 +2693,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 		@Override
 		public void onZooming(double relativeToStart) {
+			mapViewTrackingUtilities.setTrackMapInSync(false);
 			double dz = (relativeToStart - 1) * DoubleTapScaleDetector.SCALE_PER_SCREEN;
 			changeZoomPosition((float) dz, 0);
 		}
@@ -2699,6 +2705,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				Zoom zoom = getCurrentZoom();
                 MapRendererView mapRendererView = getMapRenderer();
 				if (zoom.isZoomInAllowed(mapRendererView)) {
+					mapViewTrackingUtilities.setTrackMapInSync(false);
 					zoom.zoomIn(mapRendererView);
 
 					RotatedTileBox tb = getCurrentRotatedTileBox();
@@ -2880,6 +2887,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		@Override
 		public boolean onScroll(MotionEvent e1, @NonNull MotionEvent e2, float distanceX, float distanceY) {
 			if (multiTouchSupport == null || (!multiTouchSupport.isInTiltMode() && !multiTouchSupport.isInZoomAndRotationMode())) {
+				mapViewTrackingUtilities.setTrackMapInSync(false);
 				MapRendererView mapRenderer = getMapRenderer();
 				if (mapRenderer != null && e1 != null) {
 					if (rememberTargetPosition(mapRenderer)) {
