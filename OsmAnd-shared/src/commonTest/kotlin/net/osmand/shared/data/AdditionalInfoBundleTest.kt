@@ -216,7 +216,8 @@ class AdditionalInfoBundleTest {
 			"vendor:content" to "abc",
 			"vendor:wikipedia" to "en:Richmond, Virginia",
 			"vendor:short_description" to "Trail note",
-			"vendor:wiki_lang" to "uk"
+			"vendor:wiki_lang" to "uk",
+			"routeplanner:country" to "Ukraine"
 		)
 		val stored = custom + mapOf(
 			"subtype" to MapPoiTypes.ROUTE_ARTICLE,
@@ -231,6 +232,7 @@ class AdditionalInfoBundleTest {
 			"route:ref" to "A1",
 			"route_ref:de_lijn" to "1;2",
 			"operator:route_id" to "2",
+			"climbing:routes" to "12",
 			"osm_tag_vendor:content_id" to "OSM",
 			"osmand:route_id" to "service",
 			"hidden" to "true"

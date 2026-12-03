@@ -355,7 +355,10 @@ class AdditionalInfoBundle(
 
 	private fun hasCustomNamespace(key: String): Boolean {
 		val prefix = key.substringBefore(':', "")
-		return prefix.isNotEmpty() && RESERVED_POI_KEYS.none { it in prefix } && getPoiAdditionalType(prefix, null) == null
+		// OSM keys join words with '_' (route_ref), a custom XML prefix is one word (routeplanner)
+		val prefixWords = "_${prefix}_"
+		return prefix.isNotEmpty() && RESERVED_POI_KEYS.none { "_${it}_" in prefixWords }
+				&& getPoiAdditionalType(prefix, null) == null
 	}
 
 	companion object {
