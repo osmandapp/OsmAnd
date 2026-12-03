@@ -1,0 +1,314 @@
+package net.osmand.plus.extensions
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.OnBackPressedCallback
+import androidx.core.os.bundleOf
+import androidx.fragment.app.Fragment
+import net.osmand.PlatformUtil
+import net.osmand.plus.OsmandApplication
+import net.osmand.plus.Version
+import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.utils.AndroidUtils
+import net.osmand.plus.views.OsmandMapTileView
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
+import java.util.Locale
+
+/**
+ * Hosts a web extension in a panel over the map: a WebView whose pages come from the extension folder,
+ * plus the `osmand.*` JS API (see [WebExtensionCalls]). The map stays visible and interactive above
+ * the panel; touches outside the panel go to the map.
+ *
+ * Pages are served from the origin `https://<id>.ext.osmand.invalid/`; every other request is refused,
+ * so an extension works offline and sees only its own files.
+ */
+class WebExtensionFragment : Fragment() {
+
+	lateinit var app: OsmandApplication
+		private set
+	private var extension: WebExtension? = null
+	private var webView: WebView? = null
+	private var panel: FrameLayout? = null
+	private var panelFraction = 0f
+	private var lastMapSignature: String? = null
+	private val handler = Handler(Looper.getMainLooper())
+
+	var overlayLayer: ExtensionOverlayLayer? = null
+		private set
+
+	val mapView: OsmandMapTileView?
+		get() = (activity as? MapActivity)?.mapView
+
+	val outDir: File
+		get() = File(app.cacheDir, "extensions/${requireExtension().id}").also { it.mkdirs() }
+
+	private val mapPoll = object : Runnable {
+		override fun run() {
+			val tb = mapView?.rotatedTileBox
+			if (tb != null && webView != null) {
+				val signature = String.format(Locale.US, "%.6f,%.6f,%.3f,%.1f,%d,%d,%d",
+					tb.latitude, tb.longitude, tb.zoom + tb.zoomFloatPart, tb.rotate,
+					tb.pixWidth, tb.pixHeight, panel?.height ?: 0)
+				if (signature != lastMapSignature) {
+					lastMapSignature = signature
+					emit("map", getMapState())
+				}
+			}
+			handler.postDelayed(this, MAP_POLL_MS)
+		}
+	}
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		app = requireActivity().application as OsmandApplication
+		extension = WebExtension.load(app, requireArguments().getString(ARG_EXTENSION, ""))
+		requireActivity().onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+			override fun handleOnBackPressed() {
+				val view = webView
+				if (view != null && view.canGoBack()) view.goBack() else dismiss()
+			}
+		})
+	}
+
+	@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
+		val extension = extension
+		if (extension == null) {
+			dismiss()
+			return null
+		}
+		val context = requireContext()
+		// The root is not clickable: touches outside the panel fall through to the map below.
+		val root = FrameLayout(context)
+		val panel = FrameLayout(context).apply {
+			setBackgroundColor(0xFFFFFFFF.toInt())
+			elevation = AndroidUtils.dpToPx(context, 12f).toFloat()
+			isClickable = true
+		}
+		this.panel = panel
+		panelFraction = extension.panelHeight
+		root.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM))
+		root.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+			if (bottom - top != oldBottom - oldTop) applyPanelHeight()
+		}
+
+		WebView.setWebContentsDebuggingEnabled(Version.isDeveloperVersion(app))
+		val webView = WebView(context)
+		this.webView = webView
+		webView.settings.apply {
+			javaScriptEnabled = true
+			domStorageEnabled = true
+			allowFileAccess = false
+			allowContentAccess = false
+		}
+		webView.addJavascriptInterface(WebExtensionCalls(this, extension), WebExtensionCalls.JS_INTERFACE)
+		webView.webChromeClient = object : WebChromeClient() {
+			override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+				LOG.info("[${extension.id}] ${m.message()} (${m.sourceId()}:${m.lineNumber()})")
+				return true
+			}
+		}
+		webView.webViewClient = object : WebViewClient() {
+			override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+				serve(extension, request)
+
+			// Only the extension's own origin; no navigation to the web.
+			override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+				!isOwnHost(extension, request.url.host)
+		}
+		panel.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+		val page = requireArguments().getString(ARG_PAGE)
+		webView.loadUrl("${origin(extension)}/${if (page.isNullOrEmpty()) extension.entry else page}")
+		return root
+	}
+
+	override fun onResume() {
+		super.onResume()
+		val mapView = mapView
+		if (mapView != null && overlayLayer == null) {
+			overlayLayer = ExtensionOverlayLayer(requireContext()).also { mapView.addLayer(it, OVERLAY_Z_ORDER) }
+		}
+		handler.post(mapPoll)
+	}
+
+	override fun onPause() {
+		super.onPause()
+		handler.removeCallbacks(mapPoll)
+	}
+
+	override fun onDestroyView() {
+		super.onDestroyView()
+		overlayLayer?.let { layer ->
+			mapView?.let {
+				it.removeLayer(layer)
+				it.refreshMap()
+			}
+		}
+		overlayLayer = null
+		webView?.destroy()
+		webView = null
+		panel = null
+	}
+
+	fun getMapState(): JSONObject {
+		val state = JSONObject()
+		val tb = mapView?.rotatedTileBox ?: return state
+		val visibleHeight = tb.pixHeight - (panel?.height ?: 0)
+		val bounds = tb.latLonBounds
+		val center = JSONObject()
+			.put("lat", tb.getLatFromPixel(tb.pixWidth / 2f, visibleHeight / 2f))
+			.put("lon", tb.getLonFromPixel(tb.pixWidth / 2f, visibleHeight / 2f))
+		return state
+			.put("lat", tb.latitude)
+			.put("lon", tb.longitude)
+			.put("zoom", tb.zoom + tb.zoomFloatPart)
+			.put("rotate", tb.rotate.toDouble())
+			.put("width", tb.pixWidth)
+			.put("height", tb.pixHeight)
+			.put("density", tb.density.toDouble())
+			.put("mapDensity", tb.mapDensity)
+			.put("north", bounds.top)
+			.put("south", bounds.bottom)
+			.put("west", bounds.left)
+			.put("east", bounds.right)
+			.put("visibleHeight", visibleHeight)
+			.put("visibleCenter", center)
+			.put("metersPerPixel",
+				tb.getDistance(0, tb.pixHeight / 2, tb.pixWidth, tb.pixHeight / 2) / tb.pixWidth)
+	}
+
+	fun setPanelHeight(fraction: Float) {
+		panelFraction = fraction.coerceIn(MIN_PANEL_HEIGHT, 1f)
+		applyPanelHeight()
+	}
+
+	private fun applyPanelHeight() {
+		val root = view ?: return
+		val panel = panel ?: return
+		if (root.height == 0) return
+		val lp = panel.layoutParams as FrameLayout.LayoutParams
+		lp.height = (root.height * panelFraction).toInt()
+		panel.layoutParams = lp
+	}
+
+	fun print(title: String) {
+		val webView = webView ?: return
+		val printManager = requireContext().getSystemService(Context.PRINT_SERVICE) as PrintManager
+		printManager.print(title, webView.createPrintDocumentAdapter(title), PrintAttributes.Builder().build())
+	}
+
+	fun dismiss() {
+		val fm = parentFragmentManager
+		if (!fm.isStateSaved) {
+			fm.beginTransaction().remove(this).commitAllowingStateLoss()
+		}
+	}
+
+	fun resolve(callId: String, result: Any?, error: String?) {
+		val answer = JSONObject()
+		if (error != null) answer.put("error", error) else answer.put("result", result ?: JSONObject.NULL)
+		js("window.osmand && osmand._resolve(${JSONObject.quote(callId)},$answer)")
+	}
+
+	private fun emit(event: String, data: JSONObject) {
+		js("window.osmand && osmand._emit(${JSONObject.quote(event)},$data)")
+	}
+
+	private fun js(script: String) {
+		webView?.evaluateJavascript(script, null)
+	}
+
+	private fun requireExtension(): WebExtension = extension ?: error("extension is not loaded")
+
+	private fun origin(extension: WebExtension) = "https://${extension.id}$HOST_SUFFIX"
+
+	private fun isOwnHost(extension: WebExtension, host: String?) = host == extension.id + HOST_SUFFIX
+
+	private fun serve(extension: WebExtension, request: WebResourceRequest): WebResourceResponse? {
+		if (!isOwnHost(extension, request.url.host)) {
+			// Extensions are offline: no network unless a future permission allows it.
+			return emptyResponse(403, "Forbidden")
+		}
+		val path = request.url.path.takeUnless { it.isNullOrEmpty() || it == "/" } ?: "/${extension.entry}"
+		return try {
+			if (path == API_JS_PATH) {
+				return response("application/javascript", WebExtensionCalls.API_JS.byteInputStream())
+			}
+			val (base, relative) = if (path.startsWith(OUT_PATH)) {
+				outDir to path.removePrefix(OUT_PATH)
+			} else {
+				extension.dir to path.removePrefix("/")
+			}
+			val file = File(base, relative).canonicalFile
+			if (!file.path.startsWith(base.canonicalPath + File.separator) || !file.isFile) {
+				emptyResponse(404, "Not found")
+			} else {
+				response(mimeType(file.name), FileInputStream(file))
+			}
+		} catch (e: Exception) {
+			LOG.error("Cannot serve $path", e)
+			null
+		}
+	}
+
+	companion object {
+		@JvmField
+		val TAG: String = WebExtensionFragment::class.java.simpleName
+		private val LOG = PlatformUtil.getLog(WebExtensionFragment::class.java)
+
+		private const val ARG_EXTENSION = "extension"
+		private const val ARG_PAGE = "page"
+		private const val HOST_SUFFIX = ".ext.osmand.invalid"
+		private const val API_JS_PATH = "/__osmand/api.js"
+		const val OUT_PATH = "/__osmand/out/"
+		private const val MAP_POLL_MS = 250L
+		private const val MIN_PANEL_HEIGHT = 0.15f
+		private const val OVERLAY_Z_ORDER = 9.5f
+
+		fun showInstance(mapActivity: MapActivity, extension: WebExtension, page: String?) {
+			val fm = mapActivity.supportFragmentManager
+			fm.findFragmentByTag(TAG)?.let { fm.beginTransaction().remove(it).commitNowAllowingStateLoss() }
+			val fragment = WebExtensionFragment().apply {
+				arguments = bundleOf(ARG_EXTENSION to extension.id, ARG_PAGE to page)
+			}
+			fm.beginTransaction().add(android.R.id.content, fragment, TAG).commitAllowingStateLoss()
+		}
+
+		private fun response(mime: String, data: InputStream) =
+			WebResourceResponse(mime, "utf-8", 200, "OK", mapOf("Cache-Control" to "no-store"), data)
+
+		private fun emptyResponse(code: Int, reason: String) =
+			WebResourceResponse("text/plain", "utf-8", code, reason, null, ByteArrayInputStream(ByteArray(0)))
+
+		private fun mimeType(name: String): String = when (name.substringAfterLast('.').lowercase(Locale.US)) {
+			"html", "htm" -> "text/html"
+			"js" -> "application/javascript"
+			"css" -> "text/css"
+			"svg" -> "image/svg+xml"
+			"png" -> "image/png"
+			"jpg", "jpeg" -> "image/jpeg"
+			"json" -> "application/json"
+			else -> "application/octet-stream"
+		}
+	}
+}
