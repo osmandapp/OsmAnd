@@ -55,6 +55,7 @@ import java.util.List;
 
 public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCompassListener {
 
+	private static final float MAX_CIRCLE_SHIFT_DP = 1;
 	private static final int TEXT_SIZE = 14;
 	private static final float COMPASS_CIRCLE_FITTING_RADIUS_COEF = 1.25f;
 	private static final float CIRCLE_ANGLE_STEP = 5;
@@ -124,7 +125,9 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 
 	private float cachedHeading;
 	private boolean sphericalMap;
-	private volatile boolean circlesShown;
+	// Renderer zoom of the last circles draw and how far the map zoom may move away from it
+	private volatile float drawnZoom = Float.NaN;
+	private volatile float maxZoomShift;
 
 	private PointI location31;
 	private PointI screenPoint31;
@@ -310,7 +313,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
 		AnimateDraggingMapThread animatedThread = mapView.getAnimatedDraggingThread();
 
-		circlesShown = false;
+		drawnZoom = Float.NaN;
 		if (isRulerWidgetOn()) {
 			OsmandApplication app = view.getApplication();
 			OsmandSettings settings = app.getSettings();
@@ -333,9 +336,9 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 			drawCenterIcon(canvas, tb, center, drawSettings.isNightMode(), radiusRulerNightMode);
 
 			if (showRadiusRuler && currentCenterLatLon != null) {
-				circlesShown = true;
 				boolean zoomAnimating = tb.isZoomAnimated() || animatedThread.isAnimatingMapZoom();
 				updateData(tb, center, zoomAnimating);
+				rememberDrawnZoom();
 				if (showCompass) {
 					updateHeading();
 					resetDrawingPaths();
@@ -363,9 +366,20 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 	@Override
 	public void onUpdateFrame(MapRendererView mapRenderer) {
 		super.onUpdateFrame(mapRenderer);
-		// Button zoom is animated by the renderer alone, the canvas layers are not redrawn meanwhile
-		if (circlesShown && view.getAnimatedDraggingThread().isAnimatingMapZoom()) {
+		// Zoom animations are played by the renderer and don't redraw the canvas layers,
+		// so redraw the circles once they visibly fall behind the map
+		float drawnZoom = this.drawnZoom;
+		if (!Float.isNaN(drawnZoom) && Math.abs(mapRenderer.getZoom() - drawnZoom) > maxZoomShift) {
 			view.refreshMap();
+		}
+	}
+
+	private void rememberDrawnZoom() {
+		MapRendererView mapRenderer = getMapRenderer();
+		if (mapRenderer != null && maxRadius > 0) {
+			// The outer circle grows by maxRadius * (2^zoomShift - 1) pixels
+			maxZoomShift = (float) (Math.log1p(AndroidUtils.dpToPx(app, MAX_CIRCLE_SHIFT_DP) / maxRadius) / Math.log(2));
+			drawnZoom = mapRenderer.getZoom();
 		}
 	}
 
