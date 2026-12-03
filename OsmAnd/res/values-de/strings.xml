@@ -5404,4 +5404,13 @@
     <string name="free_region_maps_deactivated">Die Karten von %2$s bleiben deaktiviert. %1$s wurde nicht heruntergeladen.</string>
     <string name="free_region_activate_title">Ihre kostenlose Region ändern?</string>
     <string name="free_region_activate_descr">Die kostenlose Version enthält Karten einer Region. %1$s wird zu Ihrer kostenlosen Region, und die Karten von %2$s werden deaktiviert.</string>
+    <string name="shadows_hillshade_description">Schatten sind deaktiviert während Gelände das Relief anzeigt: Relief wirft bereits Schatten.</string>
+    <string name="terrain_shadows_hillshade_footer">Geländeschatten sind deaktiviert während Gelände das Relief anzeigt: Relief wirft bereits Schatten.</string>
+    <string name="gpx_line_style_desc_unavailable_for_3d">Gestrichelte und gepunktete Linienstile sind für 3D-Tracks nicht verfügbar.</string>
+    <string name="attach_to_track">Auf Track einrasten</string>
+    <string name="free_region_replace_used_title">Kostenloses Ersetzen wurde bereits verwendet</string>
+    <string name="gpx_line_style_desc_unavailable_for_color">Gestrichelte und gepunktete Linienstile sind für nicht-ausgefüllte Tracks nicht verfügbar.</string>
+    <string name="gpx_color_unavailable_for_line_style">Diese Einfärbung ist für nicht ausgefüllte Linienstile nicht verfügbar.</string>
+    <string name="gpx_color_desc_unavailable_for_style">Nur ausgefüllte Track-Farben sind verfügbar für gestrichelte oder gepunktete Linienstile.</string>
+    <string name="gpx_line_style_solid">Ausgefüllt</string>
 </resources>

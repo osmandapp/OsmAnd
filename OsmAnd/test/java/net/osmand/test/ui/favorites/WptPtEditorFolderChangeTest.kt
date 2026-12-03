@@ -10,7 +10,6 @@ import net.osmand.data.LatLon
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.mapcontextmenu.editors.WptPtEditor
 import net.osmand.plus.mapcontextmenu.editors.WptPtEditorFragment
-import net.osmand.plus.mapcontextmenu.editors.icon.EditorIconController
 import net.osmand.plus.render.RenderingIcons
 import net.osmand.shared.gpx.GpxFile
 import net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME
@@ -100,7 +99,7 @@ class WptPtEditorFolderChangeTest : AndroidTest() {
 	private fun selectedIcon(editor: WptPtEditorFragment): String? {
 		var iconKey: String? = null
 		scenarioRule.scenario.onActivity {
-			iconKey = EditorIconController.getInstance(app, editor, editor.iconName).selectedIconKey
+			iconKey = editor.iconController.selectedIconKey
 		}
 		return iconKey
 	}

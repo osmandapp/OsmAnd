@@ -5537,4 +5537,6 @@
     <string name="shared_string_resolution">Роздільна здатність</string>
     <string name="gpx_line_style_solid">Твердий</string>
     <string name="astro_az_short">Az</string>
+    <string name="route_calculation_fast_mixed_maps_warning">Карти мають різні дати: %1$s. Швидкий маршрут може бути неповним, оновіть карти.</string>
+    <string name="shadows_hillshade_description">Тіні вимкнено, поки на рельєфі показано Пагорбну тінь: Пагорбна тінь вже затінює рельєф.</string>
 </resources>

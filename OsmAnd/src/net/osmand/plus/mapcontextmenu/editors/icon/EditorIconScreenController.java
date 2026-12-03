@@ -115,7 +115,7 @@ public class EditorIconScreenController implements IDialogController {
 	}
 
 	private void showCategoriesPopUpMenu(@NonNull View view) {
-		boolean nightMode = centralController.isNightMode();
+		boolean nightMode = screen != null && screen.isNightMode();
 		boolean previousCategoryIsTop = false;
 		List<PopUpMenuItem> items = new ArrayList<>();
 		for (IconsCategory category : centralController.getCategories()) {

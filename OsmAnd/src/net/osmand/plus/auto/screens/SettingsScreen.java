@@ -19,7 +19,6 @@ import net.osmand.plus.R;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.AndroidAutoMapMode;
 
-import java.util.Locale;
 
 /**
  * Settings screen demo.
@@ -92,7 +91,7 @@ public final class SettingsScreen extends BaseAndroidAutoScreen {
 		CarIcon icon = new CarIcon.Builder(IconCompat.createWithResource(getApp(), R.drawable.ic_action_map_magnifier)).build();
 		Row.Builder magnifierRowBuilder = new Row.Builder()
 				.setTitle(getApp().getString(R.string.map_magnifier))
-				.addText(String.format(Locale.US, "%d %%",
+				.addText(MapMagnifierScreen.formatPercent(
 						Math.round(100 * getApp().getOsmandMap().getMapDensity())))
 				.setImage(icon)
 				.setBrowsable(true)

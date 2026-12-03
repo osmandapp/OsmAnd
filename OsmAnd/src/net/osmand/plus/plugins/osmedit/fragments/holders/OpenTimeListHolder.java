@@ -92,12 +92,12 @@ public class OpenTimeListHolder extends RecyclerView.ViewHolder {
 					int timeSpanPosition = i;
 					deleteTimeSpanImageButton.setOnClickListener(v -> {
 						if (startTimes.size() == 1) {
-							openingHours.getRules().remove(position);
+							openingHoursAdapter.removeOpeningHoursRule(position);
 						} else {
 							rule.deleteTimeRange(timeSpanPosition);
+							openingHoursAdapter.updateHoursData();
+							editPoiAdapterListener.dataChanged();
 						}
-						openingHoursAdapter.updateHoursData();
-						editPoiAdapterListener.dataChanged();
 					});
 					timeListContainer.addView(timeFromToLayout);
 				}
@@ -115,11 +115,7 @@ public class OpenTimeListHolder extends RecyclerView.ViewHolder {
 
 				deleteItemImageButton.setVisibility(View.VISIBLE);
 				deleteItemImageButton.setImageDrawable(openingHoursAdapter.getDeleteDrawable());
-				deleteItemImageButton.setOnClickListener(v -> {
-					openingHours.getRules().remove(position);
-					openingHoursAdapter.updateHoursData();
-					editPoiAdapterListener.dataChanged();
-				});
+				deleteItemImageButton.setOnClickListener(v -> openingHoursAdapter.removeOpeningHoursRule(position));
 				addTimeSpanButton.setVisibility(View.GONE);
 			}
 		}
