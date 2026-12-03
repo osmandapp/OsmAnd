@@ -111,10 +111,9 @@
         "New Delhi > Delhi | India",
         "New Haven, New London > Connecticut | United States",
         "New Town > West Bengal | India",
-        "Newark > Ohio | United States",
         "Newark > Delaware | United States",
+        "Newark > Ohio | United States",
         "Newburgh > Albany and surroundings | United States",
-        "Newburyport, Newton > Massachusetts | United States",
         "Newcastle > KwaZulu-Natal | South Africa",
         "Newcastle upon Tyne > North East England | United Kingdom",
         "Newmarket > Toronto | Canada",
@@ -122,9 +121,10 @@
         "Newport > Wales | United Kingdom",
         "Newport News > Virginia | United States",
         "Newry > Northern Ireland | United Kingdom",
-        "Невинномысск > Stavropol Krai | Russia",
-        "兰州新区 > Gansu Province | China",
-        "新北市 > Taiwan",
+        "Newton, Newburyport > Massachusetts | United States",
+        "Невинномысск (Newinnomyssk) > Stavropol Krai | Russia",
+        "兰州新区 (Lanzhou New Area) > Gansu Province | China",
+        "新北市 (New Taipei) > Taiwan",
         "Geneva | Switzerland",
         "New Brunswick | Canada",
         "New Hampshire | United States",
@@ -174,8 +174,8 @@
         "[Regions]",
         "Washington | United States",
         "[Maps]",
-        "Washington > Pennsylvania | United States",
         "Washington > District of Columbia | United States",
+        "Washington > Pennsylvania | United States",
         "Washington | United States"
       ]
     },
@@ -190,7 +190,7 @@
         "San Juan > Puerto Rico",
         "San Juan > Venezuela",
         "San Juan del Río > Querétaro | Mexico",
-        "St. John's > Newfoundland and Labrador | Canada",
+        "St. John's (San Juan) > Newfoundland and Labrador | Canada",
         "San Juan | Argentina"
       ]
     },
@@ -200,7 +200,7 @@
       "screen": [
         "[Maps]",
         "Santo Domingo de los Tsáchilas > Ecuador",
-        "Santo Domingo Oeste, Santo Domingo > Dominican Republic"
+        "Santo Domingo, Santo Domingo Este > Dominican Republic"
       ]
     },
     {
@@ -208,7 +208,7 @@
       "query": "sanhe",
       "screen": [
         "[Maps]",
-        "三河市 > Hebei Province | China"
+        "三河市 (Sanhe) > Hebei Province | China"
       ]
     },
     {

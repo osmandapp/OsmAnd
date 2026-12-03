@@ -168,8 +168,18 @@ public class DownloadSearchUIModel {
 
 		List<CityItem> cities = new ArrayList<>();
 		for (Amenity amenity : amenities) {
-			// the request is matched against the localized name, so show that one in the row
-			cities.add(new CityItem(amenity.getName(lang, translit), amenity, null));
+			// the request is matched against the localized name, so show that one in the row; a city
+			// found by another of its names shows that name in brackets, as the main search does
+			String name = amenity.getName(lang, translit);
+			if (!matcher.matches(name)) {
+				for (String otherName : amenity.getOtherNames(true)) {
+					if (matcher.matches(otherName)) {
+						name = ctx.getString(R.string.ltr_or_rtl_combine_with_brackets, name, otherName);
+						break;
+					}
+				}
+			}
+			cities.add(new CityItem(name, amenity, null));
 		}
 		return cities;
 	}
@@ -225,7 +235,11 @@ public class DownloadSearchUIModel {
 			(isRegion(row) ? regions : maps).add(row);
 		}
 		Collator collator = OsmAndCollator.primaryCollator();
-		Comparator<Object> comparator = (row1, row2) -> collator.compare(getSortName(row1), getSortName(row2));
+		Comparator<Object> comparator = (row1, row2) -> {
+			int result = collator.compare(getSortName(row1), getSortName(row2));
+			// the same place in different maps is ordered by the map name, the title of the row
+			return result != 0 ? result : collator.compare(getTitle(row1), getTitle(row2));
+		};
 		Collections.sort(regions, comparator);
 		Collections.sort(maps, comparator);
 
@@ -319,9 +333,13 @@ public class DownloadSearchUIModel {
 				shownMaps.add(item);
 			}
 		}
+		// the shorter the name, the more of it the request covers: the closest places of a map are the
+		// ones kept, and the closest of the two is named first
+		List<CityItem> byCloseness = new ArrayList<>(cities);
+		byCloseness.sort(Comparator.comparingInt(city -> city.getName().length()));
 		List<CityItem> result = new ArrayList<>();
 		Map<IndexItem, Integer> singlePlaceRows = new HashMap<>();
-		for (CityItem city : cities) {
+		for (CityItem city : byCloseness) {
 			if (city.getIndexItem() == null) {
 				city.setIndexItem(resolveCityMap(indexes, city));
 			}
