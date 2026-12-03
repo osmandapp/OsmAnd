@@ -737,7 +737,7 @@ public abstract class ContextMenuFragment extends BaseFullScreenFragment impleme
 		// The map is drawn under the status bar, but the route is not to be fitted there
 		int top = Math.max(0, AndroidUtils.getStatusBarHeight(mapActivity) - map[1]);
 		View topWidgets = mapActivity.findViewById(R.id.top_widgets_panel);
-		if (topWidgets != null && topWidgets.getVisibility() == View.VISIBLE) {
+		if (topWidgets != null && topWidgets.isShown()) {
 			top = Math.max(top, AndroidUtils.getViewBoundOnScreen(topWidgets).bottom - map[1]);
 		}
 		RotatedTileBox tb = mapView.getRotatedTileBox();
