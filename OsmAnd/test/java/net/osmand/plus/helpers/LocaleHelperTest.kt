@@ -1,8 +1,10 @@
 package net.osmand.plus.helpers
 
 import android.app.LocaleManager
+import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.core.app.LocaleManagerCompat
@@ -14,11 +16,14 @@ import net.osmand.plus.settings.backend.OsmandSettings
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * The app language on Android 13+, where Android keeps its own per-app language next to
@@ -102,10 +107,8 @@ class LocaleHelperTest {
 		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
 
 		// Display language in OsmAnd settings. Without an activity AppCompat cannot hand the language
-		// to Android, so the test does it the way the hand-over would
-		setAppLocales(LocaleListCompat.forLanguageTags(appLanguage))
-		instrumentation.runOnMainSync { app.settings.PREFERRED_LOCALE.set(appLanguage) }
-		instrumentation.waitForIdleSync()
+		// to Android, so the test does it before the hand-over runs, the way the hand-over would
+		setAppLocales(LocaleListCompat.forLanguageTags(appLanguage)) { app.settings.PREFERRED_LOCALE.set(appLanguage) }
 
 		// Then System default in App info, while the app is still running
 		setAppLocales(LocaleListCompat.getEmptyLocaleList())
@@ -131,6 +134,20 @@ class LocaleHelperTest {
 		instrumentation.waitForIdleSync()
 
 		assertEquals("", app.settings.PREFERRED_LOCALE.get())
+	}
+
+	@Test
+	fun languageInAppInfoReplacesSystemDefaultWhileRunning() {
+		writePreferredLocale("")
+		localeState.edit().clear().commit()
+		setAppLocales(LocaleListCompat.getEmptyLocaleList())
+		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
+
+		// A language in App info while OsmAnd runs on System default
+		setAppLocales(LocaleListCompat.forLanguageTags(appLanguage))
+
+		assertEquals(appLanguage, app.settings.PREFERRED_LOCALE.get())
+		assertEquals(appLanguage, localeHelper.preferredLocale?.language)
 	}
 
 	@Test
@@ -164,8 +181,37 @@ class LocaleHelperTest {
 		editor.commit()
 	}
 
-	private fun setAppLocales(locales: LocaleListCompat) {
-		app.getSystemService(LocaleManager::class.java).applicationLocales = locales.unwrap() as LocaleList
-		assertEquals(locales, LocaleManagerCompat.getApplicationLocales(app))
+	// Sets the language as App info does, right after beforeChange on the main thread. When the language the app gets
+	// changes, waits until Android has passed it to the running app and the app has handled it, so that no change
+	// reaches a later step
+	private fun setAppLocales(locales: LocaleListCompat, beforeChange: () -> Unit = {}) {
+		val systemLocale = LocaleManagerCompat.getSystemLocales(app)[0]
+		val appLocale = { list: LocaleListCompat -> if (list.isEmpty) systemLocale else list[0] }
+		val changes = appLocale(locales) != appLocale(LocaleManagerCompat.getApplicationLocales(app))
+		val language = appLocale(locales)!!.language
+		val delivered = CountDownLatch(1)
+		val callbacks = object : ComponentCallbacks {
+			override fun onConfigurationChanged(newConfig: Configuration) {
+				if (newConfig.locales[0].language == language) {
+					delivered.countDown()
+				}
+			}
+
+			override fun onLowMemory() {}
+		}
+		app.registerComponentCallbacks(callbacks)
+		try {
+			instrumentation.runOnMainSync {
+				beforeChange()
+				app.getSystemService(LocaleManager::class.java).applicationLocales = locales.unwrap() as LocaleList
+			}
+			assertEquals(locales, LocaleManagerCompat.getApplicationLocales(app))
+			if (changes) {
+				assertTrue("Android did not pass the language to the app", delivered.await(10, TimeUnit.SECONDS))
+			}
+		} finally {
+			app.unregisterComponentCallbacks(callbacks)
+		}
+		instrumentation.waitForIdleSync()
 	}
 }
