@@ -1,0 +1,10 @@
+{
+  "id": "topoprint",
+  "name": "TopoPrint",
+  "version": 1,
+  "apiVersion": 1,
+  "pluginId": "topoprint",
+  "entry": "index.html",
+  "panelHeight": 0.42,
+  "permissions": ["map.read", "map.control", "map.overlay", "map.render", "files", "print"]
+}
