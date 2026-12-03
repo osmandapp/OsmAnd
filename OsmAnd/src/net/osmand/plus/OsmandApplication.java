@@ -27,6 +27,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.compose.ui.AndroidComposeUiFlags;
 import androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback;
+import androidx.core.app.LocaleManagerCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
@@ -634,6 +635,14 @@ public class OsmandApplication extends MultiDexApplication {
 			localeHelper.checkPreferredLocale();
 		} else {
 			super.onConfigurationChanged(newConfig);
+			// On System default, a language Android reports for the app was picked in App info: take it over. Android
+			// reports none while a language picked in OsmAnd settings waits for its hand-over. No settings in the
+			// isolated and restart processes
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && preferredLocale == null && settings != null
+					&& Algorithms.isEmpty(settings.PREFERRED_LOCALE.get())
+					&& !LocaleManagerCompat.getApplicationLocales(this).isEmpty()) {
+				localeHelper.checkPreferredLocale();
+			}
 		}
 	}
 
