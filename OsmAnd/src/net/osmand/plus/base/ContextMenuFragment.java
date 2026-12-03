@@ -723,19 +723,18 @@ public abstract class ContextMenuFragment extends BaseFullScreenFragment impleme
 		return shadowHeight;
 	}
 
-	/**
-	 * Fits the rect, or on a tilted map these points of it, into the map part left uncovered by the menu at y,
-	 * by the status bar and by the top widgets.
-	 */
-	protected void fitRectAboveMenu(@NonNull QuadRect rect, @NonNull List<LatLon> points, int y) {
+	protected boolean fitRectAboveMenu(@NonNull QuadRect rect, @NonNull List<LatLon> points, int y) {
 		MapActivity mapActivity = getMapActivity();
 		View mainView = getMainView();
 		if (mapActivity == null || mainView == null || !(mainView.getParent() instanceof View)) {
-			return;
+			return false;
 		}
 		OsmandMapTileView mapView = mapActivity.getMapView();
+		if (mapView.getView() == null) {
+			return false;
+		}
 		int[] map = AndroidUtils.getLocationOnScreen(mapView.getView());
-		// The map is drawn under the status bar
+		// The map is drawn under the status bar, but the route is not to be fitted there
 		int top = Math.max(0, AndroidUtils.getStatusBarHeight(mapActivity) - map[1]);
 		View topWidgets = mapActivity.findViewById(R.id.top_widgets_panel);
 		if (topWidgets != null && topWidgets.getVisibility() == View.VISIBLE) {
@@ -745,13 +744,14 @@ public abstract class ContextMenuFragment extends BaseFullScreenFragment impleme
 		int width = 0;
 		int bottom = tb.getPixHeight();
 		if (isPortrait()) {
-			// The menu card is drawn below the top shadow of the menu view
+			// The map down to the menu card, which is drawn below the top shadow of the menu view
 			int[] menuParent = AndroidUtils.getLocationOnScreen((View) mainView.getParent());
 			bottom = menuParent[1] + y + getShadowHeight() - map[1];
 		} else {
 			width = tb.getPixWidth() - getWidth();
 		}
 		mapView.fitRectToUncoveredMap(rect.left, rect.right, rect.top, rect.bottom, width, bottom - top, top, points);
+		return true;
 	}
 
 	public int getFullScreenTopPosY() {

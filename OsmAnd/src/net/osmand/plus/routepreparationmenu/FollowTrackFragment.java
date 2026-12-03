@@ -263,12 +263,6 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 		return y;
 	}
 
-	/**
-	 * Fits the route and the track into the map part above the menu in the state the menu is in or is moving
-	 * to, the same way as when the user moves the menu.
-	 *
-	 * @return false when there is nothing to fit
-	 */
 	public boolean fitRouteToMap() {
 		return adjustMapPosition(getMenuStatePosY(getCurrentMenuState()));
 	}
@@ -297,8 +291,7 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 				}
 			}
 			if (rect.left != 0 && rect.right != 0) {
-				fitRectAboveMenu(rect, points, y);
-				return true;
+				return fitRectAboveMenu(rect, points, y);
 			}
 		}
 		return false;

@@ -302,8 +302,7 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 		if (rh.isRoutePlanningMode()) {
 			QuadRect r = menu.getRouteRect(mapActivity);
 			if (r.left != 0 && r.right != 0) {
-				fitRectAboveMenu(r, menu.getRoutePoints(mapActivity), y);
-				return true;
+				return fitRectAboveMenu(r, menu.getRoutePoints(mapActivity), y);
 			}
 		}
 		return false;

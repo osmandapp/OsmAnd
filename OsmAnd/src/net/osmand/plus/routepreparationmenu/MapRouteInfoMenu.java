@@ -2291,6 +2291,17 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		return null;
 	}
 
+	public boolean fitRouteAboveMenu() {
+		WeakReference<MapRouteInfoMenuFragment> menuFragmentRef = findMenuFragment();
+		MapRouteInfoMenuFragment menuFragment = menuFragmentRef != null ? menuFragmentRef.get() : null;
+		if (menuFragment != null && menuFragment.fitRouteToMap()) {
+			return true;
+		}
+		WeakReference<FollowTrackFragment> followTrackRef = findFollowTrackFragment();
+		FollowTrackFragment followTrackFragment = followTrackRef != null ? followTrackRef.get() : null;
+		return followTrackFragment != null && followTrackFragment.fitRouteToMap();
+	}
+
 	public static void showLocationOnMap(MapActivity mapActivity, double latitude, double longitude) {
 		RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
 		int tileBoxWidthPx = 0;
