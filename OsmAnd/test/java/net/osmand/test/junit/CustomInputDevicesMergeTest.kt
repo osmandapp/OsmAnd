@@ -1070,6 +1070,77 @@ class CustomInputDevicesMergeTest {
 			helper.getDeviceById(ApplicationMode.CAR, "custom_1")!!.assignmentsCopy.flatMap { it.keyCodes })
 	}
 
+	@Test
+	fun fileImportOfTwoEditedRemovedDevicesTakesBackBothStaleLegacyCopies() {
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_C))
+		assertEquals(listOf("custom_1", "custom_2"), customDeviceIds(ApplicationMode.CAR).sorted())
+		settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(globalJson(
+			device("custom_1", "Keyboard X", KeyEvent.KEYCODE_B),
+			device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_D)))
+		helper.releaseCustomizationCollection()
+		helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
+		helper.removeCustomDevice(ApplicationMode.CAR, "custom_2")
+		assertEquals(2, removedMarkCount())
+
+		helper.forgetRemovedMergedDevices(globalJson(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_B)))
+		helper.forgetRemovedMergedDevices(globalJson(device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_D)))
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_B))
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_D))
+		helper.releaseCustomizationCollection()
+		assertEquals(listOf("custom_1", "custom_2"), customDeviceIds(ApplicationMode.CAR).sorted())
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_C))
+		helper.releaseCustomizationCollection()
+
+		assertEquals(listOf("custom_1", "custom_2"), customDeviceIds(ApplicationMode.CAR).sorted())
+		assertEquals("custom_1", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+		assertEquals(0, removedMarkCount())
+	}
+
+	@Test
+	fun importOfSplitCopyDoesNotRestoreRemovedMainType() {
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_1", "Pad", KeyEvent.KEYCODE_A))
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Pad", KeyEvent.KEYCODE_B))
+		assertEquals(listOf("custom_1", "custom_1_car"), customDeviceIds(ApplicationMode.CAR))
+		helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
+
+		helper.forgetRemovedMergedDevices(globalJson(device("custom_1", "Pad", KeyEvent.KEYCODE_B)))
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Pad", KeyEvent.KEYCODE_B))
+		helper.releaseCustomizationCollection()
+		assertEquals(listOf("custom_1_car"), customDeviceIds(ApplicationMode.CAR))
+
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.BICYCLE, "custom_1")
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_1", "Pad", KeyEvent.KEYCODE_A))
+		helper.releaseCustomizationCollection()
+
+		assertEquals(listOf("custom_1_car"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(KeyboardDeviceProfile.ID, settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.BICYCLE))
+	}
+
+	@Test
+	fun importOfRemovedSplitCopyDoesNotRestoreRemovedMainType() {
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_1", "Pad", KeyEvent.KEYCODE_A))
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Pad", KeyEvent.KEYCODE_B))
+		assertEquals(listOf("custom_1", "custom_1_car"), customDeviceIds(ApplicationMode.CAR))
+		helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
+		helper.removeCustomDevice(ApplicationMode.CAR, "custom_1_car")
+
+		helper.forgetRemovedMergedDevices(globalJson(device("custom_1", "Pad", KeyEvent.KEYCODE_B)))
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Pad", KeyEvent.KEYCODE_B))
+		helper.releaseCustomizationCollection()
+		assertEquals(listOf("custom_1_car"), customDeviceIds(ApplicationMode.CAR))
+
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.BICYCLE, "custom_1")
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_1", "Pad", KeyEvent.KEYCODE_A))
+		helper.releaseCustomizationCollection()
+
+		assertEquals(listOf("custom_1_car"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(KeyboardDeviceProfile.ID, settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.BICYCLE))
+	}
+
 	private fun resetMergeState() {
 		for (appMode in ApplicationMode.allPossibleValues()) {
 			settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.resetModeToDefault(appMode)

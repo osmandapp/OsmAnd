@@ -191,19 +191,22 @@ public class InputDevicesHelper {
 
 	public void forgetRemovedMergedDevices(@NonNull String deviceListJson) {
 		List<InputDeviceProfile> importedDevices = readCustomDevices(deviceListJson);
+		if (importedDevices.isEmpty()) {
+			return;
+		}
+		Map<String, String> fingerprints = readMergedFingerprints();
 		Set<String> importedIds = new HashSet<>();
 		Set<String> importedFingerprints = new HashSet<>();
 		for (InputDeviceProfile device : importedDevices) {
-			importedIds.add(device.getId());
 			String fingerprint = getFingerprint(device);
+			String knownId = fingerprint != null ? fingerprints.get(fingerprint) : null;
+			if (knownId == null || device.getId().equals(getMergedTargetId(knownId))) {
+				importedIds.add(device.getId());
+			}
 			if (fingerprint != null) {
 				importedFingerprints.add(fingerprint);
 			}
 		}
-		if (importedIds.isEmpty()) {
-			return;
-		}
-		Map<String, String> fingerprints = readMergedFingerprints();
 		boolean changed = false;
 		Iterator<Map.Entry<String, String>> iterator = fingerprints.entrySet().iterator();
 		while (iterator.hasNext()) {
@@ -223,10 +226,7 @@ public class InputDevicesHelper {
 			}
 		}
 		if (changed) {
-			// The imported types are merged later, so their entries must survive this write
-			List<InputDeviceProfile> devices = readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get());
-			devices.addAll(importedDevices);
-			writeMergedFingerprints(fingerprints, devices);
+			settings.MERGED_LEGACY_INPUT_DEVICES.set(new JSONObject(fingerprints).toString());
 		}
 	}
 
