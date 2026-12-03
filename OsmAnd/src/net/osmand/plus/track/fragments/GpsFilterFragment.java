@@ -75,6 +75,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	private GpsFilterScreensAdapter gpsFilterScreensAdapter;
 
 	private String savedGpxFilePath;
+	private String restoredGpxFilePath;
 
 	@Override
 	public int getMainLayoutId() {
@@ -130,7 +131,8 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 
 		if (savedInstanceState != null) {
 			if (selectedGpxFile == null) {
-				restoreSelectedGpxFile(savedInstanceState.getString(KEY_GPX_FILE_PATH));
+				restoredGpxFilePath = savedInstanceState.getString(KEY_GPX_FILE_PATH);
+				restoreSelectedGpxFile(restoredGpxFilePath);
 			}
 			if (Algorithms.isEmpty(savedGpxFilePath)) {
 				savedGpxFilePath = savedInstanceState.getString(KEY_SAVED_GPX_FILE_PATH);
@@ -142,9 +144,9 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		if (!Algorithms.isEmpty(gpxFilePath)) {
 			TrackMenuFragment.loadSelectedGpxFile(requireMapActivity(), gpxFilePath, false, (gpxFile) -> {
 				selectedGpxFile = gpxFile;
-				FilteredSelectedGpxFile filteredSelectedGpxFile = setFileToFilter(selectedGpxFile);
-				if (view != null) {
-					initContent(filteredSelectedGpxFile);
+				// the filter may be closed before the track has loaded
+				if (getView() != null) {
+					initContent(setFileToFilter(selectedGpxFile));
 				}
 				return true;
 			});
@@ -285,7 +287,9 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	@Override
 	public void onSaveInstanceState(@NonNull Bundle outState) {
 		super.onSaveInstanceState(outState);
-		outState.putString(KEY_GPX_FILE_PATH, selectedGpxFile.getGpxFile().getPath());
+		// after process death the track may still be loading
+		String gpxFilePath = selectedGpxFile != null ? selectedGpxFile.getGpxFile().getPath() : restoredGpxFilePath;
+		outState.putString(KEY_GPX_FILE_PATH, gpxFilePath);
 		outState.putString(KEY_SAVED_GPX_FILE_PATH, savedGpxFilePath);
 	}
 
@@ -451,8 +455,8 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	private void dismiss(boolean savedCopy) {
 		dismiss();
 
-		boolean isGpxFileExist = new File(selectedGpxFile.getGpxFile().getPath()).exists();
-		if (!isGpxFileExist) {
+		// after process death the track may still be loading
+		if (selectedGpxFile != null && !new File(selectedGpxFile.getGpxFile().getPath()).exists()) {
 			GpxSelectionParams params = GpxSelectionParams.newInstance().hideFromMap().syncGroup().saveSelection();
 			gpxSelectionHelper.selectGpxFile(selectedGpxFile.getGpxFile(), params);
 		}
