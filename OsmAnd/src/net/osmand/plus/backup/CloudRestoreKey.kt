@@ -1,0 +1,201 @@
+package net.osmand.plus.backup
+
+import android.os.Build
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CreateRestoreCredentialRequest
+import androidx.credentials.CreateRestoreCredentialResponse
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetRestoreCredentialOption
+import androidx.credentials.RestoreCredential
+import androidx.credentials.exceptions.CreateCredentialException
+import androidx.credentials.exceptions.CreateCredentialProviderConfigurationException
+import androidx.credentials.exceptions.CreateCredentialUnsupportedException
+import androidx.credentials.exceptions.ClearCredentialException
+import androidx.credentials.exceptions.restorecredential.E2eeUnavailableException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import net.osmand.PlatformUtil
+import net.osmand.plus.OsmandApplication
+import net.osmand.plus.backup.BackupHelper.SERVER_URL
+import net.osmand.plus.utils.AndroidNetworkUtils
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Zero-tap OsmAnd Cloud sign-in on a new phone (Android Restore Credentials, required by Google Play).
+ *
+ * A signed-in device keeps a restore key in Google Play services and registers its public key on the server.
+ * The key moves with the user's data to a new phone; there, on the first start, the app signs a server challenge
+ * with it and gets a device and access token of its own. The old phone keeps its device and token.
+ */
+class CloudRestoreKey(
+	private val app: OsmandApplication,
+	private val backupHelper: BackupHelper
+) {
+
+	companion object {
+		private val LOG = PlatformUtil.getLog(CloudRestoreKey::class.java)
+
+		private const val CREATE_OPTIONS_URL = "$SERVER_URL/userdata/restore-key/create-options"
+		private const val REGISTER_URL = "$SERVER_URL/userdata/restore-key/register"
+		private const val LOGIN_OPTIONS_URL = "$SERVER_URL/userdata/restore-key/login-options"
+		private const val LOGIN_URL = "$SERVER_URL/userdata/restore-key/login"
+
+		// in noBackupFilesDir: a marker that came with restored data would stop the new phone from making its own key
+		private const val KEY_CREATED_MARKER = "cloud_restore_key_created"
+		private const val RESTORE_CHECKED_MARKER = "cloud_restore_key_checked"
+	}
+
+	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+	private val credentialManager by lazy { CredentialManager.create(app) }
+
+	init {
+		app.appInitializer.addOnFinishListener { onAppStarted() }
+	}
+
+	private fun onAppStarted() {
+		if (backupHelper.isRegistered) {
+			createIfMissing()
+		} else {
+			signInWithRestoredKey()
+		}
+	}
+
+	private fun createIfMissing() {
+		if (!marker(KEY_CREATED_MARKER).exists()) {
+			create()
+		}
+	}
+
+	/** After every sign-in: one key per app on a device, a new one replaces the old one. */
+	fun create() {
+		if (!isSupported()) {
+			return
+		}
+		val deviceId = backupHelper.deviceId
+		val accessToken = backupHelper.accessToken
+		scope.launch {
+			try {
+				val auth = mapOf("deviceid" to deviceId, "accessToken" to accessToken)
+				val options = request(CREATE_OPTIONS_URL, auth, false).result ?: return@launch
+				val response = try {
+					credentialManager.createCredential(app, CreateRestoreCredentialRequest(options))
+				} catch (e: E2eeUnavailableException) {
+					// no screen lock or no encrypted backup: the key still moves device to device
+					credentialManager.createCredential(app, CreateRestoreCredentialRequest(options, false))
+				} as CreateRestoreCredentialResponse
+				val registered = request(REGISTER_URL, auth + ("response" to response.responseJson), true)
+				if (registered.result != null) {
+					marker(KEY_CREATED_MARKER).createNewFile()
+				}
+			} catch (e: CreateCredentialProviderConfigurationException) {
+				// no Google Play services or an old one: do not ask the server again on every start
+				LOG.warn("Restore key is not supported: ${e.message}")
+				marker(KEY_CREATED_MARKER).createNewFile()
+			} catch (e: CreateCredentialUnsupportedException) {
+				LOG.warn("Restore key is not supported: ${e.message}")
+				marker(KEY_CREATED_MARKER).createNewFile()
+			} catch (e: CreateCredentialException) {
+				LOG.warn("Restore key is not created: ${e.type} ${e.message}")
+			} catch (e: Exception) {
+				LOG.error("Restore key is not created", e)
+			}
+		}
+	}
+
+	/** On logout: Credential Manager keeps the key until the app deletes it. */
+	fun delete() {
+		marker(KEY_CREATED_MARKER).delete()
+		if (!isSupported()) {
+			return
+		}
+		scope.launch {
+			try {
+				credentialManager.clearCredentialState(
+					ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL))
+			} catch (e: ClearCredentialException) {
+				LOG.warn("Restore key is not deleted: ${e.type} ${e.message}")
+			} catch (e: Exception) {
+				LOG.error("Restore key is not deleted", e)
+			}
+		}
+	}
+
+	private fun signInWithRestoredKey() {
+		val checked = marker(RESTORE_CHECKED_MARKER)
+		if (!isSupported() || checked.exists()) {
+			return
+		}
+		scope.launch {
+			try {
+				// no network: try again on the next start
+				val options = request(LOGIN_OPTIONS_URL, emptyMap(), false).result ?: return@launch
+				val credential = try {
+					credentialManager.getCredential(app,
+						GetCredentialRequest(listOf(GetRestoreCredentialOption(options)))).credential
+				} catch (e: NoCredentialException) {
+					checked.createNewFile()
+					return@launch
+				}
+				if (credential !is RestoreCredential) {
+					checked.createNewFile()
+					return@launch
+				}
+				val params = mapOf(
+					"response" to credential.authenticationResponseJson,
+					"deviceid" to backupHelper.androidId,
+					"brand" to Build.BRAND,
+					"model" to Build.MODEL,
+					"lang" to app.localeHelper.language)
+				val login = request(LOGIN_URL, params, true)
+				if (login.result == null) {
+					if (login.serverAnswered) {
+						checked.createNewFile()
+					}
+					return@launch
+				}
+				checked.createNewFile()
+				if (!backupHelper.isRegistered) {
+					backupHelper.saveDeviceRegistration(JSONObject(login.result))
+					LOG.info("Signed in to OsmAnd Cloud with the restore key")
+					app.runInUIThread {
+						app.inAppPurchaseHelper.requestInventory(false)
+						create()
+					}
+				}
+			} catch (e: GetCredentialException) {
+				// no Google Play services, an old one, or no key for this app
+				LOG.warn("Restore key is not available: ${e.type} ${e.message}")
+				checked.createNewFile()
+			} catch (e: JSONException) {
+				LOG.error("Restore key sign-in: bad server response", e)
+			} catch (e: Exception) {
+				LOG.error("Restore key sign-in failed", e)
+			}
+		}
+	}
+
+	private fun request(url: String, params: Map<String, String?>, post: Boolean): Response {
+		var response = Response(null, false)
+		AndroidNetworkUtils.sendRequest(app, url, params, "Restore key", false, post) { result, error, code ->
+			val answered = code != null && code in 400..499
+			response = Response(if (error.isNullOrEmpty()) result else null, answered)
+			if (!error.isNullOrEmpty()) {
+				LOG.warn("Restore key request $url failed: $code $error")
+			}
+		}
+		return response
+	}
+
+	private fun marker(name: String) = File(app.noBackupFilesDir, name)
+
+	private fun isSupported() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+
+	private class Response(val result: String?, val serverAnswered: Boolean)
+}

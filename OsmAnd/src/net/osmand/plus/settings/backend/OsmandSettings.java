@@ -1611,9 +1611,11 @@ public class OsmandSettings {
 
 	public final OsmandPreference<String> BACKUP_USER_EMAIL = new StringPreference(this, "backup_user_email", "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_USER_ID = new StringPreference(this, "backup_user_id", "").makeGlobal();
-	public final OsmandPreference<String> BACKUP_DEVICE_ID = new StringPreference(this, "backup_device_id", "").makeGlobal();
+	public static final String BACKUP_DEVICE_ID_ID = "backup_device_id";
+	public final OsmandPreference<String> BACKUP_DEVICE_ID = new StringPreference(this, BACKUP_DEVICE_ID_ID, "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_NATIVE_DEVICE_ID = new StringPreference(this, "backup_native_device_id", "").makeGlobal();
-	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN = new StringPreference(this, "backup_access_token", "").makeGlobal();
+	public static final String BACKUP_ACCESS_TOKEN_ID = "backup_access_token";
+	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN = new StringPreference(this, BACKUP_ACCESS_TOKEN_ID, "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN_UPDATE_TIME = new StringPreference(this, "backup_access_token_update_time", "").makeGlobal();
 
 	public final OsmandPreference<String> BACKUP_PROMOCODE = new StringPreference(this, "backup_promocode", "").makeGlobal();
