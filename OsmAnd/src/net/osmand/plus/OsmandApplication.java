@@ -139,6 +139,7 @@ import net.osmand.shared.settings.enums.MetricsConstants;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -1045,6 +1046,11 @@ public class OsmandApplication extends MultiDexApplication {
 		externalStorageDirectory = settings.getExternalStorageDirectory();
 		externalStorageDirectoryReadOnly = false;
 		getResourceManager().resetStoreDirectory();
+		try {
+			regions.reopenFile(getAppPath(OsmandRegions.REGIONS_OCBF));
+		} catch (IOException e) {
+			LOG.error(e.getMessage(), e);
+		}
 	}
 
 	public void applyTheme(@NonNull Context context) {
