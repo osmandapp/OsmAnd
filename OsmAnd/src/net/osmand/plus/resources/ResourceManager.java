@@ -153,6 +153,7 @@ public class ResourceManager {
 	protected final IncrementalChangesManager changesManager = new IncrementalChangesManager(this);
 
 	protected final MapRenderRepositories renderer;
+	private volatile boolean offscreenRendering;
 
 	protected final MapTileDownloader tileDownloader;
 
@@ -884,7 +885,12 @@ public class ResourceManager {
 	////////////////////////////////////////////// Working with map ////////////////////////////////////////////////
 	public boolean updateRenderedMapNeeded(RotatedTileBox rotatedTileBox,
 			DrawSettings drawSettings) {
-		return renderer.updateMapIsNeeded(rotatedTileBox, drawSettings);
+		// The legacy renderer has one bitmap: while an off-screen render owns it, the map view must not restart it.
+		return !offscreenRendering && renderer.updateMapIsNeeded(rotatedTileBox, drawSettings);
+	}
+
+	public void setOffscreenRendering(boolean offscreenRendering) {
+		this.offscreenRendering = offscreenRendering;
 	}
 
 	public void updateRendererMap(@NonNull RotatedTileBox tileBox) {

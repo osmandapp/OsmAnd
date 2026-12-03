@@ -11,6 +11,12 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="open_extension">Open extension</string>
+	<string name="open_extension_descr">Opens a web extension installed from an OSF file (folder extensions/&lt;id&gt;).</string>
+	<string name="extension_id">Extension ID</string>
+	<string name="extension_not_installed">Extension is not installed: %1$s</string>
+	<string name="extension_enable_plugin">Turn on the plugin \"%1$s\" first</string>
+	<string name="extension_needs_newer_app">This extension needs a newer version of OsmAnd.</string>
 	<string name="tiles_failed">Failed</string>
 	<string name="download_complete_with_errors">Download complete with errors</string>
 	<string name="tiles_server_not_responding">Server is not responding, retrying…</string>
