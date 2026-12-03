@@ -1,6 +1,7 @@
 package net.osmand.plus.backup
 
 import android.os.Build
+import android.util.Base64
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CreateRestoreCredentialRequest
 import androidx.credentials.CreateRestoreCredentialResponse
@@ -23,16 +24,22 @@ import net.osmand.PlatformUtil
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.backup.BackupHelper.SERVER_URL
 import net.osmand.plus.utils.AndroidNetworkUtils
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.nio.ByteBuffer
+import java.security.SecureRandom
 
 /**
  * Zero-tap OsmAnd Cloud sign-in on a new phone (Android Restore Credentials, required by Google Play).
  *
  * A signed-in device keeps a restore key in Google Play services and registers its public key on the server.
- * The key moves with the user's data to a new phone; there, on the first start, the app signs a server challenge
+ * The key moves with the user's data to a new phone; there, on the first start, the app signs a challenge
  * with it and gets a device and access token of its own. The old phone keeps its device and token.
+ *
+ * The challenge is made here: the current time (8 bytes, ms) and 16 random bytes. The server accepts it
+ * within 5 minutes of its own clock, so it keeps no state between requests.
  */
 class CloudRestoreKey(
 	private val app: OsmandApplication,
@@ -42,10 +49,13 @@ class CloudRestoreKey(
 	companion object {
 		private val LOG = PlatformUtil.getLog(CloudRestoreKey::class.java)
 
-		private const val CREATE_OPTIONS_URL = "$SERVER_URL/userdata/restore-key/create-options"
 		private const val REGISTER_URL = "$SERVER_URL/userdata/restore-key/register"
-		private const val LOGIN_OPTIONS_URL = "$SERVER_URL/userdata/restore-key/login-options"
 		private const val LOGIN_URL = "$SERVER_URL/userdata/restore-key/login"
+
+		private const val RP_ID = "osmand.net"
+		private const val RP_NAME = "OsmAnd"
+		private const val COSE_ALG_ES256 = -7
+		private const val BASE64_URL = Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
 
 		// in noBackupFilesDir: a marker that came with restored data would stop the new phone from making its own key
 		private const val KEY_CREATED_MARKER = "cloud_restore_key_created"
@@ -53,6 +63,7 @@ class CloudRestoreKey(
 	}
 
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+	private val random = SecureRandom()
 	private val credentialManager by lazy { CredentialManager.create(app) }
 
 	init {
@@ -80,10 +91,15 @@ class CloudRestoreKey(
 		}
 		val deviceId = backupHelper.deviceId
 		val accessToken = backupHelper.accessToken
+		val userId = app.settings.BACKUP_USER_ID.get()
+		if (userId.isNullOrEmpty()) {
+			LOG.warn("Restore key is not created: no Cloud user id")
+			return
+		}
+		val options = createOptions(userId, backupHelper.email ?: "")
 		scope.launch {
 			try {
 				val auth = mapOf("deviceid" to deviceId, "accessToken" to accessToken)
-				val options = request(CREATE_OPTIONS_URL, auth, false).result ?: return@launch
 				val response = try {
 					credentialManager.createCredential(app, CreateRestoreCredentialRequest(options))
 				} catch (e: E2eeUnavailableException) {
@@ -134,8 +150,12 @@ class CloudRestoreKey(
 		}
 		scope.launch {
 			try {
-				// no network: try again on the next start
-				val options = request(LOGIN_OPTIONS_URL, emptyMap(), false).result ?: return@launch
+				val options = JSONObject()
+					.put("challenge", newChallenge())
+					.put("allowCredentials", JSONArray())
+					.put("rpId", RP_ID)
+					.put("userVerification", "discouraged")
+					.toString()
 				val credential = try {
 					credentialManager.getCredential(app,
 						GetCredentialRequest(listOf(GetRestoreCredentialOption(options)))).credential
@@ -155,6 +175,7 @@ class CloudRestoreKey(
 					"lang" to app.localeHelper.language)
 				val login = request(LOGIN_URL, params, true)
 				if (login.result == null) {
+					// no network: try again on the next start
 					if (login.serverAnswered) {
 						checked.createNewFile()
 					}
@@ -191,6 +212,33 @@ class CloudRestoreKey(
 			}
 		}
 		return response
+	}
+
+	// user.id is what the server checks the key against: base64url of the decimal Cloud user id
+	private fun createOptions(userId: String, email: String): String {
+		val user = JSONObject()
+			.put("id", Base64.encodeToString(userId.toByteArray(), BASE64_URL))
+			.put("name", email)
+			.put("displayName", email)
+		val authenticator = JSONObject()
+			.put("requireResidentKey", true)
+			.put("residentKey", "required")
+			.put("userVerification", "required")
+		return JSONObject()
+			.put("challenge", newChallenge())
+			.put("rp", JSONObject().put("id", RP_ID).put("name", RP_NAME))
+			.put("user", user)
+			.put("pubKeyCredParams", JSONArray().put(JSONObject().put("type", "public-key").put("alg", COSE_ALG_ES256)))
+			.put("attestation", "none")
+			.put("authenticatorSelection", authenticator)
+			.toString()
+	}
+
+	private fun newChallenge(): String {
+		val bytes = ByteArray(16)
+		random.nextBytes(bytes)
+		val challenge = ByteBuffer.allocate(8 + bytes.size).putLong(System.currentTimeMillis()).put(bytes).array()
+		return Base64.encodeToString(challenge, BASE64_URL)
 	}
 
 	private fun marker(name: String) = File(app.noBackupFilesDir, name)
