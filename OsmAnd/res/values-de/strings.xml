@@ -317,7 +317,7 @@
     <string name="si_mi_yard">Meilen/Yards</string>
     <string name="si_km_m">Kilometer/Meter</string>
     <string name="yard">Yard</string>
-    <string name="foot">Foot</string>
+    <string name="foot">ft</string>
     <string name="mile_per_hour">mph</string>
     <string name="mile">Meile</string>
     <string name="send_location">Standort senden</string>
@@ -5404,13 +5404,20 @@
     <string name="free_region_maps_deactivated">Die Karten von %2$s bleiben deaktiviert. %1$s wurde nicht heruntergeladen.</string>
     <string name="free_region_activate_title">Ihre kostenlose Region ändern?</string>
     <string name="free_region_activate_descr">Die kostenlose Version enthält Karten einer Region. %1$s wird zu Ihrer kostenlosen Region, und die Karten von %2$s werden deaktiviert.</string>
-    <string name="shadows_hillshade_description">Schatten sind deaktiviert während Gelände das Relief anzeigt: Relief wirft bereits Schatten.</string>
-    <string name="terrain_shadows_hillshade_footer">Geländeschatten sind deaktiviert während Gelände das Relief anzeigt: Relief wirft bereits Schatten.</string>
+    <string name="shadows_hillshade_description">Schatten sind deaktiviert, während Gelände das Relief anzeigt: Relief wirft bereits Schatten.</string>
+    <string name="terrain_shadows_hillshade_footer">Geländeschatten sind deaktiviert, während Gelände das Relief anzeigt: Relief wirft bereits Schatten.</string>
     <string name="gpx_line_style_desc_unavailable_for_3d">Gestrichelte und gepunktete Linienstile sind für 3D-Tracks nicht verfügbar.</string>
     <string name="attach_to_track">Auf Track einrasten</string>
     <string name="free_region_replace_used_title">Kostenloses Ersetzen wurde bereits verwendet</string>
-    <string name="gpx_line_style_desc_unavailable_for_color">Gestrichelte und gepunktete Linienstile sind für nicht-ausgefüllte Tracks nicht verfügbar.</string>
+    <string name="gpx_line_style_desc_unavailable_for_color">Gestrichelte und gepunktete Linienstile sind für nicht ausgefüllte Tracks nicht verfügbar.</string>
     <string name="gpx_color_unavailable_for_line_style">Diese Einfärbung ist für nicht ausgefüllte Linienstile nicht verfügbar.</string>
     <string name="gpx_color_desc_unavailable_for_style">Nur ausgefüllte Track-Farben sind verfügbar für gestrichelte oder gepunktete Linienstile.</string>
     <string name="gpx_line_style_solid">Ausgefüllt</string>
+    <string name="fullscreen_mode_bars_footer">Vom Rand des Bildschirms wischen, um versteckte Leisten für einen Moment zu zeigen. Ein Tippen auf die Karte bringt alles zurück.</string>
+    <string name="default_speed_descr">Wird verwendet, wenn es keine Geschwindigkeitsdaten für die Straße gibt, oder während dem Stullstand.</string>
+    <string name="eta_adapt_to_my_speed_descr">Die Ankunftszeit basiert auf Ihrer Geschwindigkeit über den letzten %1$s.</string>
+    <string name="delete_media_descr">Diese Datei wird dauerhaft vom Gerät gelöscht. Es wird von allen Favoriten verschwinden, an denen sie angebracht ist.</string>
+    <string name="delete_media_descr_plural">Diese Dateien werden dauerhaft vom Gerät gelöscht. Sie werden von allen Favoriten verschwinden, an denen sie angebracht sind.</string>
+    <string name="media_library_empty_title">Noch keine Medien</string>
+    <string name="latest_builds">Letztes Build</string>
 </resources>
