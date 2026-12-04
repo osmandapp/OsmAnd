@@ -10,6 +10,7 @@ import androidx.annotation.StringRes;
 
 import net.osmand.plus.R;
 import net.osmand.plus.utils.UiUtilities;
+import net.osmand.plus.views.PointImageUtils;
 
 public enum BackgroundType {
 
@@ -64,7 +65,7 @@ public enum BackgroundType {
 	}
 
 	public Bitmap getTouchBackground(@NonNull Context ctx, boolean isSmall) {
-		return getMapBackgroundIconId(ctx, "center", isSmall);
+		return PointImageUtils.getMapBackground(ctx, this, "center", isSmall);
 	}
 
 	public Bitmap getMapBackgroundIconId(@NonNull Context ctx, String layer, boolean isSmall) {
