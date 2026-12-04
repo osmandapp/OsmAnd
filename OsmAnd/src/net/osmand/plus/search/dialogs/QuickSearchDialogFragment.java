@@ -1573,6 +1573,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		useMapCenter = true;
 		useSpatialSearchLocation = false;
 		updateSearchAroundLocation(mapCenter);
+		// history rows measure from the search location they were loaded with
+		reloadHistory();
 		updateUseMapCenterUI();
 		updateClearButtonAndHint();
 		updateClearButtonVisibility(true);
@@ -2809,6 +2811,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		}
 		if (searchLatLon != null) {
 			updateSearchAroundLocation(searchLatLon);
+			// history rows measure from the search location they were loaded with
+			reloadHistory();
 		}
 		updateUseMapCenterUI();
 	}
@@ -3332,7 +3336,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			return false;
 		}
 		SearchResult searchResult = item.getSearchResult();
-		return searchResult == null || searchResult.objectType != ObjectType.SUGGESTION;
+		return searchResult != null && searchResult.object instanceof MapObject;
 	}
 
 	void onMainListChanged() {

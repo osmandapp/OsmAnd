@@ -70,6 +70,7 @@ tasks.register('collectTestResources', Copy) {
 		include "/routing/*"
 		include "/turn_lanes/*"
 		include "/approximation/*"
+		include "/track_drive/**"
 	}
 	from("../../resources/poi") {
 		include "poi_types.xml"
