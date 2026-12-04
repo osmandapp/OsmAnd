@@ -1823,9 +1823,15 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 	@Override
 	public void onFinishFiltering(@NonNull GpxFile filteredGpxFile) {
+		// restored after process death under the GPS filter, the menu may have neither its track nor its views yet
+		if (selectedGpxFile == null) {
+			return; // the loaded track brings the filtered one with it
+		}
 		displayHelper.setFilteredGpxFile(filteredGpxFile);
 		analysis = selectedGpxFile.getTrackSummaryAnalysisToDisplay(app);
-		updateContent();
+		if (getCardsContainer() != null) {
+			updateContent();
+		}
 	}
 
 	@Override
