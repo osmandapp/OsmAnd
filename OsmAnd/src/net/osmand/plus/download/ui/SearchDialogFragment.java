@@ -377,8 +377,10 @@ public class SearchDialogFragment extends BaseFullScreenDialogFragment implement
 					convertView.setTag(viewHolder);
 				}
 				IndexItem indexItem = obj instanceof CityItem city ? city.getIndexItem() : (IndexItem) obj;
-				// standard maps are what the search is for, other types are named
-				viewHolder.setShowTypeInDesc(indexItem != null && indexItem.getType() != DownloadActivityType.NORMAL_FILE);
+				// the first type the search was opened for goes unnamed, other types are named: the
+				// Wikipedia search also lists the standard map of a city it finds
+				String searchedType = downloadTypesToShow.get(0);
+				viewHolder.setShowTypeInDesc(indexItem != null && !indexItem.getType().getTag().equals(searchedType));
 				viewHolder.setRegionName(searchModel.getSubtitle(obj));
 				if (obj instanceof IndexItem item) {
 					viewHolder.bindDownloadItem(item);
