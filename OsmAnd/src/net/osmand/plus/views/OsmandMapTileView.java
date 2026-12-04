@@ -1840,10 +1840,10 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	 * on a flat one.
 	 */
 	public void fitRectToUncoveredMap(double left, double right, double top, double bottom, int tileBoxWidthPx,
-	                                  int tileBoxHeightPx, int marginTopPx, @NonNull List<LatLon> points) {
+	                                  int tileBoxHeightPx, int marginTopPx, boolean rtl, @NonNull List<LatLon> points) {
 		RotatedTileBox tb = currentViewport.copy();
 		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
-				marginTopPx, 0, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, true, points);
+				marginTopPx, 0, rtl, MARGIN_PERCENT_TO_FIT, false, true, points);
 	}
 
 	public void fitRectToMap(double left, double right, double top, double bottom,

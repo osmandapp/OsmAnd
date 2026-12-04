@@ -750,7 +750,8 @@ public abstract class ContextMenuFragment extends BaseFullScreenFragment impleme
 		} else {
 			width = tb.getPixWidth() - getWidth();
 		}
-		mapView.fitRectToUncoveredMap(rect.left, rect.right, rect.top, rect.bottom, width, bottom - top, top, points);
+		boolean rtl = mainView.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+		mapView.fitRectToUncoveredMap(rect.left, rect.right, rect.top, rect.bottom, width, bottom - top, top, rtl, points);
 		return true;
 	}
 
