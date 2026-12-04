@@ -5515,4 +5515,7 @@
     <string name="tiles_failed">Neuspešno</string>
     <string name="download_complete_with_errors">Preuzimanje završeno sa greškama</string>
     <string name="tiles_server_not_responding">Server ne odgovara, ponavljanje pokušaja…</string>
+    <string name="storage_unavailable_title">Folder sa podacima nije dostupan</string>
+    <string name="storage_unavailable_description">OsmAnd nije mogao da pristupi folderu %1$s pri pokretanju, pa privremeno koristi internu memoriju. Sinhronizacija sa oblakom je pauzirana. Omogućite ponovo pristup ovom folderu i ponovo pokrenite OsmAnd.</string>
+    <string name="storage_unavailable_cloud_description">Sinhronizacija u oblaku je pauzirana jer vaš folder sa podacima nije bio dostupan pri pokretanju. Omogućite ponovo pristup i ponovo pokrenite OsmAnd.</string>
 </resources>
