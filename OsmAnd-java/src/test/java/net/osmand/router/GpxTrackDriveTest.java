@@ -38,10 +38,13 @@ import java.util.zip.GZIPInputStream;
  * A JSON holds one drive: "tests" are its steps, "expect" the remaining distance after each of them ("1.43 km",
  * "210 m"; for a step with "check" the last check; "check": "decreasing" also wants the distance to go down from
  * check to check). The car always drives along the track, the shortest way
- * forward from the start point to the end point; "u-turn" drives back to the start. The first step and a step with
- * "restart" start navigation anew (no previous route), every other check is a recalculation with what was left of
- * the previous route, as {@code GpxRouteHelper} does. "startPoint" ("nearest" or "start", required) is
- * Point of the track to navigate; "start" follows the whole track on a start.
+ * forward from the start point to the end point; "u-turn" drives back to the start. Every check calculates the route
+ * around the place on the track ({@link FollowedTrackPlace}), as {@code RoutingHelper} and {@code GpxRouteHelper}
+ * do: unknown on the first step and until the route leads onto the track. A step with "restart" stops navigation and
+ * starts it anew, the place forgotten; "app-restart" restarts the app, navigation goes on from the place saved
+ * before. "startPoint" ("nearest" or "start", required) is Point of the track to navigate; "start" follows the whole
+ * track while the place is unknown. A step with "startPoint" changes it at its first check, which starts the place
+ * anew.
  * <p>
  * Run with -DtrackDrive.sim=&lt;dir&gt; (or TRACK_DRIVE_SIM=&lt;dir&gt; in the environment of Gradle) to write the same drive as a GPX for "Simulate your position", with a
  * waypoint and a stop at every check.
@@ -64,6 +67,8 @@ public class GpxTrackDriveTest {
 	private static final float SAME_PASS_DISTANCE = 5;
 	// track points may be far apart: the position is projected onto the track this far around the found point
 	private static final float PROJECTION_WINDOW = 200;
+	// as GpxRouteHelper: a way to the track this short is not a part of the route
+	private static final float MIN_APPROACH = 60;
 	private static final int SIM_STOP_SECONDS = 10;
 	private static final int SIM_RESTART_SECONDS = 15;
 
@@ -101,11 +106,9 @@ public class GpxTrackDriveTest {
 		loadTrack(new File(DIR + "src", drive.gpx + ".gz"));
 		Assert.assertEquals(name + ": one expect per step", drive.tests.size(), drive.expect.size());
 		float tolerance = parseDistance(drive.tolerance);
-		Assert.assertTrue(name + ": \"startPoint\" must be \"start\" or \"nearest\", got " + drive.startPoint,
-				"start".equals(drive.startPoint) || "nearest".equals(drive.startPoint));
-		boolean wholeTrackOnStart = "start".equals(drive.startPoint);
+		checkStartPoint(drive.startPoint);
 
-		Navigation nav = new Navigation(wholeTrackOnStart);
+		Navigation nav = new Navigation(drive.startPoint);
 		Sim sim = new Sim();
 		List<String> failures = new ArrayList<>();
 		for (int s = 0; s < drive.tests.size(); s++) {
@@ -126,13 +129,12 @@ public class GpxTrackDriveTest {
 				boolean last = k == path.size() - 1;
 				if (last || (step.checks() && travelled >= nextCheck)) {
 					nextCheck += CHECK_EVERY;
-					boolean start = nav.noRoute() || (step.restart && left.isEmpty());
-					float l = start ? nav.start(pos) : nav.recalculate(pos);
+					String action = left.isEmpty() ? nav.act(step) : "";
+					float l = nav.calculate(pos);
 					left.add(l);
 					checked = pos;
-					String label = "step " + (s + 1) + (start && s > 0 ? " Stop → Start" : "") + ": "
-							+ (last ? expected : format(l));
-					sim.stop(pos, label, start && s > 0 ? SIM_RESTART_SECONDS : SIM_STOP_SECONDS);
+					String label = "step " + (s + 1) + action + ": " + (last ? expected : format(l));
+					sim.stop(pos, label, action.isEmpty() ? SIM_STOP_SECONDS : SIM_RESTART_SECONDS);
 				}
 			}
 			String where = String.format(Locale.US, "%s step %d at %.5f,%.5f%s", name, s + 1,
@@ -161,20 +163,47 @@ public class GpxTrackDriveTest {
 		Assert.assertTrue(String.join("\n", failures), failures.isEmpty());
 	}
 
-	// what the navigation has: the route joins the track at a meter, and the car got that far along it
+	private void checkStartPoint(String startPoint) {
+		Assert.assertTrue(name + ": \"startPoint\" must be \"start\" or \"nearest\", got " + startPoint,
+				"start".equals(startPoint) || "nearest".equals(startPoint));
+	}
+
+	// what the navigation has: the route joins the track at a meter, the car got that far along it, and the place on
+	// the track the next route is calculated around, kept and saved for a restart as RoutingHelper does
 	private class Navigation {
-		private final boolean wholeTrackOnStart;
+		// Point of the track: another one starts the place anew, as another track does
+		private String startPoint;
+		private final FollowedTrackPlace place = new FollowedTrackPlace();
+		// the place saved for a restart of the app
+		private float saved = -1;
 		private float joined = -1;
 		private float reached;
-		// the route as calculated, with the connecting part (straight here, by roads in the app)
+		// the route as calculated, with the way to the track (straight here, by roads in the app)
 		private float routeLeft;
+		private float approach;
 
-		Navigation(boolean wholeTrackOnStart) {
-			this.wholeTrackOnStart = wholeTrackOnStart;
+		Navigation(String startPoint) {
+			this.startPoint = startPoint;
 		}
 
-		boolean noRoute() {
-			return joined < 0;
+		// what a step does before its first check, for the label of the stop
+		String act(Step step) {
+			String res = "";
+			if (step.restart) {
+				place.set(null, -1);
+				saved = -1;
+				res += " Stop → Start";
+			}
+			if (step.appRestart) {
+				place.set(startPoint, saved);
+				res += " app restart";
+			}
+			if (step.startPoint != null) {
+				checkStartPoint(step.startPoint);
+				startPoint = step.startPoint;
+				res += " Point of the track: " + startPoint;
+			}
+			return res;
 		}
 
 		// driving on along the route takes what is left of it; driving back does not give it back
@@ -184,29 +213,34 @@ public class GpxTrackDriveTest {
 				if (p != null && p.distance <= ON_TRACK && p.meter > reached) {
 					reached = p.meter;
 				}
+				update();
 			}
 		}
 
-		float start(Location pos) {
-			if (wholeTrackOnStart) {
+		// GpxRouteHelper: "start" takes the whole track while the place is unknown, else the start point is looked
+		// for around the place
+		float calculate(Location pos) {
+			float previous = place.get(startPoint);
+			float toTrack;
+			if ("start".equals(startPoint) && previous < 0) {
 				joined = reached = 0;
-				routeLeft = pos.distanceTo(track.get(0)) + length;
-				return routeLeft;
+				toTrack = pos.distanceTo(track.get(0));
+			} else {
+				int index = new TrackStartPointFinder(track).findStartIndex(pos, previous);
+				Projection p = project(pos, meters[index] - PROJECTION_WINDOW, meters[index] + PROJECTION_WINDOW);
+				joined = reached = p.meter;
+				toTrack = p.distance;
 			}
-			return join(pos, new TrackStartPointFinder(track).findStartIndex(pos, -1));
-		}
-
-		// GpxRouteHelper: what is left of the previous route, the connecting part included
-		float recalculate(Location pos) {
-			float previousLeft = routeLeft - (reached - joined);
-			return join(pos, new TrackStartPointFinder(track).findStartIndex(pos, previousLeft));
-		}
-
-		private float join(Location pos, int index) {
-			Projection p = project(pos, meters[index] - PROJECTION_WINDOW, meters[index] + PROJECTION_WINDOW);
-			joined = reached = p.meter;
-			routeLeft = p.distance + length - p.meter;
+			routeLeft = toTrack + length - joined;
+			approach = toTrack > MIN_APPROACH ? toTrack : 0;
+			update();
 			return routeLeft;
+		}
+
+		private void update() {
+			if (place.update(startPoint, routeLeft - (reached - joined), routeLeft - approach)) {
+				saved = place.get(startPoint);
+			}
 		}
 	}
 
@@ -459,6 +493,10 @@ public class GpxTrackDriveTest {
 		@SerializedName("u-turn")
 		boolean uTurn;
 		boolean restart;
+		@SerializedName("app-restart")
+		boolean appRestart;
+		// Point of the track from this step on: "nearest" or "start"
+		String startPoint;
 		// false (default): check at the end of the step only; true: also every CHECK_EVERY metres;
 		// "decreasing": as true, and the distance must go down from check to check
 		JsonElement check;
