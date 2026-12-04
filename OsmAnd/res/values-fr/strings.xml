@@ -5446,4 +5446,7 @@
     <string name="terrain_shadows_hillshade_footer">Les ombres du relief sont désactivées alors que l\'option « Relief » affiche l\'ombrage : l\'ombrage met déjà en valeur le relief.</string>
     <string name="shadows_on_description">Ombres : les bâtiments projettent des ombres sous l\'effet du soleil.</string>
     <string name="shadows_off_description">Ombres désactivées : les bâtiments sont dessinés sans ombres.</string>
+    <string name="tiles_failed">Échec</string>
+    <string name="download_complete_with_errors">Téléchargement complet, avec les erreurs</string>
+    <string name="tiles_server_not_responding">Le serveur ne répond pas, nouvelle tentative…</string>
 </resources>
