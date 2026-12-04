@@ -5354,4 +5354,5 @@
     <string name="tiles_failed">Απέτυχε</string>
     <string name="download_complete_with_errors">Η λήψη ολοκληρώθηκε χωρίς σφάλματα</string>
     <string name="tiles_server_not_responding">Ο διακομιστής δεν αποκρίνεται, γίνεται προσπάθεια ξανά…</string>
+    <string name="storage_unavailable_title">Φάκελος δεδομένων μη διαθέσιμος</string>
 </resources>
