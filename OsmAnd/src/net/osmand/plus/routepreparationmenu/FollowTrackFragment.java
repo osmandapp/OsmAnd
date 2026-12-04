@@ -54,6 +54,7 @@ import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
+import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.widgets.dialogbutton.DialogButtonType;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
 import net.osmand.plus.widgets.popup.PopUpMenu;
@@ -277,7 +278,11 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 		if (rh.isRoutePlanningMode()) {
 			MapRouteInfoMenu menu = mapActivity.getMapRouteInfoMenu();
 			QuadRect rect = menu.getRouteRect(mapActivity);
-			List<LatLon> points = new ArrayList<>(menu.getRoutePoints(mapActivity));
+			boolean tiltedMap = mapActivity.getMapView().getElevationAngle() < OsmandMapTileView.DEFAULT_ELEVATION_ANGLE;
+			List<LatLon> points = new ArrayList<>();
+			if (tiltedMap) {
+				points.addAll(menu.getRoutePoints(mapActivity));
+			}
 
 			if (gpxFile != null) {
 				KQuadRect gpxRect = gpxFile.getRect();
@@ -286,11 +291,13 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 				rect.right = Math.max(rect.right, gpxRect.getRight());
 				rect.top = Math.max(rect.top, gpxRect.getTop());
 				rect.bottom = Math.min(rect.bottom, gpxRect.getBottom());
-				List<WptPt> gpxPoints = new ArrayList<>(gpxFile.getAllSegmentsPoints());
-				gpxPoints.addAll(gpxFile.getPointsList());
-				gpxPoints.addAll(gpxFile.getRoutePoints());
-				for (WptPt point : gpxPoints) {
-					points.add(new LatLon(point.getLat(), point.getLon()));
+				if (tiltedMap) {
+					List<WptPt> gpxPoints = new ArrayList<>(gpxFile.getAllSegmentsPoints());
+					gpxPoints.addAll(gpxFile.getPointsList());
+					gpxPoints.addAll(gpxFile.getRoutePoints());
+					for (WptPt point : gpxPoints) {
+						points.add(new LatLon(point.getLat(), point.getLon()));
+					}
 				}
 			}
 			if (rect.left != 0 && rect.right != 0) {
