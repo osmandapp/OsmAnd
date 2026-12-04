@@ -582,23 +582,24 @@ public class MapSelectionHelper {
 		if (storage == null) {
 			return object -> true; // no style to judge by: keep the filter by route type only
 		}
-		boolean nightMode = app.getDaynightHelper().isNightMode(settings.getApplicationMode(), ThemeUsageContext.MAP, true);
+		boolean nightMode = app.getDaynightHelper()
+				.isNightMode(settings.getApplicationMode(), ThemeUsageContext.MAP, true);
 		RenderingRuleSearchRequest request = app.getResourceManager().getRenderer()
 				.getSearchRequestWithAppliedCustomRules(storage, nightMode);
 		request.saveState();
-		int zoom = view.getZoom();
-		return object -> isLineDrawn(request, object, zoom);
+		return object -> isLineDrawn(request, object, view.getZoom());
 	}
 
 	// The same check as the renderers' drawPolyline: a line rule is found and gives the line a width and a color
 	// (without a color the line is transparent, e.g. a route whose network class is switched off)
-	private static boolean isLineDrawn(@NonNull RenderingRuleSearchRequest request,
-	                                   @NonNull BinaryMapDataObject object, int zoom) {
+	private boolean isLineDrawn(@NonNull RenderingRuleSearchRequest request,
+	                            @NonNull BinaryMapDataObject object, int zoom) {
 		for (int type : object.getTypes()) {
 			TagValuePair pair = object.getMapIndex().decodeType(type);
 			if (pair != null) {
 				request.setInitialTagValueZoom(pair.tag, pair.value, zoom, object);
 				request.setIntFilter(request.ALL.R_LAYER, object.getSimpleLayer());
+				// A matching rule may lack width or color. Disabled network classes may leave no color.
 				if (request.search(RenderingRulesStorage.LINE_RULES) && request.isSpecified(request.ALL.R_STROKE_WIDTH)
 						&& request.isSpecified(request.ALL.R_COLOR)) {
 					return true;
