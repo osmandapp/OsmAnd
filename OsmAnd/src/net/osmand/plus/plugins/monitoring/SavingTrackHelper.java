@@ -55,6 +55,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.locks.ReentrantLock;
 
 public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInformationListener {
 
@@ -93,6 +94,8 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	private final OsmandSettings settings;
 
 	private final SelectedGpxFile currentTrack;
+	private final ReentrantLock saveLock = new ReentrantLock();
+	private final List<Runnable> pointsDuringSave = new ArrayList<>(); // main thread only
 
 	private int currentTrackIndex = 1;
 	private boolean shouldAutomaticallyRecord = true;
@@ -228,7 +231,17 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	/**
 	 * @return warnings, gpxFilesByName
 	 */
-	public synchronized SaveGpxResult saveDataToGpx(@NonNull File dir) {
+	public SaveGpxResult saveDataToGpx(@NonNull File dir) {
+		saveLock.lock();
+		try {
+			return saveRecordedData(dir);
+		} finally {
+			saveLock.unlock();
+			app.runInUIThread(this::writePointsDuringSave);
+		}
+	}
+
+	private synchronized SaveGpxResult saveRecordedData(@NonNull File dir) {
 		List<String> warnings = new ArrayList<>();
 		Map<String, GpxFile> gpxFilesByName = new LinkedHashMap<>();
 		dir.mkdirs();
@@ -597,8 +610,9 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	}
 
 	private void insertData(@NonNull WptPt wptPt, @Nullable String pluginsInfo) {
-		executeInsertTrackQuery(wptPt.getLat(), wptPt.getLon(), wptPt.getEle(), wptPt.getSpeed(), wptPt.getHdop(), wptPt.getTime(), wptPt.getHeading(), pluginsInfo);
 		boolean newSegment = false;
+		float pointDistance = 0;
+		long pointDuration = 0;
 		if (lastPoint == null || (wptPt.getTime() - lastTimeUpdated) > 180 * 1000) {
 			lastPoint = new LatLon(wptPt.getLat(), wptPt.getLon());
 			newSegment = true;
@@ -606,14 +620,40 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 			float[] lastInterval = new float[1];
 			net.osmand.Location.distanceBetween(wptPt.getLat(), wptPt.getLon(), lastPoint.getLatitude(), lastPoint.getLongitude(), lastInterval);
 			if (lastTimeUpdated > 0 && wptPt.getTime() > lastTimeUpdated) {
-				duration += wptPt.getTime() - lastTimeUpdated;
+				pointDuration = wptPt.getTime() - lastTimeUpdated;
 			}
-			distance += lastInterval[0];
+			pointDistance = lastInterval[0];
 			lastPoint = new LatLon(wptPt.getLat(), wptPt.getLon());
 		}
 		lastTimeUpdated = wptPt.getTime();
-		addTrackPoint(wptPt, newSegment, wptPt.getTime());
-		trkPoints++;
+		writeTrackPoint(wptPt, pluginsInfo, newSegment, pointDistance, pointDuration);
+	}
+
+	private void writeTrackPoint(@NonNull WptPt wptPt, @Nullable String pluginsInfo, boolean newSegment,
+	                             float pointDistance, long pointDuration) {
+		// A save holds the database for seconds: the main thread queues the point instead of waiting
+		// for it and writes it right after the save, in order
+		if (!pointsDuringSave.isEmpty() || !saveLock.tryLock()) {
+			pointsDuringSave.add(() -> writeTrackPoint(wptPt, pluginsInfo, newSegment, pointDistance, pointDuration));
+			return;
+		}
+		try {
+			executeInsertTrackQuery(wptPt.getLat(), wptPt.getLon(), wptPt.getEle(), wptPt.getSpeed(), wptPt.getHdop(), wptPt.getTime(), wptPt.getHeading(), pluginsInfo);
+			distance += pointDistance;
+			duration += pointDuration;
+			addTrackPoint(wptPt, newSegment, wptPt.getTime());
+			trkPoints++;
+		} finally {
+			saveLock.unlock();
+		}
+	}
+
+	private void writePointsDuringSave() {
+		List<Runnable> writes = new ArrayList<>(pointsDuringSave);
+		pointsDuringSave.clear();
+		for (Runnable write : writes) {
+			write.run();
+		}
 	}
 
 	private void addTrackPoint(WptPt pt, boolean newSegment, long time) {
