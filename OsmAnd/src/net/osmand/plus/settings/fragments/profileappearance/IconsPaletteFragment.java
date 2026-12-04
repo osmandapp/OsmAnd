@@ -6,8 +6,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,7 +21,6 @@ import net.osmand.plus.base.dialog.DialogManager;
 import net.osmand.plus.card.icon.IIconsPalette;
 import net.osmand.plus.card.icon.IIconsPaletteController;
 import net.osmand.plus.card.icon.IconsPaletteElements;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.widgets.FlowLayout;
 
@@ -65,15 +62,8 @@ public class IconsPaletteFragment<IconData> extends BaseFullScreenDialogFragment
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 
 		String paletteName = controller.getPaletteTitle();
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(paletteName != null ? paletteName : getString(R.string.shared_string_all_icons));
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(R.drawable.ic_action_close));
-		closeButton.setOnClickListener(v -> dismiss());
-
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		AndroidUiHelper.updateVisibility(actionButton, false);
+		setupToolbar(toolbar, paletteName != null ? paletteName : getString(R.string.shared_string_all_icons), v -> dismiss());
+		toolbar.setNavigationIcon(getIcon(R.drawable.ic_action_close));
 	}
 
 	private void askSetupIconsPalette() {

@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import net.osmand.telegram.R
 import net.osmand.telegram.TelegramSettings
 import net.osmand.telegram.TelegramSettings.ListPreference
+import net.osmand.telegram.helpers.FontCache
 import net.osmand.telegram.helpers.TelegramHelper.Companion.OSMAND_BOT_USERNAME
 import net.osmand.telegram.helpers.TelegramUiHelper
 import net.osmand.telegram.utils.AndroidUtils
@@ -42,6 +43,8 @@ class SettingsDialogFragment : BaseDialogFragment() {
 		mainView.findViewById<Toolbar>(R.id.toolbar).apply {
 			navigationIcon = uiUtils.getThemedIcon(R.drawable.ic_arrow_back)
 			setNavigationOnClickListener { dismiss() }
+			val titleTypeface = FontCache.getRobotoMonoBold(app)
+			(0 until childCount).map { getChildAt(it) }.filterIsInstance<TextView>().forEach { it.typeface = titleTypeface }
 		}
 		val window = dialog?.window
 		if (window != null && Build.VERSION.SDK_INT >= 21) {

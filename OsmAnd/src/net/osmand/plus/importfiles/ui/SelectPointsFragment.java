@@ -12,11 +12,11 @@ import android.view.ViewGroup;
 import android.widget.ExpandableListView;
 import android.widget.FrameLayout;
 import android.widget.FrameLayout.LayoutParams;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -64,7 +64,7 @@ public class SelectPointsFragment extends BaseFullScreenDialogFragment implement
 
 	private DialogButton applyButton;
 	private DialogButton selectAllButton;
-	private TextView toolbarTitle;
+	private Toolbar toolbar;
 	private ExpandableListView listView;
 
 	private Float heading;
@@ -166,23 +166,20 @@ public class SelectPointsFragment extends BaseFullScreenDialogFragment implement
 		View appbar = view.findViewById(R.id.appbar);
 		ViewCompat.setElevation(appbar, 5.0f);
 
-		toolbarTitle = appbar.findViewById(R.id.toolbar_title);
-
-		ImageView closeButton = appbar.findViewById(R.id.close_button);
-		closeButton.setOnClickListener(v -> {
+		toolbar = appbar.findViewById(R.id.toolbar);
+		setupToolbar(toolbar, null, v -> {
 			if (selectedPointsChanged()) {
 				dismiss();
 			} else {
 				showSkipSelectionDialog();
 			}
 		});
-		closeButton.setImageDrawable(getIcon(AndroidUtils.getNavigationIconResId(view.getContext())));
 	}
 
 	protected void updateToolbar() {
 		String selected = getString(R.string.shared_string_selected);
 		String count = getString(R.string.ltr_or_rtl_combine_via_slash, String.valueOf(selectedPoints.size()), String.valueOf(points.size()));
-		toolbarTitle.setText(getString(R.string.ltr_or_rtl_combine_via_colon, selected, count));
+		toolbar.setTitle(getString(R.string.ltr_or_rtl_combine_via_colon, selected, count));
 	}
 
 	private void setupButtons(@NonNull View view) {

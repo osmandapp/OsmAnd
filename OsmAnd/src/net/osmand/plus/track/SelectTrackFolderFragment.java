@@ -12,7 +12,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
@@ -77,7 +76,7 @@ public class SelectTrackFolderFragment extends BaseFullScreenDialogFragment impl
 	private View view;
 	private TracksAdapter adapter;
 	private RecyclerView recyclerView;
-	private TextView toolbarTitle;
+	private Toolbar toolbar;
 
 	private Location location;
 	private Float heading;
@@ -113,7 +112,6 @@ public class SelectTrackFolderFragment extends BaseFullScreenDialogFragment impl
 		view = inflate(R.layout.select_track_folder_fragment, container, false);
 		view.setBackgroundColor(ContextCompat.getColor(app, nightMode ? R.color.activity_background_color_dark : R.color.list_background_color_light));
 
-		toolbarTitle = view.findViewById(R.id.toolbar_title);
 		recyclerView = view.findViewById(R.id.recycler_view);
 		recyclerView.setLayoutManager(new LinearLayoutManager(app));
 		recyclerView.setItemAnimator(null);
@@ -140,8 +138,9 @@ public class SelectTrackFolderFragment extends BaseFullScreenDialogFragment impl
 		ViewCompat.setElevation(appbar, 5.0f);
 		appbar.setBackgroundColor(ContextCompat.getColor(app, nightMode ? R.color.app_bar_main_dark : R.color.card_and_list_background_light));
 
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		toolbar.findViewById(R.id.back_button).setOnClickListener(v -> {
+		toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(app));
+		toolbar.setNavigationOnClickListener(v -> {
 			if (currentTrackFolder.getParentFolder() == baseTrackFolder) {
 				dismiss();
 			} else {
@@ -196,7 +195,7 @@ public class SelectTrackFolderFragment extends BaseFullScreenDialogFragment impl
 	}
 
 	private void updateToolBarTitle() {
-		toolbarTitle.setText(currentTrackFolder.getDirFile().name());
+		toolbar.setTitle(currentTrackFolder.getDirFile().name());
 	}
 
 	@Override

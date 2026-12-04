@@ -12,13 +12,14 @@ import android.os.Bundle;
 import android.text.SpannableString;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -91,8 +92,6 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 	private View bottomPanel;
 	private Toolbar toolbar;
 	private View toolbarSwitchContainer;
-	private ImageView navigationIcon;
-	private View deleteIconContainer;
 
 	private QuickActionAdapter adapter;
 	private ItemTouchHelper touchHelper;
@@ -170,9 +169,7 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 		UiUtilities.setupDialogButton(nightMode, btnDelete, SECONDARY, R.string.shared_string_delete);
 
 		toolbar = view.findViewById(R.id.toolbar);
-		navigationIcon = toolbar.findViewById(R.id.close_button);
-		deleteIconContainer = toolbar.findViewById(R.id.action_button);
-		toolbarSwitchContainer = toolbar.findViewById(R.id.toolbar_switch_container);
+		toolbarSwitchContainer = view.findViewById(R.id.toolbar_switch_container);
 		setUpToolbar();
 
 		adapter = new QuickActionAdapter(viewHolder -> touchHelper.startDrag(viewHolder));
@@ -205,8 +202,7 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 	}
 
 	private void setUpToolbar() {
-		TextView tvTitle = toolbar.findViewById(R.id.toolbar_title);
-		tvTitle.setTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
+		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
 
 		updateToolbarTitle();
 		updateToolbarNavigationIcon();
@@ -220,8 +216,8 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 			Drawable icBack = app.getUIUtilities().getIcon(
 					AndroidUtils.getNavigationIconResId(app),
 					activeButtonsColorResId);
-			navigationIcon.setImageDrawable(icBack);
-			navigationIcon.setOnClickListener(view -> {
+			toolbar.setNavigationIcon(icBack);
+			toolbar.setNavigationOnClickListener(view -> {
 				FragmentActivity activity = getActivity();
 				if (activity != null) {
 					activity.onBackPressed();
@@ -229,8 +225,8 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 			});
 		} else if (screenType == SCREEN_TYPE_DELETE) {
 			Drawable icClose = getIcon(R.drawable.ic_action_close, activeButtonsColorResId);
-			navigationIcon.setImageDrawable(icClose);
-			navigationIcon.setOnClickListener(view -> changeScreenType(SCREEN_TYPE_REORDER));
+			toolbar.setNavigationIcon(icClose);
+			toolbar.setNavigationOnClickListener(view -> changeScreenType(SCREEN_TYPE_REORDER));
 		}
 	}
 
@@ -279,12 +275,10 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 			fab.setVisibility(View.VISIBLE);
 			bottomPanel.setVisibility(View.GONE);
 			toolbarSwitchContainer.setVisibility(View.VISIBLE);
-			deleteIconContainer.setVisibility(View.VISIBLE);
 		} else if (screenType == SCREEN_TYPE_DELETE) {
 			fab.setVisibility(View.GONE);
 			bottomPanel.setVisibility(View.VISIBLE);
 			toolbarSwitchContainer.setVisibility(View.GONE);
-			deleteIconContainer.setVisibility(View.GONE);
 		}
 	}
 
@@ -298,34 +292,31 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 	}
 
 	private void updateToolbarActions() {
-		ViewGroup container = toolbar.findViewById(R.id.actions_container);
-		container.removeAllViews();
-
-		LayoutInflater inflater = UiUtilities.getInflater(toolbar.getContext(), nightMode);
-		createDeleteActionsButton(inflater, container);
-		createOptionsButton(inflater, container);
+		toolbar.getMenu().clear();
+		createDeleteActionsItem();
+		createOptionsItem();
 	}
 
-	private void createDeleteActionsButton(@NonNull LayoutInflater inflater, @NonNull ViewGroup container) {
+	private void createDeleteActionsItem() {
 		boolean hasActions = buttonState.getQuickActions().size() > 0;
 		int activeColor = ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode);
 		int color = hasActions ? activeColor : ColorUtilities.getColorWithAlpha(activeColor, 0.25f);
 
-		ImageButton button = (ImageButton) inflater.inflate(R.layout.action_button, container, false);
-		button.setEnabled(hasActions);
-		button.setImageDrawable(getPaintedIcon(R.drawable.ic_action_delete_dark, color));
-		button.setOnClickListener(view -> changeScreenType(SCREEN_TYPE_DELETE));
-		container.addView(button);
+		MenuItem item = addToolbarAction(toolbar, R.string.shared_string_delete,
+				getPaintedIcon(R.drawable.ic_action_delete_dark, color), () -> changeScreenType(SCREEN_TYPE_DELETE));
+		item.setEnabled(hasActions);
 	}
 
-	private void createOptionsButton(@NonNull LayoutInflater inflater, @NonNull ViewGroup container) {
+	private void createOptionsItem() {
 		int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
 
-		ImageButton button = (ImageButton) inflater.inflate(R.layout.action_button, container, false);
-		button.setImageDrawable(getIcon(R.drawable.ic_overflow_menu_white, color));
-		button.setOnClickListener(this::showOptionsMenu);
-		button.setContentDescription(getString(R.string.shared_string_more_actions));
-		container.addView(button);
+		MenuItem item = toolbar.getMenu().add(Menu.NONE, R.id.options_button, Menu.NONE, R.string.shared_string_more_actions);
+		item.setIcon(getIcon(R.drawable.ic_overflow_menu_white, color));
+		item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		item.setOnMenuItemClickListener(i -> {
+			showOptionsMenu(toolbar.findViewById(R.id.options_button));
+			return true;
+		});
 	}
 
 	private void showOptionsMenu(@NonNull View view) {
@@ -403,13 +394,12 @@ public class QuickActionListFragment extends BaseFullScreenFragment implements Q
 
 	private void updateToolbarTitle() {
 		if (toolbar != null) {
-			TextView tvTitle = toolbar.findViewById(R.id.toolbar_title);
 			if (screenType == SCREEN_TYPE_REORDER) {
-				tvTitle.setText(buttonState.getName());
+				toolbar.setTitle(buttonState.getName());
 			} else if (screenType == SCREEN_TYPE_DELETE) {
 				String count = String.valueOf(actionsToDelete.size());
 				String selected = getString(R.string.shared_string_selected);
-				tvTitle.setText(getString(R.string.ltr_or_rtl_combine_via_colon, selected, count));
+				toolbar.setTitle(getString(R.string.ltr_or_rtl_combine_via_colon, selected, count));
 			}
 		}
 	}

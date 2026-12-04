@@ -75,7 +75,7 @@ public class SelectTrackTabsFragment extends BaseTracksTabsFragment {
 		appbar.setBackgroundColor(ContextCompat.getColor(app, nightMode ? R.color.app_bar_main_dark : R.color.card_and_list_background_light));
 
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		toolbar.findViewById(R.id.back_button).setOnClickListener(v -> dismiss());
+		toolbar.setNavigationOnClickListener(v -> dismiss());
 	}
 
 	protected void setTabs(@NonNull List<TrackTab> tabs, int preselectedTabIndex) {

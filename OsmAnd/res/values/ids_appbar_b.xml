@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<item name="profiles_button" type="id" />
+	<item name="actions_button" type="id" />
+	<item name="options_button" type="id" />
+	<item name="reset_button" type="id" />
+	<item name="action_overflow" type="id" />
+	<item name="toolbar_action" type="id" />
+</resources>

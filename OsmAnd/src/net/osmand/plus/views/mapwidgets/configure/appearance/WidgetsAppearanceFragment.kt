@@ -5,10 +5,10 @@ import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
-import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.Toolbar
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
@@ -35,7 +35,6 @@ import net.osmand.plus.views.mapwidgets.TopToolbarController.TopToolbarControlle
 import net.osmand.plus.views.mapwidgets.WidgetsPanel
 import net.osmand.plus.views.mapwidgets.configure.WidgetsSettingsHelper
 import net.osmand.plus.views.mapwidgets.configure.dialogs.ConfigureScreenFragment.SCREEN_LAYOUT_MODE
-import net.osmand.plus.widgets.TextViewEx
 import net.osmand.plus.widgets.popup.PopUpMenu
 import net.osmand.plus.widgets.popup.PopUpMenuDisplayData
 import net.osmand.plus.widgets.popup.PopUpMenuItem
@@ -79,7 +78,6 @@ class WidgetsAppearanceFragment : BaseFullScreenFragment(), CopyAppModePrefsList
 	private lateinit var toolbar: Toolbar
 	private lateinit var tabLayout: TabLayout
 	private lateinit var viewPager: ViewPager2
-	private lateinit var toolbarTitle: TextViewEx
 	private lateinit var sheetShadow: View
 	private var previewActive = false
 
@@ -108,10 +106,9 @@ class WidgetsAppearanceFragment : BaseFullScreenFragment(), CopyAppModePrefsList
 		toolbar = view.findViewById(R.id.toolbar)
 		tabLayout = view.findViewById(R.id.tab_layout)
 		viewPager = view.findViewById(R.id.view_pager)
-		toolbarTitle = view.findViewById(R.id.toolbar_title)
 		sheetShadow = view.findViewById(R.id.bottom_sheet_shadow)
 
-		setupToolbar(view)
+		setupToolbar()
 		setupTabLayout()
 		updateSheetShadow()
 
@@ -187,22 +184,23 @@ class WidgetsAppearanceFragment : BaseFullScreenFragment(), CopyAppModePrefsList
 		layoutMode?.let { outState.putSerializable(SCREEN_LAYOUT_MODE, it) }
 	}
 
-	private fun setupToolbar(view: View) {
-		val backButton = toolbar.findViewById<ImageButton>(R.id.back_button)
-		backButton.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(app)))
-		backButton.setOnClickListener { requireActivity().supportFragmentManager.popBackStack() }
-
-		val resetButton = toolbar.findViewById<AppCompatImageButton>(R.id.reset_button)
-		resetButton.setOnClickListener { resetSelectedPanel() }
-
-		val actionsButton = view.findViewById<AppCompatImageButton>(R.id.actions_button)
-		actionsButton.setOnClickListener { showCopyMenu(actionsButton) }
-
+	private fun setupToolbar() {
+		setupToolbar(toolbar, null) { requireActivity().supportFragmentManager.popBackStack() }
+		addToolbarAction(toolbar, R.string.reset_to_default,
+			getContentIcon(R.drawable.ic_action_reset)) { resetSelectedPanel() }
+		toolbar.menu.add(Menu.NONE, R.id.actions_button, Menu.NONE, R.string.shared_string_menu).apply {
+			setIcon(getContentIcon(R.drawable.ic_overflow_menu_white))
+			setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+			setOnMenuItemClickListener {
+				showCopyMenu(toolbar.findViewById(R.id.actions_button))
+				true
+			}
+		}
 		updateToolbarTitle()
 	}
 
 	private fun updateToolbarTitle() {
-		toolbarTitle.setText(selectedPanel.getTitleId(AndroidUtils.isLayoutRtl(app)))
+		toolbar.setTitle(selectedPanel.getTitleId(AndroidUtils.isLayoutRtl(app)))
 	}
 
 	private fun updateSheetShadow() {

@@ -68,53 +68,20 @@
         android:background="?attr/appbar_and_list_background_color"
         android:alpha="0">
 
-        <androidx.appcompat.widget.Toolbar
+        <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="@dimen/toolbar_height"
-            android:padding="0dp"
             app:contentInsetEnd="0dp"
             app:contentInsetLeft="0dp"
             app:contentInsetRight="0dp"
             app:contentInsetStart="0dp"
-            app:theme="@style/ThemeOverlay.AppCompat.ActionBar">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/toolbar_height">
-
-                <androidx.appcompat.widget.AppCompatImageButton
-                    android:id="@+id/close_button"
-                    style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
-                    android:layout_width="@dimen/toolbar_height"
-                    android:layout_height="@dimen/toolbar_height"
-                    android:tint="?android:textColorPrimary"
-                    android:contentDescription="@string/access_shared_string_navigate_up"
-                    app:srcCompat="@drawable/ic_arrow_back" />
-
-                <net.osmand.plus.widgets.TextViewEx
-                    android:id="@+id/toolbar_title"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_padding"
-                    android:layout_marginLeft="@dimen/content_padding"
-                    android:layout_marginEnd="@dimen/content_padding"
-                    android:layout_marginRight="@dimen/content_padding"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:letterSpacing="@dimen/text_button_letter_spacing"
-                    android:maxLines="2"
-                    android:textColor="?android:textColorPrimary"
-                    android:textSize="@dimen/dialog_header_text_size"
-                    app:typefaceWeight="medium"
-                    android:text="@string/shared_string_route_line" />
-
-            </LinearLayout>
-
-        </androidx.appcompat.widget.Toolbar>
+            app:navigationContentDescription="@string/access_shared_string_navigate_up"
+            app:navigationIconTint="?android:textColorPrimary"
+            app:theme="@style/ThemeOverlay.AppCompat.ActionBar"
+            app:title="@string/shared_string_route_line"
+            app:titleTextAppearance="@style/SettingsAppBarTitlePrimary" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

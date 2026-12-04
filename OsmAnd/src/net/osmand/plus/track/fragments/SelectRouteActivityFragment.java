@@ -5,12 +5,11 @@ import static net.osmand.plus.base.dialog.data.DialogExtra.TITLE;
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.EditText;
-import android.widget.ImageButton;
-import android.widget.TextView;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
@@ -36,9 +35,8 @@ public class SelectRouteActivityFragment extends CustomizableSingleSelectionDial
 
 	private SelectRouteActivityController controller;
 	private View searchContainer;
-	private TextView toolbarTitle;
-	private ImageButton backButton;
-	private ImageButton searchButton;
+	private Toolbar toolbar;
+	private MenuItem searchItem;
 	protected View clearSearchQueryButton;
 	protected EditText searchEditText;
 
@@ -84,18 +82,10 @@ public class SelectRouteActivityFragment extends CustomizableSingleSelectionDial
 		appbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
 		setStatusBarBackgroundColor(ColorUtilities.getStatusBarColor(app, nightMode));
 
-		searchButton = view.findViewById(R.id.action_button);
-		searchButton.setOnClickListener(v -> {
-			controller.enterSearchMode();
-		});
-
-		backButton = view.findViewById(R.id.close_button);
-		backButton.setVisibility(View.VISIBLE);
-		backButton.setOnClickListener((v) -> onBackPressed());
-
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText((String) displayData.getExtra(TITLE));
+		toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setNavigationOnClickListener((v) -> onBackPressed());
+		searchItem = addToolbarAction(toolbar, R.string.shared_string_search,
+				getIcon(R.drawable.ic_action_search_dark), () -> controller.enterSearchMode());
 	}
 
 	private void onBackPressed() {
@@ -143,9 +133,9 @@ public class SelectRouteActivityFragment extends CustomizableSingleSelectionDial
 	public void onScreenModeChanged() {
 		boolean inSearchMode = controller.isInSearchMode();
 		AndroidUiHelper.updateVisibility(searchContainer, inSearchMode);
-		AndroidUiHelper.updateVisibility(searchButton, !inSearchMode);
-		AndroidUiHelper.updateVisibility(toolbarTitle, !inSearchMode);
-		backButton.setImageResource(getNavigationIconId());
+		searchItem.setVisible(!inSearchMode);
+		toolbar.setTitle(inSearchMode ? null : (String) displayData.getExtra(TITLE));
+		toolbar.setNavigationIcon(getNavigationIconId());
 		if (inSearchMode) {
 			searchEditText.requestFocus();
 		}

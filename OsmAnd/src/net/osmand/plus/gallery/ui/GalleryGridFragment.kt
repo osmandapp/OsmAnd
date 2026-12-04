@@ -1,16 +1,12 @@
 package net.osmand.plus.gallery.ui
 
-import android.content.res.ColorStateList
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.widget.AppCompatImageView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -31,9 +27,6 @@ class GalleryGridFragment : BaseFullScreenFragment(), IGalleryGridView {
 
 	private lateinit var appBarLayout: AppBarLayout
 	private lateinit var toolbar: Toolbar
-	private lateinit var toolbarTitle: TextView
-	private lateinit var backButton: AppCompatImageView
-	private lateinit var actionsContainer: LinearLayout
 
 	private var controller: GalleryGridController? = null
 	private var binder: GalleryGridBinder? = null
@@ -58,9 +51,6 @@ class GalleryGridFragment : BaseFullScreenFragment(), IGalleryGridView {
 
 		appBarLayout = view.findViewById(R.id.app_bar_layout)
 		toolbar = view.findViewById(R.id.toolbar)
-		toolbarTitle = toolbar.findViewById(R.id.toolbar_title)
-		backButton = toolbar.findViewById(R.id.back_button)
-		actionsContainer = toolbar.findViewById(R.id.actions_container)
 		renderToolbar()
 		setupOnBackPressedCallback()
 
@@ -109,41 +99,35 @@ class GalleryGridFragment : BaseFullScreenFragment(), IGalleryGridView {
 			ColorUtilities.getDefaultIconColor(app, nightMode)
 		}
 
-		toolbarTitle.text = if (selection) {
+		toolbar.title = if (selection) {
 			ctrl.getSelectedCount().toString()
 		} else {
 			ctrl.getScreenTitle()
 		}
-		toolbarTitle.setTextColor(contentColor)
+		toolbar.setTitleTextColor(contentColor)
 
 		val backIconId = if (selection) R.drawable.ic_action_close else AndroidUtils.getNavigationIconResId(app)
-		backButton.setImageResource(backIconId)
-		backButton.imageTintList = ColorStateList.valueOf(iconColor)
-		backButton.setOnClickListener { onBackPressed() }
+		toolbar.navigationIcon = getPaintedIcon(backIconId, iconColor)
+		toolbar.setNavigationOnClickListener { onBackPressed() }
 
 		renderToolbarActions(ctrl.getToolbarActions(), iconColor)
-		AndroidUiHelper.updateVisibility(toolbar.findViewById(R.id.toolbar_subtitle), false)
 	}
 
 	private fun renderToolbarActions(actions: List<GalleryToolbarAction>, iconColor: Int) {
-		actionsContainer.removeAllViews()
-		val size = resources.getDimensionPixelSize(R.dimen.toolbar_height)
-		val borderlessBg = TypedValue().also {
-			requireContext().theme.resolveAttribute(
-				android.R.attr.selectableItemBackgroundBorderless, it, true
-			)
-		}.resourceId
+		val menu = toolbar.menu
+		menu.clear()
 		for (action in actions) {
-			val iv = AppCompatImageView(requireContext()).apply {
-				layoutParams = LinearLayout.LayoutParams(size, size)
-				scaleType = ImageView.ScaleType.CENTER
-				setImageResource(action.iconId)
-				imageTintList = ColorStateList.valueOf(iconColor)
-				contentDescription = getString(action.titleId)
-				setBackgroundResource(borderlessBg)
-				setOnClickListener { controller?.handleGalleryAction(this, action.action) }
+			val itemId = View.generateViewId()
+			menu.add(Menu.NONE, itemId, Menu.NONE, action.titleId).apply {
+				icon = getPaintedIcon(action.iconId, iconColor)
+				setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+				setOnMenuItemClickListener {
+					toolbar.findViewById<View>(itemId)?.let { anchor ->
+						controller?.handleGalleryAction(anchor, action.action)
+					}
+					true
+				}
 			}
-			actionsContainer.addView(iv)
 		}
 	}
 

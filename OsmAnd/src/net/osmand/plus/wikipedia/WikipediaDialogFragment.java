@@ -16,13 +16,13 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebSettings;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -47,6 +47,7 @@ public class WikipediaDialogFragment extends WikiArticleBaseDialogFragment {
 
 	public static final String TAG = "WikipediaDialogFragment";
 
+	private Toolbar toolbar;
 	private TextView readFullArticleButton;
 
 	private Amenity amenity;
@@ -71,17 +72,15 @@ public class WikipediaDialogFragment extends WikiArticleBaseDialogFragment {
 		updateNightMode();
 		View mainView = inflate(R.layout.wikipedia_dialog_fragment, container, false);
 
-		setupToolbar(mainView.findViewById(R.id.toolbar));
-
-		articleToolbarText = mainView.findViewById(R.id.title_text_view);
-		ImageView options = mainView.findViewById(R.id.options_button);
-		options.setImageDrawable(getIcon(R.drawable.ic_overflow_menu_white, R.color.icon_color_default_light));
-		options.setOnClickListener(v -> {
-			FragmentManager manager = getFragmentManager();
-			if (manager != null) {
-				WikipediaOptionsBottomSheetDialogFragment.showInstance(manager, WikipediaDialogFragment.this);
-			}
-		});
+		toolbar = mainView.findViewById(R.id.toolbar);
+		setupToolbar(toolbar);
+		addToolbarAction(toolbar, R.string.shared_string_options,
+				getIcon(R.drawable.ic_overflow_menu_white, R.color.icon_color_default_light), () -> {
+					FragmentManager manager = getFragmentManager();
+					if (manager != null) {
+						WikipediaOptionsBottomSheetDialogFragment.showInstance(manager, WikipediaDialogFragment.this);
+					}
+				});
 		ColorStateList buttonColorStateList = AndroidUtils.createPressedColorStateList(getContext(), nightMode,
 				R.color.ctx_menu_controller_button_text_color_light_n, R.color.ctx_menu_controller_button_text_color_light_p,
 				R.color.ctx_menu_controller_button_text_color_dark_n, R.color.ctx_menu_controller_button_text_color_dark_p);
@@ -209,7 +208,7 @@ public class WikipediaDialogFragment extends WikiArticleBaseDialogFragment {
 			}
 			article = content;
 			title = amenity.getName(langSelected);
-			articleToolbarText.setText(title);
+			toolbar.setTitle(title);
 			readFullArticleButton.setOnClickListener(view -> {
 				String article = "https://" + langSelected.toLowerCase() + ".wikipedia.org/wiki/" + title.replace(' ', '_');
 				Context context = getContext();

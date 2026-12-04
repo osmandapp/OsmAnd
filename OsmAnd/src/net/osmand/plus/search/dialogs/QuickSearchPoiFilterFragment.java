@@ -11,13 +11,13 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -101,7 +101,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 	private TextView applyFilterButton;
 	private View applyFilterButtonShadow;
 	private View bottomButtonContainer;
-	private TextView description;
+	private Toolbar toolbar;
 	private final Set<String> selectedPoiAdditionals = new TreeSet<>();
 	private Set<String> selectedPoiAdditionalsOrig = new TreeSet<>();
 	private final ArrayList<String> collapsedCategories = new ArrayList<>();
@@ -159,21 +159,22 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 
 		view = inflater.inflate(R.layout.search_poi_filter, container, false);
 
-		description = view.findViewById(R.id.description);
-		description.setText(filter.getName());
+		toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setSubtitle(filter.getName());
 
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
 		Drawable icClose = getIcon(R.drawable.ic_action_remove_dark, colorId);
 		toolbar.setNavigationIcon(icClose);
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
 		toolbar.setNavigationOnClickListener(v -> dismiss());
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
-		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
 
-		ImageButton moreButton = view.findViewById(R.id.moreButton);
-		moreButton.setOnClickListener(v -> {
-			PopupMenu optionsMenu = new PopupMenu(requireContext(), v);
+		MenuItem moreItem = toolbar.getMenu().add(Menu.NONE, R.id.toolbar_more_action, Menu.NONE, R.string.shared_string_more_actions);
+		moreItem.setIcon(getIcon(R.drawable.ic_overflow_menu_white));
+		moreItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		moreItem.setOnMenuItemClickListener(menuItem -> {
+			View anchor = toolbar.findViewById(R.id.toolbar_more_action);
+			PopupMenu optionsMenu = new PopupMenu(requireContext(), anchor != null ? anchor : toolbar);
 			DirectionsDialogs.setupPopUpMenuIcon(optionsMenu);
 			MenuItem item;
 
@@ -208,6 +209,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 			}
 
 			optionsMenu.show();
+			return true;
 		});
 
 		listView = view.findViewById(android.R.id.list);
@@ -366,7 +368,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 						// the typed name matches nothing around: the list as without counts
 						placesCounts = null;
 						categoryPlacesCounts = null;
-						description.setText(filter.getName());
+						toolbar.setSubtitle(filter.getName());
 						updateListView();
 					}
 				} else {
@@ -392,7 +394,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 					}
 					String places = getString(R.string.ltr_or_rtl_combine_via_colon,
 							getString(R.string.shared_string_places), String.valueOf(placesCount));
-					description.setText(getString(R.string.ltr_or_rtl_combine_via_bold_point, filter.getName(), places));
+					toolbar.setSubtitle(getString(R.string.ltr_or_rtl_combine_via_bold_point, filter.getName(), places));
 					updateListView();
 				}
 			}
@@ -527,7 +529,7 @@ public class QuickSearchPoiFilterFragment extends BaseFullScreenDialogFragment {
 		// The edited filter has other types: drop the old counts and count again
 		placesCounts = null;
 		categoryPlacesCounts = null;
-		description.setText(filter.getName());
+		toolbar.setSubtitle(filter.getName());
 		initListItems();
 		updateListView();
 		countPlaces();

@@ -133,16 +133,12 @@ public class SimulateLocationFragment extends BaseFullScreenFragment implements 
 	private void setupToolbar(@NonNull View view) {
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 
-		TextView tvTitle = toolbar.findViewById(R.id.toolbar_title);
-		tvTitle.setText(R.string.simulate_your_location);
-
-		toolbar.findViewById(R.id.close_button).setOnClickListener(v -> {
+		setupToolbar(toolbar, getString(R.string.simulate_your_location), v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-		AndroidUiHelper.updateVisibility(toolbar.findViewById(R.id.toolbar_subtitle), false);
 	}
 
 	private void setupCard(@NonNull View view) {

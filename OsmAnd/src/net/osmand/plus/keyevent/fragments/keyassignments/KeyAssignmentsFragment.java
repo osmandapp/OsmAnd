@@ -4,11 +4,9 @@ import static net.osmand.plus.utils.AndroidUtils.getNavigationIconResId;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -42,6 +40,7 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 	private KeyAssignmentsAdapter adapter;
 	private KeyAssignmentsController controller;
 	private InputDevicesHelper deviceHelper;
+	private MenuItem actionItem;
 
 	@Override
 	public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -75,28 +74,22 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 
 	private void setupToolbar(@NonNull View view) {
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setOnClickListener(v -> {
+		toolbar.setNavigationOnClickListener(v -> {
 			if (controller.isInEditMode()) {
 				controller.askExitEditMode(getActivity());
 			} else {
 				dismiss();
 			}
 		});
-		toolbar.findViewById(R.id.toolbar_subtitle).setVisibility(View.GONE);
 
-		View actionButton = toolbar.findViewById(R.id.action_button);
-		if (controller.isDeviceTypeEditable()) {
-			actionButton.setOnClickListener(v -> {
-				if (controller.isInEditMode()) {
-					controller.askRemoveAllAssignments();
-				} else {
-					controller.enterEditMode();
-				}
-			});
-		} else {
-			actionButton.setVisibility(View.GONE);
-		}
+		actionItem = addToolbarAction(toolbar, R.string.shared_string_edit, null, () -> {
+			if (controller.isInEditMode()) {
+				controller.askRemoveAllAssignments();
+			} else {
+				controller.enterEditMode();
+			}
+		});
+		actionItem.setVisible(controller.isDeviceTypeEditable());
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 	}
 
@@ -130,21 +123,16 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		boolean editMode = controller.isInEditMode();
 
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
 		int navIconId = editMode ? R.drawable.ic_action_close : getNavigationIconResId(app);
-		closeButton.setImageResource(navIconId);
-
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(editMode ? R.string.shared_string_edit : R.string.key_assignments);
-
-		View actionButton = toolbar.findViewById(R.id.action_button);
-		ImageButton ivActionButton = actionButton.findViewById(R.id.action_button_icon);
+		toolbar.setNavigationIcon(navIconId);
+		toolbar.setTitle(editMode ? R.string.shared_string_edit : R.string.key_assignments);
 
 		boolean enabled = controller.hasAssignments() || editMode;
 		int actionIconId = editMode ? R.drawable.ic_action_key_assignment_remove : R.drawable.ic_action_edit_outlined;
 		int actionIconColor = enabled ? ColorUtilities.getPrimaryIconColor(app, nightMode) : ColorUtilities.getDisabledTextColor(app, nightMode);
-		ivActionButton.setImageDrawable(getPaintedIcon(actionIconId, actionIconColor));
-		actionButton.setEnabled(enabled);
+		actionItem.setIcon(getPaintedIcon(actionIconId, actionIconColor));
+		actionItem.setTitle(editMode ? R.string.clear_all_key_shortcuts : R.string.shared_string_edit);
+		actionItem.setEnabled(enabled);
 	}
 
 	private void updateSaveButton(@NonNull View view) {

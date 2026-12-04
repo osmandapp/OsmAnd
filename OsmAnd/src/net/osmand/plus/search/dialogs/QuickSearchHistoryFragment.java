@@ -5,10 +5,10 @@ import android.app.Dialog;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -113,8 +113,8 @@ public class QuickSearchHistoryFragment extends BaseFullScreenDialogFragment imp
 	private SearchTrackDataResolver trackDataResolver;
 	private TextView titleView;
 	private AppCompatEditText searchEditText;
-	private ImageButton settingsButton;
-	private ImageButton clearButton;
+	private MenuItem settingsItem;
+	private MenuItem clearItem;
 	private ChipsLayout chipsToolbar;
 	private ChipsLayout typeChipsToolbar;
 	private ChipsLayout.DropDownChipData sortModeChip;
@@ -181,13 +181,10 @@ public class QuickSearchHistoryFragment extends BaseFullScreenDialogFragment imp
 		titleView = view.findViewById(R.id.title);
 		titleView.setOnClickListener(v -> activateSearchField());
 
-		settingsButton = view.findViewById(R.id.settings_button);
-		settingsButton.setImageDrawable(getPaintedIcon(R.drawable.ic_action_settings_outlined, iconColor));
-		settingsButton.setOnClickListener(v -> openHistorySettings());
-
-		clearButton = view.findViewById(R.id.clear_button);
-		clearButton.setImageDrawable(getPaintedIcon(R.drawable.ic_action_remove_dark, iconColor));
-		clearButton.setOnClickListener(v -> searchEditText.setText(""));
+		settingsItem = addToolbarAction(toolbar, R.string.shared_string_settings,
+				getPaintedIcon(R.drawable.ic_action_settings_outlined, iconColor), this::openHistorySettings);
+		clearItem = addToolbarAction(toolbar, R.string.shared_string_clear,
+				getPaintedIcon(R.drawable.ic_action_remove_dark, iconColor), () -> searchEditText.setText(""));
 
 		searchEditText = view.findViewById(R.id.search);
 		searchEditText.addTextChangedListener(new SimpleTextWatcher() {
@@ -349,8 +346,8 @@ public class QuickSearchHistoryFragment extends BaseFullScreenDialogFragment imp
 
 	private void updateToolbarActions(@NonNull String query) {
 		boolean searchActive = !TextUtils.isEmpty(query);
-		settingsButton.setVisibility(searchActive ? View.GONE : View.VISIBLE);
-		clearButton.setVisibility(searchActive ? View.VISIBLE : View.GONE);
+		settingsItem.setVisible(!searchActive);
+		clearItem.setVisible(searchActive);
 	}
 
 	private void updateHistoryItems(@NonNull String query) {

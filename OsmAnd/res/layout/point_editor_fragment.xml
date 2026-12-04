@@ -20,26 +20,12 @@
 			android:layout_width="match_parent"
 			android:layout_height="@dimen/toolbar_height"
 			android:background="?attr/appbar_and_list_background_color"
+			android:paddingEnd="4dp"
 			app:contentInsetStartWithNavigation="@dimen/toolbar_inset_start_with_navigation"
 			app:titleTextAppearance="@style/ToolbarTitle"
 			app:subtitleTextColor="?android:textColorPrimary"
 			app:theme="@style/ThemeOverlay.AppCompat.ActionBar"
-			app:titleTextColor="?android:textColorPrimary">
-
-			<ImageButton
-				android:id="@+id/toolbar_action"
-				style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
-				android:layout_width="@dimen/acceptable_touch_radius"
-				android:layout_height="@dimen/acceptable_touch_radius"
-				android:layout_gravity="end"
-				android:layout_marginStart="@dimen/list_item_button_padding"
-				android:layout_marginLeft="@dimen/list_item_button_padding"
-				android:layout_marginEnd="@dimen/list_item_button_padding"
-				android:layout_marginRight="@dimen/list_item_button_padding"
-				android:contentDescription="@string/replace_point_descr"
-				app:srcCompat="@drawable/ic_action_replace" />
-
-		</androidx.appcompat.widget.Toolbar>
+			app:titleTextColor="?android:textColorPrimary" />
 
 		<ScrollView
 			android:id="@+id/editor_scroll_view"

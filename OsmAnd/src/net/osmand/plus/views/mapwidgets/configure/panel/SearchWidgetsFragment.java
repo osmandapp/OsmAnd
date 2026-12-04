@@ -11,17 +11,16 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.ImageButton;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -72,9 +71,8 @@ public class SearchWidgetsFragment extends BaseFullScreenFragment implements Sea
 	private final List<Object> allWidgetItems = new ArrayList<>();
 	private SearchWidgetsAdapter adapter;
 
-	private ImageButton actionButton;
-	private ImageView backButton;
-	private TextView title;
+	private Toolbar toolbar;
+	private MenuItem actionItem;
 	private EditText editText;
 	private FragmentLifecycleCallbacks lifecycleCallbacks;
 	private boolean searchMode = false;
@@ -122,9 +120,7 @@ public class SearchWidgetsFragment extends BaseFullScreenFragment implements Sea
 		updateNightMode();
 		View view = inflate(R.layout.fragment_search_widgets, container, false);
 		AndroidUtils.addStatusBarPadding21v(requireMapActivity(), view);
-		actionButton = view.findViewById(R.id.clearButton);
-		backButton = view.findViewById(R.id.back_button);
-		title = view.findViewById(R.id.toolbar_title);
+		toolbar = view.findViewById(R.id.toolbar);
 		editText = view.findViewById(R.id.searchEditText);
 
 		loadWidgets();
@@ -188,9 +184,7 @@ public class SearchWidgetsFragment extends BaseFullScreenFragment implements Sea
 			}
 		});
 
-		title.setVisibility(View.VISIBLE);
-		title.setTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
-		editText.setVisibility(View.INVISIBLE);
+		toolbar.setTitleTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
 	}
 
 	@Override
@@ -208,12 +202,12 @@ public class SearchWidgetsFragment extends BaseFullScreenFragment implements Sea
 	}
 
 	private void setupButtonListeners() {
-		backButton.setOnClickListener(v -> {
+		toolbar.setNavigationOnClickListener(v -> {
 			AndroidUtils.hideSoftKeyboard(requireActivity(), editText);
 			closeFragment();
 		});
 
-		actionButton.setOnClickListener(v -> {
+		actionItem = addToolbarAction(toolbar, R.string.shared_string_menu, null, () -> {
 			if (searchMode) {
 				editText.setText("");
 				updateSearchResults("");
@@ -226,12 +220,13 @@ public class SearchWidgetsFragment extends BaseFullScreenFragment implements Sea
 	private void toggleSearchMode(boolean searchMode) {
 		this.searchMode = searchMode;
 		if (searchMode) {
-			swapViews(title, editText);
+			toolbar.setTitle(null);
+			editText.setVisibility(View.VISIBLE);
 
 			Drawable actionIcon = app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_close, getIconColor());
-			actionButton.setImageDrawable(actionIcon);
-			Drawable backIcon = app.getUIUtilities().getPaintedIcon(R.drawable.ic_arrow_back, getIconColor());
-			backButton.setImageDrawable(backIcon);
+			actionItem.setIcon(actionIcon);
+			Drawable backIcon = app.getUIUtilities().getPaintedIcon(AndroidUtils.getNavigationIconResId(app), getIconColor());
+			toolbar.setNavigationIcon(backIcon);
 
 			setWidgetList(true);
 
@@ -241,20 +236,16 @@ public class SearchWidgetsFragment extends BaseFullScreenFragment implements Sea
 			editText.clearFocus();
 			editText.setText("");
 
-			swapViews(editText, title);
+			editText.setVisibility(View.GONE);
+			toolbar.setTitle(R.string.shared_string_widgets);
 
 			Drawable actionIcon = app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_search_dark, getIconColor());
-			actionButton.setImageDrawable(actionIcon);
+			actionItem.setIcon(actionIcon);
 			Drawable backIcon = app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_close, getIconColor());
-			backButton.setImageDrawable(backIcon);
+			toolbar.setNavigationIcon(backIcon);
 
 			setWidgetList(false);
 		}
-	}
-
-	private void swapViews(@NonNull View fromView, @NonNull View toView) {
-		fromView.setVisibility(View.INVISIBLE);
-		toView.setVisibility(View.VISIBLE);
 	}
 
 	@ColorInt

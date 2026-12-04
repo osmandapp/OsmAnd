@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+	<style name="TelegramAppBarTitle" parent="TextAppearance.AppCompat">
+		<item name="android:textSize">@dimen/title_text_size</item>
+		<item name="android:textColor">@color/app_bar_title_light</item>
+	</style>
+
+</resources>

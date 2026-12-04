@@ -7,12 +7,10 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
@@ -185,23 +183,15 @@ public class PurchasesFragment extends BaseFullScreenDialogFragment implements I
 
 	private void createToolbar(View mainView, boolean nightMode) {
 		AppBarLayout appbar = mainView.findViewById(R.id.appbar);
-		View toolbar = UiUtilities.getInflater(getContext(), nightMode).inflate(R.layout.profile_preference_toolbar_with_icon, appbar, false);
+		Toolbar toolbar = (Toolbar) UiUtilities.getInflater(getContext(), nightMode).inflate(R.layout.global_preference_toolbar, appbar, false);
+		setupToolbar(toolbar, getString(R.string.purchases), v -> dismiss());
 
-		View iconToolbarContainer = toolbar.findViewById(R.id.icon_toolbar);
-		ImageView icon = iconToolbarContainer.findViewById(R.id.profile_icon);
 		int iconColorRes = nightMode ? R.color.icon_color_primary_dark : R.color.active_buttons_and_links_text_light;
-		icon.setImageDrawable(getIcon(R.drawable.ic_action_help_online, iconColorRes));
-		icon.setOnClickListener(v -> {
+		addToolbarAction(toolbar, R.string.shared_string_help, getIcon(R.drawable.ic_action_help_online, iconColorRes), () -> {
 			if (getContext() != null) {
 				AndroidUtils.openUrl(getContext(), R.string.docs_purchases, nightMode);
 			}
 		});
-		ImageButton backButton = toolbar.findViewById(R.id.close_button);
-		UiUtilities.rotateImageByLayoutDirection(backButton);
-		backButton.setOnClickListener(v -> dismiss());
-
-		TextView toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(getString(R.string.purchases));
 		appbar.addView(toolbar);
 	}
 

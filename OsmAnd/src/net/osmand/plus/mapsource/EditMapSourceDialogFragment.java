@@ -14,7 +14,6 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -141,13 +140,11 @@ public class EditMapSourceDialogFragment extends BaseFullScreenDialogFragment
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
 		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
 		toolbar.setTitle(editedLayerName == null ? R.string.add_online_source : R.string.edit_online_source);
-		ImageButton iconHelp = root.findViewById(R.id.toolbar_action);
 		int activeButtonsColorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
 		Drawable closeDrawable = app.getUIUtilities().getIcon(
 				AndroidUtils.getNavigationIconResId(app), activeButtonsColorId);
 		Drawable helpDrawable = app.getUIUtilities().getIcon(R.drawable.ic_action_help_online, activeButtonsColorId);
-		iconHelp.setImageDrawable(helpDrawable);
-		iconHelp.setOnClickListener(view -> onHelpClick());
+		addToolbarAction(toolbar, R.string.shared_string_help, helpDrawable, this::onHelpClick);
 		toolbar.setNavigationIcon(closeDrawable);
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
 		toolbar.setNavigationOnClickListener(v -> {

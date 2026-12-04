@@ -5,10 +5,10 @@ import static net.osmand.plus.quickaction.MapButtonAppearanceFragment.MAP_BUTTON
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -88,23 +88,21 @@ public class DefaultMapButtonFragment extends BaseFullScreenFragment implements 
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarSecondaryColor(view.getContext(), nightMode));
 
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(buttonState.getName());
-		title.setTextColor(ColorUtilities.getPrimaryTextColor(view.getContext(), nightMode));
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(view.getContext())));
-		closeButton.setOnClickListener(v -> {
+		setupToolbar(toolbar, buttonState.getName(), v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-		ImageView resetButton = toolbar.findViewById(R.id.action_button);
-		resetButton.setOnClickListener(this::showOptionsMenu);
-		resetButton.setImageDrawable(getContentIcon(R.drawable.ic_overflow_menu_white));
-		resetButton.setContentDescription(getString(R.string.shared_string_more));
-		AndroidUiHelper.updateVisibility(resetButton, true);
+		toolbar.setTitleTextColor(ColorUtilities.getPrimaryTextColor(view.getContext(), nightMode));
+
+		MenuItem optionsItem = toolbar.getMenu().add(Menu.NONE, R.id.options_button, Menu.NONE, R.string.shared_string_more);
+		optionsItem.setIcon(getContentIcon(R.drawable.ic_overflow_menu_white));
+		optionsItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		optionsItem.setOnMenuItemClickListener(item -> {
+			showOptionsMenu(toolbar.findViewById(item.getItemId()));
+			return true;
+		});
 	}
 
 	private void setupCards(@NonNull View view) {

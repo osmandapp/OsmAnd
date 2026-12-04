@@ -5,8 +5,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -109,15 +107,7 @@ class OrganizeTracksByFragment : BaseFullScreenDialogFragment(), IAskRefreshDial
 
 	private fun setupToolbar(view: View) {
 		val toolbar = view.findViewById<Toolbar>(R.id.toolbar)
-		toolbar.findViewById<View>(R.id.toolbar_subtitle).visibility = View.GONE
-		toolbar.findViewById<View>(R.id.action_button).visibility = View.GONE
-
-		val closeButton = toolbar.findViewById<ImageView>(R.id.close_button)
-		closeButton.setImageResource(AndroidUtils.getNavigationIconResId(app))
-		closeButton.setOnClickListener { dismiss() }
-
-		val title = toolbar.findViewById<TextView>(R.id.toolbar_title)
-		title.setText(R.string.organize_by)
+		setupToolbar(toolbar, getString(R.string.organize_by)) { dismiss() }
 
 		val appbar = view.findViewById<View>(R.id.appbar)
 		if (appbar != null) {

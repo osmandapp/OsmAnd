@@ -10,9 +10,10 @@ import static net.osmand.plus.backup.ui.ChangesFragment.RecentChangesType.RECENT
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
@@ -104,23 +105,20 @@ public class ChangesFragment extends BaseFullScreenFragment implements OnPrepare
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 
-		TextView toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(R.string.cloud_recent_changes);
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(AndroidUtils.getNavigationIconResId(view.getContext())));
-		closeButton.setOnClickListener(v -> {
+		setupToolbar(toolbar, getString(R.string.cloud_recent_changes), v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
 
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		actionButton.setImageDrawable(getIcon(R.drawable.ic_overflow_menu_white));
-		actionButton.setContentDescription(getString(R.string.shared_string_more));
-		actionButton.setOnClickListener(this::showOptionsMenu);
-		AndroidUiHelper.updateVisibility(actionButton, true);
+		MenuItem optionsItem = toolbar.getMenu().add(Menu.NONE, R.id.options_button, Menu.NONE, R.string.shared_string_more);
+		optionsItem.setIcon(getIcon(R.drawable.ic_overflow_menu_white));
+		optionsItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		optionsItem.setOnMenuItemClickListener(item -> {
+			showOptionsMenu(toolbar.findViewById(item.getItemId()));
+			return true;
+		});
 	}
 
 	private void showOptionsMenu(@NonNull View view) {

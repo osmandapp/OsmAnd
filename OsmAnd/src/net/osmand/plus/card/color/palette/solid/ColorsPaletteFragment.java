@@ -5,10 +5,10 @@ import static net.osmand.plus.palette.contract.IPaletteController.ALL_PALETTE_IT
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,7 +25,6 @@ import net.osmand.plus.base.dialog.DialogManager;
 import net.osmand.plus.palette.contract.IPaletteController;
 import net.osmand.plus.palette.contract.IPaletteInteractionListener;
 import net.osmand.plus.palette.contract.IPaletteView;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.palette.view.PaletteElements;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
@@ -78,18 +77,12 @@ public class ColorsPaletteFragment extends BaseFullScreenDialogFragment implemen
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(R.string.shared_string_all_colors);
+		setupToolbar(toolbar, getString(R.string.shared_string_all_colors), v -> dismiss());
+		toolbar.setNavigationIcon(getIcon(R.drawable.ic_action_close));
 
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(R.drawable.ic_action_close));
-		closeButton.setOnClickListener(v -> dismiss());
-
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		actionButton.setOnClickListener(v -> listener.onAddButtonClick(requireActivity()));
-		actionButton.setImageDrawable(getIcon(R.drawable.ic_action_add_no_bg));
-		actionButton.setContentDescription(getString(R.string.shared_string_add));
-		AndroidUiHelper.updateVisibility(actionButton, controller.isAddingNewItemsSupported());
+		MenuItem addItem = addToolbarAction(toolbar, R.string.shared_string_add,
+				getIcon(R.drawable.ic_action_add_no_bg), () -> listener.onAddButtonClick(requireActivity()));
+		addItem.setVisible(controller.isAddingNewItemsSupported());
 	}
 
 	private void setupColorsPalette(@NonNull View view) {
