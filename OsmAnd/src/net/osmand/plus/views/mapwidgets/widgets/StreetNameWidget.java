@@ -71,6 +71,7 @@ import java.util.Objects;
 public class StreetNameWidget extends MapWidget {
 
 	private static final int MAX_MARKER_DISTANCE = 50;
+	private static final float NO_ADDRESS_ALPHA = 0.5f;
 	public static final int MAX_SHIELDS_QUANTITY = 3;
 	public static final int SHIELD_ZOOM = 16; // motorway=7, primary=10, secondary=12, tertiary=14, residential=16
 
@@ -192,14 +193,24 @@ public class StreetNameWidget extends MapWidget {
 					AndroidUiHelper.updateVisibility(turnIcon, false);
 				}
 			}
-			if (Algorithms.isEmpty(streetName.text)) {
-				addressTextShadow.setText("");
-				addressText.setText("");
-			} else if (!streetName.text.equals(addressText.getText().toString())) {
-				addressTextShadow.setText(streetName.text);
-				addressText.setText(streetName.text);
+			if (Algorithms.isEmpty(streetName.text) && params.positionStreet) {
+				// no street here: say so instead of an empty bar, dimmed so it is not read as a street
+				setAddressText(app.getString(R.string.no_address_found), NO_ADDRESS_ALPHA);
+			} else if (Algorithms.isEmpty(streetName.text)) {
+				setAddressText("", 1f);
+			} else {
+				setAddressText(streetName.text, 1f);
 			}
 		}
+	}
+
+	private void setAddressText(@NonNull String text, float alpha) {
+		if (!text.equals(addressText.getText().toString())) {
+			addressTextShadow.setText(text);
+			addressText.setText(text);
+		}
+		addressText.setAlpha(alpha);
+		addressTextShadow.setAlpha(alpha);
 	}
 
 	protected boolean shouldHide() {
@@ -461,6 +472,8 @@ public class StreetNameWidget extends MapWidget {
 		@ColorRes
 		public int turnArrowColorId;
 		public boolean showClosestWaypointFirstInAddress = true;
+		// the street of the current position, not of a route
+		public boolean positionStreet;
 
 		public StreetNameWidgetParams(@NonNull MapActivity mapActivity, boolean showNextTurn) {
 			this.app = mapActivity.getApp();
@@ -499,19 +512,12 @@ public class StreetNameWidget extends MapWidget {
 
 		private void setupLastKnownStreetName() {
 			streetName = new CurrentStreetName();
+			positionStreet = true;
 			OsmAndLocationProvider locationProvider = app.getLocationProvider();
 			RouteDataObject lastKnownSegment = locationProvider.getLastKnownRouteSegment();
 			Location lastKnownLocation = locationProvider.getLastKnownLocation();
 			if (lastKnownSegment != null && lastKnownLocation != null) {
-				String locale = settings.MAP_PREFERRED_LOCALE.get();
-				boolean transliterate = settings.MAP_TRANSLITERATE_NAMES.get();
-				boolean direction = lastKnownSegment.bearingVsRouteDirection(lastKnownLocation);
-
-				String name = lastKnownSegment.getName(locale, transliterate);
-				String ref = lastKnownSegment.getRef(locale, transliterate, direction);
-				String destination = lastKnownSegment.getDestinationName(locale, transliterate, direction);
-
-				streetName.text = RoutingHelperUtils.formatStreetName(name, ref, destination, "»");
+				streetName.text = formatStreetName(lastKnownSegment, lastKnownLocation);
 				if (!Algorithms.isEmpty(streetName.text)) {
 					double dist = CurrentPositionHelper.getOrthogonalDistance(lastKnownSegment, lastKnownLocation);
 					if (dist < MAX_MARKER_DISTANCE) {
@@ -519,8 +525,35 @@ public class StreetNameWidget extends MapWidget {
 					} else {
 						streetName.text = app.getString(R.string.shared_string_near) + " " + streetName.text;
 					}
+				} else if (allowsNearbyStreet()) {
+					// a sidewalk or a cycleway without a name: the street along it, never the road
+					// the user is on, so without the marker
+					RouteDataObject nearby = locationProvider.getNearestNamedRouteSegment();
+					if (nearby != null) {
+						streetName.text = app.getString(R.string.shared_string_near) + " "
+								+ formatStreetName(nearby, lastKnownLocation);
+					}
 				}
 			}
+		}
+
+		// walking and cycling ways often have no name and run along a street with one; a car is on
+		// the road itself, and the name of another road would be wrong there
+		private boolean allowsNearbyStreet() {
+			ApplicationMode appMode = settings.getApplicationMode();
+			return appMode.isDerivedRoutingFrom(ApplicationMode.PEDESTRIAN)
+					|| appMode.isDerivedRoutingFrom(ApplicationMode.BICYCLE);
+		}
+
+		@NonNull
+		private String formatStreetName(@NonNull RouteDataObject segment, @NonNull Location location) {
+			String locale = settings.MAP_PREFERRED_LOCALE.get();
+			boolean transliterate = settings.MAP_TRANSLITERATE_NAMES.get();
+			boolean direction = segment.bearingVsRouteDirection(location);
+			String name = segment.getName(locale, transliterate);
+			String ref = segment.getRef(locale, transliterate, direction);
+			String destination = segment.getDestinationName(locale, transliterate, direction);
+			return RoutingHelperUtils.formatStreetName(name, ref, destination, "»");
 		}
 	}
 }

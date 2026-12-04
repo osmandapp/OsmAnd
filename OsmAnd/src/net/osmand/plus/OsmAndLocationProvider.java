@@ -846,6 +846,11 @@ public class OsmAndLocationProvider implements SensorEventListener {
 		return currentPositionHelper.getLastKnownRouteSegment(getLastKnownLocation());
 	}
 
+	@Nullable
+	public RouteDataObject getNearestNamedRouteSegment() {
+		return currentPositionHelper.getNearestNamedRouteSegment(getLastKnownLocation());
+	}
+
 	public boolean getRouteSegment(net.osmand.Location loc,
 	                               @Nullable ApplicationMode appMode,
 	                               boolean cancelPreviousSearch,

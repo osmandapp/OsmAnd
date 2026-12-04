@@ -1,21 +1,35 @@
 package net.osmand.plus.helpers;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.ResultMatcher;
+import net.osmand.binary.GeocodingUtilities.GeocodingResult;
 import net.osmand.binary.RouteDataObject;
 import net.osmand.plus.GeocodingLookupService;
 import net.osmand.plus.GeocodingLookupService.RoadsLookup;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
-// the road under the current position for the widgets; the roads themselves are found by
-// GeocodingLookupService
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+// the road under the current position for the widgets, also one without a name, and the named
+// roads around it; the roads themselves are found by GeocodingLookupService
 public class CurrentPositionHelper {
 
+	// ways only for walking, cycling or riding: not the street a sidewalk is named after
+	private static final List<String> NOT_CARRIAGEWAYS = List.of("footway", "path", "cycleway",
+			"pedestrian", "steps", "bridleway", "corridor", "platform");
+	private static final double MAX_ROAD_DISTANCE = 70;
+
 	private RouteDataObject lastFound;
+	// the roads found around lastAskedLocation, nearest first, with and without a name
+	private volatile List<RouteDataObject> lastRoads = Collections.emptyList();
 	private Location lastAskedLocation;
 	private final OsmandApplication app;
 
@@ -55,10 +69,43 @@ public class CurrentPositionHelper {
 		if (d > 15) {
 			findCurrentRoad(loc);
 		}
-		if (d < 70) {
+		if (d < MAX_ROAD_DISTANCE) {
 			return r;
 		}
 		return null;
+	}
+
+	// the street near the point for a road under it without a name or ref (a sidewalk or a cycleway
+	// along a street): the nearest named carriageway within MAX_ROAD_DISTANCE, else the nearest
+	// named footway or cycleway
+	@Nullable
+	public RouteDataObject getNearestNamedRouteSegment(@Nullable Location loc) {
+		if (loc == null || loc.getAccuracy() > 50) {
+			return null;
+		}
+		RouteDataObject nearest = null;
+		RouteDataObject nearestCarriageway = null;
+		double nearestDist = MAX_ROAD_DISTANCE;
+		double nearestCarriagewayDist = MAX_ROAD_DISTANCE;
+		for (RouteDataObject road : lastRoads) {
+			if (!hasName(road)) {
+				continue;
+			}
+			double d = getOrthogonalDistance(road, loc);
+			if (d < nearestDist) {
+				nearestDist = d;
+				nearest = road;
+			}
+			if (d < nearestCarriagewayDist && !NOT_CARRIAGEWAYS.contains(road.getHighway())) {
+				nearestCarriagewayDist = d;
+				nearestCarriageway = road;
+			}
+		}
+		return nearestCarriageway != null ? nearestCarriageway : nearest;
+	}
+
+	private static boolean hasName(@NonNull RouteDataObject road) {
+		return !Algorithms.isEmpty(road.getName()) || !Algorithms.isEmpty(road.getRef("", false, true));
 	}
 
 	private void findCurrentRoad(Location loc) {
@@ -68,8 +115,13 @@ public class CurrentPositionHelper {
 		}
 		service.findRoads(loc, RoadsLookup.CURRENT_POSITION, true, null, roads -> {
 			if (roads != null) {
+				List<RouteDataObject> found = new ArrayList<>(roads.size());
+				for (GeocodingResult road : roads) {
+					found.add(road.point.getRoad());
+				}
 				lastAskedLocation = loc;
-				lastFound = roads.isEmpty() ? null : roads.get(0).point.getRoad();
+				lastRoads = found;
+				lastFound = found.isEmpty() ? null : found.get(0);
 			}
 		});
 	}
