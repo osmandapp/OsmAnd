@@ -7,14 +7,14 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 
 import net.osmand.plus.R;
@@ -229,18 +229,17 @@ public abstract class ConfigureMapOptionFragment extends BaseFullScreenFragment 
 	}
 
 	protected void setupToolBar(@NonNull View view) {
-		View appbar = view.findViewById(R.id.appbar);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setTitle(getToolbarTitle());
+		toolbar.setNavigationOnClickListener(v -> dismiss());
 
-		TextView title = appbar.findViewById(R.id.title);
-		title.setText(getToolbarTitle());
-
-		ImageView backButton = appbar.findViewById(R.id.back_button);
-		backButton.setImageDrawable(getContentIcon(R.drawable.ic_action_close));
-		backButton.setOnClickListener(v -> dismiss());
-
-		ImageButton resetButton = appbar.findViewById(R.id.reset_button);
-		resetButton.setImageDrawable(getIcon(R.drawable.ic_action_reset, ColorUtilities.getDefaultIconColorId(nightMode)));
-		resetButton.setOnClickListener(v -> resetToDefault());
+		MenuItem resetItem = toolbar.getMenu().add(Menu.NONE, R.id.reset_button, Menu.NONE, R.string.reset_to_default);
+		resetItem.setIcon(getIcon(R.drawable.ic_action_reset, ColorUtilities.getDefaultIconColorId(nightMode)));
+		resetItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		resetItem.setOnMenuItemClickListener(item -> {
+			resetToDefault();
+			return true;
+		});
 	}
 
 	private void moveMap3DButton(@NonNull View view) {

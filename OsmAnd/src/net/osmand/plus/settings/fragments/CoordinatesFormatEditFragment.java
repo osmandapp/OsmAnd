@@ -12,6 +12,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -106,14 +107,12 @@ public class CoordinatesFormatEditFragment extends BaseCoordinateFormatFragment 
 	}
 
 	private void setupToolbar(@NonNull View view) {
-		TextView title = view.findViewById(R.id.toolbar_title);
-		title.setText(R.string.coordinates_format);
-		ImageButton closeButton = view.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(R.drawable.ic_action_close, ColorUtilities.getDefaultIconColorId(nightMode)));
-		closeButton.setOnClickListener(v -> closeScreen());
-		ImageButton addButton = view.findViewById(R.id.action_add);
-		addButton.setOnClickListener(v -> AddCoordinateFormatFragment.show(
-				requireMyActivity(), appMode, true, false, new ArrayList<>(editableIds)));
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setTitle(R.string.coordinates_format);
+		toolbar.setNavigationOnClickListener(v -> closeScreen());
+		addToolbarAction(toolbar, R.string.shared_string_add,
+				getIcon(R.drawable.ic_action_plus, ColorUtilities.getActiveColorId(nightMode)),
+				() -> AddCoordinateFormatFragment.show(requireMyActivity(), appMode, true, false, new ArrayList<>(editableIds)));
 	}
 
 	private void renderEditScreen() {

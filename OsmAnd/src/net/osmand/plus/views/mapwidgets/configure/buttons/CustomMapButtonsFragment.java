@@ -3,8 +3,6 @@ package net.osmand.plus.views.mapwidgets.configure.buttons;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,7 +12,6 @@ import androidx.fragment.app.FragmentManager;
 
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.quickaction.MapButtonsHelper;
 import net.osmand.plus.quickaction.MapButtonsHelper.QuickActionUpdatesListener;
 import net.osmand.plus.quickaction.QuickActionListFragment;
@@ -43,16 +40,9 @@ public class CustomMapButtonsFragment extends BaseMapButtonsFragment implements 
 	@Override
 	protected void setupToolbar(@NonNull View view) {
 		super.setupToolbar(view);
-
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(R.string.custom_buttons);
-
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		actionButton.setOnClickListener(this::showAddButtonDialog);
-		actionButton.setImageDrawable(getContentIcon(R.drawable.ic_action_add_no_bg));
-
-		ImageView optionsButton = toolbar.findViewById(R.id.options_button);
-		AndroidUiHelper.updateVisibility(optionsButton, false);
+		toolbar.setTitle(R.string.custom_buttons);
+		addToolbarAction(toolbar, R.string.add_button, getContentIcon(R.drawable.ic_action_add_no_bg),
+				() -> showAddButtonDialog(toolbar));
 	}
 
 	@NonNull
