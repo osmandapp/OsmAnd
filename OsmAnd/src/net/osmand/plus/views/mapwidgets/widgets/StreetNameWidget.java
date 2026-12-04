@@ -528,7 +528,7 @@ public class StreetNameWidget extends MapWidget {
 				} else if (allowsNearbyStreet()) {
 					// a sidewalk or a cycleway without a name: the street along it, never the road
 					// the user is on, so without the marker
-					RouteDataObject nearby = locationProvider.getNearestNamedRouteSegment();
+					RouteDataObject nearby = locationProvider.getLastKnownNamedRouteSegment();
 					if (nearby != null) {
 						streetName.text = app.getString(R.string.shared_string_near) + " "
 								+ formatStreetName(nearby, lastKnownLocation);

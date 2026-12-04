@@ -1,6 +1,5 @@
 package net.osmand.plus.helpers;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.Location;
@@ -14,12 +13,10 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 // the road under the current position for the widgets, also one without a name, and the named
-// roads around it; the roads themselves are found by GeocodingLookupService
+// street next to it; the roads themselves are found by GeocodingLookupService
 public class CurrentPositionHelper {
 
 	// ways only for walking, cycling or riding: not the street a sidewalk is named after
@@ -28,8 +25,9 @@ public class CurrentPositionHelper {
 	private static final double MAX_ROAD_DISTANCE = 70;
 
 	private RouteDataObject lastFound;
-	// the roads found around lastAskedLocation, nearest first, with and without a name
-	private volatile List<RouteDataObject> lastRoads = Collections.emptyList();
+	// the street next to lastAskedLocation for a road without a name (a sidewalk or a cycleway
+	// along it): the nearest named carriageway, else the nearest named footway or cycleway
+	private RouteDataObject lastFoundNamed;
 	private Location lastAskedLocation;
 	private final OsmandApplication app;
 
@@ -75,37 +73,13 @@ public class CurrentPositionHelper {
 		return null;
 	}
 
-	// the street near the point for a road under it without a name or ref (a sidewalk or a cycleway
-	// along a street): the nearest named carriageway within MAX_ROAD_DISTANCE, else the nearest
-	// named footway or cycleway
 	@Nullable
-	public RouteDataObject getNearestNamedRouteSegment(@Nullable Location loc) {
-		if (loc == null || loc.getAccuracy() > 50) {
+	public RouteDataObject getLastKnownNamedRouteSegment(@Nullable Location loc) {
+		RouteDataObject r = lastFoundNamed;
+		if (loc == null || loc.getAccuracy() > 50 || r == null) {
 			return null;
 		}
-		RouteDataObject nearest = null;
-		RouteDataObject nearestCarriageway = null;
-		double nearestDist = MAX_ROAD_DISTANCE;
-		double nearestCarriagewayDist = MAX_ROAD_DISTANCE;
-		for (RouteDataObject road : lastRoads) {
-			if (!hasName(road)) {
-				continue;
-			}
-			double d = getOrthogonalDistance(road, loc);
-			if (d < nearestDist) {
-				nearestDist = d;
-				nearest = road;
-			}
-			if (d < nearestCarriagewayDist && !NOT_CARRIAGEWAYS.contains(road.getHighway())) {
-				nearestCarriagewayDist = d;
-				nearestCarriageway = road;
-			}
-		}
-		return nearestCarriageway != null ? nearestCarriageway : nearest;
-	}
-
-	private static boolean hasName(@NonNull RouteDataObject road) {
-		return !Algorithms.isEmpty(road.getName()) || !Algorithms.isEmpty(road.getRef("", false, true));
+		return getOrthogonalDistance(r, loc) < MAX_ROAD_DISTANCE ? r : null;
 	}
 
 	private void findCurrentRoad(Location loc) {
@@ -115,15 +89,32 @@ public class CurrentPositionHelper {
 		}
 		service.findRoads(loc, RoadsLookup.CURRENT_POSITION, true, null, roads -> {
 			if (roads != null) {
-				List<RouteDataObject> found = new ArrayList<>(roads.size());
-				for (GeocodingResult road : roads) {
-					found.add(road.point.getRoad());
-				}
 				lastAskedLocation = loc;
-				lastRoads = found;
-				lastFound = found.isEmpty() ? null : found.get(0);
+				lastFound = roads.isEmpty() ? null : roads.get(0).point.getRoad();
+				lastFoundNamed = findNamedRoad(roads);
 			}
 		});
+	}
+
+	// roads are nearest first; streetName is the name or else the ref
+	@Nullable
+	private static RouteDataObject findNamedRoad(List<GeocodingResult> roads) {
+		RouteDataObject named = null;
+		for (GeocodingResult road : roads) {
+			if (road.getDistance() >= MAX_ROAD_DISTANCE) {
+				break;
+			}
+			if (!Algorithms.isEmpty(road.streetName)) {
+				RouteDataObject r = road.point.getRoad();
+				if (!NOT_CARRIAGEWAYS.contains(r.getHighway())) {
+					return r;
+				}
+				if (named == null) {
+					named = r;
+				}
+			}
+		}
+		return named;
 	}
 
 	public static double getOrthogonalDistance(RouteDataObject r, Location loc){
