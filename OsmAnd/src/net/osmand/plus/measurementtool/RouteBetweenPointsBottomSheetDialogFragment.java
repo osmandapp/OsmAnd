@@ -169,7 +169,9 @@ public class RouteBetweenPointsBottomSheetDialogFragment extends BottomSheetBeha
 	@Override
 	public void onDestroyView() {
 		Fragment fragment = getTargetFragment();
-		if (fragment instanceof RouteBetweenPointsFragmentListener listener) {
+		// After a rotation the sheet is restored and still needs the selected point
+		boolean closing = !requireActivity().isChangingConfigurations();
+		if (closing && fragment instanceof RouteBetweenPointsFragmentListener listener) {
 			listener.onCloseRouteDialog();
 		}
 		super.onDestroyView();
