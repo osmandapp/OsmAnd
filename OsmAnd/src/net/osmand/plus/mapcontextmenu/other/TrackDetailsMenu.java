@@ -54,10 +54,12 @@ import net.osmand.plus.charts.GpxMarkerView;
 import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.charts.TrackChartPoints;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.myplaces.tracks.dialogs.GPXItemPagerAdapter;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.charts.GraphModeListener;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.track.helpers.GpxUtils;
@@ -152,18 +154,51 @@ public class TrackDetailsMenu {
 	public void dismiss(boolean backPressed) {
 		TrackDetailsMenuFragment fragment = getMenuFragment();
 		if (fragment != null) {
-			fragment.dismiss(backPressed);
+			fragment.dismiss(backPressed, !backPressed);
 		}
 	}
 
 	public void hide(boolean backPressed) {
+		hide(backPressed, !backPressed);
+	}
+
+	private void hide(boolean backPressed, boolean clearPrevActivityIntent) {
 		TrackDetailsMenuFragment fragment = getMenuFragment();
 		if (fragment != null) {
 			hidding = true;
-			fragment.dismiss(backPressed);
+			fragment.dismiss(backPressed, clearPrevActivityIntent);
 		} else {
 			reset();
 		}
+	}
+
+	public void close(boolean backPressed) {
+		hide(backPressed, false);
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity != null) {
+			showPreviousMenu(mapActivity, backPressed);
+		}
+	}
+
+	private void showPreviousMenu(@NonNull MapActivity mapActivity, boolean backPressed) {
+		if (isGpxPointMenuActive(mapActivity)) {
+			mapActivity.getContextMenu().show();
+		} else {
+			TrackMenuFragment fragment = mapActivity.getFragmentsHelper().getTrackMenuFragment();
+			if (fragment != null) {
+				fragment.show();
+			} else if (backPressed) {
+				mapActivity.launchPrevActivityIntent();
+			} else {
+				MapActivity.clearPrevActivityIntent();
+			}
+		}
+	}
+
+	private boolean isGpxPointMenuActive(@NonNull MapActivity mapActivity) {
+		MapContextMenu contextMenu = mapActivity.getContextMenu();
+		return contextMenu.isActive() && contextMenu.getPointDescription() != null
+				&& contextMenu.getPointDescription().isGpxPoint();
 	}
 
 	public void updateMyLocation(@NonNull View mainView, @NonNull Location location) {
@@ -285,7 +320,7 @@ public class TrackDetailsMenu {
 				});
 				int navigationIconResId = AndroidUtils.getNavigationIconResId(mapActivity);
 				toolbarController.setBackBtnIconIds(navigationIconResId, navigationIconResId);
-				toolbarController.setOnCloseButtonClickListener(v -> hide(false));
+				toolbarController.setOnCloseButtonClickListener(v -> close(false));
 				mapActivity.showTopToolbar(toolbarController);
 			}
 			mapActivity.getMapLayers().getContextMenuLayer().enterGpxDetailsMode();

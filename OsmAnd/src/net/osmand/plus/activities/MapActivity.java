@@ -589,6 +589,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			}
 			if (getMapLayers().getContextMenuLayer().isInAddGpxPointMode()) {
 				quitAddGpxPointMode();
+				return;
 			}
 			int backStackEntryCount = getSupportFragmentManager().getBackStackEntryCount();
 			if (backStackEntryCount == 0 && launchPrevActivityIntent()) {
@@ -688,8 +689,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 	}
 
 	private void quitAddGpxPointMode() {
-		getMapLayers().getContextMenuLayer().getAddGpxPointBottomSheetHelper().hide();
-		getMapLayers().getContextMenuLayer().quitAddGpxPoint();
+		getMapLayers().getContextMenuLayer().getAddGpxPointBottomSheetHelper().close();
 	}
 
 	@Override
