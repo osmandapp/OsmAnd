@@ -12,6 +12,7 @@ import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
@@ -24,6 +25,8 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -102,6 +105,8 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 	protected OsmAndAppCustomization appCustomization;
 
 	private SettingsScreenType currentScreenType;
+	@Nullable
+	private MenuItem profileMenuItem;
 
 	private int statusBarColor = -1;
 	private boolean wasDrawerDisabled;
@@ -173,7 +178,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		//collection.removeType(Type.SCROLLABLE);
 		collection.removeType(Type.FAB);
 		collection.removeType(Type.COLLAPSING_APPBAR);
-		collection.add(InsetTarget.createHorizontalLandscape(R.id.toolbar_switch_container, R.id.toolbar_container));
+		collection.add(InsetTarget.createHorizontalLandscape(R.id.toolbar_switch_container, R.id.toolbar));
 		collection.add(InsetTarget.createScrollable(R.id.recycler_view));
 		collection.add(InsetTarget.createBottomContainer(R.id.bottom_buttons_container));
 		collection.add(InsetTarget.createRootInset());
@@ -494,45 +499,75 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		AppBarLayout appBarLayout = view.findViewById(R.id.appbar);
 		ViewCompat.setElevation(appBarLayout, 5.0f);
-
-		View toolbarContainer = currentScreenType == null ? null :
-				UiUtilities.getInflater(requireActivity(), isNightMode()).inflate(currentScreenType.toolbarResId, appBarLayout);
-
-		TextView toolbarTitle = view.findViewById(R.id.toolbar_title);
-		if (toolbarTitle != null) {
-			toolbarTitle.setText(getPreferenceScreen().getTitle());
+		if (currentScreenType == null) {
+			return;
 		}
+		UiUtilities.getInflater(requireActivity(), isNightMode()).inflate(currentScreenType.toolbarResId, appBarLayout);
 
-		TextView toolbarSubtitle = view.findViewById(R.id.toolbar_subtitle);
-		if (toolbarSubtitle != null) {
-			toolbarSubtitle.setText(getSelectedAppMode().toHumanString());
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setTitle(getPreferenceScreen().getTitle());
+		if (isProfileAppBar() && isProfileSubtitleVisible()) {
+			toolbar.setSubtitle(getSelectedAppMode().toHumanString());
 		}
-
-		View closeButton = view.findViewById(R.id.close_button);
-		if (closeButton != null) {
-			closeButton.setOnClickListener(v -> {
-				MapActivity mapActivity = getMapActivity();
-				if (mapActivity != null) {
-					mapActivity.onBackPressed();
-				}
-			});
-			if (closeButton instanceof ImageView) {
-				UiUtilities.rotateImageByLayoutDirection((ImageView) closeButton);
+		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(toolbar.getContext()));
+		toolbar.setNavigationOnClickListener(v -> {
+			MapActivity mapActivity = getMapActivity();
+			if (mapActivity != null) {
+				mapActivity.onBackPressed();
 			}
+		});
+		if (isProfileAppBar()) {
+			setupProfileButton(toolbar);
 		}
+	}
 
-		View switchProfile = toolbarContainer == null ? null : toolbarContainer.findViewById(R.id.profile_button);
-		if (switchProfile != null) {
-			switchProfile.setContentDescription(getString(R.string.switch_profile));
-			switchProfile.setOnClickListener(v -> {
+	private void setupProfileButton(@NonNull Toolbar toolbar) {
+		profileMenuItem = toolbar.getMenu().add(R.string.switch_profile);
+		profileMenuItem.setActionView(R.layout.settings_app_bar_profile_button);
+		profileMenuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		if (!hasToolbarSwitch()) {
+			View profileButton = profileMenuItem.getActionView().findViewById(R.id.profile_button);
+			profileButton.setContentDescription(getString(R.string.switch_profile));
+			profileButton.setOnClickListener(v -> {
 				FragmentManager fragmentManager = getFragmentManager();
 				if (fragmentManager != null) {
 					SelectAppModesBottomSheetDialogFragment.showInstance(fragmentManager,
 							BaseSettingsFragment.this, false, getSelectedAppMode(), false);
 				}
 			});
-			switchProfile.setVisibility(View.GONE);
+			profileMenuItem.setVisible(false);
 		}
+	}
+
+	private boolean isProfileAppBar() {
+		int toolbarRes = currentScreenType != null ? currentScreenType.toolbarResId : 0;
+		return toolbarRes == R.layout.settings_profile_app_bar || toolbarRes == R.layout.settings_profile_app_bar_with_switch;
+	}
+
+	private boolean hasToolbarSwitch() {
+		int toolbarRes = currentScreenType != null ? currentScreenType.toolbarResId : 0;
+		return toolbarRes == R.layout.settings_profile_app_bar_with_switch || toolbarRes == R.layout.settings_global_app_bar_with_switch;
+	}
+
+	protected boolean isProfileSubtitleVisible() {
+		return true;
+	}
+
+	protected void setProfileButtonVisible(boolean visible) {
+		if (profileMenuItem != null) {
+			profileMenuItem.setVisible(visible);
+		}
+	}
+
+	protected void addToolbarAction(@NonNull Toolbar toolbar, @StringRes int titleId,
+	                                @NonNull Drawable icon, @NonNull Runnable onClick) {
+		MenuItem item = toolbar.getMenu().add(titleId);
+		item.setIcon(icon);
+		item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		item.setOnMenuItemClickListener(i -> {
+			onClick.run();
+			return true;
+		});
 	}
 
 	protected void updateToolbar() {
@@ -540,63 +575,29 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		if (view == null) {
 			return;
 		}
-
 		ApplicationMode selectedAppMode = getSelectedAppMode();
-		int iconColor = getActiveProfileColor();
-
-		ImageView profileIcon = view.findViewById(R.id.profile_icon);
+		View profileButton = profileMenuItem != null ? profileMenuItem.getActionView() : null;
+		ImageView profileIcon = profileButton != null ? profileButton.findViewById(R.id.profile_icon) : null;
 		if (profileIcon != null) {
-			int iconRes = selectedAppMode.getIconRes();
-			profileIcon.setImageDrawable(getPaintedIcon(iconRes, iconColor));
+			profileIcon.setImageDrawable(getPaintedIcon(selectedAppMode.getIconRes(), getActiveProfileColor()));
 		}
-		TextView profileTitle = view.findViewById(R.id.profile_title);
-		if (profileTitle != null) {
-			String appName = selectedAppMode.toHumanString();
-			profileTitle.setText(appName);
-		}
-		updateProfileSubtitle(view, selectedAppMode);
-		View toolbarDivider = view.findViewById(R.id.toolbar_divider);
-		if (toolbarDivider != null) {
-			toolbarDivider.setBackgroundColor(iconColor);
+		if (isProfileAppBar() && isProfileSubtitleVisible() && !hasToolbarSwitch()) {
+			Toolbar toolbar = view.findViewById(R.id.toolbar);
+			toolbar.setSubtitle(selectedAppMode.toHumanString());
 		}
 		updateProfileButton();
 	}
 
-	private void updateProfileSubtitle(@NonNull View view, @NonNull ApplicationMode appMode) {
-		if (currentScreenType != null && currentScreenType.toolbarResId == R.layout.profile_preference_toolbar) {
-			TextView toolbarSubtitle = view.findViewById(R.id.toolbar_subtitle);
-			if (toolbarSubtitle != null) {
-				toolbarSubtitle.setText(appMode.toHumanString());
-			}
-		}
-	}
-
 	protected void updateProfileButton() {
-		View view = getView();
-		if (view == null) {
-			return;
-		}
-
-		View profileButton = view.findViewById(R.id.profile_button);
-		if (profileButton != null && currentScreenType != null) {
-			int toolbarRes = currentScreenType.toolbarResId;
+		View actionView = profileMenuItem != null ? profileMenuItem.getActionView() : null;
+		if (actionView != null && !hasToolbarSwitch()) {
 			int iconColor = getActiveProfileColor();
 			int bgColor = ColorUtilities.getColorWithAlpha(iconColor, 0.1f);
 			int selectedColor = ColorUtilities.getColorWithAlpha(iconColor, 0.3f);
-
-			int bgResId = 0;
-			int selectableResId = 0;
-			if (toolbarRes == R.layout.profile_preference_toolbar || toolbarRes == R.layout.profile_preference_toolbar_with_switch) {
-				bgResId = R.drawable.circle_background_light;
-				selectableResId = R.drawable.ripple_circle;
-			} else if (toolbarRes == R.layout.profile_preference_toolbar_big) {
-				bgResId = R.drawable.rectangle_rounded;
-				selectableResId = R.drawable.ripple_rectangle_rounded;
-			}
-			Drawable bgDrawable = getPaintedIcon(bgResId, bgColor);
-			Drawable selectable = getPaintedIcon(selectableResId, selectedColor);
+			Drawable bgDrawable = getPaintedIcon(R.drawable.circle_background_light, bgColor);
+			Drawable selectable = getPaintedIcon(R.drawable.ripple_circle, selectedColor);
 			Drawable[] layers = {bgDrawable, selectable};
-			AndroidUtils.setBackground(profileButton, new LayerDrawable(layers));
+			AndroidUtils.setBackground(actionView.findViewById(R.id.profile_button), new LayerDrawable(layers));
 		}
 	}
 
