@@ -112,6 +112,7 @@ public class SRTMPlugin extends OsmandPlugin {
 	public final CommonPreference<Long> SUN_LIGHT_TIME;
 
 	private final StateChangedListener<Boolean> enable3DMapsListener;
+	private final StateChangedListener<Boolean> osmandProListener;
 	private final StateChangedListener<Boolean> terrainListener;
 	private final StateChangedListener<Integer> hillshadeSunAngleListener;
 	private final StateChangedListener<Integer> hillshadeSunAzimuthListener;
@@ -161,6 +162,11 @@ public class SRTMPlugin extends OsmandPlugin {
 			}
 		});
 		settings.ENABLE_3D_MAPS.addListener(enable3DMapsListener);
+
+		// The 3D relief is an OsmAnd Pro feature, and the purchase checks grant or revoke Pro at any time
+		osmandProListener = change -> app.runInUIThread(this::updateTerrainRendering);
+		settings.OSMAND_PRO_PURCHASED.addListener(osmandProListener);
+		settings.BACKUP_PURCHASE_ACTIVE.addListener(osmandProListener);
 
 		terrainListener = change -> app.runInUIThread(this::updateTerrainRendering);
 		TERRAIN.addListener(terrainListener);
