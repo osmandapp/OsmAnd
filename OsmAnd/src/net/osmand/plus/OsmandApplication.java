@@ -27,6 +27,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.compose.ui.AndroidComposeUiFlags;
 import androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback;
+import androidx.core.app.LocaleManagerCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
@@ -139,6 +140,7 @@ import net.osmand.shared.settings.enums.MetricsConstants;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -633,6 +635,14 @@ public class OsmandApplication extends MultiDexApplication {
 			localeHelper.checkPreferredLocale();
 		} else {
 			super.onConfigurationChanged(newConfig);
+			// On System default, a language Android reports for the app was picked in App info: take it over. Android
+			// reports none while a language picked in OsmAnd settings waits for its hand-over. No settings in the
+			// isolated and restart processes
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && preferredLocale == null && settings != null
+					&& Algorithms.isEmpty(settings.PREFERRED_LOCALE.get())
+					&& !LocaleManagerCompat.getApplicationLocales(this).isEmpty()) {
+				localeHelper.checkPreferredLocale();
+			}
 		}
 	}
 
@@ -1045,6 +1055,11 @@ public class OsmandApplication extends MultiDexApplication {
 		externalStorageDirectory = settings.getExternalStorageDirectory();
 		externalStorageDirectoryReadOnly = false;
 		getResourceManager().resetStoreDirectory();
+		try {
+			regions.reopenFile(getAppPath(OsmandRegions.REGIONS_OCBF));
+		} catch (IOException e) {
+			LOG.error(e.getMessage(), e);
+		}
 	}
 
 	public void applyTheme(@NonNull Context context) {
@@ -1319,7 +1334,7 @@ public class OsmandApplication extends MultiDexApplication {
 	}
 
 	public boolean useOpenGlRenderer() {
-		return NativeCoreContext.isInit() && settings.USE_OPENGL_RENDER.get();
+		return NativeCoreContext.isInit() && settings.isOpenGlRendererEnabled();
 	}
 
 	private void enableStrictMode() {

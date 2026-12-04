@@ -39,6 +39,7 @@ import net.osmand.util.MapUtils;
 import org.apache.commons.logging.Log;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -54,6 +55,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 	private final MapPoiTypes poiTypes;
 	private final SpatialTextSearch spatialTextSearch = new SpatialTextSearch();
 	private final SpatialPoiSearch poiSearch;
+	private BinaryMapIndexReader regionsReader;
 
 	public SpatialTextSearchAPI(MapPoiTypes poiTypes) {
 		super(ObjectType.CITY, ObjectType.VILLAGE, ObjectType.BOUNDARY, ObjectType.POSTCODE,
@@ -79,6 +81,14 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		}
 		SpatialTextSearchSettings settings = createSpatialSettings(phrase);
 		List<BinaryMapIndexReader> files = getSpatialSearchFiles(phrase, settings);
+		OsmandRegions regions = phrase.getSettings().getRegions();
+		BinaryMapIndexReader regionsFile = regions == null ? null : regions.getReader();
+		// the copy shares the File of the reader it was opened from: another one means Data storage moved the file,
+		// and a copy opened before the move fails on an SD card
+		if (regionsReader == null || regionsFile != null && regionsFile.getFile() != regionsReader.getFile()) {
+			regionsReader = openRegionsReader(regions);
+		}
+		addFile(files, regionsReader);
 		if (Algorithms.isEmpty(files)) {
 			return false;
 		}
@@ -199,7 +209,6 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 	private List<BinaryMapIndexReader> getSpatialSearchFiles(SearchPhrase phrase, SpatialTextSearchSettings settings) {
 		List<BinaryMapIndexReader> files = new ArrayList<>();
 		addFiles(files, getSpatialSearchOfflineIndexes(phrase, settings));
-		addRegionsFile(files, phrase);
 		return files;
 	}
 
@@ -210,10 +219,17 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		return phrase.getOfflineIndexes(rect, SearchPhraseDataType.MAP);
 	}
 
-	private void addRegionsFile(List<BinaryMapIndexReader> files, SearchPhrase phrase) {
-		OsmandRegions regions = phrase.getSettings().getRegions();
-		if (regions != null) {
-			addFile(files, regions.getReader());
+	// own file handle: OsmandRegions reads its reader under a lock the search does not take
+	public static BinaryMapIndexReader openRegionsReader(OsmandRegions regions) {
+		BinaryMapIndexReader reader = regions == null ? null : regions.getReader();
+		if (reader == null || reader.getFile() == null) {
+			return null;
+		}
+		try {
+			return new BinaryMapIndexReader(new RandomAccessFile(reader.getFile(), "r"), reader);
+		} catch (IOException e) {
+			LOG.error(e.getMessage(), e);
+			return null;
 		}
 	}
 

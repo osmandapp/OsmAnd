@@ -12,6 +12,9 @@
 	Thx - Hardy
 -->
 	<string name="track_map_sync">Keep track in sync with map</string>
+	<string name="tiles_failed">Failed</string>
+	<string name="download_complete_with_errors">Download complete with errors</string>
+	<string name="tiles_server_not_responding">Server is not responding, retrying…</string>
 	<string name="route_calculation_fast_mixed_maps_warning">Maps have different dates: %1$s. The fast route may be incomplete, update the maps.</string>
 	<string name="shadows_hillshade_description">Shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.</string>
 	<string name="sun_light_manual">Manual</string>
@@ -240,15 +243,13 @@
 	<string name="share_favorites_share_failed">Could not share the file.</string>
 	<string name="share_favorites_missing_media_warning">Some attached media could not be included.</string>
     <string name="release_5_5">
-        • Spatial Search on by default: search around a place, better ranking, synonyms, typo-tolerant\n\n
-        • 3D buildings cast shadows, with an adjustable sun direction\n\n
-        • Panoramax plugin: street-level imagery on the map\n\n
-        • Media library: all photos, videos and audio notes in one place\n\n
-        • Dashed and dotted track lines, default look per track folder\n\n
-        • Travel speed settings for routing and arrival time\n\n
-        • Android Auto: recent destinations, auto Free ride, Google Assistant and Gemini\n\n
-        • Quick action to show or hide tracks\n\n
-        • Contour line labels face uphill\n\n
+        • Free version: all maps of one region (a country or a state)\n\n
+        • Android Auto is now free; recent destinations, Google Assistant and Gemini\n\n
+        • Search around a place, better ranking, synonyms, typo tolerance\n\n
+        • 3D buildings cast shadows, adjustable sun direction\n\n
+        • Panoramax: street-level photos on the map\n\n
+        • Media library: photos, videos and audio notes in one place\n\n
+        • Dashed and dotted track lines; travel speed settings for routing\n\n
     </string>
     <string name="release_5_4">
         • Refreshed search UI: sorting, category filters, cleaner look\n\n
