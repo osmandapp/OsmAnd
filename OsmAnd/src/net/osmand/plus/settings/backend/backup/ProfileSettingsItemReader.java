@@ -26,7 +26,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Iterator;
-import java.util.Map;
 import java.util.Set;
 
 public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends OsmandSettingsItemReader<T> {
@@ -56,14 +55,13 @@ public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends Os
 		app.runInUIThread(() -> {
 			OsmandSettings settings = app.getSettings();
 			ApplicationMode appMode = settingsItem.getAppMode();
-			Map<String, OsmandPreference<?>> prefs = settings.getRegisteredPreferences();
 			Iterator<String> iterator = json.keys();
 			while (iterator.hasNext()) {
 				String key = iterator.next();
 				if (CoordinateFormatSettingsStorage.LEGACY_FORMAT_ID.equals(key)) {
 					continue;
 				}
-				OsmandPreference<?> preference = prefs.get(key);
+				OsmandPreference<?> preference = settings.getPreference(key);
 				if (preference == null) {
 					String value = json.optString(key);
 					preference = createPreference(settings, key, value);

@@ -20,7 +20,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Iterator;
-import java.util.Map;
 
 public class GlobalSettingsItem extends OsmandSettingsItem {
 
@@ -86,11 +85,10 @@ public class GlobalSettingsItem extends OsmandSettingsItem {
 			public void readPreferencesFromJson(@NonNull JSONObject json) {
 				getApp().runInUIThread(() -> {
 					OsmandSettings settings = getSettings();
-					Map<String, OsmandPreference<?>> prefs = settings.getRegisteredPreferences();
 					Iterator<String> iterator = json.keys();
 					while (iterator.hasNext()) {
 						String key = iterator.next();
-						OsmandPreference<?> p = prefs.get(key);
+						OsmandPreference<?> p = settings.getPreference(key);
 						if (p != null) {
 							try {
 								readPreferenceFromJson(p, json);
