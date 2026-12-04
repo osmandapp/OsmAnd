@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
@@ -69,6 +70,14 @@ class SearchDialogFragment : BaseDialogFragment(), TelegramHelper.TelegramSearch
 		mainView.findViewById<Toolbar>(R.id.toolbar).apply {
 			navigationIcon = uiUtils.getThemedIcon(R.drawable.ic_arrow_back)
 			setNavigationOnClickListener { dismiss() }
+			menu.add(R.string.shared_string_search).apply {
+				icon = uiUtils.getIcon(R.drawable.ic_action_search_dark, R.color.icon_light)
+				setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+				setOnMenuItemClickListener {
+					runSearch()
+					true
+				}
+			}
 		}
 		val window = dialog?.window
 		if (window != null && Build.VERSION.SDK_INT >= 21) {
@@ -94,9 +103,6 @@ class SearchDialogFragment : BaseDialogFragment(), TelegramHelper.TelegramSearch
 					}
 				}
 			})
-		}
-		mainView.findViewById<ImageView>(R.id.search_icon).setOnClickListener {
-			runSearch()
 		}
 		val emptyView = mainView.findViewById<LinearLayout>(R.id.empty_view)
 		mainView.findViewById<EmptyStateRecyclerView>(R.id.recycler_view).apply {
