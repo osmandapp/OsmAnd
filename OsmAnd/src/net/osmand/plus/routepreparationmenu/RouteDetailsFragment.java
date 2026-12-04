@@ -133,6 +133,11 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		protected int getFragmentHeight() {
 			return getMenuFullHeight();
 		}
+
+		@Override
+		protected boolean isMapSyncActive() {
+			return true;
+		}
 	}
 
 	@Override

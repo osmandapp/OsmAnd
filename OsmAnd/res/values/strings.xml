@@ -11,6 +11,7 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="track_map_sync">Keep track in sync with map</string>
 	<string name="tiles_failed">Failed</string>
 	<string name="download_complete_with_errors">Download complete with errors</string>
 	<string name="tiles_server_not_responding">Server is not responding, retrying…</string>

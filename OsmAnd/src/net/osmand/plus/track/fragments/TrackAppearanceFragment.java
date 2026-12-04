@@ -41,7 +41,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
-import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -81,7 +80,6 @@ import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
 import net.osmand.plus.widgets.dialogbutton.DialogButtonType;
-import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.ColoringPurpose;
 import net.osmand.shared.gpx.GpxDataItem;
 import net.osmand.shared.gpx.GpxDbHelper;
@@ -167,8 +165,14 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 		return trackDrawInfo;
 	}
 
+	@Override
 	public SelectedGpxFile getSelectedGpxFile() {
 		return selectedGpxFile;
+	}
+
+	@Override
+	protected boolean usesSharedMapSync() {
+		return true;
 	}
 
 	public void setSelectedGpxFile(SelectedGpxFile selectedGpxFile) {
@@ -197,6 +201,10 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 					settings.CURRENT_TRACK_SHOW_START_FINISH.get());
 		} else {
 			showStartFinishIconsInitialValue = settings.CURRENT_TRACK_SHOW_START_FINISH.get();
+			if (!(getTargetFragment() instanceof TrackMenuFragment)) {
+				boolean linkedToLocation = app.getMapViewTrackingUtilities().isMapLinkedToLocation();
+				app.getMapViewTrackingUtilities().setTrackMapInSync(!linkedToLocation && hasTrackToFit());
+			}
 
 			if (selectedGpxFile.isShowCurrentTrack()) {
 				trackDrawInfo = new TrackDrawInfo(app, TrackDrawInfo.CURRENT_RECORDING);
@@ -320,11 +328,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Override
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-
-		Fragment fragment = getTargetFragment();
-		if (!(fragment instanceof TrackMenuFragment)) {
-			adjustMapPosition(getHeight());
-		}
 		requireMyActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				dismiss();
@@ -496,15 +499,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	}
 
 	@Override
-	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust, int previousMenuState, int newMenuState, int dZoom, boolean animated) {
-		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
-		if (needMapAdjust) {
-			adjustMapPosition(y);
-		}
-		return y;
-	}
-
-	@Override
 	public void onContextMenuDismiss(@NonNull ContextMenuFragment fragment) {
 		Fragment target = getTargetFragment();
 		if (target instanceof TripRecordingStartingBottomSheet) {
@@ -521,32 +515,8 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 
 	@Override
 	protected void onHeaderClick() {
-		adjustMapPosition(getViewY());
-	}
-
-	private void adjustMapPosition(int y) {
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null) {
-			mapActivity.getMapView();
-			GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
-			KQuadRect r = gpxFile.getRect();
-
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			int tileBoxWidthPx = 0;
-			int tileBoxHeightPx = 0;
-			int marginLeftPx = 0;
-
-			if (!isPortrait()) {
-				tileBoxWidthPx = tb.getPixWidth() - getWidth();
-				marginLeftPx = getWidth();
-			} else {
-				int fHeight = getViewHeight() - y - AndroidUtils.getStatusBarHeight(mapActivity);
-				tileBoxHeightPx = tb.getPixHeight() - fHeight;
-			}
-			if (r.getLeft() != 0 && r.getRight() != 0) {
-				mapActivity.getMapView().fitRectToMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(),
-						tileBoxWidthPx, tileBoxHeightPx, 0, marginLeftPx);
-			}
+		if (isMapSyncActive()) {
+			fitSyncedTrack(getViewY());
 		}
 	}
 

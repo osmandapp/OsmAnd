@@ -87,6 +87,7 @@ import net.osmand.plus.settings.enums.MapPosition;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.SelectTrackTabsFragment;
+import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.fragments.GpsFilterFragment;
 import net.osmand.plus.track.fragments.GpsFilterFragment.GpsFilterFragmentLister;
 import net.osmand.plus.track.fragments.TrackAltitudeBottomSheet;
@@ -101,6 +102,7 @@ import net.osmand.plus.utils.InsetTarget.Type;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.controls.MapHudLayout;
 import net.osmand.plus.views.controls.maphudbuttons.MapButton;
+import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
 import net.osmand.plus.views.layers.MapControlsLayer.MapControlsThemeProvider;
 import net.osmand.plus.views.mapwidgets.widgets.RulerWidget;
 import net.osmand.plus.widgets.dialogbutton.DialogButtonType;
@@ -112,9 +114,11 @@ import net.osmand.plus.widgets.multistatetoggle.RadioItem.OnRadioItemClickListen
 import net.osmand.plus.widgets.multistatetoggle.TextToggleButton;
 import net.osmand.plus.widgets.multistatetoggle.TextToggleButton.TextRadioItem;
 import net.osmand.router.GpxRouteApproximation;
+import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.GpxUtilities;
+import net.osmand.shared.gpx.primitives.TrkSegment;
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.util.Algorithms;
 
@@ -184,6 +188,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private ImageView redoBtn;
 	private ImageView mainIcon;
 	private View measurementButtons;
+	private TrackMapSync mapSync;
+	private TrackMapSyncButton mapSyncButton;
 	private ImageButton snapToRoadButton;
 	private View profileConfigButton;
 	private MapHudLayout mapHudLayout;
@@ -287,6 +293,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		if (editingCtx == null) {
 			editingCtx = new MeasurementEditingContext(app);
 		}
+		setMapInSync(false);
 		onBackPressedCallback = new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				boolean shouldQuit = true;
@@ -360,7 +367,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 		mainView = view.findViewById(R.id.main_view);
 		mainContentView = view.findViewById(R.id.main_content);
-		detailsMenu = new GraphDetailsMenu(mainView);
+		detailsMenu = new GraphDetailsMenu(mainView, this::isMapInSync);
 		LinearLayout infoButtonsContainer = mainView.findViewById(R.id.custom_radio_buttons);
 		if (portrait) {
 			cardsContainer = mainView.findViewById(R.id.cards_container);
@@ -409,7 +416,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		View upDownRow = mainView.findViewById(R.id.up_down_row);
 		upDownRow.setOnClickListener(v -> {
 			if (infoExpanded) {
-				collapseInfoView();
+				collapseInfoViewAndFitTrack();
 			} else if (setInfoType(InfoType.POINTS)) {
 				infoTypeBtn.setSelectedItem(pointsBtn);
 			}
@@ -498,6 +505,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		});
 
 		measurementLayer.setOnEnterMovePointModeListener(() -> {
+			setMapInSync(false);
 			collapseInfoViewIfExpanded();
 			switchMovePointMode(true);
 		});
@@ -547,6 +555,10 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		measurementButtons = inflate(R.layout.measurement_buttons, mapHudLayout, false);
 		snapToRoadButton = measurementButtons.findViewById(R.id.snap_to_road_image_button);
 		profileConfigButton = measurementButtons.findViewById(R.id.profile_with_config_btn);
+		mapSyncButton = measurementButtons.findViewById(R.id.map_center_on_track);
+		mapSync = new TrackMapSync(app, this::fitTrackOnMap, () -> editingCtx.getPointsCount() > 0);
+		mapSync.attach(mapSyncButton, nightMode);
+		AndroidUiHelper.updateVisibility(mapSyncButton, !isFollowTrackMode() && !isHidden());
 
 		snapToRoadButton.setBackgroundResource(nightMode ? R.drawable.btn_circle_night : R.drawable.btn_circle);
 		snapToRoadButton.setOnClickListener(v -> startSnapToRoad(false));
@@ -622,7 +634,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private OnRadioItemClickListener getInfoTypeBtnListener(@NonNull InfoType type) {
 		return (radioItem, view) -> {
 			if (isCurrentInfoType(type)) {
-				collapseInfoView();
+				collapseInfoViewAndFitTrack();
 				return false;
 			}
 			return setInfoType(type);
@@ -658,12 +670,28 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		updateMapDisplayPosition();
 		AndroidUiHelper.updateVisibility(cardsContainer, true);
 		updateUpDownBtn();
+		fitTrackAfterLayoutIfInSync();
+	}
+
+	private void fitTrackAfterLayoutIfInSync() {
+		if (mapSync != null && mapSync.isInSync() && mainView != null) {
+			ScrollUtils.addOnGlobalLayoutListener(mainView, () -> {
+				if (mapSync != null) {
+					mapSync.fitIfInSync();
+				}
+			});
+		}
 	}
 
 	private void collapseInfoViewIfExpanded() {
 		if (infoExpanded) {
 			collapseInfoView();
 		}
+	}
+
+	private void collapseInfoViewAndFitTrack() {
+		collapseInfoView();
+		fitTrackAfterLayoutIfInSync();
 	}
 
 	private void collapseInfoView() {
@@ -680,6 +708,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private void collapseInfoIfNotEnoughPoints() {
 		int pointsCount = editingCtx.getPointsCount();
+		if (pointsCount < 1) {
+			setMapInSync(false);
+		}
 		if (isCurrentInfoType(InfoType.GRAPH) && pointsCount < 2) {
 			collapseInfoView();
 		} else if (pointsCount < 1) {
@@ -832,6 +863,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	public void onHiddenChanged(boolean hidden) {
 		super.onHiddenChanged(hidden);
 		onBackPressedCallback.setEnabled(!hidden);
+		AndroidUiHelper.updateVisibility(mapSyncButton, !isFollowTrackMode() && !hidden);
 	}
 
 	@Override
@@ -845,6 +877,11 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		layer.setOnSingleTapListener(null);
 		layer.setOnEnterMovePointModeListener(null);
 		mainContentView = null;
+		if (mapSync != null) {
+			mapSync.detach();
+			mapSync = null;
+		}
+		mapSyncButton = null;
 	}
 
 	@Override
@@ -1141,6 +1178,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		MeasurementToolLayer measurementLayer = getMeasurementLayer();
 		editingCtx.getCommandManager().execute(new ClearPointsCommand(measurementLayer, ALL));
 		editingCtx.cancelSnapToRoad();
+		setMapInSync(false);
 		collapseInfoViewIfExpanded();
 		updateUndoRedoButton(false, redoBtn);
 		disable(upDownBtn);
@@ -1234,6 +1272,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	@Override
 	public void onMovePoint() {
+		setMapInSync(false);
 		getMeasurementLayer().enterMovingPointMode();
 		switchMovePointMode(true);
 	}
@@ -1246,6 +1285,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	@Override
 	public void onAddPointAfter() {
+		setMapInSync(false);
 		getMeasurementLayer().moveMapToPoint(editingCtx.getSelectedPointPosition());
 		editingCtx.setInAddPointMode(true, false);
 		editingCtx.splitSegments(editingCtx.getSelectedPointPosition() + 1);
@@ -1257,6 +1297,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	@Override
 	public void onAddPointBefore() {
+		setMapInSync(false);
 		getMeasurementLayer().moveMapToPoint(editingCtx.getSelectedPointPosition());
 		editingCtx.setInAddPointMode(true, true);
 		editingCtx.splitSegments(editingCtx.getSelectedPointPosition());
@@ -1455,6 +1496,29 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		adjustMapPosition = true;
 	}
 
+	public boolean isMapInSync() {
+		return isFollowTrackMode() || app.getMapViewTrackingUtilities().isTrackMapInSync();
+	}
+
+	private void setMapInSync(boolean inSync) {
+		app.getMapViewTrackingUtilities().setTrackMapInSync(inSync);
+	}
+
+	private void fitTrackOnMap() {
+		MapActivity mapActivity = getMapActivity();
+		KQuadRect rect = getTrackRect();
+		if (mapActivity != null) {
+			mapActivity.getMapView().fitRectToVisibleMap(rect);
+		}
+	}
+
+	@NonNull
+	private KQuadRect getTrackRect() {
+		List<TrkSegment> segments = new ArrayList<>(editingCtx.getBeforeTrkSegmentLine());
+		segments.addAll(editingCtx.getAfterTrkSegmentLine());
+		return GpxUtilities.INSTANCE.calculateTrackBounds(segments);
+	}
+
 	@Nullable
 	private GpxData setupGpxData(@Nullable GpxFile gpxFile) {
 		GpxData gpxData = null;
@@ -1499,6 +1563,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			@Override
 			public void onItemClick(int position) {
 				if (mapActivity != null) {
+					setMapInSync(false);
 					collapseInfoViewIfExpanded();
 					updateMapDisplayPosition();
 					measurementLayer.moveMapToPoint(position);
@@ -1819,8 +1884,17 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	@NonNull
 	@Override
 	public List<Rect> getCoveredScreenRects() {
-		Rect rect = mainContentView == null ? null : AndroidUtils.getViewBoundOnScreen(mainContentView);
-		return rect != null ? Collections.singletonList(rect) : Collections.emptyList();
+		List<Rect> rects = new ArrayList<>();
+		if (isHidden()) {
+			return rects;
+		}
+		if (mainContentView != null) {
+			rects.add(AndroidUtils.getViewBoundOnScreen(mainContentView));
+		}
+		if (!portrait && infoExpanded && cardsContainer != null) {
+			rects.add(AndroidUtils.getViewBoundOnScreen(cardsContainer));
+		}
+		return rects;
 	}
 
 	private void closeMapContextMenuIfNeeded() {
@@ -2155,7 +2229,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private void showQuitDialog(boolean hideInfoViewFirst) {
 		callMapActivity(mapActivity -> {
 			if (infoExpanded && hideInfoViewFirst) {
-				collapseInfoView();
+				collapseInfoViewAndFitTrack();
 				return;
 			}
 			if (!editingCtx.hasChanges()) {

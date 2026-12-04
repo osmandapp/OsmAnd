@@ -49,9 +49,11 @@ import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.AutoZoomBySpeedHelper;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.Zoom.ComplexZoom;
+import net.osmand.util.CollectionUtils;
 import net.osmand.util.MapUtils;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.List;
 
 public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLocationListener,
@@ -77,6 +79,8 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	private MapContextMenu contextMenu;
 
 	private boolean isMapLinkedToLocation = true;
+	private boolean trackMapInSync;
+	private List<Runnable> trackMapSyncListeners = new ArrayList<>();
 	private boolean movingToMyLocation;
 	private volatile boolean trackingPaused;
 
@@ -598,8 +602,33 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		settings.MAP_LINKED_TO_LOCATION.set(isMapLinkedToLocation);
 	}
 
+	public boolean isTrackMapInSync() {
+		return trackMapInSync;
+	}
+
+	public void setTrackMapInSync(boolean inSync) {
+		if (trackMapInSync != inSync) {
+			trackMapInSync = inSync;
+			for (Runnable listener : trackMapSyncListeners) {
+				listener.run();
+			}
+		}
+	}
+
+	public void addTrackMapSyncListener(@NonNull Runnable listener) {
+		trackMapSyncListeners = CollectionUtils.addToList(trackMapSyncListeners, listener);
+	}
+
+	public void removeTrackMapSyncListener(@NonNull Runnable listener) {
+		trackMapSyncListeners = CollectionUtils.removeFromList(trackMapSyncListeners, listener);
+	}
+
 	public void setMapLinkedToLocation(boolean isMapLinkedToLocation) {
+		boolean linked = isMapLinkedToLocation && !this.isMapLinkedToLocation;
 		this.isMapLinkedToLocation = isMapLinkedToLocation;
+		if (linked) {
+			setTrackMapInSync(false);
+		}
 		if (!isMapLinkedToLocation) {
 			movingToMyLocation = false;
 		}

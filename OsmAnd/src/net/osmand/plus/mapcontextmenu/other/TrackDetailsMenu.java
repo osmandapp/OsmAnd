@@ -443,6 +443,21 @@ public class TrackDetailsMenu {
 		return new QuadRect(left, top, right, bottom);
 	}
 
+	protected boolean isMapSyncActive() {
+		MapActivity mapActivity = getMapActivity();
+		return mapActivity != null && mapActivity.getApp().getMapViewTrackingUtilities().isTrackMapInSync();
+	}
+
+	public void fitTrackOnMap() {
+		MapActivity mapActivity = getMapActivity();
+		GpxDisplayItem gpxItem = getGpxItem();
+		GpxTrackAnalysis analysis = gpxItem != null ? gpxItem.analysis : null;
+		if (mapActivity != null && analysis != null && analysis.isBoundsCalculated()) {
+			mapActivity.getMapView().fitRectToVisibleMap(analysis.getLeft(), analysis.getRight(), analysis.getTop(),
+					analysis.getBottom());
+		}
+	}
+
 	private void fitTrackOnMap(LineChart chart, LatLon location, boolean forceFit) {
 		QuadRect rect = getRect(chart, chart.getLowestVisibleX(), chart.getHighestVisibleX());
 		MapActivity mapActivity = getMapActivity();
@@ -582,7 +597,7 @@ public class TrackDetailsMenu {
 		if (location != null) {
 			mapActivity.refreshMap();
 		}
-		if (!fitTrackOnMapForbidden && fitTrackOnMap) {
+		if (!fitTrackOnMapForbidden && fitTrackOnMap && isMapSyncActive()) {
 			fitTrackOnMap(chart, location, forceFit);
 		}
 	}
@@ -630,9 +645,8 @@ public class TrackDetailsMenu {
 		GpxTrackAnalysis analysis = gpxItem.analysis;
 		if (analysis == null || gpxItem.chartTypes == null) {
 			parentView.setVisibility(View.GONE);
-			if (analysis != null && analysis.isBoundsCalculated()) {
-				mapActivity.getMapView()
-						.fitRectToMap(analysis.getLeft(), analysis.getRight(), analysis.getTop(), analysis.getBottom(), 0, 0, 0);
+			if (forceFitTrackOnMap && isMapSyncActive()) {
+				fitTrackOnMap();
 			}
 			return;
 		}
