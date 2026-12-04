@@ -25,7 +25,6 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
@@ -523,7 +522,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	private void setupProfileButton(@NonNull Toolbar toolbar) {
 		profileMenuItem = toolbar.getMenu().add(R.string.switch_profile);
-		profileMenuItem.setActionView(R.layout.settings_app_bar_profile_button);
+		profileMenuItem.setActionView(R.layout.toolbar_profile_button);
 		profileMenuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
 		if (!hasToolbarSwitch()) {
 			View profileButton = profileMenuItem.getActionView().findViewById(R.id.profile_button);
@@ -541,12 +540,12 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	private boolean isProfileAppBar() {
 		int toolbarRes = currentScreenType != null ? currentScreenType.toolbarResId : 0;
-		return toolbarRes == R.layout.settings_profile_app_bar || toolbarRes == R.layout.settings_profile_app_bar_with_switch;
+		return toolbarRes == R.layout.profile_preference_toolbar || toolbarRes == R.layout.profile_preference_toolbar_with_switch;
 	}
 
 	private boolean hasToolbarSwitch() {
 		int toolbarRes = currentScreenType != null ? currentScreenType.toolbarResId : 0;
-		return toolbarRes == R.layout.settings_profile_app_bar_with_switch || toolbarRes == R.layout.settings_global_app_bar_with_switch;
+		return toolbarRes == R.layout.profile_preference_toolbar_with_switch || toolbarRes == R.layout.global_preferences_toolbar_with_switch;
 	}
 
 	protected boolean isProfileSubtitleVisible() {
@@ -557,17 +556,6 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		if (profileMenuItem != null) {
 			profileMenuItem.setVisible(visible);
 		}
-	}
-
-	protected void addToolbarAction(@NonNull Toolbar toolbar, @StringRes int titleId,
-	                                @NonNull Drawable icon, @NonNull Runnable onClick) {
-		MenuItem item = toolbar.getMenu().add(titleId);
-		item.setIcon(icon);
-		item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-		item.setOnMenuItemClickListener(i -> {
-			onClick.run();
-			return true;
-		});
 	}
 
 	protected void updateToolbar() {

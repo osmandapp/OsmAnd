@@ -90,21 +90,14 @@ public class PanelsLayoutFragment extends BaseFullScreenFragment {
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		ViewCompat.setElevation(toolbar, 5);
 
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(R.string.panels_layout);
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getContentIcon(R.drawable.ic_action_close));
-		closeButton.setOnClickListener(v -> {
+		toolbar.setTitle(R.string.panels_layout);
+		toolbar.setNavigationIcon(getContentIcon(R.drawable.ic_action_close));
+		toolbar.setNavigationOnClickListener(v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-		closeButton.setContentDescription(app.getString(R.string.access_shared_string_navigate_up));
-
-		AndroidUiHelper.updateVisibility(toolbar.findViewById(R.id.action_button), false);
-		AndroidUiHelper.updateVisibility(toolbar.findViewById(R.id.toolbar_subtitle), false);
 	}
 
 	private void setupContent(@NonNull View view) {

@@ -9,7 +9,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -88,22 +87,15 @@ public class SpeedometerSettingsFragment extends BaseFullScreenFragment {
 
 	private void setupToolbar(@NonNull View view) {
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		TextView tvTitle = toolbar.findViewById(R.id.toolbar_title);
-		tvTitle.setText(R.string.shared_string_speedometer);
-		ImageView navigationIcon = toolbar.findViewById(R.id.close_button);
-		navigationIcon.setOnClickListener(v -> {
+		setupToolbar(toolbar, getString(R.string.shared_string_speedometer), v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-		navigationIcon.setContentDescription(app.getString(R.string.access_shared_string_navigate_up));
-		ViewCompat.setElevation(toolbar, 5);
+		ViewCompat.setElevation(view.findViewById(R.id.app_bar), 5);
 
 		updateToolbarSwitch(view);
-
-		AndroidUiHelper.updateVisibility(toolbar.findViewById(R.id.toolbar_subtitle), false);
-		AndroidUiHelper.updateVisibility(toolbar.findViewById(R.id.action_button), false);
 	}
 
 	private void updateToolbarSwitch(@NonNull View view) {

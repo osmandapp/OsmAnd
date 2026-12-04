@@ -21,7 +21,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.ExpandableListView;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -36,8 +35,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
-
-import com.google.android.material.appbar.AppBarLayout;
 
 import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmAndTaskManager;
@@ -212,32 +209,22 @@ public class LiveUpdatesFragment extends BaseFullScreenDialogFragment implements
 	}
 
 	protected void createToolbar(@NonNull ViewGroup appBar) {
-		AppBarLayout appBarLayout = (AppBarLayout) UiUtilities.getInflater(getActivity(), nightMode)
-				.inflate(R.layout.global_preferences_toolbar_with_switch, appBar);
+		UiUtilities.getInflater(getActivity(), nightMode)
+				.inflate(R.layout.global_preferences_toolbar_with_switch, appBar, true);
 
-		Toolbar toolbar = appBarLayout.findViewById(R.id.toolbar);
-		TextViewEx toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(R.string.osm_live);
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		UiUtilities.rotateImageByLayoutDirection(closeButton);
-		closeButton.setOnClickListener(v -> dismiss());
-
-		LayoutInflater inflater = UiUtilities.getInflater(toolbar.getContext(), nightMode);
-		ViewGroup container = toolbar.findViewById(R.id.actions_container);
+		Toolbar toolbar = appBar.findViewById(R.id.toolbar);
+		setupToolbar(toolbar, getString(R.string.osm_live), v -> dismiss());
 
 		int colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
-		ImageButton button = (ImageButton) inflater.inflate(R.layout.action_button, container, false);
-		button.setImageDrawable(getIcon(R.drawable.ic_action_help_online, colorId));
-		button.setOnClickListener(view -> {
-			Activity activity = getActivity();
-			if (activity != null) {
-				AndroidUtils.openUrl(activity, R.string.docs_osmand_live, nightMode);
-			}
-		});
-		container.addView(button);
+		addToolbarAction(toolbar, R.string.shared_string_help,
+				getIcon(R.drawable.ic_action_help_online, colorId), () -> {
+					Activity activity = getActivity();
+					if (activity != null) {
+						AndroidUtils.openUrl(activity, R.string.docs_osmand_live, nightMode);
+					}
+				});
 
-		toolbarSwitchContainer = appBarLayout.findViewById(R.id.toolbar_switch_container);
+		toolbarSwitchContainer = appBar.findViewById(R.id.toolbar_switch_container);
 		updateToolbarSwitch(InAppPurchaseUtils.isLiveUpdatesAvailable(app) && settings.IS_LIVE_UPDATES_ON.get());
 	}
 

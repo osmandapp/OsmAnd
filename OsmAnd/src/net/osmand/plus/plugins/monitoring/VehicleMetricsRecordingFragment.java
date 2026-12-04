@@ -11,8 +11,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.DimenRes;
 import androidx.annotation.DrawableRes;
@@ -60,7 +58,6 @@ public class VehicleMetricsRecordingFragment extends BaseFullScreenFragment {
 	public static final String SELECTED_COMMANDS_KEY = "selected_commands_key";
 
 	private Toolbar toolbar;
-	private ImageView navigationIcon;
 
 	private RecyclerView recyclerView;
 	private VehicleMetricsRecordingAdapter adapter;
@@ -93,7 +90,6 @@ public class VehicleMetricsRecordingFragment extends BaseFullScreenFragment {
 		AppBarLayout appBarLayout = view.findViewById(R.id.app_bar);
 		ViewCompat.setElevation(appBarLayout, 5.0f);
 
-		navigationIcon = toolbar.findViewById(R.id.close_button);
 		recyclerView = view.findViewById(R.id.recycler_view);
 		selectAllButton = view.findViewById(R.id.dismiss_button);
 		applyButton = view.findViewById(R.id.right_bottom_button);
@@ -159,11 +155,7 @@ public class VehicleMetricsRecordingFragment extends BaseFullScreenFragment {
 	}
 
 	private void setupToolbar() {
-		TextView tvTitle = toolbar.findViewById(R.id.toolbar_title);
-		tvTitle.setText(R.string.obd_widget_group);
-
-		updateToolbarNavigationIcon();
-		AndroidUiHelper.updateVisibility(toolbar.findViewById(R.id.toolbar_subtitle), false);
+		setupToolbar(toolbar, getString(R.string.obd_widget_group), v -> dismiss());
 	}
 
 	private void setupItems() {
@@ -224,10 +216,6 @@ public class VehicleMetricsRecordingFragment extends BaseFullScreenFragment {
 		commandItems.sort((indexItem, indexItem2) -> collator.compare(app.getString(indexItem.nameId), app.getString(indexItem2.nameId)));
 
 		return commandItems;
-	}
-
-	private void updateToolbarNavigationIcon() {
-		navigationIcon.setOnClickListener(view -> dismiss());
 	}
 
 	@Override

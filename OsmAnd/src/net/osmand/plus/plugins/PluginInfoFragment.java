@@ -33,7 +33,6 @@ import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.fragments.SettingsScreenType;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
-import net.osmand.plus.utils.UiUtilities;
 import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
@@ -78,17 +77,12 @@ public class PluginInfoFragment extends BaseFullScreenFragment implements Plugin
 		mainView = inflate(R.layout.plugin, container, false);
 		AndroidUtils.addStatusBarPadding21v(requireMyActivity(), mainView);
 
-		TextView toolbarTitle = mainView.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(plugin.getName());
-
-		ImageView closeButton = mainView.findViewById(R.id.close_button);
-		closeButton.setOnClickListener(v -> {
+		setupToolbar(mainView.findViewById(R.id.toolbar), plugin.getName(), v -> {
 			Activity activity = getMyActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-		UiUtilities.rotateImageByLayoutDirection(closeButton);
 
 		Drawable pluginImage = plugin.getAssetResourceImage();
 		if (pluginImage != null) {

@@ -6,8 +6,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
@@ -19,7 +17,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import net.osmand.plus.R;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.utils.AndroidUtils;
 
 public class CustomizableSingleSelectionDialogFragment extends CustomizableDialogFragment {
@@ -47,15 +44,9 @@ public class CustomizableSingleSelectionDialogFragment extends CustomizableDialo
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText((String) displayData.getExtra(TITLE));
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(R.drawable.ic_action_close));
-		closeButton.setOnClickListener(v -> dismiss());
-
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		AndroidUiHelper.updateVisibility(actionButton, false);
+		toolbar.setTitle((String) displayData.getExtra(TITLE));
+		toolbar.setNavigationIcon(R.drawable.ic_action_close);
+		toolbar.setNavigationOnClickListener(v -> dismiss());
 	}
 
 	private void setupContent(@NonNull View view) {

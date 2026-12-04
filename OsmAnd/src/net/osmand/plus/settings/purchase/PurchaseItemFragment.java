@@ -13,13 +13,13 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.util.Pair;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -228,14 +228,8 @@ public class PurchaseItemFragment extends BaseFullScreenDialogFragment implement
 
 	private void createToolbar() {
 		AppBarLayout appbar = view.findViewById(R.id.appbar);
-		View toolbar = inflate(R.layout.global_preference_toolbar, appbar, false);
-
-		ImageButton ivBackButton = toolbar.findViewById(R.id.close_button);
-		UiUtilities.rotateImageByLayoutDirection(ivBackButton);
-		ivBackButton.setOnClickListener(v -> dismiss());
-
-		TextView tvTitle = toolbar.findViewById(R.id.toolbar_title);
-		tvTitle.setText(purchase.getTitle());
+		Toolbar toolbar = (Toolbar) inflate(R.layout.global_preference_toolbar, appbar, false);
+		setupToolbar(toolbar, purchase.getTitle(), v -> dismiss());
 		appbar.addView(toolbar);
 	}
 

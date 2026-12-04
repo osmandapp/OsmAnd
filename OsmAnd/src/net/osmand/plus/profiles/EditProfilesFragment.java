@@ -16,6 +16,7 @@ import android.widget.TextView;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -74,20 +75,17 @@ public class EditProfilesFragment extends BaseFullScreenFragment {
 		View mainView = inflate(R.layout.edit_arrangement_list_fragment, container, false);
 
 		AppBarLayout appbar = mainView.findViewById(R.id.appbar);
-		View toolbar = inflate(R.layout.global_preference_toolbar, container, false);
+		Toolbar toolbar = (Toolbar) inflate(R.layout.global_preference_toolbar, container, false);
 		appbar.addView(toolbar);
 
-		ImageButton closeButton = mainView.findViewById(R.id.close_button);
-		closeButton.setImageResource(R.drawable.ic_action_remove_dark);
-		closeButton.setOnClickListener(v -> {
+		toolbar.setTitle(R.string.edit_profiles);
+		toolbar.setNavigationIcon(R.drawable.ic_action_remove_dark);
+		toolbar.setNavigationOnClickListener(v -> {
 			FragmentActivity fragmentActivity = getActivity();
 			if (fragmentActivity != null) {
 				fragmentActivity.onBackPressed();
 			}
 		});
-
-		TextView toolbarTitle = mainView.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(R.string.edit_profiles);
 
 		RecyclerView recyclerView = mainView.findViewById(R.id.profiles_list);
 		recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));

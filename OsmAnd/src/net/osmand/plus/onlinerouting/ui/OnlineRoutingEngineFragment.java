@@ -155,21 +155,15 @@ public class OnlineRoutingEngineFragment extends BaseFullScreenFragment implemen
 	}
 
 	private void setupToolbar(Toolbar toolbar) {
-		ImageView navigationIcon = toolbar.findViewById(R.id.close_button);
-		navigationIcon.setImageResource(R.drawable.ic_action_close);
-		navigationIcon.setOnClickListener(v -> showExitDialog());
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		toolbar.findViewById(R.id.toolbar_subtitle).setVisibility(View.GONE);
-		View actionBtn = toolbar.findViewById(R.id.action_button);
+		toolbar.setNavigationIcon(R.drawable.ic_action_close);
+		toolbar.setNavigationOnClickListener(v -> showExitDialog());
 		if (isEditingMode()) {
-			title.setText(getString(R.string.edit_online_routing_engine));
-			ImageView ivBtn = toolbar.findViewById(R.id.action_button_icon);
-			ivBtn.setImageDrawable(
-					getIcon(R.drawable.ic_action_delete_dark, R.color.color_osm_edit_delete));
-			actionBtn.setOnClickListener(v -> delete(mapActivity));
+			toolbar.setTitle(getString(R.string.edit_online_routing_engine));
+			addToolbarAction(toolbar, R.string.shared_string_delete,
+					getIcon(R.drawable.ic_action_delete_dark, R.color.color_osm_edit_delete),
+					() -> delete(mapActivity));
 		} else {
-			title.setText(getString(R.string.add_online_routing_engine));
-			actionBtn.setVisibility(View.GONE);
+			toolbar.setTitle(getString(R.string.add_online_routing_engine));
 		}
 	}
 

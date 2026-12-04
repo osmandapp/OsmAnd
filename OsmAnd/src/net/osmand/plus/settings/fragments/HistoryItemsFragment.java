@@ -8,15 +8,15 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
@@ -69,7 +69,7 @@ public abstract class HistoryItemsFragment extends BaseFullScreenDialogFragment 
 	protected View appbar;
 	protected DialogButton deleteButton;
 	protected DialogButton selectAllButton;
-	protected ImageButton shareButton;
+	protected MenuItem shareItem;
 	protected HistoryAdapter adapter;
 	protected RecyclerView recyclerView;
 	protected View warningCard;
@@ -165,23 +165,17 @@ public abstract class HistoryItemsFragment extends BaseFullScreenDialogFragment 
 
 	protected void setupToolbar(@NonNull View appbar) {
 		ViewCompat.setElevation(appbar, 5.0f);
-		ImageView closeButton = appbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(R.drawable.ic_action_close));
-		closeButton.setOnClickListener(v -> {
-			dismiss();
-		});
+		Toolbar toolbar = appbar.findViewById(R.id.toolbar);
+		toolbar.setNavigationIcon(getIcon(R.drawable.ic_action_close));
+		toolbar.setNavigationOnClickListener(v -> dismiss());
 
-		ViewGroup container = appbar.findViewById(R.id.actions_container);
-		LayoutInflater inflater = UiUtilities.getInflater(appbar.getContext(), nightMode);
-		shareButton = (ImageButton) inflater.inflate(R.layout.action_button, container, false);
-		shareButton.setOnClickListener(v -> {
+		shareItem = addToolbarAction(toolbar, R.string.shared_string_share, null, () -> {
 			if (selectedItems.isEmpty()) {
 				app.showShortToastMessage(R.string.no_items_selected_warning);
 			} else {
 				shareItems();
 			}
 		});
-		container.addView(shareButton);
 		updateToolbarSwitch(appbar);
 	}
 
@@ -189,13 +183,13 @@ public abstract class HistoryItemsFragment extends BaseFullScreenDialogFragment 
 		boolean checked = isHistoryEnabled();
 
 		if (checked && !selectedItems.isEmpty()) {
-			shareButton.setImageDrawable(getIcon(R.drawable.ic_action_upload));
+			shareItem.setIcon(getIcon(R.drawable.ic_action_upload));
 		} else {
 			int color = ContextCompat.getColor(app, R.color.active_buttons_and_links_text_light);
 			int colorWithAlpha = ColorUtilities.getColorWithAlpha(color, 0.5f);
-			shareButton.setImageDrawable(getPaintedIcon(R.drawable.ic_action_upload, colorWithAlpha));
+			shareItem.setIcon(getPaintedIcon(R.drawable.ic_action_upload, colorWithAlpha));
 		}
-		shareButton.setEnabled(checked);
+		shareItem.setEnabled(checked);
 
 		View selectableView = view.findViewById(R.id.selectable_item);
 

@@ -16,8 +16,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -45,7 +43,6 @@ import net.osmand.plus.backup.ui.status.WarningStatusCard;
 import net.osmand.plus.backup.ui.trash.CloudTrashFragment;
 import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.chooseplan.OsmAndProPlanFragment;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.inapp.InAppPurchaseHelper.InAppPurchaseListener;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard;
@@ -126,22 +123,14 @@ public class BackupCloudFragment extends BaseFullScreenFragment implements InApp
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 
-		TextView toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(R.string.osmand_cloud);
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(AndroidUtils.getNavigationIconResId(view.getContext())));
-		closeButton.setOnClickListener(v -> {
+		setupToolbar(toolbar, getString(R.string.osmand_cloud), v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		actionButton.setImageDrawable(getIcon(R.drawable.ic_action_settings));
-		actionButton.setOnClickListener(v -> openSettings());
-		AndroidUiHelper.updateVisibility(actionButton, true);
+		addToolbarAction(toolbar, R.string.shared_string_settings,
+				getIcon(R.drawable.ic_action_settings), this::openSettings);
 	}
 
 	private void openSettings() {

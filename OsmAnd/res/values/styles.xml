@@ -710,4 +710,26 @@
         <item name="backgroundTint">?attr/active_color_primary</item>
         <item name="android:textColor">?attr/slider_label_text_dark</item>
     </style>
+
+    <style name="AppBarTitleSearch" parent="TextAppearance.AppCompat">
+        <item name="android:textColor">@color/card_and_list_background_light</item>
+        <item name="android:textSize">@dimen/default_list_text_size_large</item>
+    </style>
+
+    <style name="AppBarTitleOverMap" parent="TextAppearance.AppCompat.Large">
+        <item name="android:textColor">@color/abc_primary_text_material_dark</item>
+    </style>
+
+    <style name="AppBarTitleListItem" parent="TextAppearance.ListItemTitle">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="AppBarTextAction" parent="TextAppearance.AppCompat.Widget.ActionBar.Menu">
+        <item name="android:textSize">@dimen/default_list_text_size</item>
+    </style>
+
+    <style name="ThemeOverlay.AppBarTextAction.DialogButtons" parent="">
+        <item name="actionMenuTextColor">?attr/color_dialog_buttons</item>
+        <item name="actionMenuTextAppearance">@style/AppBarTextAction</item>
+    </style>
 </resources>
