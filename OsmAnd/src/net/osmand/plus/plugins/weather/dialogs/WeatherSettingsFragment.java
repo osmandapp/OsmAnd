@@ -14,7 +14,6 @@ import androidx.preference.PreferenceViewHolder;
 
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.weather.OfflineForecastHelper;
 import net.osmand.plus.plugins.weather.WeatherBand;
@@ -148,10 +147,7 @@ public class WeatherSettingsFragment extends BaseSettingsFragment implements Wea
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
-		View switchProfile = view.findViewById(R.id.profile_button);
-		if (switchProfile != null) {
-			AndroidUiHelper.updateVisibility(switchProfile, true);
-		}
+		setProfileButtonVisible(true);
 	}
 
 	@Override

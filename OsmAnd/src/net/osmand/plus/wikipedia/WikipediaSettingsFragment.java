@@ -11,7 +11,6 @@ import androidx.preference.Preference;
 
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.preferences.ListPreferenceEx;
@@ -98,10 +97,7 @@ public class WikipediaSettingsFragment extends BaseSettingsFragment {
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
-		View switchProfile = view.findViewById(R.id.profile_button);
-		if (switchProfile != null) {
-			AndroidUiHelper.updateVisibility(switchProfile, true);
-		}
+		setProfileButtonVisible(true);
 	}
 
 	@Override
