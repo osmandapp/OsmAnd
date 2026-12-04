@@ -908,7 +908,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	@Test
 	public void testLegacyRendererFitsTrackAndKeepsMapAfterManualMove() throws Throwable {
 		assumeTrue("The menu has its half screen and header states only in portrait", isPortrait());
-		boolean openglBefore = app.getSettings().USE_OPENGL_RENDER.get();
+		boolean openglBefore = app.getSettings().isOpenGlRendererEnabled();
 		restoreLater(() -> setOpenGlRenderer(openglBefore));
 		setOpenGlRenderer(false);
 		assertNull(getMapView().getMapRenderer());
@@ -925,7 +925,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	private void setOpenGlRenderer(boolean enabled) {
 		scenarioRule.getScenario().onActivity(activity -> {
-			app.getSettings().USE_OPENGL_RENDER.set(enabled);
+			app.getSettings().setOpenGlRendererEnabled(enabled);
 			app.getOsmandMap().setupRenderingView();
 			activity.refreshMapComplete();
 		});
