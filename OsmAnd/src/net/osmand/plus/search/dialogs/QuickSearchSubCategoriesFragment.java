@@ -10,7 +10,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ListView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -110,12 +109,11 @@ public class QuickSearchSubCategoriesFragment extends BaseFullScreenDialogFragme
 		View root = inflate(R.layout.fragment_subcategories, container, false);
 		Toolbar toolbar = root.findViewById(R.id.toolbar);
 		int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
-		Drawable icClose = getIcon(R.drawable.ic_arrow_back, color);
+		Drawable icClose = getIcon(AndroidUtils.getNavigationIconResId(app), color);
 		toolbar.setNavigationIcon(icClose);
 		toolbar.setNavigationContentDescription(R.string.shared_string_close);
 		toolbar.setNavigationOnClickListener(v -> dismissFragment());
-		TextView title = root.findViewById(R.id.title);
-		title.setText(poiCategory.getTranslation());
+		toolbar.setTitle(poiCategory.getTranslation());
 
 		buttonsContainer = root.findViewById(R.id.bottom_buttons_container);
 		updateAddBtnVisibility();

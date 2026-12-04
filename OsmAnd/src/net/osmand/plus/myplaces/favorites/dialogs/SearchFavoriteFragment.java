@@ -7,19 +7,19 @@ import static net.osmand.plus.myplaces.favorites.dialogs.FavoriteFoldersAdapter.
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.AbsListView;
 import android.widget.EditText;
 import android.widget.Filter;
-import android.widget.ImageButton;
-import android.widget.TextView;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.content.res.AppCompatResources;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
@@ -91,12 +91,10 @@ public class SearchFavoriteFragment extends BaseFullScreenDialogFragment impleme
 	private Filter myFilter;
 	private Set<?> filter;
 	private View searchContainer;
-	private TextView selectedCountTv;
 	private String searchQuery;
-	private ImageButton actionButton;
-
-	private ImageButton selectButton;
-	private ImageButton backButton;
+	private Toolbar toolbar;
+	private MenuItem selectItem;
+	private MenuItem actionItem;
 	private View appbar;
 
 	private Location lastLocation;
@@ -369,18 +367,21 @@ public class SearchFavoriteFragment extends BaseFullScreenDialogFragment impleme
 	}
 
 	private void updateToolbar() {
-		AndroidUiHelper.setVisibility(selectionMode ? View.VISIBLE : View.GONE, selectButton, actionButton, selectedCountTv);
+		selectItem.setVisible(selectionMode);
+		actionItem.setVisible(selectionMode);
 		AndroidUiHelper.setVisibility(!selectionMode ? View.VISIBLE : View.GONE, searchContainer);
-		backButton.setImageDrawable(AppCompatResources.getDrawable(app, selectionMode ? R.drawable.ic_action_close : R.drawable.ic_arrow_back));
+		toolbar.setNavigationIcon(selectionMode ? R.drawable.ic_action_close : AndroidUtils.getNavigationIconResId(app));
 		if (selectionMode) {
 			boolean allTracksSelected = selectionHelper.isAllItemsSelected();
 
 			int iconId = allTracksSelected ? R.drawable.ic_action_deselect_all : R.drawable.ic_action_select_all;
-			selectButton.setImageDrawable(getIcon(iconId));
-			selectButton.setContentDescription(getString(allTracksSelected ? R.string.shared_string_deselect_all : R.string.shared_string_select_all));
+			selectItem.setIcon(getIcon(iconId));
+			selectItem.setTitle(allTracksSelected ? R.string.shared_string_deselect_all : R.string.shared_string_select_all);
 
 			String count = String.valueOf(selectionHelper.getSelectedItems().size());
-			selectedCountTv.setText(count);
+			toolbar.setTitle(count);
+		} else {
+			toolbar.setTitle(null);
 		}
 	}
 
@@ -441,14 +442,11 @@ public class SearchFavoriteFragment extends BaseFullScreenDialogFragment impleme
 		appbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
 		setStatusBarBackgroundColor(ColorUtilities.getStatusBarColor(app, nightMode));
 
-		selectedCountTv = view.findViewById(R.id.selected_count);
-		selectedCountTv.setTextColor(ContextCompat.getColor(app, R.color.card_and_list_background_light));
-
 		searchContainer = view.findViewById(R.id.search_container);
-		selectButton = view.findViewById(R.id.select_all_button);
-		actionButton = view.findViewById(R.id.action_button);
+		toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setNavigationOnClickListener((v) -> dismiss());
 
-		selectButton.setOnClickListener(v -> {
+		selectItem = addToolbarAction(toolbar, R.string.shared_string_select_all, getIcon(R.drawable.ic_action_select_all), () -> {
 			if (selectionMode) {
 				if (selectionHelper.isAllItemsSelected()) {
 					selectionHelper.clearSelectedItems();
@@ -460,19 +458,20 @@ public class SearchFavoriteFragment extends BaseFullScreenDialogFragment impleme
 			}
 		});
 
-		actionButton.setOnClickListener(v -> {
-			if (selectionMode) {
+		actionItem = toolbar.getMenu().add(Menu.NONE, R.id.toolbar_more_action, Menu.NONE, R.string.shared_string_more_actions);
+		actionItem.setIcon(getIcon(R.drawable.ic_overflow_menu_white));
+		actionItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		actionItem.setOnMenuItemClickListener(item -> {
+			View anchor = toolbar.findViewById(R.id.toolbar_more_action);
+			if (selectionMode && anchor != null) {
 				Set<FavouritePoint> selectedPoints = selectionHelper.getSelectedItems();
 				FavoriteMenu favoriteMenu = new FavoriteMenu(app, app.getUIUtilities(), requireMyPlacesActivity());
-				favoriteMenu.showPointsSelectOptionsMenu(actionButton, selectedPoints, null, nightMode,
+				favoriteMenu.showPointsSelectOptionsMenu(anchor, selectedPoints, null, nightMode,
 						createCategorySelectionListener(null, selectedPoints),
 						SearchFavoriteFragment.this, null, SearchFavoriteFragment.this);
 			}
+			return true;
 		});
-
-		backButton = view.findViewById(R.id.back_button);
-		backButton.setVisibility(View.VISIBLE);
-		backButton.setOnClickListener((v) -> dismiss());
 
 		View bottomButtons = view.findViewById(R.id.buttons_container);
 		AndroidUiHelper.updateVisibility(bottomButtons, false);

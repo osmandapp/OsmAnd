@@ -138,10 +138,8 @@ public class QuickSearchCustomPoiFragment extends BaseFullScreenDialogFragment i
 			}
 		});
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
-		toolbar.setTitleTextColor(ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode));
-		TextView title = view.findViewById(R.id.title);
 		if (editMode) {
-			title.setText(filter.getName());
+			toolbar.setTitle(filter.getName());
 		}
 
 		listView = view.findViewById(android.R.id.list);

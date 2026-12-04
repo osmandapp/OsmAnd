@@ -175,7 +175,6 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	private QuickSearchToolbarController toolbarController;
 
 	private Toolbar toolbarEdit;
-	private TextView titleEdit;
 	private View fab;
 	private View showOnMapFab;
 
@@ -412,12 +411,9 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		toolbarEdit.setNavigationContentDescription(R.string.shared_string_cancel);
 		toolbarEdit.setNavigationOnClickListener(v -> enableSelectionMode(false, -1));
 
-		titleEdit = view.findViewById(R.id.titleEdit);
 		Drawable shareIcon = iconsCache.getIcon(R.drawable.ic_action_gshare_dark, R.color.card_and_list_background_light);
 		shareIcon = AndroidUtils.getDrawableForDirection(app, shareIcon);
-		ImageView shareButton = view.findViewById(R.id.shareButton);
-		shareButton.setImageDrawable(shareIcon);
-		shareButton.setOnClickListener(v -> {
+		addToolbarAction(toolbarEdit, R.string.shared_string_share, shareIcon, () -> {
 			List<HistoryEntry> historyEntries = new ArrayList<HistoryEntry>();
 			List<QuickSearchListItem> selectedItems = historySearchFragment.getListAdapter().getSelectedItems();
 			for (QuickSearchListItem searchListItem : selectedItems) {
@@ -431,7 +427,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				enableSelectionMode(false, -1);
 			}
 		});
-		view.findViewById(R.id.deleteButton).setOnClickListener(v -> {
+		addToolbarAction(toolbarEdit, R.string.shared_string_delete, getIcon(R.drawable.ic_action_delete_dark), () -> {
 			List<QuickSearchListItem> items = historySearchFragment.getListAdapter().getSelectedItems();
 			DeleteHistoryConfirmationFragment.showInstance(getChildFragmentManager(), items);
 		});
@@ -3221,9 +3217,9 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	public void updateSelectionMode(List<QuickSearchListItem> selectedItems) {
 		if (!selectedItems.isEmpty()) {
 			String text = selectedItems.size() + " " + getString(R.string.shared_string_selected_lowercase);
-			titleEdit.setText(text);
+			toolbarEdit.setTitle(text);
 		} else {
-			titleEdit.setText("");
+			toolbarEdit.setTitle("");
 		}
 	}
 

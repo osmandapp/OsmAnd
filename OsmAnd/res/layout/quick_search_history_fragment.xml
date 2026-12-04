@@ -74,21 +74,6 @@
 					android:visibility="gone"
 					tools:text="History" />
 
-				<ImageButton
-					android:id="@+id/settings_button"
-					style="@style/Widget.AppCompat.ActionButton"
-					android:layout_width="48dp"
-					android:layout_height="48dp"
-					android:contentDescription="@string/shared_string_settings" />
-
-				<ImageButton
-					android:id="@+id/clear_button"
-					style="@style/Widget.AppCompat.ActionButton"
-					android:layout_width="48dp"
-					android:layout_height="48dp"
-					android:contentDescription="@string/shared_string_clear"
-					android:visibility="gone" />
-
 			</LinearLayout>
 
 		</androidx.appcompat.widget.Toolbar>
