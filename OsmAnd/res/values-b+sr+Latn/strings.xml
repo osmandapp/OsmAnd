@@ -5512,4 +5512,7 @@
     <string name="shadows_hillshade_description">Senke su isključene dok teren prikazuje senku brda: Senka brda već osenčava reljef.</string>
     <string name="sun_light_manual">Ručno</string>
     <string name="route_calculation_fast_mixed_maps_warning">Mape imaju različite datume: %1$s. Brza ruta možda nije potpuna, ažurirajte mape.</string>
+    <string name="tiles_failed">Neuspešno</string>
+    <string name="download_complete_with_errors">Preuzimanje završeno sa greškama</string>
+    <string name="tiles_server_not_responding">Server ne odgovara, ponavljanje pokušaja…</string>
 </resources>
