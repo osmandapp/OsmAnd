@@ -150,6 +150,26 @@ public class BackupUtils {
 	}
 
 	@NonNull
+	public static Map<String, RemoteFile> normalizeRemoteFiles(@NonNull Collection<RemoteFile> files) {
+		Map<String, RemoteFile> result = new HashMap<>(files.size());
+		for (RemoteFile remoteFile : files) {
+			String key = remoteFile.getNormalizedTypeNamePath();
+			RemoteFile existing = result.get(key);
+			if (existing == null || isPreferredRemoteFile(remoteFile, existing)) {
+				result.put(key, remoteFile);
+			}
+		}
+		return result;
+	}
+
+	private static boolean isPreferredRemoteFile(@NonNull RemoteFile remoteFile, @NonNull RemoteFile other) {
+		if (remoteFile.isDeleted() != other.isDeleted()) {
+			return other.isDeleted();
+		}
+		return remoteFile.getUpdatetimems() > other.getUpdatetimems();
+	}
+
+	@NonNull
 	public static CommonPreference<Boolean> getBackupTypePref(@NonNull OsmandApplication app, @NonNull ExportType type) {
 		return app.getSettings().registerBooleanPreference(type.getBackupTypePrefId(), true).makeGlobal();
 	}

@@ -8,7 +8,6 @@ import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -143,32 +142,12 @@ public class PrepareBackupResult {
 		this.uniqueRemoteFiles = uniqueRemoteFiles;
 		List<RemoteFile> uniqueAndDeletedFiles = new ArrayList<>(uniqueRemoteFiles.values());
 		uniqueAndDeletedFiles.addAll(deletedRemoteFiles.values());
-		this.normalizedRemoteFiles = normalizeRemoteFiles(uniqueAndDeletedFiles);
-		this.normalizedInfoRemoteFiles = normalizeRemoteFiles(uniqueInfoRemoteFiles.values());
+		this.normalizedRemoteFiles = BackupUtils.normalizeRemoteFiles(uniqueAndDeletedFiles);
+		this.normalizedInfoRemoteFiles = BackupUtils.normalizeRemoteFiles(uniqueInfoRemoteFiles.values());
 		this.uniqueInfoRemoteFiles = uniqueInfoRemoteFiles;
 		this.deletedRemoteFiles = deletedRemoteFiles;
 		this.oldRemoteFiles = oldRemoteFiles;
 		this.remoteFiles = remoteFilesMap;
-	}
-
-	@NonNull
-	private Map<String, RemoteFile> normalizeRemoteFiles(@NonNull Collection<RemoteFile> files) {
-		Map<String, RemoteFile> result = new HashMap<>(files.size());
-		for (RemoteFile remoteFile : files) {
-			String key = remoteFile.getNormalizedTypeNamePath();
-			RemoteFile existing = result.get(key);
-			if (existing == null || isPreferredRemoteFile(remoteFile, existing)) {
-				result.put(key, remoteFile);
-			}
-		}
-		return result;
-	}
-
-	private boolean isPreferredRemoteFile(@NonNull RemoteFile remoteFile, @NonNull RemoteFile other) {
-		if (remoteFile.isDeleted() != other.isDeleted()) {
-			return other.isDeleted();
-		}
-		return remoteFile.getUpdatetimems() > other.getUpdatetimems();
 	}
 
 	public Map<String, LocalFile> getLocalFiles() {
