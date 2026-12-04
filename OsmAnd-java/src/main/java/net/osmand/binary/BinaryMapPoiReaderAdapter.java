@@ -900,7 +900,7 @@ public class BinaryMapPoiReaderAdapter {
 				int len = codedIS.readRawVarint32();
 				long oldLim = codedIS.pushLimitLong((long) len);
 
-				Amenity am = readPoiPoint(0, Integer.MAX_VALUE, 0, Integer.MAX_VALUE, x, y, zoom, req, region, false);
+				Amenity am = readPoiPoint(0, Integer.MAX_VALUE, 0, Integer.MAX_VALUE, x, y, zoom, req, region, false, null, 0);
 				if (metrics != null)  {
 					metrics.decodeTimeNs += System.nanoTime() - decodeStartNs;
 					matcherStartNs = System.nanoTime();
@@ -971,7 +971,7 @@ public class BinaryMapPoiReaderAdapter {
 			case OsmandOdb.OsmAndPoiBoxData.POIDATA_FIELD_NUMBER:
 				int len = codedIS.readRawVarint32();
 				long oldLim = codedIS.pushLimitLong((long) len);
-				Amenity am = readPoiPoint(left31, right31, top31, bottom31, x, y, zoom, req, region, true);
+				Amenity am = readPoiPoint(left31, right31, top31, bottom31, x, y, zoom, req, region, true, toSkip, zSkip);
 				codedIS.popLimit(oldLim);
 				if (am != null) {
 					if (toSkip != null) {
@@ -1034,12 +1034,14 @@ public class BinaryMapPoiReaderAdapter {
 	}
 
 	private Amenity readPoiPoint(int left31, int right31, int top31, int bottom31,
-			int px, int py, int zoom, SearchRequest<Amenity> req, PoiRegion region, boolean checkBounds) throws IOException {
+			int px, int py, int zoom, SearchRequest<Amenity> req, PoiRegion region, boolean checkBounds,
+			TLongHashSet toSkip, int zSkip) throws IOException {
  		Amenity am = null;
 		int x = 0;
 		int y = 0;
 		int precisionXY = 0;
 		boolean hasLocation = false;
+		boolean skipTileChecked = toSkip == null || req.radius > 0;
 		StringBuilder retValue = new StringBuilder();
 		PoiCategory amenityType = null;
 		LinkedList<String> textTags = null;
@@ -1057,6 +1059,18 @@ public class BinaryMapPoiReaderAdapter {
 				if (!hasSubcategoriesField || !topIndexAdditonalFound) {
 					codedIS.skipRawBytes(codedIS.getBytesUntilLimit());
 					return null;
+				}
+			}
+			if (!skipTileChecked && tag > (req.poiAdditionalFilter == null
+					? OsmandOdb.OsmAndPoiBoxDataAtom.CATEGORIES_FIELD_NUMBER
+					: OsmandOdb.OsmAndPoiBoxDataAtom.SUBCATEGORIES_FIELD_NUMBER)) {
+				// the point is accepted: check its skip tile before names, texts and tag groups are read
+				skipTileChecked = true;
+				if (hasLocation && isSkipTileTaken(x, y, zSkip, toSkip)) {
+					// readPoiData drops a point of a taken tile, so it is returned unread
+					am.setLocation(MapUtils.get31LatitudeY(y), MapUtils.get31LongitudeX(x));
+					codedIS.skipRawBytes(codedIS.getBytesUntilLimit());
+					return am;
 				}
 			}
 			switch (tag) {
@@ -1210,6 +1224,23 @@ public class BinaryMapPoiReaderAdapter {
 				break;
 			}
 		}
+	}
+
+	// precisionXY, read after the names, moves the final location by 0-3 steps of 1 << FINAL_POI_SHIFT on each axis:
+	// true only when every possible final location gives the same tile in readPoiData and that tile is taken
+	private boolean isSkipTileTaken(int x, int y, int zSkip, TLongHashSet toSkip) {
+		long valSkip = -1;
+		for (int i = 0; i < 1 << (BASE_POI_SHIFT - FINAL_POI_SHIFT); i++) {
+			int d = i << FINAL_POI_SHIFT;
+			int xp = (int) MapUtils.getTileNumberX(zSkip, MapUtils.get31LongitudeX(x + d));
+			int yp = (int) MapUtils.getTileNumberY(zSkip, MapUtils.get31LatitudeY(y + d));
+			long val = (((long) xp) << zSkip) | yp;
+			if (i == 0 ? !toSkip.contains(val) : val != valSkip) {
+				return false;
+			}
+			valSkip = val;
+		}
+		return true;
 	}
 
 	private boolean checkCategories(SearchRequest<Amenity> req, PoiRegion region) throws IOException {
