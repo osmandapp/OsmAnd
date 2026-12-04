@@ -76,8 +76,8 @@ public class TrackStartPointFinderTest {
 		assertEquals(0, find(t, 8, -2));
 		// within the start's 60 m but nearer to the tail of the loop
 		assertEquals(0, find(t, 40, -40));
-		// #15013: out of the start's 60 m the nearest line is followed, here the tail
-		assertTrue(distanceToFinish(t, find(t, 40, -60)) < 60);
+		// out of the start's 60 m but still next to the tail of the loop (#27061)
+		assertEquals(0, find(t, 40, -60));
 	}
 
 	@Test
@@ -144,9 +144,9 @@ public class TrackStartPointFinderTest {
 	@Test
 	public void routePointsIgnoreBearing11717() {
 		List<Location> points = routePointLoop11717();
-		// 65 m from the first point, 46 m from the last one: whichever way it moves, the nearest one
+		// 65 m from the first point, 46 m from the last one: whichever way it moves, the whole loop (#11717)
 		int standing = new TrackStartPointFinder(points, true).findStartIndex(xy(25, -60), -1);
-		assertEquals(points.size() - 1, standing);
+		assertEquals(0, standing);
 		for (float bearing = 0; bearing < 360; bearing += 30) {
 			assertEquals(standing, new TrackStartPointFinder(points, true).findStartIndex(moving(25, -60, bearing), -1));
 		}

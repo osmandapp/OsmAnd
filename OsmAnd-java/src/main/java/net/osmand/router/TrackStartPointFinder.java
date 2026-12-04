@@ -15,7 +15,7 @@ import java.util.List;
  * split into lines near the position: at the track start the whole track wins, elsewhere the nearest line going
  * the way the position moves (#15013); of lines equally near, the earliest one at the start and the one nearest
  * to the previous route on recalculation, so a loop, an out-and-back or a figure-eight starts from its beginning
- * instead of its end.
+ * instead of its end. Setting off next to the tail of a loop, near its start, starts the loop (#27061).
  */
 public class TrackStartPointFinder {
 
@@ -27,6 +27,8 @@ public class TrackStartPointFinder {
 	private static final double SAME_ROAD_DISTANCE = 10;
 	// neighbouring points of a recorded track jitter by a few metres
 	private static final float MIN_BEARING_DISTANCE = 20;
+	// start area of a loop: a recorded loop may end 200 m from its start (#15013, OsmAnd-iOS#6154)
+	private static final float START_AREA_DISTANCE = 350;
 
 	private final List<Location> track;
 	// route points are joined by routes calculated later, the bearing between two of them is not the way to go
@@ -110,16 +112,38 @@ public class TrackStartPointFinder {
 		// a road driven twice the same way
 		double previous = recalculation ? fromStart[size - 1] - previousDistanceToFinish : 0;
 		int best = 0;
+		int bestLine = -1;
 		double bestFromPrevious = Double.MAX_VALUE;
 		for (int i = 0; i < lines.size(); i++) {
 			int s = lines.get(i)[2];
 			if (dist[s] <= bestDist + SAME_ROAD_DISTANCE && diff[i] <= bestDiff + MAX_BEARING_DIFF / 2
 					&& Math.abs(fromStart[s] - previous) < bestFromPrevious) {
 				best = track.get(s).distanceTo(position) <= track.get(s + 1).distanceTo(position) ? s : s + 1;
+				bestLine = i;
 				bestFromPrevious = Math.abs(fromStart[s] - previous);
 			}
 		}
+		// setting off in the start area beside the tail of a loop means the loop, unless riding the tail (#27061)
+		boolean ridingIt = moving && bestLine >= 0 && bearingDiff(lines.get(bestLine)[2], position) <= MAX_BEARING_DIFF;
+		if (!recalculation && best > 0 && !ridingIt && onlyComesBack(best, position)) {
+			return 0;
+		}
 		return best;
+	}
+
+	// in the start area, and the track after the index gets no farther from the start than the area or the index
+	private boolean onlyComesBack(int index, Location position) {
+		Location start = track.get(0);
+		if (start.distanceTo(position) > START_AREA_DISTANCE) {
+			return false;
+		}
+		float reach = Math.max(START_AREA_DISTANCE, start.distanceTo(track.get(index)));
+		for (int i = index + 1; i < track.size(); i++) {
+			if (start.distanceTo(track.get(i)) > reach) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private double segmentDistance(int segment, Location position) {
