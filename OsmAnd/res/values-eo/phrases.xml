@@ -71,7 +71,7 @@
     <string name="poi_antiques">Anktikvaĵ-vendejo;malnovaĵvendejo;antikvaĵejo</string>
     <string name="poi_art">Artaĵ-vendejo;artaĵvendejo;pentraĵvendejo</string>
     <string name="poi_baby_goods">Bebaĵ-vendejo</string>
-    <string name="poi_bag">Sak-vendejo</string>
+    <string name="poi_bag">Sak-vendejo;valiza vendejo</string>
     <string name="poi_bathroom_furnishing">Lavĉambr-akcesoraĵa vendejo</string>
     <string name="poi_bed">Litaĵ-vendejo</string>
     <string name="poi_boutique">Mod‑butiko</string>
