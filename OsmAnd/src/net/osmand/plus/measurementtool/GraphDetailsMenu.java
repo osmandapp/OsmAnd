@@ -27,4 +27,9 @@ class GraphDetailsMenu extends TrackDetailsMenu {
 	public boolean shouldShowXAxisPoints() {
 		return false;
 	}
+
+	@Override
+	protected boolean isMapSyncActive() {
+		return true;
+	}
 }

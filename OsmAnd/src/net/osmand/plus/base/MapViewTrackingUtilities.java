@@ -77,6 +77,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	private MapContextMenu contextMenu;
 
 	private boolean isMapLinkedToLocation = true;
+	private volatile boolean trackMapInSync;
 	private boolean movingToMyLocation;
 	private volatile boolean trackingPaused;
 
@@ -598,9 +599,19 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		settings.MAP_LINKED_TO_LOCATION.set(isMapLinkedToLocation);
 	}
 
+	public boolean isTrackMapInSync() {
+		return trackMapInSync;
+	}
+
+	public void setTrackMapInSync(boolean inSync) {
+		trackMapInSync = inSync;
+	}
+
 	public void setMapLinkedToLocation(boolean isMapLinkedToLocation) {
 		this.isMapLinkedToLocation = isMapLinkedToLocation;
-		if (!isMapLinkedToLocation) {
+		if (isMapLinkedToLocation) {
+			setTrackMapInSync(false);
+		} else {
 			movingToMyLocation = false;
 		}
 		settings.MAP_LINKED_TO_LOCATION.set(isMapLinkedToLocation);

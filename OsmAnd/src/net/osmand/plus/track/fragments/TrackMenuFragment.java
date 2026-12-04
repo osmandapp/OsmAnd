@@ -237,7 +237,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private int menuTitleHeight;
 	private int toolbarHeightPx;
 	private boolean adjustMapPosition = true;
-	private boolean menuTypeChanged;
 	private boolean overviewInitialHeight = true;
 	private int overviewInitialPosY;
 	private MapDisplayPositionManager mapDisplayPositionManager;
@@ -355,6 +354,9 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			}
 		} else if (selectedGpxFile != null) {
 			onSelectedGpxFileAvailable();
+		}
+		if (savedInstanceState == null) {
+			startTrackMapSync(adjustMapPosition);
 		}
 	}
 
@@ -948,7 +950,12 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 	@Override
 	public boolean shouldShowMapControls(int menuState) {
-		return menuState == MenuState.HEADER_ONLY || menuState == MenuState.HALF_SCREEN;
+		return menuState == MenuState.HEADER_ONLY || menuState == MenuState.HALF_SCREEN || !isPortrait();
+	}
+
+	@Override
+	protected boolean hasMapControlsBesideMenuInLandscape() {
+		return true;
 	}
 
 	@Override
@@ -960,11 +967,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			updateControlsVisibility(true);
 		}
 		if ((!isPortrait() || currentMenuState != MenuState.FULL_SCREEN)
-				&& (menuStateChanged || adjustMapPosition) && !menuTypeChanged) {
+				&& (menuStateChanged || adjustMapPosition) && isTrackMapInSync()) {
 			fitTrackOnMap();
-		}
-		if (menuStateChanged) {
-			menuTypeChanged = false;
 		}
 	}
 
@@ -983,6 +987,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		super.onDestroyView();
 		updateStatusBarColor();
 		mainContentView = null;
+		// the view comes back after a screen that replaced the menu, e.g. GPS filter: in sync the map follows it again
+		adjustMapPosition = true;
 	}
 
 	@Override
@@ -1002,6 +1008,10 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		super.onHiddenChanged(hidden);
 		if (isResumed()) {
 			updateTrackMenuVisibilityState(hidden);
+			// shown again, e.g. back from Analyze on map
+			if (!hidden && (!isPortrait() || getCurrentMenuState() != MenuState.FULL_SCREEN)) {
+				postFitTrackOnMap();
+			}
 		}
 	}
 
@@ -1345,6 +1355,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 				if (pointsCard != null) {
 					LatLon latLon = pointsCard.getSelectedWptLatLon();
 					if (latLon != null) {
+						app.getMapViewTrackingUtilities().setTrackMapInSync(false);
 						OsmandMapTileView mapView = requireMapActivity().getMapView();
 						mapDisplayPositionManager.updateMapDisplayPosition();
 						mapView.getAnimatedDraggingThread().startMoving(latLon.getLatitude(),
@@ -1361,16 +1372,19 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			GpxDisplayGroup group = groupsCard.getSelectedGroup();
 			if (pointsCard != null) {
 				pointsCard.setSelectedGroup(group);
-				if (group != null) {
-					fitSelectedPointsGroupOnMap(group);
-				} else {
-					fitTrackOnMap();
+				if (isTrackMapInSync()) {
+					if (group != null) {
+						fitSelectedPointsGroupOnMap(group);
+					} else {
+						fitTrackOnMap();
+					}
 				}
 			}
 		}
 	}
 
-	private void fitTrackOnMap() {
+	@Override
+	protected void fitTrackOnMap() {
 		GpxFile gpxFile = displayHelper.getGpxFileToDisplay();
 		if (gpxFile != null) {
 			KQuadRect rect = gpxFile.getRect();
@@ -1434,7 +1448,11 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	}
 
 	private void adjustMapPosition(KQuadRect r) {
-		int y = getMenuStatePosY(getCurrentMenuState());
+		int menuState = getCurrentMenuState();
+		// the Overview tab first shows its card above the header-only position of the menu
+		boolean overviewShown = menuState == MenuState.HEADER_ONLY && menuType == TrackMenuTab.OVERVIEW
+				&& isPortrait() && overviewInitialHeight && overviewInitialPosY > 0;
+		int y = overviewShown ? overviewInitialPosY : getMenuStatePosY(menuState);
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			OsmandMapTileView tileView = mapActivity.getMapView();
@@ -1449,8 +1467,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 				tileBoxHeightPx = tb.getPixHeight() - fHeight;
 			}
 
-			boolean contains = tileView.fullyContains(tb, r.getLeft(), r.getTop(), r.getRight(), r.getBottom());
-			if (!contains && r.getLeft() != 0 && r.getRight() != 0) {
+			if (r.getLeft() != 0 && r.getRight() != 0) {
 				tileView.fitRectToMapCenter(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(),
 						tileBoxWidthPx, tileBoxHeightPx);
 			}
@@ -1469,7 +1486,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 				if (type.menuItemId == item.getItemId()) {
 					TrackMenuTab prevMenuType = menuType;
 					menuType = type;
-					menuTypeChanged = prevMenuType != type;
 					setupCards(true);
 					updateHeader();
 					updateHeadersBottomShadow();
@@ -1510,6 +1526,10 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			}
 			animateMainView(overviewInitialPosY, false, getCurrentMenuState(), getCurrentMenuState());
 			updateMapControlsPos(this, overviewInitialPosY, true);
+			if (isTrackMapInSync()) {
+				// the menu state callback before this one fitted the track before the overview card got its place
+				fitTrackOnMap();
+			}
 		});
 	}
 
@@ -1596,7 +1616,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public void onChartPointSelected(TrkSegment segment, double lat, double lon) {
 		onPointSelected(segment, lat, lon);
 		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null && (!isPortrait() || getCurrentMenuState() != MenuState.FULL_SCREEN)) {
+		if (mapActivity != null && isTrackMapInSync() && (!isPortrait() || getCurrentMenuState() != MenuState.FULL_SCREEN)) {
 			showPointInVisibleMap(mapActivity.getMapView(), lat, lon);
 		}
 	}

@@ -22,6 +22,7 @@ import static net.osmand.shared.gpx.GpxParameter.TRACK_VISUALIZATION_TYPE;
 import static net.osmand.shared.gpx.GpxParameter.WIDTH;
 
 import android.graphics.Color;
+import android.graphics.PointF;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -197,6 +198,9 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 					settings.CURRENT_TRACK_SHOW_START_FINISH.get());
 		} else {
 			showStartFinishIconsInitialValue = settings.CURRENT_TRACK_SHOW_START_FINISH.get();
+			if (!(getTargetFragment() instanceof TrackMenuFragment)) {
+				startTrackMapSync(true);
+			}
 
 			if (selectedGpxFile.isShowCurrentTrack()) {
 				trackDrawInfo = new TrackDrawInfo(app, TrackDrawInfo.CURRENT_RECORDING);
@@ -321,10 +325,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
 
-		Fragment fragment = getTargetFragment();
-		if (!(fragment instanceof TrackMenuFragment)) {
-			adjustMapPosition(getHeight());
-		}
+		postFitTrackOnMap();
 		requireMyActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				dismiss();
@@ -498,7 +499,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Override
 	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust, int previousMenuState, int newMenuState, int dZoom, boolean animated) {
 		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
-		if (needMapAdjust) {
+		if (needMapAdjust && isTrackMapInSync()) {
 			adjustMapPosition(y);
 		}
 		return y;
@@ -521,31 +522,45 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 
 	@Override
 	protected void onHeaderClick() {
-		adjustMapPosition(getViewY());
+		if (isTrackMapInSync()) {
+			adjustMapPosition(getViewY());
+		}
+	}
+
+	@Override
+	protected void fitTrackOnMap() {
+		adjustMapPosition(getMenuStatePosY(getCurrentMenuState()));
 	}
 
 	private void adjustMapPosition(int y) {
 		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null) {
+		if (mapActivity != null && selectedGpxFile != null) {
 			mapActivity.getMapView();
 			GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
 			KQuadRect r = gpxFile.getRect();
 
 			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
+			// fitRectToMap takes the offset of the box center from the map center (mirrored in RTL), not its margins
+			PointF mapRatio = app.getMapViewTrackingUtilities().getMapDisplayPositionManager().getMapRatio();
 			int tileBoxWidthPx = 0;
 			int tileBoxHeightPx = 0;
 			int marginLeftPx = 0;
+			int marginTopPx = 0;
 
 			if (!isPortrait()) {
 				tileBoxWidthPx = tb.getPixWidth() - getWidth();
-				marginLeftPx = getWidth();
+				boolean rtl = AndroidUtils.isLayoutRtl(app);
+				int offsetX = (rtl ? 0 : getWidth()) + tileBoxWidthPx / 2 - (int) (mapRatio.x * tb.getPixWidth());
+				marginLeftPx = rtl ? -offsetX : offsetX;
+				marginTopPx = tb.getPixHeight() / 2 - (int) (mapRatio.y * tb.getPixHeight());
 			} else {
 				int fHeight = getViewHeight() - y - AndroidUtils.getStatusBarHeight(mapActivity);
 				tileBoxHeightPx = tb.getPixHeight() - fHeight;
+				marginTopPx = tileBoxHeightPx / 2 - (int) (mapRatio.y * tb.getPixHeight());
 			}
 			if (r.getLeft() != 0 && r.getRight() != 0) {
 				mapActivity.getMapView().fitRectToMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(),
-						tileBoxWidthPx, tileBoxHeightPx, 0, marginLeftPx);
+						tileBoxWidthPx, tileBoxHeightPx, marginTopPx, marginLeftPx);
 			}
 		}
 	}

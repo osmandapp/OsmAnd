@@ -115,6 +115,7 @@ public class OsmandMap {
 	}
 
 	public void setMapLocation(double lat, double lon) {
+		mapViewTrackingUtilities.setTrackMapInSync(false);
 		mapView.setLatLon(lat, lon);
 		mapViewTrackingUtilities.locationChanged(lat, lon, this);
 	}
