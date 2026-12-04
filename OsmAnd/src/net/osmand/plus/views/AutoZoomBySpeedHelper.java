@@ -8,7 +8,9 @@ import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.Entry;
 
 import net.osmand.Location;
+import net.osmand.core.android.MapRendererContext;
 import net.osmand.core.android.MapRendererView;
+import net.osmand.core.jni.GeoTiffCollection;
 import net.osmand.core.jni.MapState;
 import net.osmand.core.jni.PointI;
 import net.osmand.data.LatLon;
@@ -33,11 +35,15 @@ import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.views.OsmandMapTileView.MapZoomChangeListener;
 import net.osmand.plus.views.OsmandMapTileView.TouchListener;
 import net.osmand.plus.views.Zoom.ComplexZoom;
+import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.shared.gpx.PointAttributes;
 import net.osmand.util.MapUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -58,6 +64,8 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 	private static final float FOCUS_PIXEL_RATIO_X = 0.5f;
 	private static final float FOCUS_PIXEL_RATIO_Y = 1 / 3f;
 
+	private static final ExecutorService TERRAIN_EXECUTOR = Executors.newSingleThreadExecutor();
+
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
 	private final SpeedFilter speedFilter;
@@ -67,6 +75,9 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 
 	@Nullable
 	private RouteDirectionInfo nextTurnInFocus;
+
+	private final TerrainHeight myLocationTerrainHeight = new TerrainHeight();
+	private final TerrainHeight anotherLocationTerrainHeight = new TerrainHeight();
 
 	public AutoZoomBySpeedHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -137,7 +148,7 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 
 		LatLon myLocationLatLon = new LatLon(myLocation.getLatitude(), myLocation.getLongitude());
 		PointI myLocation31 = NativeUtilities.getPoint31FromLatLon(myLocationLatLon);
-		float myLocationHeight = NativeUtilities.getLocationHeightOrZero(mapRenderer, myLocation31, myLocationLatLon, true);
+		float myLocationHeight = getLocationHeight(mapRenderer, myLocation31, myLocationLatLon, myLocationTerrainHeight);
 		PointI myLocationPixel = mapRenderer.getState().getFixedPixel();
 
 		float showDistanceToDrive = getShowDistanceToDrive(autoZoomScale, nextTurn, filteredSpeed);
@@ -145,7 +156,7 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 		LatLon anotherLatLon = MapUtils.rhumbDestinationPoint(myLocationLatLon, showDistanceToDrive, rotation);
 
 		PointI anotherLocation31 = NativeUtilities.getPoint31FromLatLon(anotherLatLon);
-		float anotherLocationHeight = NativeUtilities.getLocationHeightOrZero(mapRenderer, anotherLocation31, anotherLatLon, true);
+		float anotherLocationHeight = getLocationHeight(mapRenderer, anotherLocation31, anotherLatLon, anotherLocationTerrainHeight);
 		PointI windowSize = mapRenderer.getState().getWindowSize();
 		PointI anotherPixel = getFocusPixel(windowSize.getX(), windowSize.getY());
 
@@ -160,6 +171,12 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 		int maxZoom = mapView.getMaxZoom();
 		Zoom boundedZoom = Zoom.checkZoomBounds(mapRenderer, expectedSurfaceZoom, minZoom, maxZoom);
 		return ComplexZoom.fromPreferredBase(boundedZoom.getBaseZoom() + boundedZoom.getZoomFloatPart(), mapView.getZoom());
+	}
+
+	private static float getLocationHeight(@NonNull MapRendererView mapRenderer, @NonNull PointI location31,
+	                                       @NonNull LatLon location, @NonNull TerrainHeight terrainHeight) {
+		float height = mapRenderer.getLocationHeightInMeters(location31);
+		return height > NativeUtilities.MIN_ALTITUDE_VALUE ? height : terrainHeight.getHeightOrZero(location);
 	}
 
 	@Nullable
@@ -192,13 +209,13 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 		PointI fixedLocation31 = NativeUtilities.getPoint31FromLatLon(lat, lon);
 
 		PointI firstLocation31 = fixedLocation31;
-		float firstHeightInMeters = NativeUtilities.getLocationHeightOrZero(mapRenderer, firstLocation31, new LatLon(lat, lon), false);
+		float firstHeightInMeters = NativeUtilities.getLocationHeightOrZero(mapRenderer, firstLocation31);
 		PointI firstPixel = state.getFixedPixel();
 
 		float showDistanceToDrive = getShowDistanceToDrive(autoZoomScale, null, speed);
 		LatLon secondLatLon = MapUtils.rhumbDestinationPoint(lat, lon, showDistanceToDrive, rotation);
 		PointI secondLocation31 = NativeUtilities.getPoint31FromLatLon(secondLatLon);
-		float secondHeightInMeters = NativeUtilities.getLocationHeightOrZero(mapRenderer, secondLocation31, secondLatLon, false);
+		float secondHeightInMeters = NativeUtilities.getLocationHeightOrZero(mapRenderer, secondLocation31);
 		PointI windowSize = state.getWindowSize();
 		PointI secondPixel = getFocusPixel(windowSize.getX(), windowSize.getY());
 
@@ -455,6 +472,37 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 		}
 
 		return result;
+	}
+
+	/**
+	 * The height of a point from the terrain files, where the renderer has no elevation data. Reading the files
+	 * on the main thread held up location updates until ANRs, so they are read one at a time on a thread of their
+	 * own, and a location update gets the height read for the point of an earlier update: 0, as without terrain
+	 * files, until the first one is read. Main thread only.
+	 */
+	private class TerrainHeight {
+
+		private float readHeight;
+		private boolean reading;
+
+		float getHeightOrZero(@NonNull LatLon location) {
+			MapRendererContext context = NativeCoreContext.getMapRendererContext();
+			MapRendererView mapRendererView = context != null ? context.getMapRendererView() : null;
+			if (!reading && mapRendererView != null) {
+				reading = true;
+				// taken on the main thread, which also stops and hands over the renderer: the reading thread never touches it
+				GeoTiffCollection collection = context.getGeoTiffCollection();
+				int tileSize = mapRendererView.getElevationDataTileSize();
+				TERRAIN_EXECUTOR.execute(() -> {
+					float[] heights = MapRendererContext.calculateHeights(collection, tileSize, Collections.singletonList(location));
+					app.runInUIThread(() -> {
+						readHeight = heights != null && heights.length > 0 ? heights[0] : 0.0f;
+						reading = false;
+					});
+				});
+			}
+			return readHeight;
+		}
 	}
 
 	private static class SpeedFilter {

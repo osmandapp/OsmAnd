@@ -714,23 +714,29 @@ public class MapRendererContext {
 		MapRendererView mapRendererView = this.mapRendererView;
 		GeoTiffCollection collection = getGeoTiffCollection();
 		if (mapRendererView != null) {
-			QListPointI qpoints = new QListPointI();
-			for (LatLon latLon : points) {
-				qpoints.add(new PointI(
-						MapUtils.get31TileNumberX(latLon.getLongitude()),
-						MapUtils.get31TileNumberY(latLon.getLatitude())));
-			}
-			QListFloat heights = new QListFloat();
-			if (collection.calculateHeights(
-					ZoomLevel.ZoomLevel14, mapRendererView.getElevationDataTileSize(), qpoints, heights)) {
-				if (heights.size() == points.size()) {
-					int size = (int) heights.size();
-					float[] res = new float[size];
-					for (int i = 0; i < size; i++) {
-						res[i] = heights.get(i);
-					}
-					return res;
+			return calculateHeights(collection, mapRendererView.getElevationDataTileSize(), points);
+		}
+		return null;
+	}
+
+	@Nullable
+	public static float[] calculateHeights(@NonNull GeoTiffCollection collection, int elevationDataTileSize,
+	                                       @NonNull List<LatLon> points) {
+		QListPointI qpoints = new QListPointI();
+		for (LatLon latLon : points) {
+			qpoints.add(new PointI(
+					MapUtils.get31TileNumberX(latLon.getLongitude()),
+					MapUtils.get31TileNumberY(latLon.getLatitude())));
+		}
+		QListFloat heights = new QListFloat();
+		if (collection.calculateHeights(ZoomLevel.ZoomLevel14, elevationDataTileSize, qpoints, heights)) {
+			if (heights.size() == points.size()) {
+				int size = (int) heights.size();
+				float[] res = new float[size];
+				for (int i = 0; i < size; i++) {
+					res[i] = heights.get(i);
 				}
+				return res;
 			}
 		}
 		return null;
