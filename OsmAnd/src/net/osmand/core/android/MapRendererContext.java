@@ -323,11 +323,15 @@ public class MapRendererContext {
 	}
 
 	private void loadRenderer(String rendName) {
-		RenderingRulesStorage renderer = app.getRendererRegistry().getRenderer(rendName);
-		if ((mapStylesCollection.getStyleByName(rendName) == null || IGNORE_CORE_PRELOADED_STYLES) && renderer != null) {
-			loadStyleFromStream(rendName, app.getRendererRegistry().getInputStream(rendName));
-			if (renderer.getDependsName() != null) {
-				loadRenderer(renderer.getDependsName());
+		// Parse the Java style only when the core lacks it: a parent is named by its file ("default", "topo"),
+		// which misses the registry cache and would be kept there as a second copy
+		if (mapStylesCollection.getStyleByName(rendName) == null || IGNORE_CORE_PRELOADED_STYLES) {
+			RenderingRulesStorage renderer = app.getRendererRegistry().getRenderer(rendName);
+			if (renderer != null) {
+				loadStyleFromStream(rendName, app.getRendererRegistry().getInputStream(rendName));
+				if (renderer.getDependsName() != null) {
+					loadRenderer(renderer.getDependsName());
+				}
 			}
 		}
 	}
