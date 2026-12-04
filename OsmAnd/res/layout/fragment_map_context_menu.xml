@@ -567,41 +567,10 @@
 			app:contentInsetEnd="0dp"
 			app:contentInsetLeft="4dp"
 			app:contentInsetRight="0dp"
-			app:contentInsetStart="4dp">
-
-			<LinearLayout
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:gravity="center_vertical|start"
-				android:orientation="horizontal">
-
-				<androidx.appcompat.widget.AppCompatImageView
-					android:id="@+id/context_menu_toolbar_back"
-					android:layout_width="@dimen/list_item_height"
-					android:layout_height="match_parent"
-					android:background="?attr/selectableItemBackgroundBorderless"
-					android:contentDescription="@string/shared_string_collapse"
-					android:scaleType="center"
-					app:srcCompat="@drawable/ic_arrow_back"
-					tools:visibility="visible" />
-
-				<TextView
-					android:id="@+id/context_menu_toolbar_text"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:ellipsize="end"
-					android:lines="1"
-					android:maxLines="1"
-					android:scaleType="center"
-					android:singleLine="true"
-					android:textColor="@color/abc_primary_text_material_dark"
-					android:textSize="@dimen/abc_text_size_large_material"
-					tools:text="Toolbar"
-					tools:visibility="visible" />
-
-			</LinearLayout>
-
-		</androidx.appcompat.widget.Toolbar>
+			app:contentInsetStart="4dp"
+			app:contentInsetStartWithNavigation="@dimen/toolbar_inset_start"
+			app:navigationContentDescription="@string/shared_string_collapse"
+			app:titleTextAppearance="@style/AppBarTitleOverMap" />
 
 	</com.google.android.material.appbar.AppBarLayout>
 

@@ -76,10 +76,8 @@ public class ShowAlongTheRouteBottomSheet extends MenuBottomSheetDialogFragment 
 		int expandType = args.getInt(EXPAND_TYPE_KEY, -1);
 
 		View titleView = inflate(R.layout.bottom_sheet_item_toolbar_title);
-		TextView textView = titleView.findViewById(R.id.title);
-		textView.setText(R.string.show_along_the_route);
-
 		Toolbar toolbar = titleView.findViewById(R.id.toolbar);
+		toolbar.setTitle(R.string.show_along_the_route);
 		if (InsetsUtils.isEdgeToEdgeSupported()) {
 			toolbar.setFitsSystemWindows(false);
 		}

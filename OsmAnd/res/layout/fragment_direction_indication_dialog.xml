@@ -14,42 +14,27 @@
         android:layout_height="@dimen/dashboard_map_toolbar"
         android:background="?attr/actionModeBackground"
         android:minHeight="@dimen/dashboard_map_toolbar"
-        android:padding="0dp">
+        app:title="@string/appearance_on_the_map"
+        app:titleTextAppearance="@style/AppBarTitle"
+        app:titleTextColor="@color/card_and_list_background_light">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <net.osmand.plus.widgets.TextViewEx
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:gravity="center_vertical"
-                android:maxLines="1"
-                android:text="@string/appearance_on_the_map"
-                android:textColor="@color/card_and_list_background_light"
-                android:textSize="@dimen/dialog_header_text_size"
-                app:typefaceWeight="medium"/>
-
-            <net.osmand.plus.widgets.TextViewEx
-                android:id="@+id/app_mode_text_view"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:layout_marginEnd="@dimen/content_padding"
-                android:layout_marginRight="@dimen/content_padding"
-                android:drawablePadding="6dp"
-                android:ellipsize="end"
-                android:gravity="center_vertical"
-                android:maxLines="1"
-                android:textAllCaps="true"
-                android:textColor="@color/card_and_list_background_light"
-                android:textSize="@dimen/default_desc_text_size"
-                tools:drawableRight="@drawable/ic_action_car_dark"
-                tools:text="car"
-	            tools:drawableEnd="@drawable/ic_action_car_dark" />
-        </LinearLayout>
+        <net.osmand.plus.widgets.TextViewEx
+            android:id="@+id/app_mode_text_view"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="@dimen/content_padding"
+            android:layout_marginRight="@dimen/content_padding"
+            android:drawablePadding="6dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:textAllCaps="true"
+            android:textColor="@color/card_and_list_background_light"
+            android:textSize="@dimen/default_desc_text_size"
+            tools:drawableRight="@drawable/ic_action_car_dark"
+            tools:text="car"
+            tools:drawableEnd="@drawable/ic_action_car_dark" />
 
     </androidx.appcompat.widget.Toolbar>
 

@@ -257,7 +257,7 @@ public class PlanRouteFragment extends BaseFullScreenFragment implements OsmAndL
 			}
 		});
 
-		mainView.findViewById(R.id.options_button).setOnClickListener(v -> optionsOnClick());
+		addToolbarAction(toolbar, R.string.shared_string_options, null, this::optionsOnClick);
 
 		recyclerView = mainView.findViewById(R.id.markers_recycler_view);
 

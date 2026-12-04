@@ -16,6 +16,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -186,15 +187,13 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	}
 
 	private void setupToolbar() {
-		View toolbar = view.findViewById(R.id.toolbar);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		AndroidUiHelper.updateVisibility(toolbar, isPortrait());
 
-		ImageButton closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setOnClickListener(v -> dismiss(false));
-		closeButton.setImageResource(AndroidUtils.getNavigationIconResId(toolbar.getContext()));
+		toolbar.setNavigationOnClickListener(v -> dismiss(false));
+		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(toolbar.getContext()));
 
-		View resetToOriginalButton = toolbar.findViewById(R.id.reset_to_original_button);
-		resetToOriginalButton.setOnClickListener(v -> {
+		addToolbarAction(toolbar, R.string.reset_to_original, getIcon(R.drawable.ic_action_reset_to_default_dark), () -> {
 			FilteredSelectedGpxFile filteredSelectedGpxFile = selectedGpxFile.getFilteredSelectedGpxFile();
 			if (filteredSelectedGpxFile != null) {
 				filteredSelectedGpxFile.resetFilters(app);
@@ -202,8 +201,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 			}
 		});
 
-		View scrollToActionsButton = toolbar.findViewById(R.id.scroll_to_actions_button);
-		scrollToActionsButton.setOnClickListener(v -> {
+		addToolbarAction(toolbar, R.string.shared_string_actions, getIcon(R.drawable.ic_overflow_menu_white), () -> {
 			if (gpsFilterScreensAdapter != null) {
 				gpsFilterScreensAdapter.softScrollToActionsCard();
 			}

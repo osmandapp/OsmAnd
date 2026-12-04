@@ -20,14 +20,6 @@
             app:contentInsetRight="0dp"
             app:contentInsetEnd="0dp">
 
-            <TextView
-                android:id="@+id/title"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:ellipsize="end"
-                android:maxLines="1"
-                tools:text="2017-02-16" />
-
             <ProgressBar
                 android:id="@+id/progress_bar"
                 android:layout_width="wrap_content"

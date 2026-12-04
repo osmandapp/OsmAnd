@@ -81,6 +81,7 @@ public class WikivoyageArticleDialogFragment extends WikiArticleBaseDialogFragme
 	private String selectedLang;
 	private TravelArticle article;
 
+	private Toolbar toolbar;
 	private TextView trackButton;
 	private ProgressBar gpxProgress;
 	private TextView saveBtn;
@@ -103,11 +104,11 @@ public class WikivoyageArticleDialogFragment extends WikiArticleBaseDialogFragme
 
 		View mainView = inflate(R.layout.fragment_wikivoyage_article_dialog, container, false);
 
-		setupToolbar(mainView.findViewById(R.id.toolbar));
+		toolbar = mainView.findViewById(R.id.toolbar);
+		setupToolbar(toolbar);
 
 		int appBarTextColor = nightMode ? R.color.text_color_primary_dark : R.color.text_color_primary_light;
-		articleToolbarText = mainView.findViewById(R.id.article_toolbar_text);
-		articleToolbarText.setTextColor(ContextCompat.getColor(mainView.getContext(), appBarTextColor));
+		toolbar.setTitleTextColor(ContextCompat.getColor(mainView.getContext(), appBarTextColor));
 
 		setupLanguageChanger(mainView.findViewById(R.id.select_language_text_view));
 		selectedLangTv.setOnClickListener(v -> showPopupLangMenu(v, selectedLang));
@@ -281,7 +282,7 @@ public class WikivoyageArticleDialogFragment extends WikiArticleBaseDialogFragme
 			Locale locale = LocaleHelper.getPreferredNameLocale(app, langs);
 			selectedLang = locale != null ? locale.getLanguage() : langs.get(0);
 		}
-		articleToolbarText.setText("");
+		toolbar.setTitle("");
 		article = app.getTravelHelper().getArticleById(articleId, selectedLang, true,
 				new GpxReadCallback() {
 					@Override
@@ -298,7 +299,7 @@ public class WikivoyageArticleDialogFragment extends WikiArticleBaseDialogFragme
 			return;
 		}
 		webViewClient.setArticle(article);
-		articleToolbarText.setText(article.getTitle());
+		toolbar.setTitle(article.getTitle());
 
 		TravelLocalDataHelper ldh = app.getTravelHelper().getBookmarksHelper();
 		ldh.addToHistory(article);
