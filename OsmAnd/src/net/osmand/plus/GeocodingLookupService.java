@@ -238,7 +238,7 @@ public class GeocodingLookupService {
 	}
 
 	// the roads near the point, nearest first, passed to the callback on the lookup thread; null when a
-	// newer request of the same kind replaced this one
+	// newer request of the same kind replaced this one or no map with roads is loaded for the point
 	public void findRoads(@NonNull Location loc, @NonNull RoadsLookup kind, boolean cancelPreviousSearch,
 	                      @Nullable ApplicationMode appMode, @NonNull Consumer<List<GeocodingResult>> callback) {
 		AtomicInteger requestNumber = roadsRequests[kind.ordinal()];
@@ -248,8 +248,7 @@ public class GeocodingLookupService {
 				callback.accept(null);
 				return;
 			}
-			List<GeocodingResult> roads = searchRoads(loc.getLatitude(), loc.getLongitude(), kind, appMode);
-			callback.accept(roads == null ? new ArrayList<>() : roads);
+			callback.accept(searchRoads(loc.getLatitude(), loc.getLongitude(), kind, appMode));
 		});
 	}
 
