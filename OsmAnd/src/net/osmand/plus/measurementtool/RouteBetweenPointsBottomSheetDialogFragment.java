@@ -70,6 +70,11 @@ public class RouteBetweenPointsBottomSheetDialogFragment extends BottomSheetBeha
 			dialogType = (RouteBetweenPointsDialogType) savedInstanceState.get(DIALOG_TYPE_KEY);
 			defaultDialogMode = (RouteBetweenPointsDialogMode) savedInstanceState.get(DEFAULT_DIALOG_MODE_KEY);
 		}
+		if (dialogType != WHOLE_ROUTE_CALCULATION && !hasSelectedPoint()) {
+			// Restored after the app was killed: Plan a route came back without its points
+			dismiss();
+			return;
+		}
 		View mainView = inflate(R.layout.fragment_route_between_points_bottom_sheet_dialog);
 		btnDescription = mainView.findViewById(R.id.button_description);
 		LinearLayout customRadioButton = mainView.findViewById(R.id.custom_radio_buttons);
@@ -272,6 +277,12 @@ public class RouteBetweenPointsBottomSheetDialogFragment extends BottomSheetBeha
 				break;
 		}
 		return "";
+	}
+
+	private boolean hasSelectedPoint() {
+		MeasurementEditingContext editingCtx = requireMapActivity().getMapLayers().getMeasurementToolLayer().getEditingCtx();
+		int pos = editingCtx.getSelectedPointPosition();
+		return pos >= 0 && pos < editingCtx.getPointsCount();
 	}
 
 	@NonNull
