@@ -122,22 +122,32 @@ class BackupImporter {
 		operationLog.startOperation();
 		List<ItemFileImportTask> tasks = new ArrayList<>();
 		Map<RemoteFile, SettingsItem> remoteFileItems = new HashMap<>();
+		// one form per NFC name, the newest, as the sync and iOS import
+		Map<String, RemoteFile> importedRemoteFiles = new LinkedHashMap<>();
 		for (RemoteFile remoteFile : remoteFiles) {
 			SettingsItem item = null;
 			for (SettingsItem settingsItem : items) {
 				String fileName = remoteFile.item != null ? remoteFile.item.getFileName() : null;
 				if (fileName != null && settingsItem.applyFileName(fileName)) {
 					item = settingsItem;
-					remoteFileItems.put(remoteFile, item);
 					break;
 				}
 			}
 			if (item != null) {
-				if (forceReadData) {
-					tasks.add(new ItemFileImportTask(remoteFile, item, true));
-				} else {
-					backupHelper.updateFileUploadTime(remoteFile.getType(), remoteFile.getName(), remoteFile.getClienttimems());
+				String key = remoteFile.getNormalizedTypeNamePath();
+				RemoteFile otherForm = importedRemoteFiles.get(key);
+				if (otherForm == null || remoteFile.getUpdatetimems() > otherForm.getUpdatetimems()) {
+					remoteFileItems.remove(otherForm);
+					remoteFileItems.put(remoteFile, item);
+					importedRemoteFiles.put(key, remoteFile);
 				}
+			}
+		}
+		for (RemoteFile remoteFile : importedRemoteFiles.values()) {
+			if (forceReadData) {
+				tasks.add(new ItemFileImportTask(remoteFile, remoteFileItems.get(remoteFile), true));
+			} else {
+				backupHelper.updateFileUploadTime(remoteFile.getType(), remoteFile.getName(), remoteFile.getClienttimems());
 			}
 		}
 		ThreadPoolTaskExecutor<ItemFileImportTask> executor = createExecutor();
@@ -405,7 +415,8 @@ class BackupImporter {
 	}
 
 	@NonNull
-	private List<RemoteFile> getItemRemoteFiles(@NonNull SettingsItem item, @NonNull Map<String, RemoteFile> remoteFiles) {
+	private List<RemoteFile> getItemRemoteFiles(@NonNull SettingsItem item, @NonNull Map<String, RemoteFile> remoteFiles,
+	                                            @NonNull Map<String, String> nfcFileNames) {
 		List<RemoteFile> res = new ArrayList<>();
 		String fileName = item.getFileName();
 		if (!Algorithms.isEmpty(fileName)) {
@@ -426,13 +437,18 @@ class BackupImporter {
 			if (remoteFile != null) {
 				res.add(remoteFile);
 			}
+			String nfcTypeFileName = KUnicode.INSTANCE.normalizeNFC(typeFileName);
 			Iterator<Entry<String, RemoteFile>> it = remoteFiles.entrySet().iterator();
 			while (it.hasNext()) {
 				Entry<String, RemoteFile> fileEntry = it.next();
-				String remoteFileName = fileEntry.getKey();
-				if (remoteFileName.length() > typeFileName.length()
-						&& remoteFileName.startsWith(typeFileName)
-						&& remoteFileName.charAt(typeFileName.length()) == '/') {
+				String remoteFileName = nfcFileNames.get(fileEntry.getKey());
+				boolean sameNfcName = remoteFile == null && remoteFileName.equals(nfcTypeFileName);
+				if (sameNfcName || (remoteFileName.length() > nfcTypeFileName.length()
+						&& remoteFileName.startsWith(nfcTypeFileName)
+						&& remoteFileName.charAt(nfcTypeFileName.length()) == '/')) {
+					if (sameNfcName) {
+						remoteFile = fileEntry.getValue();
+					}
 					res.add(fileEntry.getValue());
 					it.remove();
 				}
@@ -602,8 +618,12 @@ class BackupImporter {
 	                             @NonNull List<SettingsItem> settingsItemList,
 	                             boolean restoreDeleted) {
 		Map<String, RemoteFile> remoteFilesMap = new HashMap<>(remoteFiles);
+		Map<String, String> nfcFileNames = new HashMap<>(remoteFiles.size());
+		for (String fileName : remoteFiles.keySet()) {
+			nfcFileNames.put(fileName, KUnicode.INSTANCE.normalizeNFC(fileName));
+		}
 		for (SettingsItem settingsItem : settingsItemList) {
-			List<RemoteFile> foundRemoteFiles = getItemRemoteFiles(settingsItem, remoteFilesMap);
+			List<RemoteFile> foundRemoteFiles = getItemRemoteFiles(settingsItem, remoteFilesMap, nfcFileNames);
 			for (RemoteFile remoteFile : foundRemoteFiles) {
 				remoteFile.item = settingsItem;
 
