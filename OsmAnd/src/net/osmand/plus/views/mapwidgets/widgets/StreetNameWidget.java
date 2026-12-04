@@ -71,7 +71,6 @@ import java.util.Objects;
 public class StreetNameWidget extends MapWidget {
 
 	private static final int MAX_MARKER_DISTANCE = 50;
-	private static final float NO_ADDRESS_ALPHA = 0.5f;
 	public static final int MAX_SHIELDS_QUANTITY = 3;
 	public static final int SHIELD_ZOOM = 16; // motorway=7, primary=10, secondary=12, tertiary=14, residential=16
 
@@ -193,24 +192,15 @@ public class StreetNameWidget extends MapWidget {
 					AndroidUiHelper.updateVisibility(turnIcon, false);
 				}
 			}
-			if (Algorithms.isEmpty(streetName.text) && params.positionStreet) {
-				// no street here: say so instead of an empty bar, dimmed so it is not read as a street
-				setAddressText(app.getString(R.string.no_address_found), NO_ADDRESS_ALPHA);
-			} else if (Algorithms.isEmpty(streetName.text)) {
-				setAddressText("", 1f);
-			} else {
-				setAddressText(streetName.text, 1f);
+			String text = streetName.text;
+			if (Algorithms.isEmpty(text)) {
+				text = params.positionStreet ? app.getString(R.string.no_address_found) : "";
+			}
+			if (!text.equals(addressText.getText().toString())) {
+				addressTextShadow.setText(text);
+				addressText.setText(text);
 			}
 		}
-	}
-
-	private void setAddressText(@NonNull String text, float alpha) {
-		if (!text.equals(addressText.getText().toString())) {
-			addressTextShadow.setText(text);
-			addressText.setText(text);
-		}
-		addressText.setAlpha(alpha);
-		addressTextShadow.setAlpha(alpha);
 	}
 
 	protected boolean shouldHide() {
@@ -472,7 +462,6 @@ public class StreetNameWidget extends MapWidget {
 		@ColorRes
 		public int turnArrowColorId;
 		public boolean showClosestWaypointFirstInAddress = true;
-		// the street of the current position, not of a route
 		public boolean positionStreet;
 
 		public StreetNameWidgetParams(@NonNull MapActivity mapActivity, boolean showNextTurn) {
@@ -525,9 +514,7 @@ public class StreetNameWidget extends MapWidget {
 					} else {
 						streetName.text = app.getString(R.string.shared_string_near) + " " + streetName.text;
 					}
-				} else if (allowsNearbyStreet()) {
-					// a sidewalk or a cycleway without a name: the street along it, never the road
-					// the user is on, so without the marker
+				} else if (isWalkingOrCycling()) {
 					RouteDataObject nearby = locationProvider.getLastKnownNamedRouteSegment();
 					if (nearby != null) {
 						streetName.text = app.getString(R.string.shared_string_near) + " "
@@ -537,9 +524,7 @@ public class StreetNameWidget extends MapWidget {
 			}
 		}
 
-		// walking and cycling ways often have no name and run along a street with one; a car is on
-		// the road itself, and the name of another road would be wrong there
-		private boolean allowsNearbyStreet() {
+		private boolean isWalkingOrCycling() {
 			ApplicationMode appMode = settings.getApplicationMode();
 			return appMode.isDerivedRoutingFrom(ApplicationMode.PEDESTRIAN)
 					|| appMode.isDerivedRoutingFrom(ApplicationMode.BICYCLE);

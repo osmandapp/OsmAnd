@@ -15,18 +15,14 @@ import net.osmand.util.MapUtils;
 
 import java.util.List;
 
-// the road under the current position for the widgets, also one without a name, and the named
-// street next to it; the roads themselves are found by GeocodingLookupService
+// the road under the current position for the widgets; the roads themselves are found by
+// GeocodingLookupService
 public class CurrentPositionHelper {
 
-	// ways only for walking, cycling or riding: not the street a sidewalk is named after
 	private static final List<String> NOT_CARRIAGEWAYS = List.of("footway", "path", "cycleway",
 			"pedestrian", "steps", "bridleway", "corridor", "platform");
-	private static final double MAX_ROAD_DISTANCE = 70;
 
 	private RouteDataObject lastFound;
-	// the street next to lastAskedLocation for a road without a name (a sidewalk or a cycleway
-	// along it): the nearest named carriageway, else the nearest named footway or cycleway
 	private RouteDataObject lastFoundNamed;
 	private Location lastAskedLocation;
 	private final OsmandApplication app;
@@ -67,19 +63,15 @@ public class CurrentPositionHelper {
 		if (d > 15) {
 			findCurrentRoad(loc);
 		}
-		if (d < MAX_ROAD_DISTANCE) {
+		if (d < 70) {
 			return r;
 		}
 		return null;
 	}
 
 	@Nullable
-	public RouteDataObject getLastKnownNamedRouteSegment(@Nullable Location loc) {
-		RouteDataObject r = lastFoundNamed;
-		if (loc == null || loc.getAccuracy() > 50 || r == null) {
-			return null;
-		}
-		return getOrthogonalDistance(r, loc) < MAX_ROAD_DISTANCE ? r : null;
+	public RouteDataObject getLastKnownNamedRouteSegment() {
+		return lastFoundNamed;
 	}
 
 	private void findCurrentRoad(Location loc) {
@@ -96,25 +88,16 @@ public class CurrentPositionHelper {
 		});
 	}
 
-	// roads are nearest first; streetName is the name or else the ref
 	@Nullable
 	private static RouteDataObject findNamedRoad(List<GeocodingResult> roads) {
-		RouteDataObject named = null;
 		for (GeocodingResult road : roads) {
-			if (road.getDistance() >= MAX_ROAD_DISTANCE) {
-				break;
-			}
-			if (!Algorithms.isEmpty(road.streetName)) {
-				RouteDataObject r = road.point.getRoad();
-				if (!NOT_CARRIAGEWAYS.contains(r.getHighway())) {
-					return r;
-				}
-				if (named == null) {
-					named = r;
-				}
+			RouteDataObject r = road.point.getRoad();
+			if (road.getDistance() < 70 && !Algorithms.isEmpty(road.streetName)
+					&& !NOT_CARRIAGEWAYS.contains(r.getHighway())) {
+				return r;
 			}
 		}
-		return named;
+		return null;
 	}
 
 	public static double getOrthogonalDistance(RouteDataObject r, Location loc){

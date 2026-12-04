@@ -66,8 +66,7 @@ public class GeocodingLookupService {
 	private List<BinaryMapReaderResource> usedReaders = new ArrayList<>();
 
 	public enum RoadsLookup {
-		// the road under the current position, also one without a name, kept by CurrentPositionHelper
-		// with the named roads around it
+		// the road under the current position, kept by CurrentPositionHelper
 		CURRENT_POSITION(true, false),
 		// a road near a point, also one without a name
 		ROAD(true, false),
