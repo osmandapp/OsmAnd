@@ -6,7 +6,10 @@ import net.osmand.binary.BinaryMapIndexReader;
 import net.osmand.data.LatLon;
 import net.osmand.search.core.spatial.SpatialTextSearchAPI;
 
+import net.osmand.data.LatLon;
+
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -57,6 +60,30 @@ public class OsmandRegionsTest {
 
         WorldRegion westPapua = osmandRegions.getRegionDataByDownloadName("indonesia_irian-jaya-barat_asia");
         Assert.assertFalse(matches("44", westPapua)); // ref
+    }
+
+    @Test
+    public void testTimezones() throws IOException {
+        // skipped until the bundled regions.ocbf carries time zones
+        Assume.assumeNotNull(osmandRegions.getTimezone(new LatLon(50.4501, 30.5234)));
+        assertTimezone(50.4501, 30.5234, "Europe/Kyiv");
+        assertTimezone(-35.2809, 149.1300, "Australia/Sydney"); // Canberra
+        assertTimezone(31.7619, -106.4850, "America/Denver"); // El Paso inside a Chicago region of Texas
+        assertTimezone(33.4484, -112.0740, "America/Phoenix");
+        assertTimezone(35.6806, -109.0525, "America/Denver"); // Window Rock, Navajo Nation in Arizona
+        assertTimezone(-43.9535, -176.5597, "Pacific/Chatham");
+        assertTimezone(-27.1500, -109.4333, "Pacific/Easter");
+        assertTimezone(37.7412, -25.6756, "Atlantic/Azores");
+        assertTimezone(-31.5553, 159.0821, "Australia/Lord_Howe");
+        assertTimezone(42.0786, -8.4805, "Europe/Lisbon"); // Monção: the Galicia polygon reaches over the border
+        assertTimezone(45.1845, -67.2775, "America/New_York"); // Calais, Maine inside the New Brunswick polygon
+        assertTimezone(-4.2129, -69.9426, "America/Bogota"); // Leticia
+        List<String> urumqi = osmandRegions.getTimezones(new LatLon(43.8256, 87.6168));
+        Assert.assertTrue(urumqi.toString(), urumqi.contains("Asia/Urumqi") && urumqi.contains("Asia/Shanghai"));
+    }
+
+    private void assertTimezone(double lat, double lon, String expected) throws IOException {
+        Assert.assertEquals(lat + ", " + lon, expected, osmandRegions.getTimezone(new LatLon(lat, lon)));
     }
 
     private boolean matches(String query, WorldRegion region) {
