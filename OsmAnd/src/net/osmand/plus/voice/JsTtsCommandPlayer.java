@@ -6,8 +6,10 @@ import static net.osmand.IndexConstants.VOICE_PROVIDER_SUFFIX;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
-import android.speech.tts.TextToSpeech.OnUtteranceCompletedListener;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -29,14 +31,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 public class JsTtsCommandPlayer extends CommandPlayer {
 
 	private static final Log log = PlatformUtil.getLog(JsTtsCommandPlayer.class);
 
 	private static final String PEBBLE_ALERT = "PEBBLE_ALERT";
+	private static final long RECOVERY_PROMPT_MAX_AGE_MS = 5_000;
+	private static final long RECOVERY_TIMEOUT_MS = 10_000;
+	private static final long RECOVERY_RETRY_DELAY_MS = 10_000;
+	private static final int MAX_RECOVERY_FAILURES = 2;
 
-	private static TextToSpeech mTts;
+	private TextToSpeech mTts;
 
 	private final HashMap<String, String> params = new HashMap<>();
 
@@ -47,9 +54,21 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	 * and the call back to onUtteranceCompletedListener().  This allows us to
 	 * optimize use of requesting and abandoning audio focus.
 	 */
-	private static int ttsRequests;
+	private int ttsRequests;
+	private int utteranceGeneration;
+	private long utteranceSequence;
+	private final Handler recoveryTimeoutHandler = new Handler(Looper.getMainLooper());
+	private CompletableFuture<TextToSpeech> recoveringTts;
+	private Runnable recoveryTimeout;
+	private int consecutiveRecoveryFailures;
+	private boolean recoveryAttempted;
+	private long recoveryStartedAt;
+	private long nextRecoveryTime;
+	private String pendingSpeech;
+	private long pendingSpeechTime;
 	private float cSpeechRate = 1;
 	private boolean speechAllowed;
+	private boolean cleared;
 
 	// Only for debugging
 	private static String ttsVoiceStatus = "-";
@@ -76,7 +95,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		return new File(voiceProviderDir, fileName);
 	}
 
-	private void initializeEngine() {
+	private synchronized void initializeEngine() {
 		internalClear();
 
 		if (mTts == null) {
@@ -85,47 +104,54 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			ttsRequests = 0;
 
 			final TextToSpeech[] textToSpeech = new TextToSpeech[1];
-			textToSpeech[0] = new TextToSpeech(app, status -> {
-				if (mTts != textToSpeech[0]) {
-					log.info("Obsolete TTS instance finished initializing. Shutting it down.");
-					if (textToSpeech[0] != null) {
-						textToSpeech[0].shutdown();
+			textToSpeech[0] = new TextToSpeech(app, status -> new Thread(() -> {
+				synchronized (JsTtsCommandPlayer.this) {
+					if (mTts != textToSpeech[0]) {
+						log.info("Obsolete TTS instance finished initializing. Shutting it down.");
+						if (textToSpeech[0] != null) {
+							shutdownAsync(textToSpeech[0]);
+						}
+						return;
 					}
-					return;
-				}
-				if (status != TextToSpeech.SUCCESS) {
-					ttsVoiceStatus = "NO INIT SUCCESS";
-					internalClear();
-					app.showToastMessage(R.string.tts_initialization_error);
-				} else {
-					TextToSpeech tts = mTts;
-					if (tts != null) {
-						Locale locale = new LocaleBuilder(app, tts, language).buildLocale();
-						onSuccessfulTtsInit(locale, cSpeechRate);
+					if (status != TextToSpeech.SUCCESS) {
+						internalClear();
+						ttsVoiceStatus = "NO INIT SUCCESS";
+						app.showToastMessage(R.string.tts_initialization_error);
+					} else {
+						TextToSpeech tts = mTts;
+						if (tts != null) {
+							Locale locale = new LocaleBuilder(app, tts, language).buildLocale();
+							onSuccessfulTtsInit(locale, cSpeechRate);
+						}
 					}
 				}
-			});
+			}, "OsmAndTTSInit").start());
 			mTts = textToSpeech[0];
 
-			mTts.setOnUtteranceCompletedListener(new OnUtteranceCompletedListener() {
-				// The call back is on a binder thread.
-				@Override
-				public synchronized void onUtteranceCompleted(String utteranceId) {
-					if (--ttsRequests <= 0) {
-						abandonAudioFocus();
-					}
-					log.debug("ttsRequests=" + ttsRequests);
-					if (ttsRequests < 0) {
-						ttsRequests = 0;
-					}
-				}
-			});
+			setCompletionListener(mTts);
 		}
+	}
+
+	private void setCompletionListener(@NonNull TextToSpeech tts) {
+		tts.setOnUtteranceCompletedListener(utteranceId -> {
+			synchronized (JsTtsCommandPlayer.this) {
+				if (mTts != tts || utteranceId == null || !utteranceId.startsWith(utteranceGeneration + "_")) {
+					return;
+				}
+				if (--ttsRequests <= 0) {
+					abandonAudioFocus();
+				}
+				log.debug("ttsRequests=" + ttsRequests);
+				if (ttsRequests < 0) {
+					ttsRequests = 0;
+				}
+			}
+		});
 	}
 
 	private void onSuccessfulTtsInit(@NonNull Locale locale, float speechRate) {
 		speechAllowed = true;
-		TextToSpeech mTts = JsTtsCommandPlayer.mTts;
+		TextToSpeech mTts = this.mTts;
 		if(mTts != null) {
 			switch (mTts.isLanguageAvailable(locale)) {
 				case TextToSpeech.LANG_NOT_SUPPORTED:
@@ -187,7 +213,29 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			bld.append(s).append(' ');
 		}
 		sendAlertToPebble(bld.toString());
-		if (mTts != null && !voiceRouter.isMute() && speechAllowed) {
+		speak(bld.toString(), true);
+		// #5966: TTS Utterance for debugging
+		if (app != null && settings.DISPLAY_TTS_UTTERANCE.get()) {
+			app.showToastMessage(bld.toString());
+		}
+		return execute;
+	}
+
+	// Only an immediate enqueue rejection is reported as ERROR, not skipped or deferred speech.
+	private int speak(@NonNull String speech, boolean allowRecovery) {
+		if (cleared || voiceRouter.isMute()) {
+			return TextToSpeech.SUCCESS;
+		}
+		if (recoveringTts != null) {
+			pendingSpeech = speech;
+			pendingSpeechTime = SystemClock.elapsedRealtime();
+			return TextToSpeech.SUCCESS;
+		}
+		if (mTts == null && allowRecovery && recoveryAttempted) {
+			recoverEngine(speech);
+			return TextToSpeech.SUCCESS;
+		}
+		if (mTts != null && speechAllowed) {
 			if (ttsRequests++ == 0) {
 				requestAudioFocus();
 				mTts.setAudioAttributes(new AudioAttributes.Builder()
@@ -201,27 +249,131 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 					int vpd = pref == null ? 0 : pref.getModeValue(app.getRoutingHelper().getAppMode());
 					if (vpd > 0) {
 						ttsRequests++;
-						mTts.playSilentUtterance(vpd, TextToSpeech.QUEUE_ADD, "" + System.currentTimeMillis());
+						mTts.playSilentUtterance(vpd, TextToSpeech.QUEUE_ADD, newUtteranceId());
 					}
 				}
 			}
 			log.debug("ttsRequests=" + ttsRequests);
-			params.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "" + System.currentTimeMillis());
+			params.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, newUtteranceId());
 			if (AudioFocusHelperImpl.playbackAuthorized) {
-				if (mTts.speak(bld.toString(), TextToSpeech.QUEUE_ADD, params) == TextToSpeech.ERROR) {
+				if (mTts.speak(speech, TextToSpeech.QUEUE_ADD, params) == TextToSpeech.ERROR) {
 					// Not queued (the engine is unbound or died), so no completion callback will come
 					stop();
+					if (allowRecovery) {
+						recoverEngine(speech);
+					}
+					return TextToSpeech.ERROR;
 				}
+				consecutiveRecoveryFailures = 0;
 			} else {
 				stop();
 			}
 			// Audio focus will be released when onUtteranceCompleted() completed is called by the TTS engine.
 		}
-		// #5966: TTS Utterance for debugging
-		if (app != null && settings.DISPLAY_TTS_UTTERANCE.get()) {
-			app.showToastMessage(bld.toString());
+		return TextToSpeech.SUCCESS;
+	}
+
+	private void recoverEngine(@NonNull String speech) {
+		long now = SystemClock.elapsedRealtime();
+		if (consecutiveRecoveryFailures >= MAX_RECOVERY_FAILURES || now < nextRecoveryTime) {
+			log.warn("TTS recovery suppressed by consecutive failure limit or cooldown");
+			return;
 		}
-		return execute;
+		recoveryAttempted = true;
+		recoveryStartedAt = now;
+		TextToSpeech previous = mTts;
+		mTts = null;
+		speechAllowed = false;
+		pendingSpeech = speech;
+		pendingSpeechTime = SystemClock.elapsedRealtime();
+		CompletableFuture<TextToSpeech> recovery = new CompletableFuture<>();
+		recoveringTts = recovery;
+		recoveryTimeout = () -> runRecoveryTask(() -> finishRecovery(recovery, null, TextToSpeech.ERROR));
+		recoveryTimeoutHandler.postDelayed(recoveryTimeout, RECOVERY_TIMEOUT_MS);
+		log.warn("Starting TTS recovery after " + consecutiveRecoveryFailures + " consecutive failures");
+		runRecoveryTask(() -> {
+			try {
+				if (previous != null) {
+					previous.shutdown();
+				}
+				CompletableFuture<Integer> initialized = new CompletableFuture<>();
+				TextToSpeech tts = new TextToSpeech(app, initialized::complete);
+				recovery.complete(tts);
+				initialized.thenAccept(status -> runRecoveryTask(() -> finishRecovery(recovery, tts, status)));
+			} catch (RuntimeException e) {
+				log.error("Failed to reconnect TTS", e);
+				recovery.completeExceptionally(e);
+				finishRecovery(recovery, null, TextToSpeech.ERROR);
+			}
+		});
+	}
+
+	private void runRecoveryTask(@NonNull Runnable task) {
+		new Thread(task, "OsmAndTTSRecovery").start();
+	}
+
+	private synchronized void finishRecovery(@NonNull CompletableFuture<TextToSpeech> recovery, @Nullable TextToSpeech tts, int status) {
+		if (recoveringTts != recovery) {
+			return; // Cancellation already arranged shutdown of this detached engine.
+		}
+		nextRecoveryTime = SystemClock.elapsedRealtime() + RECOVERY_RETRY_DELAY_MS;
+		if (status != TextToSpeech.SUCCESS || tts == null
+				|| SystemClock.elapsedRealtime() - recoveryStartedAt >= RECOVERY_TIMEOUT_MS) {
+			consecutiveRecoveryFailures++;
+			cancelRecovery();
+			ttsVoiceStatus = "NO INIT SUCCESS";
+			ttsVoiceUsed = "-";
+			log.warn("TTS recovery failed or timed out");
+			app.showToastMessage(R.string.tts_initialization_error);
+			return;
+		}
+		cancelRecoveryTimeout();
+		recoveringTts = null;
+		String speech = pendingSpeech;
+		pendingSpeech = null;
+		ttsVoiceStatus = "-";
+		ttsVoiceUsed = "-";
+		mTts = tts;
+		setCompletionListener(tts);
+		onSuccessfulTtsInit(new LocaleBuilder(app, tts, language).buildLocale(), cSpeechRate);
+		if (speech != null && SystemClock.elapsedRealtime() - pendingSpeechTime <= RECOVERY_PROMPT_MAX_AGE_MS) {
+			log.info("TTS engine reconnected; retrying pending voice prompt");
+			if (speak(speech, false) == TextToSpeech.ERROR) {
+				consecutiveRecoveryFailures++;
+				log.warn("TTS recovery replay was rejected");
+				app.showToastMessage(R.string.tts_initialization_error);
+				return;
+			}
+		}
+		consecutiveRecoveryFailures = 0;
+	}
+
+	private void cancelRecovery() {
+		cancelRecoveryTimeout();
+		if (recoveringTts != null) {
+			// Dispose the candidate even if its constructor returns after cancellation.
+			recoveringTts.thenAccept(this::shutdownAsync);
+			recoveringTts = null;
+		}
+		pendingSpeech = null;
+	}
+
+	private void cancelRecoveryTimeout() {
+		if (recoveryTimeout != null) {
+			recoveryTimeoutHandler.removeCallbacks(recoveryTimeout);
+			recoveryTimeout = null;
+		}
+	}
+
+	private void shutdownAsync(@NonNull TextToSpeech tts) {
+		// A detached engine must not release audio focus/SCO now owned by another player.
+		new Thread(() -> {
+			try {
+				tts.shutdown();
+			} catch (RuntimeException e) {
+				log.error("Failed to shut down detached TTS", e);
+			}
+		}, "OsmAndTTSShutdown").start();
 	}
 
 	private void sendAlertToPebble(@NonNull String bld) {
@@ -256,8 +408,10 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	}
 
 	@Override
-	public void stop() {
-		ttsRequests = 0;
+	public synchronized void stop() {
+		// A cancelled direction must not be replayed after the engine reconnects.
+		pendingSpeech = null;
+		resetRequests();
 		// Before onInit the engine connection is still being set up under TextToSpeech's internal lock, so
 		// stop() would wait for a slow engine on the main thread (ANR). Nothing can be speaking before onInit.
 		if (mTts != null && speechAllowed) {
@@ -267,13 +421,15 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	}
 
 	@Override
-	public void clear() {
+	public synchronized void clear() {
+		cleared = true;
 		super.clear();
 		internalClear();
 	}
 
 	private void internalClear() {
-		ttsRequests = 0;
+		cancelRecovery();
+		resetRequests();
 		speechAllowed = false;
 		if (mTts != null) {
 			mTts.shutdown();
@@ -282,6 +438,15 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		abandonAudioFocus();
 		ttsVoiceStatus = "-";
 		ttsVoiceUsed = "-";
+	}
+
+	private void resetRequests() {
+		ttsRequests = 0;
+		utteranceGeneration++;
+	}
+
+	private String newUtteranceId() {
+		return utteranceGeneration + "_" + ++utteranceSequence;
 	}
 
 	@Override
