@@ -367,7 +367,7 @@ class AdditionalInfoBundle(
 			GpxUtilities.POINT_SPEED, GpxUtilities.POINT_BEARING, GpxUtilities.POINT_HEADING,
 			GpxUtilities.MIN_ELEVATION, GpxUtilities.MAX_ELEVATION, GpxUtilities.AVG_ELEVATION,
 			GpxUtilities.DIFF_ELEVATION_UP, GpxUtilities.DIFF_ELEVATION_DOWN,
-			GpxUtilities.OFFSET_EXTENSION,
+			GpxUtilities.OFFSET_EXTENSION, GpxUtilities.CREATED_ON_EXTENSION,
 			"visited_date", "creation_date", "pickup_date", "calendar_event",
 			"itinerary_id", "gpx", "favourites_group"
 		)
