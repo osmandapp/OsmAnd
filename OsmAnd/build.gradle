@@ -51,9 +51,9 @@ android {
 
 	defaultConfig {
 		minSdkVersion osmand_minSdk
-		versionCode 5550
+		versionCode 5650
 		versionCode System.getenv("APK_NUMBER_VERSION") ? System.getenv("APK_NUMBER_VERSION").toInteger() : versionCode
-		versionName "5.5.0"
+		versionName "5.6.0"
 		versionName System.getenv("APK_VERSION")? System.getenv("APK_VERSION").toString(): versionName
 		versionName System.getenv("APK_VERSION_SUFFIX")? versionName + System.getenv("APK_VERSION_SUFFIX").toString(): versionName
 	}
@@ -280,7 +280,7 @@ dependencies {
 }
 
 afterEvaluate {
-	def remoteAarSnapshot = "5.5"
+	def remoteAarSnapshot = "master-snapshot"
 	def localAarFile = file("../../core/wrappers/android/build/outputs/aar/OsmAndCore_android-debug.aar")
 
 	def requestedTasks = gradle.startParameter.taskNames.join(",").toLowerCase()

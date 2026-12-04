@@ -165,12 +165,14 @@ public class PrepareBackupTask {
 	private void doCollectRemoteFiles() {
 		try {
 			app.getNetworkSettingsHelper().collectSettings(PREPARE_BACKUP_KEY, false,
-					(succeed, empty, items, remoteFiles) -> {
+					(succeed, empty, items, remoteFiles, error) -> {
 						if (succeed) {
 							backup.setSettingsItems(items);
 							backup.setRemoteFiles(remoteFiles);
 						} else {
-							onError(app.getString(R.string.backup_error_failed_to_fetch_remote_items));
+							// only an error the server explained is shown, local and network failures keep the generic text
+							boolean serverError = !Algorithms.isEmpty(error) && new BackupError(error).getCode() > 0;
+							onError(serverError ? error : app.getString(R.string.backup_error_failed_to_fetch_remote_items));
 						}
 						onTaskFinished(TaskType.COLLECT_REMOTE_FILES);
 					}, autoSync);

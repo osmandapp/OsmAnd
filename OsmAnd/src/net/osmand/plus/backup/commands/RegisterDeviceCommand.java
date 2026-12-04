@@ -118,7 +118,7 @@ public class RegisterDeviceCommand extends BackupCommand {
 		}
 	}
 
-	protected boolean isTemporallyUnavailableErrorCode(int code) {
+	public static boolean isTemporallyUnavailableErrorCode(int code) {
 		return code == 404 || code >= 500 && code < 600;
 	}
 }

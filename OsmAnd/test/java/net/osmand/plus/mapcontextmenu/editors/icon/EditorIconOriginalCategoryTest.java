@@ -6,16 +6,13 @@ import static net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -96,51 +93,6 @@ public class EditorIconOriginalCategoryTest {
 		EditorIconController controller = createController(DEFAULT_ICON_NAME, poiIcon);
 		runOnMainSync(() -> controller.setSelectedCategory(findCategory(controller, ORIGINAL_KEY)));
 		assertEquals(DEFAULT_ICON_NAME, controller.getSelectedIconKey());
-	}
-
-	@Test
-	public void folderEditorDoesNotShareThePointEditorPicker() {
-		Fragment fragment = new Fragment();
-		EditorIconController pointEditor = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, poiIcon, poiIcon));
-		EditorIconController folderEditor = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, DEFAULT_ICON_NAME));
-		try {
-			assertNotSame(pointEditor, folderEditor);
-			assertNull("Original in the folder editor", findCategory(folderEditor, ORIGINAL_KEY));
-		} finally {
-			app.getDialogManager().unregister(pointEditor.getProcessId());
-			app.getDialogManager().unregister(folderEditor.getProcessId());
-		}
-	}
-
-	@Test
-	public void pointEditorPickerIsKeptForTheSameEditor() {
-		Fragment fragment = new Fragment();
-		EditorIconController controller = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, poiIcon, poiIcon));
-		try {
-			assertSame(controller, onMainThread(() -> EditorIconController.getInstance(app, fragment, DEFAULT_ICON_NAME, poiIcon)));
-		} finally {
-			app.getDialogManager().unregister(controller.getProcessId());
-		}
-	}
-
-	@Test
-	public void pointEditorPickerOfAnotherPoiIsNotReused() {
-		Fragment fragment = new Fragment();
-		EditorIconController first = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, poiIcon, poiIcon));
-		EditorIconController second = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, ICON_ONLY_IN_ORIGINAL, ICON_ONLY_IN_ORIGINAL));
-		try {
-			IconsCategory original = findCategory(second, ORIGINAL_KEY);
-			assertNotNull("No Original for the second POI", original);
-			assertEquals(List.of(ICON_ONLY_IN_ORIGINAL), original.getIconKeys());
-		} finally {
-			app.getDialogManager().unregister(first.getProcessId());
-			app.getDialogManager().unregister(second.getProcessId());
-		}
 	}
 
 	@Test

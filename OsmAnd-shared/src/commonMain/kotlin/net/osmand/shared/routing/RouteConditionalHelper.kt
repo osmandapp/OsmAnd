@@ -1,6 +1,7 @@
 package net.osmand.shared.routing
 
 import net.osmand.shared.util.LoggerFactory
+import net.osmand.shared.util.OpeningHoursParser
 import net.osmand.shared.util.OpeningHoursTime
 
 /**
@@ -13,6 +14,8 @@ import net.osmand.shared.util.OpeningHoursTime
  * always true, which is how HHRoutingShortcutCreator builds a graph that no clock can invalidate.
  */
 class RouteConditionalHelper {
+
+	private val parsedOpeningHours = HashMap<String, OpeningHoursParser.OpeningHours?>()
 
 	fun resolveAmbiguousConditionalTags(rdo: RouteDataObject, ambiguousConditionalTags: Map<String, String>) {
 		val existingIntValues = HashMap<String, Int>()
@@ -109,6 +112,43 @@ class RouteConditionalHelper {
 		}
 	}
 
+	/**
+	 * A ferry keeps its schedule in `opening_hours=*` (https://wiki.openstreetmap.org/wiki/Tag:route=ferry),
+	 * not in `access:conditional`. When the ferry is not running it is closed for every mode, so this check is
+	 * done apart from the access rules, where `foot=yes` / `bicycle=yes` would keep it open.
+	 * Unparsed values keep the ferry open.
+	 */
+	fun isClosedByOpeningHours(rdo: RouteDataObject, conditionalTime: OpeningHoursTime): Boolean {
+		val nameIds = rdo.nameIds ?: return false
+		var openingHours: String? = null
+		for (nameId in nameIds) {
+			val r = rdo.region!!.quickGetEncodingRule(nameId)
+			if (r != null && r.getTag() == OPENING_HOURS_TAG) {
+				openingHours = rdo.names?.get(nameId)
+				break
+			}
+		}
+		if (openingHours == null || !isFerry(rdo)) {
+			return false
+		}
+		val hours = if (parsedOpeningHours.containsKey(openingHours)) {
+			parsedOpeningHours[openingHours]
+		} else {
+			OpeningHoursParser.parseOpenedHours(openingHours).also { parsedOpeningHours[openingHours] = it }
+		}
+		return hours != null && !hours.isOpenedForTime(conditionalTime)
+	}
+
+	private fun isFerry(rdo: RouteDataObject): Boolean {
+		for (type in rdo.types!!) {
+			val r = rdo.region!!.quickGetEncodingRule(type)
+			if (r != null && r.getTag() == "route" && r.getValue() == "ferry") {
+				return true
+			}
+		}
+		return false
+	}
+
 	fun updateTypesByTagValue(rdo: RouteDataObject, tag: String, value: String) {
 		val ruleId = rdo.region!!.searchRouteEncodingRule(tag, value)
 		if (ruleId > 0) {
@@ -141,6 +181,7 @@ class RouteConditionalHelper {
 
 	companion object {
 		const val RULE_INT_MAX = "RULE_INT_MAX"
+		private const val OPENING_HOURS_TAG = "opening_hours"
 
 		private val LOG = LoggerFactory.getLogger("RouteConditionalHelper")
 	}

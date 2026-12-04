@@ -99,6 +99,11 @@ public class SyncBackupTask extends AsyncTask<Void, Void, Void> implements OnPre
 
 		PrepareBackupResult backup = backupHelper.getBackup();
 		BackupInfo info = backup.getBackupInfo();
+		if (info == null) {
+			// the backup was not prepared (e.g. the server refused the file list), so nothing would ever finish the sync
+			app.runInUIThread(() -> onSyncFinished(backup.getError()));
+			return;
+		}
 
 		List<SettingsItem> settingsItems = BackupUtils.getItemsForRestore(info, backup.getSettingsItems());
 

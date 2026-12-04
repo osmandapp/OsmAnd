@@ -601,9 +601,7 @@ public class AppInitializer implements IProgress {
 					continue;
 				}
 				UpdateFrequency updateFrequency = updateFrequencies[updateFrequencyOrd];
-				long lastCheck = preferenceLastSuccessfulUpdateCheck(fileName, settings).get();
-
-				if (System.currentTimeMillis() - lastCheck > updateFrequency.intervalMillis * 2) {
+				if (isUpdateOverdue(fileName, settings)) {
 					runLiveUpdate(app, fileName, false, null);
 					PendingIntent alarmIntent = getPendingIntent(app, fileName);
 					int timeOfDayOrd = preferenceTimeOfDayToUpdate(fileName, settings).get();
@@ -664,12 +662,12 @@ public class AppInitializer implements IProgress {
 	private void initOpenGl() {
 		OsmandSettings settings = app.getSettings();
 
-		if (!settings.USE_OPENGL_RENDER.get()) {
+		if (!settings.isOpenGlRendererEnabled()) {
 			return;
 		}
 
 		if (!Version.isOpenGlAvailable(app)) {
-			settings.USE_OPENGL_RENDER.set(false);
+			settings.OPENGL_RENDER_AUTO_DISABLED.set(true);
 		} else {
 			int failedCounter = settings.OPENGL_RENDER_FAILED.get();
 			if (failedCounter >= MAX_OPENGL_FAILURES && failedCounter % 2 == 1) {
@@ -677,13 +675,13 @@ public class AppInitializer implements IProgress {
 				// show warnings before disable
 				warnings.add("Native OpenGL library is not supported. Please try again after exit");
 				if (failedCounter > MAX_OPENGL_DISABLE) {
-					settings.USE_OPENGL_RENDER.set(false);
+					settings.OPENGL_RENDER_AUTO_DISABLED.set(true);
 				}
 			} else {
 				try {
 					settings.OPENGL_RENDER_FAILED.set(settings.OPENGL_RENDER_FAILED.get() + 1);
 					NativeCoreContext.init(app);
-					settings.USE_OPENGL_RENDER.setDefaultValue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && NativeCore.is64Bit());
+					settings.setOpenGlRendererDefault(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && NativeCore.is64Bit());
 					settings.OPENGL_RENDER_FAILED.set(0);
 				} catch (Throwable throwable) {
 					LOG.error("NativeCoreContext", throwable);
