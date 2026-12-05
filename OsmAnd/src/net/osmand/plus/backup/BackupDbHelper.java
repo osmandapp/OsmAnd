@@ -7,6 +7,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.api.SQLiteAPI.SQLiteConnection;
 import net.osmand.plus.api.SQLiteAPI.SQLiteCursor;
 import net.osmand.plus.utils.AndroidDbUtils;
+import net.osmand.shared.util.KUnicode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -135,8 +136,9 @@ public class BackupDbHelper {
 		if (db != null) {
 			try {
 				db.execSQL("DELETE FROM " + UPLOADED_FILES_TABLE_NAME + " WHERE " +
-								UPLOADED_FILE_COL_TYPE + " = ? AND " + UPLOADED_FILE_COL_NAME + " = ?",
-						new Object[] {info.getType(), info.getName()});
+								UPLOADED_FILE_COL_TYPE + " = ? AND " + UPLOADED_FILE_COL_NAME + " IN (?, ?)",
+						new Object[] {info.getType(), KUnicode.INSTANCE.normalizeNFC(info.getName()),
+								KUnicode.INSTANCE.normalizeNFD(info.getName())});
 			} finally {
 				db.close();
 			}
@@ -214,7 +216,11 @@ public class BackupDbHelper {
 				if (query != null && query.moveToFirst()) {
 					do {
 						UploadedFileInfo info = readUploadedFileInfo(query);
-						infoMap.put(info.getType() + "___" + info.getName(), info);
+						String key = getUploadedFileInfoKey(info.getType(), info.getName());
+						UploadedFileInfo existing = infoMap.get(key);
+						if (existing == null || info.getUploadTime() > existing.getUploadTime()) {
+							infoMap.put(key, info);
+						}
 					} while (query.moveToNext());
 				}
 				if (query != null) {
@@ -225,6 +231,32 @@ public class BackupDbHelper {
 			}
 		}
 		return infoMap;
+	}
+
+	@NonNull
+	public String getUploadedFileInfoKey(@NonNull String type, @NonNull String name) {
+		return type + "___" + KUnicode.INSTANCE.normalizeNFC(name);
+	}
+
+	// the newer of the NFC and NFD rows, as getUploadedFileInfoMap picks, without reading the whole table
+	@Nullable
+	public UploadedFileInfo getUploadedFileInfoOfAnyForm(@NonNull String type, @NonNull String name) {
+		SQLiteConnection db = openConnection(true);
+		if (db == null) {
+			return null;
+		}
+		try {
+			String nfcName = KUnicode.INSTANCE.normalizeNFC(name);
+			String nfdName = KUnicode.INSTANCE.normalizeNFD(name);
+			UploadedFileInfo info = getUploadedFileInfo(db, type, nfcName);
+			if (nfdName.equals(nfcName)) {
+				return info;
+			}
+			UploadedFileInfo nfdInfo = getUploadedFileInfo(db, type, nfdName);
+			return info == null || (nfdInfo != null && nfdInfo.getUploadTime() > info.getUploadTime()) ? nfdInfo : info;
+		} finally {
+			db.close();
+		}
 	}
 
 	@Nullable

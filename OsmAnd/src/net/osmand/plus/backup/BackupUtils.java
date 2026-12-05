@@ -28,6 +28,7 @@ import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.utils.AndroidNetworkUtils;
 import net.osmand.plus.utils.FileUtils;
+import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 
@@ -98,11 +99,14 @@ public class BackupUtils {
 			@NonNull List<RemoteFile> remoteFiles, boolean infoFiles) {
 		Map<RemoteFile, SettingsItem> res = new LinkedHashMap<>();
 		Map<String, SettingsItem> settingsItemMap = new HashMap<>();
+		Map<String, SettingsItem> normalizedSettingsItemMap = new HashMap<>();
 		List<FileSettingsItem> subtypeFolders = new ArrayList<>();
 		String DELIMETER = "___";
 		for (SettingsItem item : items) {
 			String itemFileName = getItemFileName(item);
-			settingsItemMap.put(item.getType().name() + DELIMETER + itemFileName, item);
+			String itemKey = item.getType().name() + DELIMETER + itemFileName;
+			settingsItemMap.put(itemKey, item);
+			normalizedSettingsItemMap.putIfAbsent(KUnicode.INSTANCE.normalizeNFC(itemKey), item);
 			// Commits FileSettingsItem introduced likely are related to TTS / Voice configuration (folders)
 			// https://github.com/osmandapp/OsmAnd/commit/ba750f9df87057da268b36e0d32b8c1996f4023a
 			// https://github.com/osmandapp/OsmAnd/commit/bf93162bd13ef7ab16622bb662c953e931c34a21
@@ -119,7 +123,11 @@ public class BackupUtils {
 			if (infoFiles && name.endsWith(BackupHelper.INFO_EXT)) {
 				name = name.substring(0, name.length() - BackupHelper.INFO_EXT.length());
 			}
-			SettingsItem item = settingsItemMap.get(type + DELIMETER + name);
+			String fileKey = type + DELIMETER + name;
+			SettingsItem item = settingsItemMap.get(fileKey);
+			if (item == null) {
+				item = normalizedSettingsItemMap.get(KUnicode.INSTANCE.normalizeNFC(fileKey));
+			}
 			if (item != null) {
 				res.put(file, item);
 			} else {
@@ -139,6 +147,26 @@ public class BackupUtils {
 			}
 		}
 		return res;
+	}
+
+	@NonNull
+	public static Map<String, RemoteFile> normalizeRemoteFiles(@NonNull Collection<RemoteFile> files) {
+		Map<String, RemoteFile> result = new HashMap<>(files.size());
+		for (RemoteFile remoteFile : files) {
+			String key = remoteFile.getNormalizedTypeNamePath();
+			RemoteFile existing = result.get(key);
+			if (existing == null || isPreferredRemoteFile(remoteFile, existing)) {
+				result.put(key, remoteFile);
+			}
+		}
+		return result;
+	}
+
+	private static boolean isPreferredRemoteFile(@NonNull RemoteFile remoteFile, @NonNull RemoteFile other) {
+		if (remoteFile.isDeleted() != other.isDeleted()) {
+			return other.isDeleted();
+		}
+		return remoteFile.getUpdatetimems() > other.getUpdatetimems();
 	}
 
 	@NonNull

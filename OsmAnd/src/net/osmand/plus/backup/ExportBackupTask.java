@@ -13,6 +13,7 @@ import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.items.AttachedMediaSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
+import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
@@ -80,7 +81,7 @@ public class ExportBackupTask extends AsyncTask<Void, Object, String> {
 
 	@Nullable
 	public ItemProgressInfo getItemProgressInfo(@NonNull String type, @NonNull String fileName) {
-		return itemsProgress.get(type + fileName);
+		return itemsProgress.get(type + KUnicode.INSTANCE.normalizeNFC(fileName));
 	}
 
 	@Override
@@ -166,7 +167,7 @@ public class ExportBackupTask extends AsyncTask<Void, Object, String> {
 				} else if (object instanceof ItemProgressInfo) {
 					ItemProgressInfo info = (ItemProgressInfo) object;
 
-					String itemKey = info.type + info.fileName;
+					String itemKey = info.type + KUnicode.INSTANCE.normalizeNFC(info.fileName);
 					ItemProgressInfo prevInfo = itemsProgress.get(itemKey);
 					if (prevInfo != null) {
 						info.setWork(prevInfo.work);

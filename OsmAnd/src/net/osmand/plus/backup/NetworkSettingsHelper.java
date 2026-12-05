@@ -10,6 +10,7 @@ import net.osmand.plus.backup.SyncBackupTask.OnBackupSyncListener;
 import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 
@@ -19,6 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class NetworkSettingsHelper extends SettingsHelper {
 
@@ -27,8 +29,8 @@ public class NetworkSettingsHelper extends SettingsHelper {
 	public static final String SYNC_ITEMS_KEY = "sync_items_key";
 	public static final String PREPARE_BACKUP_KEY = "prepare_backup_key";
 
-	final Map<String, ImportBackupTask> importAsyncTasks = new HashMap<>();
-	final Map<String, ExportBackupTask> exportAsyncTasks = new HashMap<>();
+	final Map<String, ImportBackupTask> importAsyncTasks = new ConcurrentHashMap<>();
+	final Map<String, ExportBackupTask> exportAsyncTasks = new ConcurrentHashMap<>();
 	final Map<String, SyncBackupTask> syncBackupTasks = new HashMap<>();
 
 	private final List<OnBackupSyncListener> syncListeners = new ArrayList<>();
@@ -76,12 +78,27 @@ public class NetworkSettingsHelper extends SettingsHelper {
 
 	@Nullable
 	public ImportBackupTask getImportTask(@NonNull String key) {
-		return importAsyncTasks.get(key);
+		return getTask(importAsyncTasks, key);
 	}
 
 	@Nullable
 	public ExportBackupTask getExportTask(@NonNull String key) {
-		return exportAsyncTasks.get(key);
+		return getTask(exportAsyncTasks, key);
+	}
+
+	// a task of the other side of an NFC-equal pair runs under the other form of the name
+	@Nullable
+	private static <T> T getTask(@NonNull Map<String, T> tasks, @NonNull String key) {
+		T task = tasks.get(key);
+		if (task == null) {
+			String nfcKey = KUnicode.INSTANCE.normalizeNFC(key);
+			for (Map.Entry<String, T> entry : tasks.entrySet()) {
+				if (KUnicode.INSTANCE.normalizeNFC(entry.getKey()).equals(nfcKey)) {
+					return entry.getValue();
+				}
+			}
+		}
+		return task;
 	}
 
 	@Nullable
