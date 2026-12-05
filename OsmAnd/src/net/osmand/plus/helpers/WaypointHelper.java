@@ -4,6 +4,7 @@ import static net.osmand.plus.routing.AlarmInfoType.PEDESTRIAN;
 import static net.osmand.plus.routing.AlarmInfoType.RAILWAY;
 import static net.osmand.plus.routing.AlarmInfoType.RED_LIGHT_CAMERA;
 import static net.osmand.plus.routing.AlarmInfoType.SPEED_CAMERA;
+import static net.osmand.plus.routing.AlarmInfoType.SPEED_LIMIT;
 import static net.osmand.plus.routing.AlarmInfoType.TUNNEL;
 import static net.osmand.plus.routing.data.AnnounceTimeDistances.STATE_LONG_ALARM_ANNOUNCE;
 import static net.osmand.plus.routing.data.AnnounceTimeDistances.STATE_LONG_PNT_APPROACH;
@@ -249,8 +250,8 @@ public class WaypointHelper {
 		if (speedAlarm != null) {
 			getVoiceRouter().announceSpeedAlarm(speedAlarm.getIntValue(), lastProjection.getSpeed());
 		}
-		AlarmInfo mostImportant = speedAlarm;
-		int mostPriority = speedAlarm != null ? speedAlarm.updateDistanceAndGetPriority(0, 0) : Integer.MAX_VALUE;
+		AlarmInfo mostImportant = speedAlarm != null && isAlarmVisible(SPEED_LIMIT) ? speedAlarm : null;
+		int mostPriority = mostImportant != null ? mostImportant.updateDistanceAndGetPriority(0, 0) : Integer.MAX_VALUE;
 		float speed = lastProjection != null && lastProjection.hasSpeed() ? lastProjection.getSpeed() : 0;
 		AnnounceTimeDistances atd = getVoiceRouter().getAnnounceTimeDistances();
 		if (ALARMS < pointsProgress.size()) {
@@ -359,7 +360,9 @@ public class WaypointHelper {
 		AlarmInfo speedAlarm = createSpeedAlarm(sc, maxSpeed, loc, delta);
 		if (speedAlarm != null) {
 			getVoiceRouter().announceSpeedAlarm(speedAlarm.getIntValue(), loc.getSpeed());
-			return speedAlarm;
+			if (isAlarmVisible(SPEED_LIMIT)) {
+				return speedAlarm;
+			}
 		}
 		for (int i = 0; i < ro.getPointsLength(); i++) {
 			int[] pointTypes = ro.getPointTypes(i);
