@@ -235,7 +235,7 @@ public class WaypointHelper {
 	}
 
 	@Nullable
-	public AlarmInfo getMostImportantAlarm(SpeedConstants sc, boolean showCameras) {
+	public AlarmInfo getMostImportantAlarm(SpeedConstants sc) {
 		RouteCalculationResult route = this.route;
 		if (route == null) {
 			// following mode is on, but setNewRoute() has not delivered the route yet
@@ -278,7 +278,8 @@ public class WaypointHelper {
 					}
 					float time = speed > 0 ? distanceByRoute / speed : Integer.MAX_VALUE;
 					int priority = inf.updateDistanceAndGetPriority(time, distanceByRoute);
-					if (priority < mostPriority && (showCameras || (inf.getType() != SPEED_CAMERA && inf.getType() != RED_LIGHT_CAMERA))) {
+					// a hidden alarm must not take the widget from a visible one
+					if (priority < mostPriority && isAlarmVisible(inf.getType())) {
 						mostImportant = inf;
 						mostPriority = priority;
 					}
@@ -352,7 +353,7 @@ public class WaypointHelper {
 
 	@Nullable
 	public AlarmInfo calculateMostImportantAlarm(RouteDataObject ro, Location loc, MetricsConstants mc,
-	                                             SpeedConstants sc, boolean showCameras) {
+	                                             SpeedConstants sc) {
 		float maxSpeed = ro.getMaximumSpeed(ro.bearingVsRouteDirection(loc), getSelectedRouteTypeProfile());
 		float delta = settings.SPEED_LIMIT_EXCEED_KMH.get() / 3.6f;
 		AlarmInfo speedAlarm = createSpeedAlarm(sc, maxSpeed, loc, delta);
@@ -367,15 +368,23 @@ public class WaypointHelper {
 				for (int pointType : pointTypes) {
 					RouteTypeRule typeRule = reg.quickGetEncodingRule(pointType);
 					AlarmInfo info = AlarmInfo.createAlarmInfo(typeRule, 0, loc);
-					if (info != null) {
-						if ((info.getType() != SPEED_CAMERA && info.getType() != RED_LIGHT_CAMERA) || showCameras) {
-							return info;
-						}
+					if (info != null && isAlarmVisible(info.getType())) {
+						return info;
 					}
 				}
 			}
 		}
 		return null;
+	}
+
+	public boolean isAlarmVisible(@NonNull AlarmInfoType type) {
+		return switch (type) {
+			case SPEED_CAMERA, RED_LIGHT_CAMERA -> settings.SHOW_CAMERAS.get();
+			case PEDESTRIAN -> settings.SHOW_PEDESTRIAN.get();
+			case SPEED_LIMIT -> settings.SHOW_SPEED_LIMIT_WARNINGS.get();
+			case TUNNEL -> settings.SHOW_TUNNELS.get();
+			default -> settings.SHOW_TRAFFIC_WARNINGS.get();
+		};
 	}
 
 	@Nullable
