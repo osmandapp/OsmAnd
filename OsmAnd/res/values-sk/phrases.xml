@@ -4761,4 +4761,5 @@
     <string name="poi_water_type_filter">Typ vody</string>
     <string name="poi_surface_laterite">Povrch: laterit</string>
     <string name="poi_luggage_locker">Skrinka na batožinu</string>
+    <string name="poi_internet_access_fee">Poplatok za prístup k internetu</string>
 </resources>
