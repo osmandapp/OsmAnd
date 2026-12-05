@@ -5540,4 +5540,10 @@
     <string name="shadows_hillshade_description">Skygger er slået fra, mens terræn viser reliefskygge: Reliefskygge fremhæver allerede reliefet.</string>
     <string name="sun_light_manual">Manuelt</string>
     <string name="route_calculation_fast_mixed_maps_warning">Kortene har forskellige datoer: %1$s. Den hurtigste rute er muligvis ikke fuldstændig; opdater kortene.</string>
+    <string name="storage_unavailable_title">Datamappen er ikke tilgængelig</string>
+    <string name="storage_unavailable_description">OsmAnd kunne ikke få adgang til %1$s ved opstart og bruger midlertidigt det interne lager. Synkroniseringen til skyen er sat på pause. Giv igen adgang til mappen, og genstart OsmAnd.</string>
+    <string name="storage_unavailable_cloud_description">Synkroniseringen med skyen er sat på pause, fordi din datamappe ikke var tilgængelig ved opstart. Gendan adgangen, og genstart OsmAnd.</string>
+    <string name="tiles_failed">Mislykkedes</string>
+    <string name="download_complete_with_errors">Download fuldført med fejl</string>
+    <string name="tiles_server_not_responding">Serveren svarer ikke, prøver igen…</string>
 </resources>

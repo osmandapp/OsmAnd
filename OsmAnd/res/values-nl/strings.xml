@@ -654,8 +654,8 @@
     <string name="routing_attr_avoid_unpaved_description">Vermijdt onverharde wegen</string>
     <string name="routing_attr_avoid_ferries_name">Geen veerboten</string>
     <string name="routing_attr_avoid_ferries_description">Vermijd veerboten</string>
-    <string name="routing_attr_avoid_motorway_name">Geen autowegen</string>
-    <string name="routing_attr_avoid_motorway_description">Vermijdt autowegen</string>
+    <string name="routing_attr_avoid_motorway_name">Geen autosnelwegen</string>
+    <string name="routing_attr_avoid_motorway_description">Vermijdt autosnelwegen</string>
     <string name="routing_attr_weight_description">Geef het gewicht dat minimaal toegestaan moet zijn op de route.</string>
     <string name="routing_attr_weight_name">Gewicht</string>
     <string name="route_descr_select_destination">Bestemming kiezen</string>

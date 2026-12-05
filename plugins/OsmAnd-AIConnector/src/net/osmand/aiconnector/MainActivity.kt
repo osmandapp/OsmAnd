@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -86,6 +87,13 @@ class MainActivity : AppCompatActivity() {
 		})
 	}
 
+	/* the service's notification posted before the answer is not shown: start it again to post it */
+	private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+		if (granted && ConnectorSettings.isEnabled(this) && ConnectorSettings.runMode(this) == RunMode.BACKGROUND) {
+			ConnectorService.start(this)
+		}
+	}
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.activity_main)
@@ -150,8 +158,9 @@ class MainActivity : AppCompatActivity() {
 			if (assistant.busy) assistant.cancel() else submit(input.text.toString())
 		}
 
-		if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-			requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+			&& checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+			notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
 		}
 		// the computer connection keeps working as before when it runs in the background
 		if (ConnectorSettings.isEnabled(this) && ConnectorSettings.runMode(this) == RunMode.BACKGROUND) {

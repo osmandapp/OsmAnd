@@ -757,8 +757,9 @@ public class IntentHelper {
 		}
 		// The system chooser forwards the caller's result, which would keep the map in the caller's task
 		Intent mapIntent = new Intent(intent).setFlags(intent.getFlags() & ~Intent.FLAG_ACTIVITY_FORWARD_RESULT);
-		mapActivity.startActivity(mapIntent);
+		// finish first: otherwise the system can give the intent back to this map instead of creating a new one
 		mapActivity.finish();
+		mapActivity.startActivity(mapIntent);
 		return true;
 	}
 

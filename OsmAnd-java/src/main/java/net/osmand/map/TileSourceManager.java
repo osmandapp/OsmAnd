@@ -90,6 +90,10 @@ public class TileSourceManager {
 	public static final String PARAM_BING_QUAD_KEY = "{q}";
 	private static final String PARAM_RND = "{rnd}";
 	private static final String PARAM_BOUNDING_BOX = "{bbox}";
+	// ArcGIS exploded cache layout: L{zz}/R{yhex}/C{xhex}.png
+	private static final String PARAM_ZOOM_2_DIGITS = "{zz}";
+	private static final String PARAM_X_HEX = "{xhex}";
+	private static final String PARAM_Y_HEX = "{yhex}";
 	private static final String PARAM_BOUNDING_BOX_3857 = "{bbox_3857}";
 	private static final double WEB_MERCATOR_HALF_SIZE = 20037508.342789244;
 	public static final String PARAMETER_NAME = "{PARAM}";
@@ -490,6 +494,10 @@ public class TileSourceManager {
 				if (urlTemplate.contains(PARAM_BOUNDING_BOX_3857)) {
 					return urlTemplate.replace(PARAM_BOUNDING_BOX_3857, calcBoundingBox3857ForTile(zoom, x, y));
 				}
+
+				urlTemplate = urlTemplate.replace(PARAM_ZOOM_2_DIGITS, String.format(Locale.US, "%02d", zoom))
+						.replace(PARAM_X_HEX, String.format(Locale.US, "%08x", x))
+						.replace(PARAM_Y_HEX, String.format(Locale.US, "%08x", y));
 
 				if (!Algorithms.isEmpty(params)) {
 					for (Entry<String, String> pv : params.entrySet()) {

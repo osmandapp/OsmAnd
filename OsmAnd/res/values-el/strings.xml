@@ -5351,4 +5351,8 @@
     <string name="fullscreen_mode_status_bar_descr">Ρολόι, ειδοποιήσεις, μπαταρία</string>
     <string name="fullscreen_mode_bars_footer">Σύρετε από το άκρο της οθόνης για στιγμιαία εμφάνιση των κρυφών μπαρών. Ένα πάτημα στον χάρτη επαναφέρει τα πάντα.</string>
     <string name="route_calculation_fast_mixed_maps_warning">Χάρτες έχουν διαφορετικές ημερομηνίες: %1$s. Η γρήγορη διαδρομή ίσως να μην είναι ολοκληρωμένη, ενημερώστε τους χάρτες.</string>
+    <string name="tiles_failed">Απέτυχε</string>
+    <string name="download_complete_with_errors">Η λήψη ολοκληρώθηκε χωρίς σφάλματα</string>
+    <string name="tiles_server_not_responding">Ο διακομιστής δεν αποκρίνεται, γίνεται προσπάθεια ξανά…</string>
+    <string name="storage_unavailable_title">Φάκελος δεδομένων μη διαθέσιμος</string>
 </resources>
