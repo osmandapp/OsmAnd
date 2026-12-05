@@ -5437,4 +5437,7 @@
     <string name="tiles_failed">Sikertelen</string>
     <string name="download_complete_with_errors">A letöltés hibákkal fejeződött be</string>
     <string name="tiles_server_not_responding">A kiszolgáló nem válaszol, újrapróbálkozás…</string>
+    <string name="storage_unavailable_title">Nem érhető el az adatmappa</string>
+    <string name="storage_unavailable_description">Elinduláskor az OsmAnd nem fért hozzá a következőhöz: %1$s, ezért átmenetileg a belső tárhelyet használja. A felhőszinkronizálás szünetel. Állítsa helyre a mappához való hozzáférést, majd indítsa újra az OsmAnd alkalmazást.</string>
+    <string name="storage_unavailable_cloud_description">A felhőszinkronizálás szünetel, mivel elinduláskor az adatmappa nem volt elérhető. Állítsa helyre a hozzáférést, majd indítsa újra az OsmAnd alkalmazást.</string>
 </resources>

@@ -5514,4 +5514,7 @@
     <string name="tiles_failed">Неуспешно</string>
     <string name="download_complete_with_errors">Преузимање завршено са грешкама</string>
     <string name="tiles_server_not_responding">Сервер не одговара, понављање покушаја…</string>
+    <string name="storage_unavailable_title">Фолдер са подацима није доступан</string>
+    <string name="storage_unavailable_description">ОсмАнд није могао да приступи фолдеру %1$s при покретању, па привремено користи интерну меморију. Синхронизација са облаком је паузирана. Омогућите поново приступ овом фолдеру и поново покрените ОсмАнд.</string>
+    <string name="storage_unavailable_cloud_description">Синхронизација у облаку је паузирана јер ваш фолдер са подацима није био доступан при покретању. Омогућите поново приступ и поново покрените ОсмАнд.</string>
 </resources>
