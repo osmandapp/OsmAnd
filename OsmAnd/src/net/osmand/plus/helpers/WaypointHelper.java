@@ -360,14 +360,19 @@ public class WaypointHelper {
 			getVoiceRouter().announceSpeedAlarm(speedAlarm.getIntValue(), loc.getSpeed());
 			return speedAlarm;
 		}
+		float speed = loc.hasSpeed() ? loc.getSpeed() : 0;
 		for (int i = 0; i < ro.getPointsLength(); i++) {
 			int[] pointTypes = ro.getPointTypes(i);
 			RouteRegion reg = ro.region;
 			if (pointTypes != null) {
+				// the way can be long: show only the points that route mode would show at this distance
+				float distance = (float) MapUtils.getDistance(loc.getLatitude(), loc.getLongitude(),
+						MapUtils.get31LatitudeY(ro.getPoint31YTile(i)), MapUtils.get31LongitudeX(ro.getPoint31XTile(i)));
+				float time = speed > 0 ? distance / speed : Integer.MAX_VALUE;
 				for (int pointType : pointTypes) {
 					RouteTypeRule typeRule = reg.quickGetEncodingRule(pointType);
 					AlarmInfo info = AlarmInfo.createAlarmInfo(typeRule, 0, loc);
-					if (info != null) {
+					if (info != null && info.updateDistanceAndGetPriority(time, distance) != Integer.MAX_VALUE) {
 						if ((info.getType() != SPEED_CAMERA && info.getType() != RED_LIGHT_CAMERA) || showCameras) {
 							return info;
 						}
