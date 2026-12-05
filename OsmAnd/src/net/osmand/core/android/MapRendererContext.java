@@ -49,6 +49,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -73,6 +74,7 @@ public class MapRendererContext {
 	public static final int SELECTED_POI_SECTION = 1002;
 	public static final int FAVORITES_SECTION = 1003;
 	public static boolean IGNORE_CORE_PRELOADED_STYLES = false; // enable to debug default.render.xml changes
+	private static final String HIDDEN_ROUTE_TYPES_STYLE_SUFFIX = ".hidden_route_types";
 
 	private final OsmandApplication app;
 
@@ -88,6 +90,7 @@ public class MapRendererContext {
 
 	// cached objects
 	private final Map<String, ResolvedMapStyle> mapStyles = new HashMap<>();
+	private final Map<String, String> hiddenRouteTypesStyles = new HashMap<>();
 	private final Map<LatLon, Integer> highlight3dObjects = new HashMap<>();
 
 	private CachedMapPresentation cachedMapPresentation;
@@ -218,6 +221,7 @@ public class MapRendererContext {
 		if (rendName.length() == 0 || rendName.equals(RendererRegistry.DEFAULT_RENDER)) {
 			rendName = "default";
 		}
+		rendName = applyHiddenRouteTypesStyle(rendName);
 		int tryCount = 0;
 		while (true) {
 			if (mapStyles.containsKey(rendName)) {
@@ -320,6 +324,32 @@ public class MapRendererContext {
 				loadStyleFromStream(fileName, app.getRendererRegistry().getInputStream(name));
 			}
 		}
+	}
+
+	/**
+	 * Travel route types switched off in Configure map → Travel routes are hidden by rules
+	 * that exist only in the Java style, so they go to the core as a style on top of the selected one.
+	 */
+	@NonNull
+	private String applyHiddenRouteTypesStyle(@NonNull String rendName) {
+		String name = rendName + HIDDEN_ROUTE_TYPES_STYLE_SUFFIX;
+		String content = app.getTravelRendererHelper().createHiddenRouteTypesStyle(name, rendName);
+		if (content == null) {
+			return rendName;
+		}
+		if (!content.equals(hiddenRouteTypesStyles.get(name))) {
+			if (mapStylesCollection.getStyleByName(rendName) == null || IGNORE_CORE_PRELOADED_STYLES) {
+				loadRenderer(rendName);
+			}
+			byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+			if (!mapStylesCollection.addStyleFromByteArray(SwigUtilities.createQByteArrayAsCopyOf(bytes), name)) {
+				Log.w(TAG, "Failed to add style " + name);
+				return rendName;
+			}
+			hiddenRouteTypesStyles.put(name, content);
+			mapStyles.remove(name);
+		}
+		return name;
 	}
 
 	private void loadRenderer(String rendName) {
