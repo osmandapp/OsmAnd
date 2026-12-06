@@ -6,11 +6,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.keyevent.InputDevicesHelper
+import net.osmand.plus.keyevent.assignment.KeyAssignment
+import net.osmand.plus.keyevent.commands.BackToLocationCommand
+import net.osmand.plus.keyevent.commands.MapZoomCommand
 import net.osmand.plus.keyevent.fragments.keyassignments.KeyAssignmentsController
 import net.osmand.plus.keyevent.devices.CustomInputDeviceProfile
 import net.osmand.plus.keyevent.devices.KeyboardDeviceProfile
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.backend.OsmandSettings
+import net.osmand.plus.settings.backend.backup.OsmandSettingsItemReader
 import net.osmand.plus.settings.backend.backup.items.ProfileSettingsItem
 import java.io.ByteArrayOutputStream
 import org.json.JSONArray
@@ -229,7 +233,7 @@ class CustomInputDevicesMergeTest {
 		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
 		helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
 
-		helper.forgetRemovedMergedDevices(globalJson(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A)))
+		helper.forgetImportedMergedDevices(globalJson(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A)))
 		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
 		helper.releaseCustomizationCollection()
 
@@ -252,7 +256,11 @@ class CustomInputDevicesMergeTest {
 		assertEquals(1, items.length())
 		assertEquals("custom_2", items.getJSONObject(0).getString("id"))
 
+		settings.EXTERNAL_INPUT_DEVICE.resetModeToDefault(ApplicationMode.CAR)
+		assertFalse(exportProfileJson(true).has(settings.EXTERNAL_INPUT_DEVICE.id))
+
 		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, KeyboardDeviceProfile.ID)
+		setLegacyDevices(ApplicationMode.CAR, device("custom_3", "Keyboard Z", KeyEvent.KEYCODE_C))
 		assertFalse(exportProfileJson(true).has(key))
 	}
 
@@ -291,6 +299,87 @@ class CustomInputDevicesMergeTest {
 			devices.first { it.id == "custom_2" }.assignmentsCopy.flatMap { it.keyCodes })
 	}
 
+	@Test
+	fun fileImportKeepsFileBindingOfLocallyEditedDevice() {
+		replayAfterLocalEdit(true)
+
+		val devices = customDevices(ApplicationMode.CAR)
+		assertEquals(2, devices.size)
+		assertEquals(actionType(BackToLocationCommand.ID),
+			devices.first { it.id == "custom_1" }.findAction(KeyEvent.KEYCODE_A)?.actionType?.stringId)
+		assertEquals(actionType(MapZoomCommand.ZOOM_IN_ID), selectedActionType(ApplicationMode.CAR))
+	}
+
+	@Test
+	fun cloudReplayKeepsLocalEditOfDevice() {
+		replayAfterLocalEdit(false)
+
+		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(actionType(BackToLocationCommand.ID), selectedActionType(ApplicationMode.CAR))
+	}
+
+	@Test
+	fun profileExportBeforeFirstLookupRestoresProfileAction() {
+		val instrumentation = InstrumentationRegistry.getInstrumentation()
+		instrumentation.runOnMainSync {
+			settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(globalJson(
+				device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A, commandId = MapZoomCommand.ZOOM_IN_ID)))
+		}
+		instrumentation.waitForIdleSync()
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+
+		val beforeLookup = exportProfileJson(true)
+		customDeviceIds(ApplicationMode.CAR)
+		val afterLookup = exportProfileJson(true)
+
+		for (archive in listOf(beforeLookup, afterLookup)) {
+			resetMergeState()
+			settings.EXTERNAL_INPUT_DEVICE.resetModeToDefault(ApplicationMode.CAR)
+			val inputDevicePrefs = JSONObject()
+			for (key in listOf(settings.EXTERNAL_INPUT_DEVICE.id, settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id)) {
+				inputDevicePrefs.put(key, archive.getString(key))
+			}
+			importProfile(inputDevicePrefs, true)
+			assertEquals(actionType(BackToLocationCommand.ID), selectedActionType(ApplicationMode.CAR))
+		}
+	}
+
+	private fun replayAfterLocalEdit(fileImport: Boolean) {
+		val imported = device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A, commandId = MapZoomCommand.ZOOM_IN_ID)
+		setLegacyDevices(ApplicationMode.CAR, imported)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+		val instrumentation = InstrumentationRegistry.getInstrumentation()
+		instrumentation.runOnMainSync {
+			settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(globalJson(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A)))
+		}
+		instrumentation.waitForIdleSync()
+		assertEquals(actionType(BackToLocationCommand.ID), selectedActionType(ApplicationMode.CAR))
+
+		importProfile(JSONObject().put(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id, globalJson(imported)), fileImport)
+	}
+
+	private fun importProfile(json: JSONObject, fileImport: Boolean) {
+		val item = ProfileSettingsItem(app, ApplicationMode.CAR)
+		if (fileImport) {
+			item.markReadFromFileImport()
+		}
+		(item.reader as OsmandSettingsItemReader<*>).readPreferencesFromJson(json)
+		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+		helper.releaseCustomizationCollection()
+	}
+
+	private fun actionType(commandId: String): String {
+		val assignment = device("custom_0", "Reference", KeyEvent.KEYCODE_A, commandId = commandId)
+			.getJSONArray("assignments").getJSONObject(0)
+		return KeyAssignment(app, assignment).action!!.actionType.stringId
+	}
+
+	private fun selectedActionType(appMode: ApplicationMode): String? {
+		return helper.getSelectedDevice(appMode).findAction(KeyEvent.KEYCODE_A)?.actionType?.stringId
+	}
+
 	private fun resetMergeState() {
 		for (appMode in ApplicationMode.allPossibleValues()) {
 			settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.resetModeToDefault(appMode)
@@ -301,8 +390,7 @@ class CustomInputDevicesMergeTest {
 		helper.releaseCustomizationCollection()
 	}
 
-	private fun assertMergeIgnoresOrder(prepare: () -> Unit = {},
-	                                    legacy: Map<ApplicationMode, List<JSONObject>>,
+	private fun assertMergeIgnoresOrder(legacy: Map<ApplicationMode, List<JSONObject>>,
 	                                    selected: Map<ApplicationMode, String> = emptyMap(),
 	                                    expectedIds: List<String>,
 	                                    expectedSelection: Map<ApplicationMode, String> = emptyMap()) {
@@ -322,7 +410,6 @@ class CustomInputDevicesMergeTest {
 			for (appMode in ApplicationMode.allPossibleValues()) {
 				settings.EXTERNAL_INPUT_DEVICE.resetModeToDefault(appMode)
 			}
-			prepare()
 			for (index in appModes.indices) {
 				setLegacyDevices(appModes[index], *combination[index].toTypedArray())
 			}
@@ -401,9 +488,10 @@ class CustomInputDevicesMergeTest {
 	}
 
 	private fun device(id: String, name: String, keyCode: Int,
-	                   assignmentId: String? = "key_assignment_1"): JSONObject {
+	                   assignmentId: String? = "key_assignment_1",
+	                   commandId: String = BackToLocationCommand.ID): JSONObject {
 		val assignment = JSONObject()
-			.put("commandId", "back_to_location")
+			.put("commandId", commandId)
 			.put("keycodes", JSONArray().put(JSONObject().put("keycode", keyCode)))
 		if (assignmentId != null) {
 			assignment.put("id", assignmentId)

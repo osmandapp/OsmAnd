@@ -189,22 +189,23 @@ public class InputDevicesHelper {
 		syncSettings(devicesCollection, EventType.DELETE_DEVICE);
 	}
 
-	public void forgetRemovedMergedDevices(@NonNull String deviceListJson) {
+	public void forgetImportedMergedDevices(@NonNull String deviceListJson) {
 		List<InputDeviceProfile> importedDevices = readCustomDevices(deviceListJson);
 		if (importedDevices.isEmpty()) {
 			return;
 		}
 		Map<String, String> fingerprints = readMergedFingerprints();
+		List<InputDeviceProfile> devices = readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get());
 		Set<String> importedIds = new HashSet<>();
-		Set<String> importedFingerprints = new HashSet<>();
+		Set<String> forgottenFingerprints = new HashSet<>();
 		for (InputDeviceProfile device : importedDevices) {
 			String fingerprint = getFingerprint(device);
 			String knownId = fingerprint != null ? fingerprints.get(fingerprint) : null;
 			if (knownId == null || device.getId().equals(getMergedTargetId(knownId))) {
 				importedIds.add(device.getId());
 			}
-			if (fingerprint != null) {
-				importedFingerprints.add(fingerprint);
+			if (knownId != null && (isRemovedMark(knownId) || !hasDeviceWithContent(devices, knownId, device))) {
+				forgottenFingerprints.add(fingerprint);
 			}
 		}
 		boolean changed = false;
@@ -212,14 +213,11 @@ public class InputDevicesHelper {
 		while (iterator.hasNext()) {
 			Map.Entry<String, String> entry = iterator.next();
 			String storedId = entry.getValue();
-			if (!isRemovedMark(storedId)) {
-				continue;
-			}
 			String targetId = getMergedTargetId(storedId);
-			if (importedFingerprints.contains(entry.getKey())) {
+			if (forgottenFingerprints.contains(entry.getKey())) {
 				iterator.remove();
 				changed = true;
-			} else if (importedIds.contains(targetId)) {
+			} else if (isRemovedMark(storedId) && importedIds.contains(targetId)) {
 				// Older states of a type the file brings back, e.g. before it was edited, map to it again
 				entry.setValue(targetId);
 				changed = true;
@@ -504,24 +502,29 @@ public class InputDevicesHelper {
 		}
 	}
 
-	@Nullable
-	public String getSelectedCustomDeviceJson(@NonNull ApplicationMode appMode) {
-		String id = getSelectedDeviceId(appMode);
-		if (id == null) {
-			return null;
+	public void writeSelectedDevice(@NonNull ApplicationMode appMode, @NonNull JSONObject json) throws JSONException {
+		List<InputDeviceProfile> devices = readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get());
+		MergePlan plan = new MergePlan();
+		mergeLegacyCustomDevices(devices, plan);
+		String id;
+		if (plan.selections.containsKey(appMode)) {
+			id = plan.selections.get(appMode);
+			json.put(settings.EXTERNAL_INPUT_DEVICE.getId(), id);
+		} else {
+			id = getSelectedDeviceId(appMode);
+			settings.EXTERNAL_INPUT_DEVICE.writeToJson(json, appMode);
 		}
-		for (InputDeviceProfile device : readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get())) {
+		if (id == null) {
+			return;
+		}
+		for (InputDeviceProfile device : devices) {
 			if (device instanceof CustomInputDeviceProfile && Objects.equals(device.getId(), id)) {
-				try {
-					JSONObject json = new JSONObject();
-					writeToJson(app, json, Collections.singletonList(device));
-					return json.toString();
-				} catch (JSONException e) {
-					LOG.debug("Error while writing selected custom device to JSON ", e);
-				}
+				JSONObject deviceJson = new JSONObject();
+				writeToJson(app, deviceJson, Collections.singletonList(device));
+				json.put(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.getId(), deviceJson.toString());
+				return;
 			}
 		}
-		return null;
 	}
 
 	@NonNull
@@ -800,6 +803,17 @@ public class InputDevicesHelper {
 			id = baseId + "_" + i;
 		}
 		return id;
+	}
+
+	private boolean hasDeviceWithContent(@NonNull List<InputDeviceProfile> devices, @NonNull String id,
+	                                     @NonNull InputDeviceProfile otherDevice) {
+		String content = getDeviceContent(otherDevice);
+		for (InputDeviceProfile device : devices) {
+			if (Objects.equals(device.getId(), id)) {
+				return content != null && content.equals(getDeviceContent(device));
+			}
+		}
+		return false;
 	}
 
 	private boolean hasDeviceId(@NonNull List<InputDeviceProfile> devices, @NonNull String id) {

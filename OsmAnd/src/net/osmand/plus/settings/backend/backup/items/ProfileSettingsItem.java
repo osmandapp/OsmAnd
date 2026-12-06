@@ -274,11 +274,12 @@ public class ProfileSettingsItem extends OsmandSettingsItem {
 					@NonNull JSONObject json) throws JSONException {
 				if (writeSelectedInputDevice
 						&& preference.getId().equals(app.getSettings().LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.getId())) {
-					String selectedDevice = app.getInputDeviceHelper().getSelectedCustomDeviceJson(appMode);
-					if (selectedDevice != null) {
-						json.put(preference.getId(), selectedDevice);
-						return;
-					}
+					app.getInputDeviceHelper().writeSelectedDevice(appMode, json);
+					return;
+				}
+				if (writeSelectedInputDevice
+						&& preference.getId().equals(app.getSettings().EXTERNAL_INPUT_DEVICE.getId())) {
+					return;
 				}
 				if (!appModeBeanPrefsIds.contains(preference.getId())) {
 					preference.writeToJson(json, appMode);
