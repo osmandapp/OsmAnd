@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Бесплатная версия: все карты одного региона (страны или штата)\n\n • Android Auto бесплатно; недавние пункты назначения, Google Ассистент и Gemini\n\n • Поиск вокруг места, лучше порядок результатов, синонимы, устойчивость к опечаткам\n\n • Тени от 3D-зданий, направление солнца настраивается\n\n • Panoramax: уличные фото на карте\n\n • Медиатека: фото, видео и аудиозаметки в одном месте\n\n • Пунктирные и точечные линии треков; настройка скорости движения для расчёта маршрута</string>
     <string name="opening_hours_public_holiday">Праздники</string>
     <string name="opening_hours_school_holiday">Каникулы</string>
     <string name="opening_hours_easter">Пасха</string>

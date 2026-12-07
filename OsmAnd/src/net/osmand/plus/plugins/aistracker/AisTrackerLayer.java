@@ -83,6 +83,7 @@ public class AisTrackerLayer extends OsmandMapLayer implements IContextMenuProvi
 	private static final float BASE_ICON_SIZE_DP = 48f;
 	private static final float COLLISION_PADDING_DP = 4f;
 	private static final long RENDER_UPDATE_INTERVAL_MS = 200;
+	private static final long MIN_OUTDATED_REFRESH_DELAY_MS = 1000;
 	private static final double ZOOM_EPSILON = 0.02;
 	private static final boolean SHOW_RENDER_LOGS = false;
 
@@ -93,6 +94,10 @@ public class AisTrackerLayer extends OsmandMapLayer implements IContextMenuProvi
 	private final Map<Long, Set<Integer>> spatialBuckets = new HashMap<>();
 	private final Map<Integer, AisObjectDrawable> objectDrawables = new LinkedHashMap<>();
 	private Map<Integer, RenderRecord> renderedRecords = new LinkedHashMap<>();
+	private final Runnable outdatedRefresh = () -> {
+		dataDirty = true;
+		scheduleFrameRefresh();
+	};
 
 	private MapMarkersCollection markersCollection;
 	private VectorLinesCollection vectorLinesCollection;
@@ -147,6 +152,7 @@ public class AisTrackerLayer extends OsmandMapLayer implements IContextMenuProvi
 
 	@Override
 	public void cleanupResources() {
+		getApplication().getUiHandler().removeCallbacks(outdatedRefresh);
 		clearRenderResources();
 		plugin.getAisImagesCache().clearCache();
 		synchronized (indexLock) {
@@ -368,6 +374,7 @@ public class AisTrackerLayer extends OsmandMapLayer implements IContextMenuProvi
 		if ((dataDirty || viewportChanged) && intervalElapsed) {
 			SelectionResult selection = selectRecords(tileBox, renderer);
 			reconcile(selection, tileBox, renderer != null);
+			scheduleOutdatedRefresh();
 			lastViewport = viewport;
 			lastRenderTimeMs = now;
 			dataDirty = false;
@@ -382,6 +389,26 @@ public class AisTrackerLayer extends OsmandMapLayer implements IContextMenuProvi
 		}
 		mapActivityInvalidated = false;
 		mapRendererChanged = false;
+	}
+
+	/**
+	 * The outdated state is computed only while drawing, and without new messages nothing redraws
+	 * the map: redraw once when the next shown moving vessel passes "Mark as outdated".
+	 */
+	private void scheduleOutdatedRefresh() {
+		// AisObject.isLost() needs more than the timeout in whole minutes
+		long outdatedAfterMs = (plugin.getVesselLostTimeoutInMinutes() + 1) * 60_000L;
+		long nextOutdatedTime = Long.MAX_VALUE;
+		for (RenderRecord record : renderedRecords.values()) {
+			if (record.isMoving()) {
+				nextOutdatedTime = Math.min(nextOutdatedTime, record.lastUpdate + outdatedAfterMs);
+			}
+		}
+		getApplication().getUiHandler().removeCallbacks(outdatedRefresh);
+		if (nextOutdatedTime != Long.MAX_VALUE) {
+			long delay = nextOutdatedTime - System.currentTimeMillis();
+			getApplication().runInUIThread(outdatedRefresh, Math.max(MIN_OUTDATED_REFRESH_DELAY_MS, delay));
+		}
 	}
 
 	private SelectionResult selectRecords(@NonNull RotatedTileBox tileBox,

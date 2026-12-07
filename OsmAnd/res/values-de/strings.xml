@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Kostenlose Version: alle Karten einer Region (Land oder Bundesstaat)\n\n • Android Auto ist kostenlos; letzte Ziele, Google Assistant und Gemini\n\n • Suche rund um einen Ort, bessere Sortierung, Synonyme, Tippfehlertoleranz\n\n • 3D-Gebäude werfen Schatten, Sonnenrichtung einstellbar\n\n • Panoramax: Straßenfotos auf der Karte\n\n • Medienbibliothek: Fotos, Videos und Audionotizen an einem Ort\n\n • Gestrichelte und gepunktete Tracklinien; Reisegeschwindigkeit für die Routenberechnung</string>
     <string name="ais_receive_in_background">AIS-Daten empfangen, auch wenn OsmAnd angehalten wurde.</string>
     <string name="release_5_0">
     • Entdecken Sie top-bewertete POIs im neuen Erkundungsmodus\n\n
