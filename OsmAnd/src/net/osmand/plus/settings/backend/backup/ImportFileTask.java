@@ -16,6 +16,7 @@ import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.ProfileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.QuickActionsSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
+import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
@@ -41,6 +42,7 @@ public class ImportFileTask extends AsyncTask<Void, Void, List<SettingsItem>> {
 	private List<Object> duplicates;
 
 	private final ImportType importType;
+	private final SettingsTransferMode transferMode;
 	private boolean importDone;
 
 	ImportFileTask(@NonNull FileSettingsHelper helper,
@@ -53,6 +55,7 @@ public class ImportFileTask extends AsyncTask<Void, Void, List<SettingsItem>> {
 		this.collectListener = collectListener;
 		this.latestChanges = latestChanges;
 		this.version = version;
+		this.transferMode = SettingsTransferMode.ARCHIVE;
 		importer = new SettingsImporter(app);
 		importType = ImportType.COLLECT;
 	}
@@ -60,6 +63,7 @@ public class ImportFileTask extends AsyncTask<Void, Void, List<SettingsItem>> {
 	ImportFileTask(@NonNull FileSettingsHelper helper,
 				   @NonNull File file,
 				   @NonNull List<SettingsItem> items, String latestChanges, int version,
+				   @NonNull SettingsTransferMode transferMode,
 				   @Nullable ImportListener importListener) {
 		this.helper = helper;
 		this.app = helper.getApp();
@@ -68,7 +72,8 @@ public class ImportFileTask extends AsyncTask<Void, Void, List<SettingsItem>> {
 		this.items = items;
 		this.latestChanges = latestChanges;
 		this.version = version;
-		importer = new SettingsImporter(app);
+		this.transferMode = transferMode;
+		importer = new SettingsImporter(app, transferMode);
 		importType = ImportType.IMPORT;
 	}
 
@@ -83,6 +88,7 @@ public class ImportFileTask extends AsyncTask<Void, Void, List<SettingsItem>> {
 		this.items = items;
 		this.duplicatesListener = duplicatesListener;
 		this.selectedItems = selectedItems;
+		this.transferMode = SettingsTransferMode.ARCHIVE;
 		importer = new SettingsImporter(app);
 		importType = ImportType.CHECK_DUPLICATES;
 	}
@@ -141,7 +147,7 @@ public class ImportFileTask extends AsyncTask<Void, Void, List<SettingsItem>> {
 				break;
 			case IMPORT:
 				if (!Algorithms.isEmpty(items)) {
-					OsmAndTaskManager.executeTask(new ImportFileItemsTask(helper, file, importListener, items));
+					OsmAndTaskManager.executeTask(new ImportFileItemsTask(helper, file, importListener, items, transferMode));
 				}
 				break;
 		}

@@ -268,7 +268,7 @@ public class ProfileSettingsItem extends OsmandSettingsItem {
 			protected void writePreferenceToJson(@NonNull OsmandPreference<?> preference,
 					@NonNull JSONObject json) throws JSONException {
 				if (!appModeBeanPrefsIds.contains(preference.getId())) {
-					preference.writeToJson(json, appMode);
+					preference.writeToJson(json, appMode, getTransferMode());
 				}
 			}
 		};

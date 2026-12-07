@@ -78,7 +78,7 @@ public class GlobalSettingsItem extends OsmandSettingsItem {
 			protected void readPreferenceFromJson(@NonNull OsmandPreference<?> preference, @NonNull JSONObject json) throws JSONException {
 				if ((preference instanceof CommonPreference) && (((CommonPreference<?>) preference).isShared())
 						|| getSettings().APPLICATION_MODE.getId().equals(preference.getId())) {
-					preference.readFromJson(json, null);
+					preference.readFromJson(json, null, getTransferMode());
 				}
 			}
 
@@ -114,7 +114,7 @@ public class GlobalSettingsItem extends OsmandSettingsItem {
 			@Override
 			protected void writePreferenceToJson(@NonNull OsmandPreference<?> preference, @NonNull JSONObject json) throws JSONException {
 				if (getSettings().isExportAvailableForPref(preference)) {
-					preference.writeToJson(json, null);
+					preference.writeToJson(json, null, getTransferMode());
 				}
 			}
 		};

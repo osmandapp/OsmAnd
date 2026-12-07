@@ -4,18 +4,41 @@ import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.osmand.plus.OsmandApplication
+import net.osmand.plus.R
 import net.osmand.plus.keyevent.InputDevicesHelper
 import net.osmand.plus.keyevent.devices.CustomInputDeviceProfile
+import net.osmand.plus.keyevent.devices.DefaultInputDevices.KEYBOARD
+import net.osmand.plus.keyevent.fragments.keyassignments.KeyAssignmentsController
+import net.osmand.plus.keyevent.listener.EventType
+import net.osmand.plus.keyevent.listener.InputDevicesEventListener
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.backend.OsmandSettings
+import net.osmand.plus.settings.backend.backup.SettingsExporter
+import net.osmand.plus.settings.backend.backup.SettingsHelper.ImportListener
+import net.osmand.plus.settings.backend.backup.items.GlobalSettingsItem
+import net.osmand.plus.settings.backend.backup.items.ProfileSettingsItem
+import net.osmand.plus.settings.backend.backup.items.SettingsItem
+import net.osmand.plus.settings.backend.preferences.SettingsTransferMode
+import net.osmand.plus.utils.FileUtils
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 
 @RunWith(AndroidJUnit4::class)
 class CustomInputDevicesMergeTest {
@@ -25,8 +48,11 @@ class CustomInputDevicesMergeTest {
 	private lateinit var helper: InputDevicesHelper
 
 	private var savedGlobalDevices: String? = null
+	private var savedMergedDevices: String? = null
 	private val savedLegacyDevices = mutableMapOf<ApplicationMode, String>()
 	private val savedSelectedDevices = mutableMapOf<ApplicationMode, String>()
+	private val createdFiles = mutableListOf<File>()
+	private val createdModes = mutableListOf<ApplicationMode>()
 
 	@Before
 	fun setUp() {
@@ -36,6 +62,9 @@ class CustomInputDevicesMergeTest {
 
 		if (settings.CUSTOM_EXTERNAL_INPUT_DEVICES.isSet) {
 			savedGlobalDevices = settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get()
+		}
+		if (settings.MERGED_LEGACY_INPUT_DEVICES.isSet) {
+			savedMergedDevices = settings.MERGED_LEGACY_INPUT_DEVICES.get()
 		}
 		for (appMode in ApplicationMode.allPossibleValues()) {
 			if (settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.isSetForMode(appMode)) {
@@ -47,16 +76,29 @@ class CustomInputDevicesMergeTest {
 			settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.resetModeToDefault(appMode)
 		}
 		settings.CUSTOM_EXTERNAL_INPUT_DEVICES.resetToDefault()
+		settings.MERGED_LEGACY_INPUT_DEVICES.resetToDefault()
 		helper.releaseCustomizationCollection()
 	}
 
 	@After
 	fun tearDown() {
+		if (createdModes.isNotEmpty()) {
+			ApplicationMode.deleteCustomModes(createdModes, app)
+			createdModes.clear()
+		}
+		createdFiles.forEach { it.delete() }
+		createdFiles.clear()
 		val globalDevices = savedGlobalDevices
 		if (globalDevices != null) {
 			settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(globalDevices)
 		} else {
 			settings.CUSTOM_EXTERNAL_INPUT_DEVICES.resetToDefault()
+		}
+		val mergedDevices = savedMergedDevices
+		if (mergedDevices != null) {
+			settings.MERGED_LEGACY_INPUT_DEVICES.set(mergedDevices)
+		} else {
+			settings.MERGED_LEGACY_INPUT_DEVICES.resetToDefault()
 		}
 		for (appMode in ApplicationMode.allPossibleValues()) {
 			val legacyDevices = savedLegacyDevices[appMode]
@@ -148,6 +190,413 @@ class CustomInputDevicesMergeTest {
 		assertEquals(emptyList<String>(), customDeviceIds(ApplicationMode.CAR))
 		assertFalse(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.isSet)
 		assertFalse(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.isSetForMode(ApplicationMode.CAR))
+	}
+
+	@Test
+	fun deletingCustomDeviceResetsEveryProfileSelectingIt() {
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.BICYCLE, "custom_1")
+
+		helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
+
+		assertEquals(emptyList<String>(), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.BICYCLE))
+	}
+
+	@Test
+	fun staleCloudSyncDoesNotRevertEditOrRestoreDeletedDevice() {
+		val original = device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A)
+		setLegacyDevices(ApplicationMode.CAR, original)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+
+		// Local edit A -> B, then stale Cloud profile arrives with A
+		editDeviceKeyCode(ApplicationMode.CAR, "custom_1", KeyEvent.KEYCODE_B)
+		readProfileViaSync(ApplicationMode.CAR, "custom_1", original)
+		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(listOf(KeyEvent.KEYCODE_B), selectedDeviceKeyCodes(customDevices(ApplicationMode.CAR), ApplicationMode.CAR))
+
+		// Local delete, then stale Cloud profile arrives with A
+		helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
+		readProfileViaSync(ApplicationMode.CAR, "custom_1", original)
+		assertEquals(emptyList<String>(), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+
+		// Remote Cloud delete of global device, then stale old-client Cloud profile arrives
+		setGlobalDevices(device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_C))
+		assertEquals(listOf("custom_2"), customDeviceIds(ApplicationMode.CAR))
+		setGlobalDevices()
+		readProfileViaSync(ApplicationMode.CAR, "custom_2", device("custom_2", "Keyboard Y", KeyEvent.KEYCODE_C))
+		assertEquals(emptyList<String>(), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+	}
+
+	@Test
+	fun manualReimportAfterEditPreservesBothVersionsWithoutDuplicating() {
+		val original = device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A)
+		setLegacyDevices(ApplicationMode.CAR, original)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		val exportedFile = exportProfileArchive(ApplicationMode.CAR, "reimport_after_edit")
+
+		// Edit locally A -> B
+		editDeviceKeyCode(ApplicationMode.CAR, "custom_1", KeyEvent.KEYCODE_B)
+		assertEquals(listOf(KeyEvent.KEYCODE_B), selectedDeviceKeyCodes(customDevices(ApplicationMode.CAR), ApplicationMode.CAR))
+
+		// Manual re-import keeps edited custom_1(B) AND adds imported custom_1_car(A), selecting A
+		importOsfFile(exportedFile)
+		val afterSecondImport = customDevices(ApplicationMode.CAR)
+		assertEquals(listOf("custom_1", "custom_1_car"), afterSecondImport.map { it.id })
+		assertEquals("custom_1_car", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+		assertEquals(listOf(KeyEvent.KEYCODE_A), selectedDeviceKeyCodes(afterSecondImport, ApplicationMode.CAR))
+		assertEquals(listOf(KeyEvent.KEYCODE_B), afterSecondImport.first { it.id == "custom_1" }.assignmentsCopy.flatMap { it.keyCodes })
+
+		// Third manual re-import of the same archive must not create a 3rd copy
+		importOsfFile(exportedFile)
+		assertEquals(listOf("custom_1", "custom_1_car"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals("custom_1_car", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+	}
+
+	@Test
+	fun manualImportRestoresDeletedDeviceAndSplitCopySeparately() {
+		val carDevice = device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A)
+		val bikeDevice = device("custom_1", "Keyboard X", KeyEvent.KEYCODE_B)
+		setLegacyDevices(ApplicationMode.CAR, carDevice)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		val carFile = exportProfileArchive(ApplicationMode.CAR, "restore_car")
+
+		setLegacyDevices(ApplicationMode.BICYCLE, bikeDevice)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.BICYCLE, "custom_1")
+		assertEquals(listOf("custom_1", "custom_1_bicycle"), customDeviceIds(ApplicationMode.CAR))
+		val bikeFile = writeProfileArchive("restore_bike", ApplicationMode.BICYCLE, "custom_1", bikeDevice)
+
+		// Delete both globally
+		helper.removeCustomDevice(ApplicationMode.CAR, "custom_1")
+		helper.removeCustomDevice(ApplicationMode.BICYCLE, "custom_1_bicycle")
+		assertEquals(emptyList<String>(), customDeviceIds(ApplicationMode.CAR))
+
+		// Importing old bicycle archive restores split copy without reviving deleted custom_1
+		importOsfFile(bikeFile)
+		assertEquals(listOf("custom_1_bicycle"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals("custom_1_bicycle", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.BICYCLE))
+
+		// Stale Cloud sync of deleted custom_1 still does not revive it
+		readProfileViaSync(ApplicationMode.CAR, "custom_1", carDevice)
+		assertEquals(listOf("custom_1_bicycle"), customDeviceIds(ApplicationMode.CAR))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+
+		// Manual import of car archive restores custom_1 under its original id
+		importOsfFile(carFile)
+		assertEquals(setOf("custom_1", "custom_1_bicycle"), customDeviceIds(ApplicationMode.CAR).toSet())
+		assertEquals("custom_1", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+	}
+
+	@Test
+	fun exportBeforeDelayedMigrationWritesMigratedDeviceAndCloudOmitsLegacy() {
+		setGlobalDevices(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_B))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.BICYCLE, "custom_1")
+
+		// Export standalone .osf BEFORE calling getSelectedDevice/getAllDevices
+		val osfFile = exportProfileArchive(ApplicationMode.BICYCLE, "export_before_migration")
+		val profileJson = readZipProfileJson(osfFile, ApplicationMode.BICYCLE)
+		assertEquals("custom_1_bicycle", profileJson.getString(settings.EXTERNAL_INPUT_DEVICE.id))
+		val exportedDevices = JSONObject(profileJson.getString(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id)).getJSONArray("items")
+		assertEquals(1, exportedDevices.length())
+		assertEquals("custom_1_bicycle", exportedDevices.getJSONObject(0).getString("id"))
+		val exportedKeyCode = exportedDevices.getJSONObject(0)
+			.getJSONArray("assignments").getJSONObject(0)
+			.getJSONArray("keycodes").getJSONObject(0).getInt("keycode")
+		assertEquals(KeyEvent.KEYCODE_B, exportedKeyCode)
+
+		// Cloud writer (default non-standalone) must not embed legacy custom devices
+		val cloudJson = writeProfileViaCloud(ApplicationMode.BICYCLE)
+		assertEquals("custom_1_bicycle", cloudJson.getString(settings.EXTERNAL_INPUT_DEVICE.id))
+		assertFalse(cloudJson.has(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id))
+	}
+
+	@Test
+	fun concurrentCloudExportBeforeMigrationSerializesConsistentGlobalAndProfile() {
+		setGlobalDevices(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_B))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.BICYCLE, "custom_1")
+
+		val pool = Executors.newFixedThreadPool(2)
+		try {
+			val start = CountDownLatch(1)
+			val globalFuture = pool.submit<JSONObject> {
+				start.await()
+				val out = ByteArrayOutputStream()
+				GlobalSettingsItem(settings).writer!!.writeToStream(out, null)
+				JSONObject(out.toString(StandardCharsets.UTF_8.name()))
+			}
+			val profileFuture = pool.submit<JSONObject> {
+				start.await()
+				writeProfileViaCloud(ApplicationMode.BICYCLE)
+			}
+			start.countDown()
+
+			val globalJson = globalFuture.get(10, TimeUnit.SECONDS)
+			val profileJson = profileFuture.get(10, TimeUnit.SECONDS)
+			val exportedGlobalItems = JSONObject(globalJson.getString(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.id)).getJSONArray("items")
+			val exportedGlobalIds = (0 until exportedGlobalItems.length()).map { exportedGlobalItems.getJSONObject(it).getString("id") }.toSet()
+
+			assertEquals("custom_1_bicycle", profileJson.getString(settings.EXTERNAL_INPUT_DEVICE.id))
+			assertFalse(profileJson.has(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id))
+			assertEquals(setOf("custom_1", "custom_1_bicycle"), exportedGlobalIds)
+		} finally {
+			pool.shutdownNow()
+		}
+	}
+
+	@Test
+	fun customProfileResetDoesNotRestoreDeletedOrRevertEditedDevice() {
+		val customMode = createCustomMode("custom_reset_test_${System.currentTimeMillis()}")
+		val original = device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A)
+		setLegacyDevices(customMode, original)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(customMode, "custom_1")
+		assertEquals(listOf("custom_1"), customDeviceIds(customMode))
+
+		// Save internal custom profile backup (same path ConfigureProfileFragment resets from)
+		val backupFile = FileUtils.getBackupFileForCustomAppMode(app, customMode.stringKey)
+		backupFile.parentFile?.mkdirs()
+		createdFiles.add(backupFile)
+		SettingsExporter(backupFile, null, true).apply {
+			addSettingsItem(ProfileSettingsItem(app, customMode))
+			export()
+		}
+
+		// Edit device A -> B and switch profile to Keyboard, then Reset to default -> keeps B, no duplicate
+		editDeviceKeyCode(customMode, "custom_1", KeyEvent.KEYCODE_B)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(customMode, KEYBOARD.id)
+		importOsfFile(backupFile, SettingsTransferMode.RESET)
+		assertEquals(listOf("custom_1"), customDeviceIds(customMode))
+		assertEquals("custom_1", settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
+		assertEquals(listOf(KeyEvent.KEYCODE_B), selectedDeviceKeyCodes(customDevices(customMode), customMode))
+
+		// Delete device globally, then Reset to default -> does NOT restore, selects Keyboard
+		helper.removeCustomDevice(customMode, "custom_1")
+		importOsfFile(backupFile, SettingsTransferMode.RESET)
+		assertEquals(emptyList<String>(), customDeviceIds(customMode))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
+
+		// Legacy-less 5.5 backup referencing deleted id also resets cleanly to Keyboard
+		val v55Backup = writeProfileArchive(backupFile, customMode, "custom_1", null)
+		importOsfFile(v55Backup, SettingsTransferMode.RESET)
+		assertEquals(emptyList<String>(), customDeviceIds(customMode))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
+	}
+
+	@Test
+	fun customProfileResetRestoresKeyboardWhenBackupOmitsSelectedDeviceKey() {
+		val customMode = createCustomMode("custom_reset_default_key_${System.currentTimeMillis()}")
+		// Custom profile created with default Keyboard -> backup JSON omits selected_external_input_device
+		val backupFile = FileUtils.getBackupFileForCustomAppMode(app, customMode.stringKey)
+		backupFile.parentFile?.mkdirs()
+		createdFiles.add(backupFile)
+		writeProfileArchive(backupFile, customMode, null, null)
+
+		// Later select custom device X, then Reset to default -> must return to Keyboard
+		setGlobalDevices(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(customMode, "custom_1")
+		assertEquals("custom_1", settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
+
+		importOsfFile(backupFile, SettingsTransferMode.RESET)
+		assertEquals(listOf("custom_1"), customDeviceIds(customMode))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
+	}
+
+	@Test
+	fun customProfileResetPreservesPendingUnmigratedLegacyDevice() {
+		val customMode = createCustomMode("custom_reset_pending_legacy_${System.currentTimeMillis()}")
+		val backupFile = FileUtils.getBackupFileForCustomAppMode(app, customMode.stringKey)
+		backupFile.parentFile?.mkdirs()
+		createdFiles.add(backupFile)
+		writeProfileArchive(backupFile, customMode, null, null)
+
+		// Unmigrated legacy device arrives (e.g. from old Cloud client), then Reset runs before migration
+		setLegacyDevices(customMode, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(customMode, "custom_1")
+
+		importOsfFile(backupFile, SettingsTransferMode.RESET)
+		assertEquals(listOf("custom_1"), customDeviceIds(customMode))
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
+	}
+
+	@Test
+	fun copyProfileBeforeMigrationCopiesMigratedDeviceAndAssignments() {
+		// onlySaved = false ("Copy from another profile") into a temporary custom profile
+		setGlobalDevices(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_B))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		val copiedAllMode = createCustomMode("custom_copy_all_${System.currentTimeMillis()}")
+
+		settings.copyPreferencesFromProfile(ApplicationMode.CAR, copiedAllMode, false)
+
+		val devices = customDevices(ApplicationMode.CAR)
+		assertEquals("custom_1_car", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.CAR))
+		assertEquals("custom_1_car", settings.EXTERNAL_INPUT_DEVICE.getModeValue(copiedAllMode))
+		assertEquals(listOf(KeyEvent.KEYCODE_B), selectedDeviceKeyCodes(devices, copiedAllMode))
+		assertFalse(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.isSetForMode(copiedAllMode))
+
+		// onlySaved = true (new custom profile created from parent before migration)
+		setLegacyDevices(ApplicationMode.PEDESTRIAN, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_C))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.PEDESTRIAN, "custom_1")
+		val copiedSavedMode = createCustomMode("custom_copy_saved_${System.currentTimeMillis()}")
+
+		settings.copyPreferencesFromProfile(ApplicationMode.PEDESTRIAN, copiedSavedMode, true)
+
+		val updatedDevices = customDevices(copiedSavedMode)
+		assertEquals("custom_1_pedestrian", settings.EXTERNAL_INPUT_DEVICE.getModeValue(ApplicationMode.PEDESTRIAN))
+		assertEquals("custom_1_pedestrian", settings.EXTERNAL_INPUT_DEVICE.getModeValue(copiedSavedMode))
+		assertEquals(listOf(KeyEvent.KEYCODE_C), selectedDeviceKeyCodes(updatedDevices, copiedSavedMode))
+		assertFalse(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.isSetForMode(copiedSavedMode))
+	}
+
+	@Test
+	fun profileReaderRecordsWarningOnPreferenceReadFailure() {
+		val customMode = createCustomMode("custom_warn_dedup_${System.currentTimeMillis()}")
+		val item = ProfileSettingsItem(app, customMode)
+		// Both are IntPreferences, so both throw NumberFormatException and test warning deduplication
+		val invalidJson = JSONObject()
+			.put(settings.ACCESSIBILITY_AUTOANNOUNCE_PERIOD.id, "not_an_int_1")
+			.put(settings.DISPLAYED_MARKERS_WIDGETS_COUNT.id, "not_an_int_2")
+		item.reader!!.readFromStream(
+			ByteArrayInputStream(invalidJson.toString().toByteArray(StandardCharsets.UTF_8)), null, null)
+		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+		assertEquals(listOf(app.getString(R.string.settings_item_read_error, item.name)), item.warnings)
+	}
+
+	@Test
+	fun externalGlobalUpdateNotifiesAndKeepsEditControllerSafe() {
+		setGlobalDevices(device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+		val controller = KeyAssignmentsController(app, ApplicationMode.CAR, false)
+		controller.enterEditMode()
+		assertNotNull(controller.deviceOpenedForEditing)
+
+		val latch = CountDownLatch(1)
+		val listener = InputDevicesEventListener { _, event ->
+			if (event == EventType.CUSTOM_DEVICES_CHANGED) {
+				latch.countDown()
+			}
+		}
+		helper.addListener(listener)
+		try {
+			setGlobalDevices()
+			assertTrue(latch.await(5, TimeUnit.SECONDS))
+			assertNull(controller.deviceOpenedForEditing)
+			assertFalse(controller.isDeviceTypeEditable)
+			controller.askSaveChanges()
+			assertFalse(controller.isInEditMode)
+		} finally {
+			helper.removeListener(listener)
+		}
+	}
+
+	private fun setGlobalDevices(vararg devices: JSONObject) {
+		val json = JSONObject().put("items", JSONArray(devices.toList()))
+		settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(json.toString())
+	}
+
+	private fun editDeviceKeyCode(appMode: ApplicationMode, deviceId: String, newKeyCode: Int) {
+		val device = helper.getDeviceById(appMode, deviceId) as CustomInputDeviceProfile
+		val assignment = device.assignmentsCopy.first()
+		helper.updateAssignment(appMode, deviceId, assignment.id, assignment.action!!, listOf(newKeyCode))
+	}
+
+	private fun readProfileViaSync(appMode: ApplicationMode, selectedId: String, vararg legacyDevices: JSONObject) {
+		val profileJson = JSONObject()
+			.put(settings.EXTERNAL_INPUT_DEVICE.id, selectedId)
+			.put(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id,
+				JSONObject().put("items", JSONArray(legacyDevices.toList())).toString())
+		val item = ProfileSettingsItem(app, appMode)
+		item.reader!!.readFromStream(
+			ByteArrayInputStream(profileJson.toString().toByteArray(StandardCharsets.UTF_8)), null, null)
+		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+	}
+
+	private fun writeProfileViaCloud(appMode: ApplicationMode): JSONObject {
+		val out = ByteArrayOutputStream()
+		ProfileSettingsItem(app, appMode).writer!!.writeToStream(out, null)
+		return JSONObject(out.toString(StandardCharsets.UTF_8.name()))
+	}
+
+	private fun exportProfileArchive(appMode: ApplicationMode, name: String): File {
+		val file = File(app.cacheDir, "${name}_${System.nanoTime()}.osf")
+		createdFiles.add(file)
+		SettingsExporter(file, null, true).apply {
+			addSettingsItem(ProfileSettingsItem(app, appMode))
+			export()
+		}
+		return file
+	}
+
+	private fun writeProfileArchive(name: String, appMode: ApplicationMode, selectedId: String, legacyDevice: JSONObject?): File {
+		val file = File(app.cacheDir, "${name}_${System.nanoTime()}.osf")
+		createdFiles.add(file)
+		return writeProfileArchive(file, appMode, selectedId, legacyDevice)
+	}
+
+	private fun writeProfileArchive(file: File, appMode: ApplicationMode, selectedId: String?, legacyDevice: JSONObject?): File {
+		val itemsJson = JSONObject().put("version", 3).put("items", JSONArray().put(JSONObject(ProfileSettingsItem(app, appMode).toJson())))
+		val profileJson = JSONObject()
+		if (selectedId != null) {
+			profileJson.put(settings.EXTERNAL_INPUT_DEVICE.id, selectedId)
+		}
+		if (legacyDevice != null) {
+			profileJson.put(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id,
+				JSONObject().put("items", JSONArray().put(legacyDevice)).toString())
+		}
+		java.util.zip.ZipOutputStream(file.outputStream()).use { zos ->
+			zos.putNextEntry(java.util.zip.ZipEntry("items.json"))
+			zos.write(itemsJson.toString().toByteArray(StandardCharsets.UTF_8))
+			zos.closeEntry()
+			zos.putNextEntry(java.util.zip.ZipEntry(ProfileSettingsItem(app, appMode).defaultFileName))
+			zos.write(profileJson.toString().toByteArray(StandardCharsets.UTF_8))
+			zos.closeEntry()
+		}
+		return file
+	}
+
+	private fun importOsfFile(file: File, transferMode: SettingsTransferMode = SettingsTransferMode.ARCHIVE) {
+		val latch = CountDownLatch(1)
+		var imported = false
+		app.fileSettingsHelper.collectSettings(file, "", 1) { succeed, _, items ->
+			if (!succeed) {
+				latch.countDown()
+				return@collectSettings
+			}
+			items.forEach { it.isShouldReplace = true }
+			app.fileSettingsHelper.importSettings(file, items, "", 1, transferMode, object : ImportListener {
+				override fun onImportFinished(succeed: Boolean, needRestart: Boolean, items: MutableList<SettingsItem>) {
+					imported = succeed
+					latch.countDown()
+				}
+			})
+		}
+		assertTrue("Import timed out for ${file.name}", latch.await(15, TimeUnit.SECONDS))
+		assertTrue("Import failed for ${file.name}", imported)
+		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+	}
+
+	private fun readZipProfileJson(file: File, appMode: ApplicationMode): JSONObject {
+		val entryName = ProfileSettingsItem(app, appMode).defaultFileName
+		ZipFile(file).use { zip ->
+			val entry = zip.getEntry(entryName)
+			assertNotNull("Missing $entryName in ${file.name}", entry)
+			return JSONObject(zip.getInputStream(entry).bufferedReader(StandardCharsets.UTF_8).readText())
+		}
+	}
+
+	private fun createCustomMode(key: String): ApplicationMode {
+		val builder = ApplicationMode.createCustomMode(ApplicationMode.CAR, key, app)
+			.setUserProfileName(key)
+		val mode = ApplicationMode.saveProfile(builder, app)
+		createdModes.add(mode)
+		return mode
 	}
 
 	private fun setLegacyDevices(appMode: ApplicationMode, vararg devices: JSONObject) {

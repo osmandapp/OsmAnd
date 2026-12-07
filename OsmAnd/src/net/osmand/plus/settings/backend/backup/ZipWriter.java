@@ -8,6 +8,7 @@ import net.osmand.plus.backup.BackupUtils;
 import net.osmand.plus.settings.backend.backup.items.AttachedMediaSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
+import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
@@ -29,6 +30,7 @@ public class ZipWriter extends AbstractWriter {
 	public void write(@NonNull SettingsItem item) throws IOException {
 		SettingsItemWriter<? extends SettingsItem> itemWriter = item.getWriter();
 		if (itemWriter != null) {
+			itemWriter.setTransferMode(SettingsTransferMode.ARCHIVE);
 			String fileName = item.getFileName();
 			if (Algorithms.isEmpty(fileName)) {
 				fileName = item.getDefaultFileName();

@@ -9,6 +9,7 @@ import net.osmand.StateChangedListener;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.settings.backend.backup.SettingsHelper.ImportListener;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
+import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,10 +29,11 @@ public class ImportFileItemsTask extends AsyncTask<Void, Void, Boolean> {
 	ImportFileItemsTask(@NonNull FileSettingsHelper helper,
 						@NonNull File file,
 						@Nullable ImportListener listener,
-						@NonNull List<SettingsItem> items) {
+						@NonNull List<SettingsItem> items,
+						@NonNull SettingsTransferMode transferMode) {
 		this.helper = helper;
 		this.app = helper.getApp();
-		importer = new SettingsImporter(app);
+		importer = new SettingsImporter(app, transferMode);
 		this.file = file;
 		this.listener = listener;
 		this.items = items;

@@ -113,6 +113,10 @@ public abstract class CommonPreference<T> extends PreferenceWithListener<T> {
 		return this;
 	}
 
+	public boolean canBeCopiedOrReset() {
+		return !isGlobal();
+	}
+
 	public final CommonPreference<T> makeShared() {
 		shared = true;
 		return this;
@@ -136,6 +140,10 @@ public abstract class CommonPreference<T> extends PreferenceWithListener<T> {
 			defaultValues = new LinkedHashMap<>();
 		}
 		defaultValues.put(mode, defValue);
+	}
+
+	public boolean copyModeValue(@NonNull ApplicationMode from, @NonNull ApplicationMode to) {
+		return setModeValue(to, getModeValue(from));
 	}
 
 	@Override

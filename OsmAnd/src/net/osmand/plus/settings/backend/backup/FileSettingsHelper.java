@@ -12,6 +12,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.settings.backend.backup.exporttype.AttachedMediaExportType;
 import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
+import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 import net.osmand.plus.utils.AndroidUtils;
 
 import java.io.File;
@@ -135,7 +136,14 @@ public class FileSettingsHelper extends SettingsHelper {
 
 	public void importSettings(@NonNull File settingsFile, @NonNull List<SettingsItem> items,
 							   String latestChanges, int version, @Nullable ImportListener listener) {
-		OsmAndTaskManager.executeTask(new ImportFileTask(this, settingsFile, items, latestChanges, version, listener));
+		importSettings(settingsFile, items, latestChanges, version, SettingsTransferMode.ARCHIVE, listener);
+	}
+
+	public void importSettings(@NonNull File settingsFile, @NonNull List<SettingsItem> items,
+							   String latestChanges, int version,
+							   @NonNull SettingsTransferMode transferMode,
+							   @Nullable ImportListener listener) {
+		OsmAndTaskManager.executeTask(new ImportFileTask(this, settingsFile, items, latestChanges, version, transferMode, listener));
 	}
 
 	public void exportSettings(@NonNull File fileDir, @NonNull String fileName,

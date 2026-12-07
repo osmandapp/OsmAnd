@@ -33,7 +33,15 @@ public interface OsmandPreference<T> {
 
 	boolean writeToJson(JSONObject json, ApplicationMode appMode) throws JSONException;
 
+	default boolean writeToJson(JSONObject json, ApplicationMode appMode, SettingsTransferMode mode) throws JSONException {
+		return writeToJson(json, appMode);
+	}
+
 	void readFromJson(JSONObject json, ApplicationMode appMode) throws JSONException;
+
+	default void readFromJson(JSONObject json, ApplicationMode appMode, SettingsTransferMode mode) throws JSONException {
+		readFromJson(json, appMode);
+	}
 
 	String asString();
 

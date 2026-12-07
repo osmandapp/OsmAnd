@@ -45,6 +45,7 @@ import net.osmand.plus.profiles.SelectCopyAppModeBottomSheet.CopyAppModePrefsLis
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.backup.SettingsHelper.ImportListener;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
+import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 import net.osmand.plus.settings.bottomsheets.ResetProfilePrefsBottomSheet;
 import net.osmand.plus.settings.bottomsheets.ResetProfilePrefsBottomSheet.ResetAppModePrefsListener;
 import net.osmand.plus.settings.fragments.configureitems.ConfigureMenuRootFragment;
@@ -194,7 +195,7 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 	}
 
 	private void importBackupSettingsItems(File file, List<SettingsItem> items) {
-		app.getFileSettingsHelper().importSettings(file, items, "", 1, new ImportListener() {
+		app.getFileSettingsHelper().importSettings(file, items, "", 1, SettingsTransferMode.RESET, new ImportListener() {
 			@Override
 			public void onImportFinished(boolean succeed, boolean needRestart, @NonNull List<SettingsItem> items) {
 				app.showToastMessage(R.string.profile_prefs_reset_successful);

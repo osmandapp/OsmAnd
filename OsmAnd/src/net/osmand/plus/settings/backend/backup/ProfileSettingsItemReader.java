@@ -10,11 +10,13 @@ import androidx.annotation.Nullable;
 
 import net.osmand.plus.AppVersionUpgradeOnInit;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.R;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.ApplicationModeBean;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.backup.items.ProfileSettingsItem;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
+import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 import net.osmand.plus.settings.coordinates.CoordinateFormatSettingsStorage;
 import net.osmand.plus.settings.enums.SunPositionMode;
 import net.osmand.plus.settings.enums.WidgetSize;
@@ -44,7 +46,7 @@ public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends Os
 	protected void readPreferenceFromJson(@NonNull OsmandPreference<?> preference,
 			@NonNull JSONObject json) throws JSONException {
 		if (!appModeBeanPrefsIds.contains(preference.getId())) {
-			preference.readFromJson(json, settingsItem.getAppMode());
+			preference.readFromJson(json, settingsItem.getAppMode(), getTransferMode());
 		}
 	}
 
@@ -57,6 +59,9 @@ public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends Os
 			OsmandSettings settings = app.getSettings();
 			ApplicationMode appMode = settingsItem.getAppMode();
 			Map<String, OsmandPreference<?>> prefs = settings.getRegisteredPreferences();
+			if (getTransferMode() == SettingsTransferMode.RESET) {
+				resetMissingPreferences(json, settings, appMode, prefs);
+			}
 			Iterator<String> iterator = json.keys();
 			while (iterator.hasNext()) {
 				String key = iterator.next();
@@ -78,15 +83,34 @@ public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends Os
 						}
 					} catch (Exception e) {
 						SettingsHelper.LOG.error("Failed to read preference: " + key, e);
+						String warning = app.getString(R.string.settings_item_read_error, settingsItem.getName());
+						if (!settingsItem.getWarnings().contains(warning)) {
+							settingsItem.getWarnings().add(warning);
+						}
 					}
 				} else {
 					SettingsHelper.LOG.warn("No preference while importing settings: " + key);
 				}
 			}
 			migrateLegacyCoordinateFormat(json, settings, appMode);
+			if (getTransferMode() == SettingsTransferMode.RESET) {
+				settings.setAppModeCustomProperties();
+			}
 			long lastModifiedTime = settingsItem.getLastModifiedTime();
 			settings.setLastModePreferencesEditTime(appMode, lastModifiedTime);
 		});
+	}
+
+	private void resetMissingPreferences(@NonNull JSONObject json, @NonNull OsmandSettings settings,
+			@NonNull ApplicationMode appMode, @NonNull Map<String, OsmandPreference<?>> prefs) {
+		for (OsmandPreference<?> pref : prefs.values()) {
+			if (settings.prefCanBeCopiedOrReset(pref)
+					&& !appModeBeanPrefsIds.contains(pref.getId())
+					&& !json.has(pref.getId())
+					&& pref.isSetForMode(appMode)) {
+				pref.resetModeToDefault(appMode);
+			}
+		}
 	}
 
 	private void migrateLegacyCoordinateFormat(@NonNull JSONObject json,

@@ -10,6 +10,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupUtils;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
+import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 import net.osmand.util.Algorithms;
 
 import org.json.JSONException;
@@ -31,9 +32,15 @@ import java.util.zip.ZipInputStream;
 class SettingsImporter {
 
 	private final OsmandApplication app;
+	private final SettingsTransferMode transferMode;
 
 	SettingsImporter(@NonNull OsmandApplication app) {
+		this(app, SettingsTransferMode.ARCHIVE);
+	}
+
+	SettingsImporter(@NonNull OsmandApplication app, @NonNull SettingsTransferMode transferMode) {
 		this.app = app;
+		this.transferMode = transferMode;
 	}
 
 	List<SettingsItem> collectItems(@NonNull File file) throws IllegalArgumentException, IOException {
@@ -144,6 +151,7 @@ class SettingsImporter {
 					try {
 						SettingsItemReader<? extends SettingsItem> reader = item.getReader();
 						if (reader != null) {
+							reader.setTransferMode(transferMode);
 							reader.readFromStream(ois, file, fileName);
 						}
 						item.applyAdditionalParams(reader);
