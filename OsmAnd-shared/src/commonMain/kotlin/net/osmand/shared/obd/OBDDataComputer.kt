@@ -293,6 +293,7 @@ object OBDDataComputer {
 		private var values: List<OBDDataField<Any>> = ArrayList()
 		private var levelSamples: List<OBDDataField<Any>> = ArrayList()
 		private var lastFuelValue: Any? = null
+		private var distancePerLevelPercent: Double? = null
 		private var lastFuelReadingTime = 0L
 		private var fuelNoData = false
 		private var currentLevel: Float? = null
@@ -304,6 +305,7 @@ object OBDDataComputer {
 			values = ArrayList()
 			levelSamples = ArrayList()
 			lastFuelValue = null
+			distancePerLevelPercent = null
 			lastFuelReadingTime = 0L
 			fuelNoData = false
 			currentLevel = null
@@ -313,6 +315,12 @@ object OBDDataComputer {
 		}
 
 		fun computeValue(): Any? {
+			if (type in FUEL_LEVEL_DIFF_TYPES && isFuelLevelLost()) {
+				lastFuelValue = null
+				distancePerLevelPercent = null
+				value = null
+				return "N/A"
+			}
 			if (cachedVersion != version) {
 				val v = version
 				value = if (type in FUEL_LEVEL_DIFF_TYPES) computeFuelLevelDiff() else compute()
@@ -321,15 +329,15 @@ object OBDDataComputer {
 			return value
 		}
 
-		// A history restart, a filtered result or a short loss of readings keeps the last value;
-		// it goes only when the level has not been read for FUEL_LVL_MAX_GAP_SECONDS
-		private fun computeFuelLevelDiff(): Any? {
-			val readingLost = lastFuelReadingTime == 0L
+		private fun isFuelLevelLost(): Boolean {
+			val readingExpired = lastFuelReadingTime == 0L
 					|| currentTimeMillis() - lastFuelReadingTime > FUEL_LVL_MAX_GAP_SECONDS * 1000L
-			if (fuelNoData && readingLost) {
-				lastFuelValue = null
-				return "N/A"
-			}
+			return fuelNoData && readingExpired
+		}
+
+		// A history restart or a filtered result keeps the last value. A failed reading does not
+		// get here: the GPS history is short, so the last interval can be computed only once.
+		private fun computeFuelLevelDiff(): Any? {
 			val result = compute()
 			if (result is Number && !result.toDouble().isNaN()) {
 				lastFuelValue = result
@@ -427,6 +435,7 @@ object OBDDataComputer {
 							if (dist > 0) {
 								val lastPerc = last.value.toFloat()
 								log.debug("left km. fuelLvl $lastPerc; distance $dist; difPercent $diffPerc; result ${lastPerc * dist / diffPerc}")
+								distancePerLevelPercent = dist / diffPerc
 								return lastPerc * dist / diffPerc
 							}
 						}
@@ -551,8 +560,6 @@ object OBDDataComputer {
 			// the dispatcher repeats its cached reading object when a request fails
 			if (data === OBDDataField.NO_DATA || data === prevSample) {
 				fuelNoData = true
-				// recompute to drop the last value once the readings are lost for too long
-				version++
 				return
 			}
 			fuelNoData = false
@@ -570,7 +577,10 @@ object OBDDataComputer {
 				}
 			}
 			val windowStart = now - FUEL_LVL_WINDOW_SECONDS * 1000L
-			levelSamples = KCollectionUtils.addToList(levelSamples.filter { it.timestamp >= windowStart }, data)
+			val samples = KCollectionUtils.addToList(levelSamples, data)
+			// a slow adapter gives fewer readings than needed in the window, so the window grows for it
+			val samplesToKeep = max(samples.count { it.timestamp >= windowStart }, FUEL_LVL_MIN_SAMPLES)
+			levelSamples = samples.takeLast(samplesToKeep)
 			val first = levelSamples.first()
 			if (levelSamples.size < FUEL_LVL_MIN_SAMPLES || now - first.timestamp < FUEL_LVL_WINDOW_SECONDS * 1000L / 2) {
 				return
@@ -586,16 +596,19 @@ object OBDDataComputer {
 				// when the level was reached is unknown, so the history starts from the next drop
 				log.debug("Fuel level history restarted. last $lastLvl; new $newLvl")
 				currentLevel = newLvl
-				if (values.isNotEmpty()) {
-					version++
-					values = emptyList()
+				values = emptyList()
+				if (type == FUEL_LEFT_KM) {
+					// the consumption is kept, the range has to follow the new level
+					lastFuelValue = distancePerLevelPercent?.let { newLvl * it }
 				}
+				version++
 			}
 		}
 
 		fun resetLocations() {
 			values = ArrayList()
 			lastFuelValue = null
+			distancePerLevelPercent = null
 		}
 
 		fun cleanup(now: Long) {

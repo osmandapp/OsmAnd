@@ -11,6 +11,7 @@ import net.osmand.shared.util.PlatformUtil
 import java.lang.reflect.Proxy
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,9 +25,13 @@ class OBDFuelConsumptionTest {
 		private const val START_LEVEL = 80.0
 		private const val SPEED_MPS = 60 / 3.6
 		private const val METERS_PER_DEGREE = 111_195.0
+		private const val MEDIAN_LAG_SECONDS = 15
+		private const val GPS_HISTORY_SECONDS = 5 * 60
 	}
 
 	private class Sample(val time: Long, val value: Any?)
+
+	private val registeredWidgets = ArrayList<OBDComputerWidget>()
 
 	@BeforeTest
 	fun setUp() {
@@ -38,6 +43,12 @@ class OBDFuelConsumptionTest {
 		}
 		PlatformUtil.initialize(context)
 		OBDDataComputer.locations = emptyList()
+	}
+
+	@AfterTest
+	fun tearDown() {
+		registeredWidgets.forEach { OBDDataComputer.removeWidget(it) }
+		registeredWidgets.clear()
 	}
 
 	@Test
@@ -191,6 +202,91 @@ class OBDFuelConsumptionTest {
 	}
 
 	@Test
+	fun failedReadingKeepsValueWhenGpsHistoryNoLongerCoversInterval() {
+		assertFailedReadingKeepsValue { widget, _ ->
+			widget.acceptValue(mapOf(OBDCommand.OBD_FUEL_LEVEL_COMMAND to OBDDataField.NO_DATA))
+		}
+	}
+
+	@Test
+	fun repeatedCachedReadingKeepsValueWhenGpsHistoryNoLongerCoversInterval() {
+		assertFailedReadingKeepsValue { widget, lastReading ->
+			widget.acceptValue(lastReading)
+		}
+	}
+
+	@Test
+	fun slowPollingProducesRate() {
+		for ((periodSeconds, tolerance) in listOf(8 to 0.15, 16 to 0.25, 40 to 0.6)) {
+			val widget = widget(OBDTypeWidget.FUEL_CONSUMPTION_RATE_LITER_HOUR)
+			val samples = feed(listOf(widget), start(), 60 * 60, periodSeconds) { sec -> level(6.0, sec) }
+
+			assertNoNegative(samples)
+			assertClose(6.0, lastNumber(samples), tolerance)
+		}
+	}
+
+	@Test
+	fun slowPollingProducesRateAfterTwoDrops() {
+		val widget = widget(OBDTypeWidget.FUEL_CONSUMPTION_RATE_LITER_HOUR)
+		// 6 L/h takes one sensor step in about 146 s: the second drop is confirmed within 6 minutes
+		val samples = feed(listOf(widget), start(), 6 * 60, 8) { sec -> level(6.0, sec) }
+
+		assertClose(6.0, lastNumber(samples), 0.15)
+	}
+
+	@Test
+	fun rangeFollowsLevelAfterRefuel() {
+		val start = start()
+		val driveSeconds = 20 * 60
+		val afterSeconds = 60
+		OBDDataComputer.locations = drivenLocations(start, driveSeconds + afterSeconds)
+		val widget = widget(OBDTypeWidget.FUEL_LEFT_KM)
+		val before = feed(widget, start, driveSeconds) { sec -> level(6.0, sec) }
+		// 6 L/h at 60 km/h is 10 L/100 km
+		val metersPerLevelPercent = TANK_LITERS / 100 / 10.0 * 100_000
+		assertClose(level(6.0, driveSeconds) * metersPerLevelPercent, lastNumber(before), 0.05)
+
+		val refueledLevel = quantize(level(6.0, driveSeconds) + 15)
+		val after = feed(widget, start + driveSeconds * 1000L, afterSeconds) { refueledLevel }
+
+		assertTrue(after.all { it.value is Number }, "the range stays on screen while the refuel is being confirmed")
+		assertClose(refueledLevel * metersPerLevelPercent, lastNumber(after), 0.05)
+	}
+
+	@Test
+	fun rangeFollowsLevelAfterRefuelDuringStop() {
+		val start = start()
+		val driveSeconds = 20 * 60
+		val stopSeconds = 10 * 60
+		val afterSeconds = 60
+		OBDDataComputer.locations = drivenLocations(start, driveSeconds)
+		val widget = widget(OBDTypeWidget.FUEL_LEFT_KM)
+		feed(widget, start, driveSeconds) { sec -> level(6.0, sec) }
+		val metersPerLevelPercent = TANK_LITERS / 100 / 10.0 * 100_000
+
+		// the engine is off while refuelling: no readings
+		val refueledLevel = quantize(level(6.0, driveSeconds) + 15)
+		val after = feed(widget, start + (driveSeconds + stopSeconds) * 1000L, afterSeconds) { refueledLevel }
+
+		assertClose(refueledLevel * metersPerLevelPercent, lastNumber(after), 0.05)
+	}
+
+	@Test
+	fun smallRiseDoesNotChangeRange() {
+		val start = start()
+		val driveSeconds = 20 * 60
+		val afterSeconds = 120
+		OBDDataComputer.locations = drivenLocations(start, driveSeconds + afterSeconds)
+		val widget = widget(OBDTypeWidget.FUEL_LEFT_KM)
+		val before = feed(widget, start, driveSeconds) { sec -> level(6.0, sec) }
+		val risenLevel = level(6.0, driveSeconds) + 3 * step()
+		val after = feed(widget, start + driveSeconds * 1000L, afterSeconds) { risenLevel }
+
+		assertEquals(lastNumber(before), lastNumber(after))
+	}
+
+	@Test
 	fun unsupportedFuelLevelIsNotAvailable() {
 		val widget = widget(OBDTypeWidget.FUEL_CONSUMPTION_RATE_LITER_HOUR)
 		widget.acceptValue(mapOf(OBDCommand.OBD_FUEL_LEVEL_COMMAND to OBDDataField.NO_DATA))
@@ -212,12 +308,18 @@ class OBDFuelConsumptionTest {
 	private fun reading(level: Double, time: Long) = OBDDataField<Any>(level.toFloat()).also { it.timestamp = time }
 
 	private fun feed(widget: OBDComputerWidget, start: Long, seconds: Int, level: (Int) -> Double) =
-		feed(listOf(widget), start, seconds, level)
+		feed(listOf(widget), start, seconds, 1, level)
 
-	// one reading a second; the samples are the values of the first widget
-	private fun feed(widgets: List<OBDComputerWidget>, start: Long, seconds: Int, level: (Int) -> Double): List<Sample> {
+	// the samples are the values of the first widget
+	private fun feed(
+		widgets: List<OBDComputerWidget>,
+		start: Long,
+		seconds: Int,
+		periodSeconds: Int = 1,
+		level: (Int) -> Double
+	): List<Sample> {
 		val samples = ArrayList<Sample>()
-		for (sec in 0 until seconds) {
+		for (sec in 0 until seconds step periodSeconds) {
 			val time = start + sec * 1000L
 			val data = mapOf(OBDCommand.OBD_FUEL_LEVEL_COMMAND to reading(level(sec), time))
 			widgets.forEach { it.acceptValue(data) }
@@ -228,6 +330,45 @@ class OBDFuelConsumptionTest {
 
 	private fun drivenLocations(start: Long, seconds: Int) = (0..seconds).map { sec ->
 		OBDLocation(start + sec * 1000L, KLatLon(sec * SPEED_MPS / METERS_PER_DEGREE, 0.0))
+	}
+
+	// The consumption of the last interval is computed while the GPS history covers it. Then the
+	// level stays the same until the history, kept for 5 minutes, loses the first half of that interval.
+	private fun assertFailedReadingKeepsValue(
+		failedPoll: (OBDComputerWidget, Map<OBDCommand, OBDDataField<Any>>) -> Unit
+	) {
+		val type = OBDTypeWidget.FUEL_CONSUMPTION_RATE_LITER_KM
+		val widget = OBDDataComputer.registerWidget(type, type.defaultAverageTime)
+		registeredWidgets.add(widget)
+		val driveSeconds = 10 * 60
+		val confirmSeconds = 30
+		val dropSeconds = (1 until driveSeconds).filter { level(12.0, it) != level(12.0, it - 1) }
+		val lastIntervalMiddle = (dropSeconds[dropSeconds.size - 2] + dropSeconds.last()) / 2 + MEDIAN_LAG_SECONDS
+		val endToNowSeconds = 5
+		val totalSeconds = lastIntervalMiddle + GPS_HISTORY_SECONDS - endToNowSeconds
+		val start = currentTimeMillis() - (totalSeconds + endToNowSeconds) * 1000L
+		val locations = drivenLocations(start, totalSeconds)
+		val lastLevel = level(12.0, driveSeconds)
+
+		OBDDataComputer.locations = locations.take(driveSeconds + confirmSeconds)
+		feed(widget, start, driveSeconds) { sec -> level(12.0, sec) }
+		feed(widget, start + driveSeconds * 1000L, confirmSeconds) { lastLevel }
+		var lastReading = emptyMap<OBDCommand, OBDDataField<Any>>()
+		for (sec in driveSeconds + confirmSeconds until totalSeconds) {
+			val time = start + sec * 1000L
+			OBDDataComputer.registerLocation(locations[sec])
+			lastReading = mapOf(OBDCommand.OBD_FUEL_LEVEL_COMMAND to reading(lastLevel, time))
+			widget.acceptValue(lastReading)
+		}
+		val shown = widget.computeValue()
+		// 12 L/h at 60 km/h
+		assertClose(20.0, (shown as Number).toDouble(), 0.05)
+		val historyStartSeconds = (OBDDataComputer.locations.first().time - start) / 1000
+		assertTrue(abs(historyStartSeconds - lastIntervalMiddle) <= 2, "the GPS history starts at $historyStartSeconds s, not in the middle of the last interval")
+
+		failedPoll(widget, lastReading)
+
+		assertEquals(shown, widget.computeValue())
 	}
 
 	private fun lastNumber(samples: List<Sample>): Double {
