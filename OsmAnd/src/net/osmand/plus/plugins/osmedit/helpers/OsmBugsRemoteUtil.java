@@ -75,6 +75,21 @@ public class OsmBugsRemoteUtil implements OsmBugsUtil {
 		return null;
 	}
 
+	/**
+	 * Hashtag appended to new notes so mappers can filter them by app and version, e.g. "#OsmAnd 5.5.3".
+	 * Dev builds carry a build suffix ("5.6.0#12345Z"), which is dropped.
+	 */
+	@NonNull
+	private String getAppTag() {
+		String version = Version.getAppVersion(app);
+		int suffix = version.indexOf('#');
+		if (suffix >= 0) {
+			version = version.substring(0, suffix);
+		}
+		version = version.trim();
+		return Algorithms.isEmpty(version) ? "#OsmAnd" : "#OsmAnd " + version;
+	}
+
 	public OsmBugResult commit(OsmNotesPoint point, String text, Action action, boolean anonymous) {
 		StringBuilder b = new StringBuilder();
 		String msg = "";
@@ -83,7 +98,7 @@ public class OsmBugsRemoteUtil implements OsmBugsUtil {
 				b.append(getNotesApi()).append("?");
 				b.append("lat=").append(point.getLatitude());
 				b.append("&lon=").append(point.getLongitude());
-				b.append("&text=").append(URLEncoder.encode(text + "\n\n#OsmAnd", "UTF-8"));
+				b.append("&text=").append(URLEncoder.encode(text + "\n\n" + getAppTag(), "UTF-8"));
 				msg = "Creating bug";
 			} else {
 				b.append(getNotesApi()).append("/");
