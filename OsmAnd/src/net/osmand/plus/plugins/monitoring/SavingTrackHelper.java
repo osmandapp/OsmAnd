@@ -55,6 +55,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInformationListener {
 
@@ -106,6 +107,8 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	private long lastTimeFileSaved;
 
 	private ApplicationMode lastRoutingApplicationMode;
+
+	private final AtomicInteger savesInProgress = new AtomicInteger();
 
 	public SavingTrackHelper(@NonNull OsmandApplication app) {
 		super(app, DATABASE_NAME, null, DATABASE_VERSION);
@@ -189,7 +192,11 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 		return res;
 	}
 
-	public synchronized boolean hasDataToSave() {
+	public boolean hasDataToSave() {
+		return savesInProgress.get() > 0 || hasRecordedData();
+	}
+
+	private synchronized boolean hasRecordedData() {
 		try {
 			SQLiteDatabase db = getWritableDatabase();
 			if (db != null) {
@@ -228,7 +235,16 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	/**
 	 * @return warnings, gpxFilesByName
 	 */
-	public synchronized SaveGpxResult saveDataToGpx(@NonNull File dir) {
+	public SaveGpxResult saveDataToGpx(@NonNull File dir) {
+		savesInProgress.incrementAndGet();
+		try {
+			return saveRecordedData(dir);
+		} finally {
+			savesInProgress.decrementAndGet();
+		}
+	}
+
+	private synchronized SaveGpxResult saveRecordedData(@NonNull File dir) {
 		List<String> warnings = new ArrayList<>();
 		Map<String, GpxFile> gpxFilesByName = new LinkedHashMap<>();
 		dir.mkdirs();
