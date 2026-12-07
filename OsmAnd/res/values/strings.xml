@@ -11,6 +11,9 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="copy_poi">Copy POI</string>
+	<string name="paste_poi">Paste POI</string>
+	<string name="poi_copied_paste_hint">POI copied. Long-press another place on the map and choose \"Paste POI\".</string>
 	<string name="vessel_parameters">Vessel parameters</string>
 	<string name="storage_unavailable_title">Data folder unavailable</string>
 	<string name="storage_unavailable_description">OsmAnd could not access %1$s at startup and is using internal storage temporarily. Cloud sync is paused. Restore access to the folder and restart OsmAnd.</string>
