@@ -287,11 +287,14 @@ object OBDDataComputer {
 		}
 	}
 
+	private class FuelLevelDrop(val time: Long, val valueBefore: Any?, val distancePerLevelPercentBefore: Double?)
+
 	class OBDComputerWidget(
 		val type: OBDTypeWidget,
 		var averageTimeSeconds: Int) {
 		private var values: List<OBDDataField<Any>> = ArrayList()
 		private var levelSamples: List<OBDDataField<Any>> = ArrayList()
+		private var levelDrops: List<FuelLevelDrop> = ArrayList()
 		private var lastFuelValue: Any? = null
 		private var distancePerLevelPercent: Double? = null
 		private var lastFuelReadingTime = 0L
@@ -304,6 +307,7 @@ object OBDDataComputer {
 		fun clearData() {
 			values = ArrayList()
 			levelSamples = ArrayList()
+			levelDrops = ArrayList()
 			lastFuelValue = null
 			distancePerLevelPercent = null
 			lastFuelReadingTime = 0L
@@ -571,6 +575,7 @@ object OBDDataComputer {
 				log.debug("Fuel level history restarted after a gap of ${(now - prevSample.timestamp) / 1000} s")
 				levelSamples = emptyList()
 				currentLevel = null
+				levelDrops = emptyList()
 				if (values.isNotEmpty()) {
 					version++
 					values = emptyList()
@@ -592,21 +597,50 @@ object OBDDataComputer {
 				currentLevel = newLvl
 				version++
 				values = KCollectionUtils.addToList(values, OBDDataField<Any>(newLvl).also { it.timestamp = now })
+				val oldestLevelTime = values.first().timestamp
+				levelDrops = KCollectionUtils.addToList(
+					levelDrops.filter { it.time >= oldestLevelTime },
+					FuelLevelDrop(now, value, distancePerLevelPercent))
 			} else if (lastLvl == null || newLvl - lastLvl >= REFUEL_MIN_LEVEL_INCREASE) {
 				// when the level was reached is unknown, so the history starts from the next drop
 				log.debug("Fuel level history restarted. last $lastLvl; new $newLvl")
 				currentLevel = newLvl
 				values = emptyList()
+				levelDrops = emptyList()
 				if (type == FUEL_LEFT_KM) {
 					// the consumption is kept, the range has to follow the new level
 					lastFuelValue = distancePerLevelPercent?.let { newLvl * it }
 				}
 				version++
+			} else {
+				val lowestInWindow = levelSamples.minOf { (it.value as Number).toFloat() }
+				if (lowestInWindow > lastLvl) {
+					revertDropsBelow(lowestInWindow)
+				}
+			}
+		}
+
+		// The whole window is above the accepted level, so the reading only dipped for a while.
+		// The drops taken during the dip go away together with the values computed from them.
+		// The last interval is not computed again: the GPS history may not cover it any more.
+		private fun revertDropsBelow(level: Float) {
+			log.debug("Fuel level came back. last $currentLevel; new $level")
+			currentLevel = level
+			val firstFalseLevel = values.firstOrNull { (it.value as Number).toFloat() < level } ?: return
+			val firstFalseDrop = levelDrops.firstOrNull { it.time == firstFalseLevel.timestamp }
+			values = values.filter { it.timestamp < firstFalseLevel.timestamp }
+			levelDrops = levelDrops.filter { it.time < firstFalseLevel.timestamp }
+			if (firstFalseDrop != null) {
+				val valueBefore = firstFalseDrop.valueBefore
+				value = valueBefore
+				lastFuelValue = valueBefore.takeIf { it is Number && !it.toDouble().isNaN() }
+				distancePerLevelPercent = firstFalseDrop.distancePerLevelPercentBefore
 			}
 		}
 
 		fun resetLocations() {
 			values = ArrayList()
+			levelDrops = ArrayList()
 			lastFuelValue = null
 			distancePerLevelPercent = null
 		}

@@ -283,7 +283,38 @@ class OBDFuelConsumptionTest {
 		val risenLevel = level(6.0, driveSeconds) + 3 * step()
 		val after = feed(widget, start + driveSeconds * 1000L, afterSeconds) { risenLevel }
 
-		assertEquals(lastNumber(before), lastNumber(after))
+		// the range goes back to the one computed at that level, not up as after a refuel
+		assertClose(lastNumber(before), lastNumber(after), 0.05)
+	}
+
+	@Test
+	fun longDipIsRevertedWhenLevelComesBack() {
+		val start = start()
+		val seconds = 40 * 60
+		val dipStart = 10 * 60
+		val dipSeconds = 90
+		OBDDataComputer.locations = drivenLocations(start, seconds)
+		val perHour = widget(OBDTypeWidget.FUEL_CONSUMPTION_RATE_LITER_HOUR)
+		val perDistance = widget(OBDTypeWidget.FUEL_CONSUMPTION_RATE_LITER_KM)
+		val range = widget(OBDTypeWidget.FUEL_LEFT_KM)
+		val widgets = listOf(perHour, perDistance, range)
+		val expected = listOf(6.0, 10.0, null)
+		val dippedLevel: (Int) -> Double = { sec ->
+			val level = level(6.0, sec)
+			if (sec in dipStart until dipStart + dipSeconds) level - 3 * step() else level
+		}
+		val recoverySeconds = dipSeconds + 45
+		for (index in widgets.indices) {
+			val widget = widgets[index]
+			val samples = feed(widget, start, seconds, dippedLevel)
+			val beforeDip = (samples[dipStart - 1].value as Number).toDouble()
+			val afterDip = samples.drop(dipStart + recoverySeconds)
+			val firstAfterDip = (afterDip.first().value as Number).toDouble()
+
+			assertEquals(beforeDip, firstAfterDip, "${widget.type}: the value before the dip comes back")
+			val expectedValue = expected[index] ?: continue
+			afterDip.forEach { assertClose(expectedValue, (it.value as Number).toDouble(), 0.05) }
+		}
 	}
 
 	@Test
