@@ -476,7 +476,7 @@ public class MapMarkersHelper {
 		String path = gpx.getAbsolutePath();
 		String gpxDir = ctx.getAppPath(IndexConstants.GPX_INDEX_DIR).getAbsolutePath();
 		int index = path.indexOf(gpxDir);
-		if (index != -1) {
+		if (index != -1 && path.length() > gpxDir.length()) {
 			path = path.substring(gpxDir.length() + 1);
 		}
 		return path;

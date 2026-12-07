@@ -400,7 +400,7 @@ public class MapMarkersGroupsFragment extends BaseNestedFragment implements OsmA
 					Fragment parent = getParentFragment();
 					if (parent != null) {
 						FragmentManager fragmentManager = parent.getChildFragmentManager();
-						String path = gpxDataItem.getFile().getParentFile().absolutePath();
+						String path = gpxDataItem.getFile().absolutePath();
 						SelectWptCategoriesBottomSheetDialogFragment.showInstance(fragmentManager, path);
 					}
 				} else {
