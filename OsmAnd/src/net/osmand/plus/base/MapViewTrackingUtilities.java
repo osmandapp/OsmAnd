@@ -302,7 +302,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 						NativeUtilities.containsLatLon(mapRenderer, tb, location.getLatitude(), location.getLongitude()));
 				if (currentMapRotation == OsmandSettings.ROTATE_MAP_BEARING) {
 					// special case when bearing equals to zero (we don't change anything)
-					if (location.hasBearing() && location.getBearing() != 0f) {
+					if (location.hasBearing() && location.getBearing() != 0f && isBearingReliable(location)) {
 						rotation = -location.getBearing();
 					}
 					if (rotation == null && prevLocation != null && tb != null) {
@@ -348,6 +348,10 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		if (contextMenu != null) {
 			contextMenu.updateMyLocation(location);
 		}
+	}
+
+	private boolean isBearingReliable(@NonNull Location location) {
+		return routingHelper.hasRouteBearing(location) || app.getLocationProvider().isMoving();
 	}
 
 	public static boolean isSmallSpeedForCompass(Location location) {
