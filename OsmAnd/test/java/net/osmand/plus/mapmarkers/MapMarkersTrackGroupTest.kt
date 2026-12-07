@@ -22,8 +22,8 @@ import net.osmand.shared.gpx.TrackItem
 import net.osmand.shared.gpx.primitives.WptPt
 import net.osmand.test.common.AndroidTest
 import net.osmand.test.common.CustomMatchers.first
+import net.osmand.test.common.EspressoUtils.onDialogView
 import net.osmand.test.common.EspressoUtils.waitForView
-import net.osmand.test.common.OsmAndDialogInteractions.clickViewWithId
 import net.osmand.test.common.OsmAndDialogInteractions.clickViewWithText
 import net.osmand.test.common.OsmAndDialogInteractions.skipAppStartDialogs
 import org.hamcrest.Matchers.allOf
@@ -82,7 +82,7 @@ class MapMarkersTrackGroupTest : AndroidTest() {
 		instrumentation.runOnMainSync { app.mapMarkersHelper.addSyncListener(syncListener) }
 
 		scenarioRule.scenario.onActivity { MapMarkersDialogFragment.showInstance(it) }
-		clickViewWithId(R.id.action_groups)
+		onDialogView(withId(R.id.action_groups)).perform(click()) // the dialog window may not have focus yet
 		val addGroup = anyOf(withId(R.id.add_group_fab), withId(R.id.import_button))
 		waitForView(first(allOf(addGroup, isDisplayed()))).perform(click())
 		clickViewWithText(R.string.shared_string_gpx_waypoints)
