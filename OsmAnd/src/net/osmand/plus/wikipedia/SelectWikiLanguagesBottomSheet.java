@@ -55,7 +55,13 @@ public class SelectWikiLanguagesBottomSheet extends MenuBottomSheetDialogFragmen
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 		wikiPlugin = PluginsHelper.getPlugin(WikipediaPlugin.class);
-		initLanguagesData();
+		if (app.getPoiTypes().isInit()) {
+			initLanguagesData();
+		} else {
+			// restored before the POI types are loaded: no languages to show yet, and the choice is saved only on Apply
+			languages = new ArrayList<>();
+			dismiss();
+		}
 	}
 
 	@Override
