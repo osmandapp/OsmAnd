@@ -116,9 +116,13 @@ class SliderListItem(val view: View) {
 		onValuesChanged: (Float, Float) -> Unit
 	) {
 		slider.setMinSeparationValue(minSeparation)
+		/* in RTL Material lets a handle pass the other one by minSeparation (BaseSlider.getClampedValue
+		 * negates it), with the arrow keys even past the end of the scale: the bounds go out in order
+		 * and on the scale */
+		fun bounds(values: List<Float>) = values.map { it.coerceIn(from, to) }.sorted()
 		bind(from, to, stepSize, listOf(start, end),
-			{ values -> formatValues(values[0], values[1]) },
-			{ values -> onValuesChanged(values[0], values[1]) })
+			{ values -> bounds(values).let { formatValues(it[0], it[1]) } },
+			{ values -> bounds(values).let { onValuesChanged(it[0], it[1]) } })
 	}
 
 	private fun bind(
