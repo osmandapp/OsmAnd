@@ -13,10 +13,6 @@ public class Zoom {
 	private final float minZoom;
 	private final float maxZoom;
 
-	// Larger than any zoom range. The loops that move whole levels out of deltaZoom never end for an
-	// infinite step, nor for a step of 2^24 or more, where adding 1 to a float no longer changes it.
-	private static final float MAX_ZOOM_STEP = 64;
-
 	public Zoom(int baseZoom, float zoomFloatPart, int minZoom, int maxZoom) {
 		this.baseZoom = baseZoom;
 		this.zoomFloatPart = zoomFloatPart;
@@ -53,7 +49,6 @@ public class Zoom {
 	}
 
 	public void partialChangeZoom(MapRendererView mapRendererView, float deltaZoom) {
-		deltaZoom = limitZoomStep(deltaZoom);
 		while (zoomFloatPart + deltaZoom >= 0.5) {
 			deltaZoom--;
 			baseZoom++;
@@ -66,20 +61,13 @@ public class Zoom {
 		checkZoomBounds(mapRendererView, minZoom, maxZoom);
 	}
 
-	private static float limitZoomStep(float deltaZoom) {
-		if (Float.isNaN(deltaZoom)) {
-			return 0;
-		}
-		return Math.max(-MAX_ZOOM_STEP, Math.min(MAX_ZOOM_STEP, deltaZoom));
-	}
-
 	public void changeZoom(MapRendererView mapRendererView, int step) {
 		baseZoom += step;
 		checkZoomBounds(mapRendererView, minZoom, maxZoom);
 	}
 
 	public void calculateAnimatedZoom(MapRendererView mapRendererView, int currentBaseZoom, float deltaZoom) {
-		deltaZoom = limitZoomStep(deltaZoom);
+		deltaZoom = Math.max(-64, Math.min(64, deltaZoom));
 		while (zoomFloatPart + deltaZoom >= 0.5) {
 			deltaZoom--;
 			baseZoom++;
