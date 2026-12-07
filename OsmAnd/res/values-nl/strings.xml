@@ -1574,7 +1574,7 @@
     <string name="add_new_folder">Nieuwe map toevoegen</string>
     <string name="points_delete_multiple">%1$d punt(en) verwijderen\?</string>
     <string name="routing_attr_relief_smoothness_factor_name">Selecteer hoogte-schommelingen</string>
-    <string name="shared_string_paused">In pauze</string>
+    <string name="shared_string_paused">Gepauzeerd</string>
     <string name="lang_ber">Berbers</string>
     <string name="srtm_menu_download_descr">Download de \'Hoogtelijnen\'-kaart van deze regio.</string>
     <string name="shared_string_plugin">Plugin</string>
