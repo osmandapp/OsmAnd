@@ -147,17 +147,21 @@ public class MovementDetectorTest {
 	}
 
 	@Test
-	public void accurateSpeedDoesNotShortenZoneMovement() {
-		MovementDetector detector = new MovementDetector();
-		// 1.3 m/s, accuracy 40 m -> zone radius 20 m, speed within its error except at 18 s
-		for (int second = 0; second <= 70; second++) {
-			Location location = noisyFix(second * 1000L, second * 1.3, 40f);
-			location.setSpeed(1.3f);
-			location.setBearingAccuracy(15f);
-			if (second == 18) {
-				location.setSpeedAccuracy(0.3f);
+	public void accurateSpeedDoesNotInterruptZoneMovement() {
+		// right after the zone exit at 17 s, and later, with displacement towards the next exit
+		for (int accurateSecond : new int[] {18, 25, 33}) {
+			MovementDetector detector = new MovementDetector();
+			// 1.3 m/s, accuracy 40 m -> zone radius 20 m, speed within its error except at one second
+			for (int second = 0; second <= 70; second++) {
+				Location location = noisyFix(second * 1000L, second * 1.3, 40f);
+				location.setSpeed(1.3f);
+				location.setBearingAccuracy(15f);
+				if (second == accurateSecond) {
+					location.setSpeedAccuracy(0.3f);
+				}
+				String message = "accurate speed at " + accurateSecond + " s, moving at " + second + " s";
+				assertEquals(message, second >= 17, update(detector, location));
 			}
-			assertEquals("at " + second + " s", second >= 17, update(detector, location));
 		}
 	}
 

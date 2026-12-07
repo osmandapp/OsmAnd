@@ -91,9 +91,13 @@ public class MovementDetector {
 
 	private void markMoving(Location location, long stopDelay) {
 		moving = true;
-		movingUntil = Math.max(movingUntil, location.getTime() + stopDelay);
-		anchor = new Location(location);
-		fixesOutsideZone = 0;
+		long until = location.getTime() + stopDelay;
+		// a shorter hold must not reset the displacement gathered towards the next zone exit
+		if (until >= movingUntil) {
+			movingUntil = until;
+			anchor = new Location(location);
+			fixesOutsideZone = 0;
+		}
 	}
 
 	private void markStanding(Location location) {
