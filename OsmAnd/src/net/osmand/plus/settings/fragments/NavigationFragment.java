@@ -226,6 +226,7 @@ public class NavigationFragment extends BaseSettingsFragment implements OnSelect
 	private void setupVehicleParametersPref() {
 		Preference vehicleParameters = findPreference(VEHICLE_PARAMETERS);
 		ApplicationMode appMode = getSelectedAppMode();
+		vehicleParameters.setVisible(!PUBLIC_TRANSPORT_KEY.equals(appMode.getRoutingProfile()));
 		vehicleParameters.setIcon(getContentIcon(appMode.getIconRes()));
 		if (isSpeedOnly(appMode)) {
 			vehicleParameters.setTitle(R.string.travel_speed);
