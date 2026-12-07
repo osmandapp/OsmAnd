@@ -2097,6 +2097,9 @@ public class OsmandSettings {
 
 	public final CommonPreference<String> MAP_OVERLAY = new StringPreference(this, "map_overlay", null).makeProfile().cache();
 
+	// Overlays shown on top of MAP_OVERLAY, bottom to top. Only drawn while MAP_OVERLAY is set.
+	public final ListStringPreference MAP_OVERLAY_EXTRA = (ListStringPreference) new ListStringPreference(this, "map_overlay_extra", null, ";").makeProfile().cache();
+
 	public final CommonPreference<String> MAP_UNDERLAY = new StringPreference(this, "map_underlay", null).makeProfile().cache();
 
 	public final CommonPreference<Integer> MAP_OVERLAY_TRANSPARENCY = new IntPreference(this, "overlay_transparency", 100).makeProfile().cache();
