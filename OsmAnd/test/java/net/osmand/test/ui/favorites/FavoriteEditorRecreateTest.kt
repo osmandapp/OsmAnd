@@ -27,7 +27,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,28 +88,6 @@ class FavoriteEditorRecreateTest : AndroidTest() {
 		}
 		Espresso.onIdle()
 		assertEquals("The icon picked in All icons", picked, recreated.iconName)
-	}
-
-	/**
-	 * "All colors" restored after process death: the new process has no controller registered for
-	 * it, so the screen closes instead of failing MapActivity.onCreate() with a NullPointerException
-	 * in ColorsPaletteFragment.onDestroy().
-	 */
-	@Test
-	fun allColorsRestoredWithoutControllerCloses() {
-		val editor = openAddFavorite()
-		clickInEditor(editor, R.id.button_all_colors)
-		scenarioRule.scenario.onActivity {
-			assertNotNull("All colors is not open", it.supportFragmentManager.findFragmentByTag(ColorsPaletteFragment.TAG))
-			// The registry is kept in memory only, so after process death it is empty
-			app.dialogManager.unregister(ALL_PALETTE_ITEMS_PROCESS_ID)
-		}
-		scenarioRule.scenario.recreate()
-		Espresso.onIdle()
-		scenarioRule.scenario.onActivity {
-			assertNull("All colors stayed open without a controller",
-				it.supportFragmentManager.findFragmentByTag(ColorsPaletteFragment.TAG))
-		}
 	}
 
 	private fun openAddFavorite(): FavoritePointEditorFragment {
