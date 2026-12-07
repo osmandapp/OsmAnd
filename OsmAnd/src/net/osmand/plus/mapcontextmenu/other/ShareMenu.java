@@ -11,6 +11,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.LabeledIntent;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
@@ -346,6 +347,7 @@ public class ShareMenu extends BaseMenuController {
 	public static class NativeShareDialogBuilder {
 
 		private List<ChooserAction> chooserActions = new ArrayList<>();
+		private final List<Intent> initialIntents = new ArrayList<>();
 		private File file = null;
 		private String type = "*/*";
 		private String extraText = null;
@@ -404,6 +406,19 @@ public class ShareMenu extends BaseMenuController {
 							app.getString(copyListItem.getTitleId()), copyListPendingIntent).build();
 					chooserActions.add(copyListActionAction);
 				}
+			} else {
+				// ChooserAction exists only from API 34: add "Save to Device" as a share target instead
+				app.getImportHelper().registerResultListener(app, activity, file);
+
+				Intent intent = new Intent(app, activity.getClass());
+				intent.putExtra(KEY_SAVE_FILE_NAME, file.toURI());
+				intent.putExtra("file_path", file.getAbsolutePath());
+				intent.putExtra(KEY_SHARE_ACTION_ID, SAVE_AS_FILE.ordinal());
+				intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+				if (singleTop) {
+					intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+				}
+				initialIntents.add(new LabeledIntent(intent, app.getPackageName(), SAVE_AS_FILE.getTitleId(), 0));
 			}
 
 			return this;
@@ -474,6 +489,9 @@ public class ShareMenu extends BaseMenuController {
 			if (Build.VERSION.SDK_INT >= 34 && !Algorithms.isEmpty(chooserActions)) {
 				ChooserAction[] actions = chooserActions.toArray(new ChooserAction[0]);
 				shareIntent.putExtra(Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS, actions);
+			}
+			if (!Algorithms.isEmpty(initialIntents)) {
+				shareIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, initialIntents.toArray(new Parcelable[0]));
 			}
 			AndroidUtils.startActivityIfSafe(app, sendIntent, shareIntent);
 			return this;
