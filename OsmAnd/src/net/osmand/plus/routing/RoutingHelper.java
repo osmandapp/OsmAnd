@@ -253,6 +253,10 @@ public class RoutingHelper {
 		RoutingHelperUtils.updateDrivingRegionIfNeeded(app, currentLocation, false);
 		RouteCalculationResult previousRoute = route;
 		clearCurrentRoute(finalLocation, intermediatePoints);
+		if (!isFollowingMode && settings.getPointToStart() != null) {
+			// the route is planned from a chosen point, not from where the user is on the track
+			forgetTrackPlace();
+		}
 		// to update route
 		setCurrentLocation(currentLocation, false, previousRoute, true);
 	}
@@ -284,8 +288,7 @@ public class RoutingHelper {
 		if (newFinalLocation == null) {
 			settings.FOLLOW_THE_ROUTE.set(false);
 			settings.FOLLOW_THE_GPX_ROUTE.set(null);
-			trackPlace.set(null, -1);
-			settings.GPX_ROUTE_DISTANCE_TO_FINISH.resetToDefault();
+			forgetTrackPlace();
 			// clear last fixed location
 			this.lastProjection = null;
 			setFollowingMode(false);
@@ -971,6 +974,11 @@ public class RoutingHelper {
 				route.getRouteDistanceToFinish(0), route.getWholeDistance() - route.getTrackApproachDistance())) {
 			settings.GPX_ROUTE_DISTANCE_TO_FINISH.set(trackPlace.get(routeTrack));
 		}
+	}
+
+	private void forgetTrackPlace() {
+		trackPlace.set(null, -1);
+		settings.GPX_ROUTE_DISTANCE_TO_FINISH.resetToDefault();
 	}
 
 	float getTrackDistanceToFinish() {
