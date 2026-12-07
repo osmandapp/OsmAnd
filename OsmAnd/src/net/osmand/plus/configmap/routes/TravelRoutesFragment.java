@@ -42,6 +42,7 @@ import net.osmand.plus.widgets.multistatetoggle.TextToggleButton.TextRadioItem;
 import net.osmand.render.RenderingRulesStorage;
 import net.osmand.util.Algorithms;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -91,6 +92,17 @@ public class TravelRoutesFragment extends BaseFullScreenFragment {
 		if (savedInstanceState != null) {
 			travelType = TravelType.valueOf(savedInstanceState.getString(TRAVEL_TYPE_KEY));
 		}
+		if (travelType == TravelType.TRAVEL_FILES && !isTravelFilesAvailable()) {
+			travelType = TravelType.ROUTE_TYPES;
+		}
+	}
+
+	/**
+	 * Hiding a single travel file works only in the legacy renderer (MapRenderRepositories),
+	 * the OpenGL renderer draws all files of the travel folder, so the Travelbooks tab is hidden there.
+	 */
+	private boolean isTravelFilesAvailable() {
+		return !app.useOpenGlRenderer();
 	}
 
 	@Override
@@ -191,23 +203,21 @@ public class TravelRoutesFragment extends BaseFullScreenFragment {
 		boolean selected = settings.SHOW_TRAVEL.get();
 		LinearLayout buttonsContainer = view.findViewById(R.id.custom_radio_buttons);
 		if (selected) {
-			TextRadioItem routes = createRadioButton(TravelType.ROUTE_TYPES);
-			TextRadioItem files = createRadioButton(TravelType.TRAVEL_FILES);
-			TextRadioItem points = createRadioButton(TravelType.ROUTE_POINTS);
-
-			TextToggleButton radioGroup = new TextToggleButton(app, buttonsContainer, nightMode, true);
-			radioGroup.setItems(routes, files, points);
-			switch (travelType) {
-				case ROUTE_TYPES:
-					radioGroup.setSelectedItem(routes);
-					break;
-				case TRAVEL_FILES:
-					radioGroup.setSelectedItem(files);
-					break;
-				case ROUTE_POINTS:
-					radioGroup.setSelectedItem(points);
-					break;
+			List<TextRadioItem> items = new ArrayList<>();
+			TextRadioItem selectedItem = null;
+			for (TravelType type : TravelType.values()) {
+				if (type == TravelType.TRAVEL_FILES && !isTravelFilesAvailable()) {
+					continue;
+				}
+				TextRadioItem item = createRadioButton(type);
+				items.add(item);
+				if (type == travelType) {
+					selectedItem = item;
+				}
 			}
+			TextToggleButton radioGroup = new TextToggleButton(app, buttonsContainer, nightMode, true);
+			radioGroup.setItems(items);
+			radioGroup.setSelectedItem(selectedItem);
 		}
 		AndroidUiHelper.updateVisibility(buttonsContainer, selected);
 		AndroidUiHelper.updateVisibility(view.findViewById(R.id.space), selected);
