@@ -50,6 +50,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	private static int ttsRequests;
 	private float cSpeechRate = 1;
 	private boolean speechAllowed;
+	private boolean restartedAfterError;
 
 	// Only for debugging
 	private static String ttsVoiceStatus = "-";
@@ -211,6 +212,9 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 				if (mTts.speak(bld.toString(), TextToSpeech.QUEUE_ADD, params) == TextToSpeech.ERROR) {
 					// Not queued (the engine is unbound or died), so no completion callback will come
 					stop();
+					restartEngineAfterError();
+				} else {
+					restartedAfterError = false;
 				}
 			} else {
 				stop();
@@ -270,6 +274,17 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	public void clear() {
 		super.clear();
 		internalClear();
+	}
+
+	private void restartEngineAfterError() {
+		if (restartedAfterError) {
+			log.warn("Restarted TTS engine rejected a voice prompt too, not restarting it again");
+			return;
+		}
+		// TextToSpeech does not bind again by itself once its engine service is gone
+		log.warn("TTS engine rejected a voice prompt, restarting it");
+		restartedAfterError = true;
+		initializeEngine();
 	}
 
 	private void internalClear() {
