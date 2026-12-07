@@ -58,7 +58,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		OsmAndCompassListener, MapMarkerChangedListener {
 
 	public static final float COMPASS_HEADING_THRESHOLD = 1.0f;
-	private static final int MAP_LINKED_LOCATION_TIME_MS = 60 * 60 * 1000;
+	private static final long MAP_LINKED_LOCATION_TIME_MS = 36 * 60 * 60 * 1000L;
 	private static final int COMPASS_REQUEST_TIME_INTERVAL_MS = 5000;
 	private static final int AUTO_FOLLOW_MSG_ID = OsmAndConstants.UI_HANDLER_LOCATION_SERVICE + 4;
 	private static final long MOVE_ANIMATION_TIME = 500;
