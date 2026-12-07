@@ -132,9 +132,33 @@ public class MovementDetectorTest {
 	public void stopsThreeSecondsAfterReliableSpeedEnds() {
 		MovementDetector detector = new MovementDetector();
 		assertTrue(update(detector, gpsFix(0, 0, 1.3f)));
-		assertTrue(update(detector, gpsFix(1000, 1, 0.1f)));
-		assertTrue(update(detector, gpsFix(3000, 1, 0.1f)));
-		assertFalse(update(detector, gpsFix(3001, 1, 0.1f)));
+		assertTrue(update(detector, noisyFix(1000, 1, 4f)));
+		assertTrue(update(detector, noisyFix(3000, 1, 4f)));
+		assertFalse(update(detector, noisyFix(3001, 1, 4f)));
+	}
+
+	@Test
+	public void reliablyLowSpeedStopsAtOnce() {
+		MovementDetector detector = new MovementDetector();
+		assertTrue(update(detector, gpsFix(0, 0, 1.3f)));
+		// 0.3 + 0.2 is not below 0.5 m/s
+		assertTrue(update(detector, gpsFix(1000, 1, 0.3f, 0.2f)));
+		assertFalse(update(detector, gpsFix(2000, 1, 0.29f, 0.2f)));
+	}
+
+	@Test
+	public void accurateSpeedDoesNotShortenZoneMovement() {
+		MovementDetector detector = new MovementDetector();
+		// 1.3 m/s, accuracy 40 m -> zone radius 20 m, speed within its error except at 18 s
+		for (int second = 0; second <= 70; second++) {
+			Location location = noisyFix(second * 1000L, second * 1.3, 40f);
+			location.setSpeed(1.3f);
+			location.setBearingAccuracy(15f);
+			if (second == 18) {
+				location.setSpeedAccuracy(0.3f);
+			}
+			assertEquals("at " + second + " s", second >= 17, update(detector, location));
+		}
 	}
 
 	@Test
@@ -152,12 +176,14 @@ public class MovementDetectorTest {
 	public void stopPlaceBecomesTheNewZone() {
 		MovementDetector detector = new MovementDetector();
 		assertTrue(update(detector, gpsFix(0, 0, 1.3f)));
-		assertTrue(update(detector, gpsFix(10000, 100, 1.3f)));
-		assertFalse(update(detector, noisyFix(14000, 100, 10f)));
-		// 4 m around the stop place: inside its 5 m zone, far outside the start one
-		assertFalse(update(detector, noisyFix(15000, 104, 10f)));
-		assertFalse(update(detector, noisyFix(16000, 96, 10f)));
-		assertFalse(update(detector, noisyFix(17000, 104, 10f)));
+		assertTrue(update(detector, gpsFix(10000, 13, 1.3f)));
+		// stops 3.5 m past the last moving fix, inside its 5 m zone
+		assertTrue(update(detector, noisyFix(11000, 16.5, 10f)));
+		assertFalse(update(detector, noisyFix(14000, 16.5, 10f)));
+		// drifts 1.8 m more: 5.3 m from the last moving fix, 1.8 m from the stop place
+		for (int second = 15; second <= 40; second++) {
+			assertFalse("at " + second + " s", update(detector, noisyFix(second * 1000L, 18.3, 10f)));
+		}
 	}
 
 	@Test
@@ -232,9 +258,13 @@ public class MovementDetectorTest {
 	}
 
 	private static Location gpsFix(long time, double metersNorth, float speed) {
+		return gpsFix(time, metersNorth, speed, 0.3f);
+	}
+
+	private static Location gpsFix(long time, double metersNorth, float speed, float speedAccuracy) {
 		Location location = fix(time, metersNorth, 4f);
 		location.setSpeed(speed);
-		location.setSpeedAccuracy(0.3f);
+		location.setSpeedAccuracy(speedAccuracy);
 		location.setBearing(10f);
 		location.setBearingAccuracy(10f);
 		return location;

@@ -6,25 +6,41 @@ import net.osmand.util.MapUtils;
  * At rest, location providers report noise as speed and bearing (#26907). Moving is accepted either
  * from a speed that stands out of its own error, or from two fixes in a row outside a zone around
  * the place where the user was last seen standing.
+ * <p>
+ * The values are tuned on one recording (a Samsung S23 lying still indoors, Wi-Fi positioning:
+ * accuracy 13-19 m, speed up to 0.6 ± 1.5 m/s, bearing ± 45°) and on synthetic walks in the tests.
  */
 public class MovementDetector {
 
-	private static final float MIN_MOVING_SPEED = 0.5f; // m/s, 1.8 km/h
-	private static final float MAX_BEARING_ACCURACY = 30f; // degrees
+	// m/s (1.8 km/h): slower than a slow walk. Noise at rest can exceed it, which is why
+	// the speed also has to be larger than its own accuracy.
+	private static final float MIN_MOVING_SPEED = 0.5f;
+	// degrees: the bearing came with ± 45° at rest
+	private static final float MAX_BEARING_ACCURACY = 30f;
+
+	// m: the zone radius is half of the reported accuracy, since at rest the recorded fixes stayed
+	// within 5.8 m of their mean at 13-19 m accuracy. Below 5 m GPS noise alone leaves the zone;
+	// above 20 m a slow walker needs too long to leave it.
 	private static final float MIN_ZONE_RADIUS = 5f;
 	private static final float MAX_ZONE_RADIUS = 20f;
+	// m: for fixes without accuracy
 	private static final float DEFAULT_ZONE_RADIUS = 10f;
+	// a single jump, for example to another Wi-Fi access point, is not movement
 	private static final int FIXES_OUTSIDE_ZONE_TO_MOVE = 2;
+
+	// How long movement holds after its last evidence while fixes keep coming:
+	// a reliable speed comes with every GPS fix, so a few seconds are enough;
 	private static final long SPEED_STOP_DELAY_MS = 3000;
-	// with an unreliable speed a slow walker leaves a 20 m zone about every 15 s
+	// a zone exit is the only evidence with a poor signal, so movement holds until the next exit
+	// is due: about 20 s for a 20 m zone at 1 m/s. Slower walkers see the marker switch between exits.
 	private static final long ZONE_STOP_DELAY_MS = 20000;
+	// After a longer pause between fixes (tunnel, app in background) the zone is stale: start over.
 	private static final long MAX_FIX_GAP_MS = 60000;
 
 	private Location anchor;
 	private long lastFixTime;
 	private int fixesOutsideZone;
-	private long lastMovementTime;
-	private long stopDelay;
+	private long movingUntil;
 	private boolean moving;
 
 	public synchronized boolean isMoving() {
@@ -38,24 +54,26 @@ public class MovementDetector {
 		if (location == null) {
 			return;
 		}
-		long time = location.getTime();
-		lastFixTime = time;
+		lastFixTime = location.getTime();
 		if (anchor == null) {
 			anchor = new Location(location);
 		}
 		boolean leftZone = registerZoneExit(location);
 		if (isSpeedReliable(location)) {
 			markMoving(location, SPEED_STOP_DELAY_MS);
+		} else if (isSpeedReliablyLow(location)) {
+			markStanding(location);
 		} else if (leftZone) {
 			markMoving(location, ZONE_STOP_DELAY_MS);
-		} else if (moving && time - lastMovementTime > stopDelay) {
-			moving = false;
+		} else if (moving && location.getTime() > movingUntil) {
+			markStanding(location);
 		}
 	}
 
 	private void reset() {
 		anchor = null;
 		fixesOutsideZone = 0;
+		movingUntil = 0;
 		moving = false;
 	}
 
@@ -73,8 +91,14 @@ public class MovementDetector {
 
 	private void markMoving(Location location, long stopDelay) {
 		moving = true;
-		lastMovementTime = location.getTime();
-		this.stopDelay = stopDelay;
+		movingUntil = Math.max(movingUntil, location.getTime() + stopDelay);
+		anchor = new Location(location);
+		fixesOutsideZone = 0;
+	}
+
+	private void markStanding(Location location) {
+		moving = false;
+		movingUntil = 0;
 		anchor = new Location(location);
 		fixesOutsideZone = 0;
 	}
@@ -87,6 +111,11 @@ public class MovementDetector {
 			return false;
 		}
 		return !location.hasBearingAccuracy() || location.getBearingAccuracy() <= MAX_BEARING_ACCURACY;
+	}
+
+	private static boolean isSpeedReliablyLow(Location location) {
+		return location.hasSpeed() && location.hasSpeedAccuracy()
+				&& location.getSpeed() + location.getSpeedAccuracy() < MIN_MOVING_SPEED;
 	}
 
 	private static float getZoneRadius(Location location) {
