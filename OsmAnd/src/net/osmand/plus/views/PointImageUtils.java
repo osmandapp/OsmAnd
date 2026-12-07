@@ -130,8 +130,8 @@ public class PointImageUtils {
 		return BackgroundType.getByTypeName(bgTypeName, DEFAULT_BACKGROUND_TYPE);
 	}
 
-	static Bitmap getMapBackground(@NonNull Context context, @NonNull BackgroundType type,
-	                               @NonNull String layer, boolean isSmall) {
+	public static Bitmap getMapBackground(@NonNull Context context, @NonNull BackgroundType type,
+	                                      @NonNull String layer, boolean isSmall) {
 		String key = type.name() + layer + isSmall;
 		Bitmap bitmap = BACKGROUND_CACHE.get(key + context.getResources().getDisplayMetrics().densityDpi);
 		if (bitmap == null) {
