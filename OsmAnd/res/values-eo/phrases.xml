@@ -136,7 +136,7 @@
     <string name="poi_hardware">Laboril-vendejo;laboriloj;iloj;riparo</string>
     <string name="poi_glaziery">Vitristejo</string>
     <string name="poi_newsagent">Gazet-vendejo;gazetbudo;kiosko;gazetaro</string>
-    <string name="poi_fire_hydrant">Hidranto</string>
+    <string name="poi_fire_hydrant">Hidranto;akvokrano</string>
     <string name="poi_fuel">Benzinejo;benzinvendejo;benzinstacio;fuelejo;brulaĵvendejo;dizelpetrolvendejo;stacio benzina</string>
     <string name="poi_car_wash">Aŭtomobil-purigejo</string>
     <string name="poi_bus_stop">Haltejo aŭtobusa</string>
@@ -239,9 +239,9 @@
     <string name="poi_trophy">Pokaloj-k-premioj-vendejo</string>
     <string name="poi_video_games">Videolud-vendejo</string>
     <string name="poi_pyrotechnics">Artfajraĵ-vendejo</string>
-    <string name="poi_weapons">Armil-vendejo</string>
-    <string name="poi_perfumery">Parfumejo</string>
-    <string name="poi_police">Policejo</string>
+    <string name="poi_weapons">Armil-vendejo;armiloj;pafiloj;memdefendo</string>
+    <string name="poi_perfumery">Parfumaĵ-vendejo;parfumejo</string>
+    <string name="poi_police">Policejo;komisarejo</string>
     <string name="poi_fire_station">Fajrobrigadejo</string>
     <string name="poi_emergency_phone">Alarma telefono</string>
     <string name="poi_fire_extinguisher">Fajroestingilo</string>
@@ -2302,7 +2302,7 @@
     <string name="poi_nuclear_explosion_time_utc">Eksploda tempo (UTC)</string>
     <string name="poi_addr_housename">Nomo de domo</string>
     <string name="poi_plant_nursery">Plantejo</string>
-    <string name="poi_religion">Religiaĵ-vendejo</string>
+    <string name="poi_religion">Religiaĵ-vendejo;devotaĵoj</string>
     <string name="poi_compressed_air_yes">Kunpremilo: jes;kompresoro;aerkompresilo</string>
     <string name="poi_compressed_air_no">Kunpremilo: ne</string>
     <string name="poi_car_wash_yes">Aŭtomobilpurigejo: jes;aŭtopurigejo</string>
