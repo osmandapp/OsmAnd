@@ -21,7 +21,6 @@ import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.ProfileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.QuickActionsSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
-import net.osmand.shared.util.KUnicode;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -204,7 +203,7 @@ public class ImportBackupTask extends AsyncTask<Void, ItemProgressInfo, List<Set
 	protected void onProgressUpdate(ItemProgressInfo... progressInfos) {
 		if (importListener != null) {
 			for (ItemProgressInfo info : progressInfos) {
-				String itemKey = info.type + KUnicode.INSTANCE.normalizeNFC(info.fileName);
+				String itemKey = getItemKey(info.type, info.fileName);
 				ItemProgressInfo prevInfo = itemsProgress.get(itemKey);
 				if (prevInfo != null) {
 					info.setWork(prevInfo.getWork());
@@ -244,7 +243,12 @@ public class ImportBackupTask extends AsyncTask<Void, ItemProgressInfo, List<Set
 
 	@Nullable
 	public ItemProgressInfo getItemProgressInfo(@NonNull String type, @NonNull String fileName) {
-		return itemsProgress.get(type + KUnicode.INSTANCE.normalizeNFC(fileName));
+		return itemsProgress.get(getItemKey(type, fileName));
+	}
+
+	@NonNull
+	private String getItemKey(@NonNull String type, @NonNull String fileName) {
+		return type + app.getBackupHelper().getFileNameNormalizer().normalize(fileName);
 	}
 
 	public List<SettingsItem> getItems() {

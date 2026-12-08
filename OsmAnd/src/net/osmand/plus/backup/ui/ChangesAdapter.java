@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.backup.CloudFileNameNormalizer;
 import net.osmand.plus.backup.SyncBackupTask.OnBackupSyncListener;
 import net.osmand.plus.backup.ui.ChangesFragment.RecentChangesType;
 import net.osmand.plus.backup.ui.ChangesTabFragment.CloudChangeItem;
@@ -20,7 +21,6 @@ import net.osmand.plus.backup.ui.status.ItemViewHolder;
 import net.osmand.plus.backup.ui.status.StatusViewHolder;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.utils.UiUtilities;
-import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
@@ -165,9 +165,9 @@ public class ChangesAdapter extends RecyclerView.Adapter<ViewHolder> implements 
 
 	@Nullable
 	private CloudChangeItem getChangeItem(@NonNull String type, @NonNull String fileName) {
-		String nfcFileName = KUnicode.INSTANCE.normalizeNFC(fileName);
+		CloudFileNameNormalizer normalizer = app.getBackupHelper().getFileNameNormalizer();
 		for (CloudChangeItem item : cloudChangeItems) {
-			if (item.fileName != null && KUnicode.INSTANCE.normalizeNFC(item.fileName).equals(nfcFileName)
+			if (normalizer.isSameName(item.fileName, fileName)
 					&& item.settingsItem.getType() == SettingsItemType.fromName(type)) {
 				return item;
 			}

@@ -4,7 +4,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
-import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
@@ -16,6 +15,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public class PrepareBackupResult {
+	private final CloudFileNameNormalizer normalizer;
 	private BackupInfo backupInfo;
 	private List<SettingsItem> settingsItems;
 	private Map<String, RemoteFile> remoteFiles;
@@ -38,8 +38,9 @@ public class PrepareBackupResult {
 		OLD,
 	}
 
-	PrepareBackupResult(boolean autoSync) {
+	PrepareBackupResult(boolean autoSync, @NonNull CloudFileNameNormalizer normalizer) {
 		this.autoSync = autoSync;
+		this.normalizer = normalizer;
 	}
 
 	public boolean isAutoSync() {
@@ -81,7 +82,7 @@ public class PrepareBackupResult {
 
 	@Nullable
 	public RemoteFile getNormalizedRemoteFile(@NonNull String type, @NonNull String fileName) {
-		String key = KUnicode.INSTANCE.normalizeNFC(getTypeWithName(type, fileName));
+		String key = normalizer.normalize(getTypeWithName(type, fileName));
 		RemoteFile remoteFile = normalizedRemoteFiles.get(key);
 		return remoteFile != null ? remoteFile : normalizedInfoRemoteFiles.get(key);
 	}
@@ -142,8 +143,8 @@ public class PrepareBackupResult {
 		this.uniqueRemoteFiles = uniqueRemoteFiles;
 		List<RemoteFile> uniqueAndDeletedFiles = new ArrayList<>(uniqueRemoteFiles.values());
 		uniqueAndDeletedFiles.addAll(deletedRemoteFiles.values());
-		this.normalizedRemoteFiles = BackupUtils.normalizeRemoteFiles(uniqueAndDeletedFiles);
-		this.normalizedInfoRemoteFiles = BackupUtils.normalizeRemoteFiles(uniqueInfoRemoteFiles.values());
+		this.normalizedRemoteFiles = normalizer.normalizeRemoteFiles(uniqueAndDeletedFiles);
+		this.normalizedInfoRemoteFiles = normalizer.normalizeRemoteFiles(uniqueInfoRemoteFiles.values());
 		this.uniqueInfoRemoteFiles = uniqueInfoRemoteFiles;
 		this.deletedRemoteFiles = deletedRemoteFiles;
 		this.oldRemoteFiles = oldRemoteFiles;
@@ -164,20 +165,7 @@ public class PrepareBackupResult {
 			localFileMap.put(localFile.getTypeFileName(), localFile);
 		}
 		this.localFiles = localFileMap;
-		this.normalizedLocalFiles = normalizeLocalFiles(localFiles);
-	}
-
-	@NonNull
-	private Map<String, LocalFile> normalizeLocalFiles(@NonNull List<LocalFile> localFiles) {
-		Map<String, LocalFile> result = new HashMap<>(localFiles.size());
-		for (LocalFile localFile : localFiles) {
-			String key = localFile.getNormalizedTypeFileName();
-			LocalFile existing = result.get(key);
-			if (existing == null || localFile.localModifiedTime > existing.localModifiedTime) {
-				result.put(key, localFile);
-			}
-		}
-		return result;
+		this.normalizedLocalFiles = normalizer.normalizeLocalFiles(localFiles);
 	}
 
 	public void setError(@Nullable String error) {

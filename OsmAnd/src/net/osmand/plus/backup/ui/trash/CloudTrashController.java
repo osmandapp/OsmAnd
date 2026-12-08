@@ -17,6 +17,7 @@ import net.osmand.plus.backup.BackupError;
 import net.osmand.plus.backup.BackupHelper;
 import net.osmand.plus.backup.BackupInfo;
 import net.osmand.plus.backup.BackupListeners.OnDeleteFilesListener;
+import net.osmand.plus.backup.CloudFileNameNormalizer;
 import net.osmand.plus.backup.LocalFile;
 import net.osmand.plus.backup.NetworkSettingsHelper;
 import net.osmand.plus.backup.PrepareBackupResult;
@@ -88,6 +89,7 @@ public class CloudTrashController {
 	public List<TrashItem> collectTrashItems() {
 		Map<String, TrashItem> items = new HashMap<>();
 		PrepareBackupResult backup = backupHelper.getBackup();
+		CloudFileNameNormalizer normalizer = backupHelper.getFileNameNormalizer();
 		Map<String, RemoteFile> oldFiles = backup.getRemoteFiles(OLD);
 		Map<String, RemoteFile> deletedFiles = backup.getRemoteFiles(DELETED);
 		if (deletedFiles != null && oldFiles != null) {
@@ -95,9 +97,9 @@ public class CloudTrashController {
 				RemoteFile oldFile = oldFiles.get(entry.getKey());
 				if (oldFile != null) {
 					RemoteFile deletedFile = entry.getValue();
-					String key = deletedFile.getNormalizedTypeNamePath();
+					String key = normalizer.getNormalizedPath(deletedFile);
 					TrashItem existing = items.get(key);
-					if (existing == null || deletedFile.getUpdatetimems() > existing.deletedFile.getUpdatetimems()) {
+					if (normalizer.isPreferred(deletedFile, existing != null ? existing.deletedFile : null)) {
 						items.put(key, new TrashItem(oldFile, deletedFile));
 					}
 				}
@@ -142,7 +144,7 @@ public class CloudTrashController {
 			return;
 		}
 		Map<String, LocalFile> localFiles = backupHelper.getBackup().getNormalizedLocalFiles();
-		LocalFile localFile = localFiles.get(item.oldFile.getNormalizedTypeNamePath());
+		LocalFile localFile = localFiles.get(backupHelper.getFileNameNormalizer().getNormalizedPath(item.oldFile));
 		if (localFile != null) {
 			FragmentManager manager = fragment.getFragmentManager();
 			if (manager != null) {

@@ -18,7 +18,6 @@ import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.utils.FileUtils;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxUtilities;
-import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
@@ -177,8 +176,9 @@ final class FavoritesBackupMerger {
 		if (!new File(fileName).getName().equals(fileName)) {
 			return null;
 		}
+		CloudFileNameNormalizer normalizer = app.getBackupHelper().getFileNameNormalizer();
 		File snapshotDir = new File(app.getNoBackupFilesDir(), SNAPSHOT_DIR);
-		return new LocalFileForms().fileToWrite(new File(snapshotDir, KUnicode.INSTANCE.normalizeNFC(fileName)));
+		return normalizer.createExistingLocalNames().fileToWrite(new File(snapshotDir, normalizer.normalize(fileName)));
 	}
 
 	@Nullable

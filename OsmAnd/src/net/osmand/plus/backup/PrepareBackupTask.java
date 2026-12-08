@@ -81,7 +81,7 @@ public class PrepareBackupTask {
 	}
 
 	private void initTasks() {
-		this.backup = new PrepareBackupResult(autoSync);
+		this.backup = new PrepareBackupResult(autoSync, backupHelper.getFileNameNormalizer());
 		this.pendingTasks = new ArrayList<>(Arrays.asList(TaskType.values()));
 		this.finishedTasks = new ArrayList<>();
 	}

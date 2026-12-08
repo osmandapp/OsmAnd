@@ -10,7 +10,6 @@ import net.osmand.plus.backup.SyncBackupTask.OnBackupSyncListener;
 import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.plus.utils.AndroidUtils;
-import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 
@@ -78,27 +77,17 @@ public class NetworkSettingsHelper extends SettingsHelper {
 
 	@Nullable
 	public ImportBackupTask getImportTask(@NonNull String key) {
-		return getTask(importAsyncTasks, key);
+		return getFileNameNormalizer().getByName(importAsyncTasks, key);
 	}
 
 	@Nullable
 	public ExportBackupTask getExportTask(@NonNull String key) {
-		return getTask(exportAsyncTasks, key);
+		return getFileNameNormalizer().getByName(exportAsyncTasks, key);
 	}
 
-	// a task of the other side of an NFC-equal pair runs under the other form of the name
-	@Nullable
-	private static <T> T getTask(@NonNull Map<String, T> tasks, @NonNull String key) {
-		T task = tasks.get(key);
-		if (task == null) {
-			String nfcKey = KUnicode.INSTANCE.normalizeNFC(key);
-			for (Map.Entry<String, T> entry : tasks.entrySet()) {
-				if (KUnicode.INSTANCE.normalizeNFC(entry.getKey()).equals(nfcKey)) {
-					return entry.getValue();
-				}
-			}
-		}
-		return task;
+	@NonNull
+	private CloudFileNameNormalizer getFileNameNormalizer() {
+		return getApp().getBackupHelper().getFileNameNormalizer();
 	}
 
 	@Nullable

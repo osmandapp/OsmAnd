@@ -9,7 +9,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
-import net.osmand.plus.backup.LocalFileForms;
+import net.osmand.plus.backup.CloudFileNameNormalizer.ExistingLocalNames;
 import net.osmand.plus.settings.backend.backup.GpxAppearanceInfo;
 import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsItemReader;
@@ -34,7 +34,8 @@ public class GpxDirSettingsItem extends SettingsItem {
 	private GpxDbHelper gpxDbHelper;
 
 	private GpxDirItem dirItem;
-	private LocalFileForms localFileForms = new LocalFileForms();
+	@Nullable
+	private ExistingLocalNames existingLocalNames;
 
 	public GpxDirSettingsItem(@NonNull OsmandApplication app, @NonNull GpxDirItem dirItem) {
 		super(app);
@@ -107,13 +108,15 @@ public class GpxDirSettingsItem extends SettingsItem {
 		}
 	}
 
-	public void useExistingFileForm(@NonNull LocalFileForms localFileForms) {
-		this.localFileForms = localFileForms;
+	public void useExistingFileForm(@NonNull ExistingLocalNames existingLocalNames) {
+		this.existingLocalNames = existingLocalNames;
 	}
 
 	@NonNull
 	private GpxDirItem getExistingFormDirItem() {
-		File dir = localFileForms.fileToWrite(SharedUtil.jFile(dirItem.getFile()));
+		ExistingLocalNames names = existingLocalNames != null ? existingLocalNames
+				: app.getBackupHelper().getFileNameNormalizer().createExistingLocalNames();
+		File dir = names.fileToWrite(SharedUtil.jFile(dirItem.getFile()));
 		KFile file = SharedUtil.kFile(dir);
 		if (file.path().equals(dirItem.getFile().path())) {
 			return dirItem;

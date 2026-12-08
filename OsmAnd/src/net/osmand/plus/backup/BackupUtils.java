@@ -28,7 +28,6 @@ import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.utils.AndroidNetworkUtils;
 import net.osmand.plus.utils.FileUtils;
-import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 
@@ -67,10 +66,11 @@ public class BackupUtils {
 	}
 
 	@NonNull
-	public static List<SettingsItem> getItemsForRestore(@Nullable BackupInfo info, @NonNull List<SettingsItem> settingsItems) {
+	public static List<SettingsItem> getItemsForRestore(@NonNull CloudFileNameNormalizer normalizer,
+			@Nullable BackupInfo info, @NonNull List<SettingsItem> settingsItems) {
 		List<SettingsItem> items = new ArrayList<>();
 		if (info != null) {
-			Map<RemoteFile, SettingsItem> restoreItems = getRemoteFilesSettingsItems(settingsItems, info.filteredFilesToDownload, false);
+			Map<RemoteFile, SettingsItem> restoreItems = getRemoteFilesSettingsItems(normalizer, settingsItems, info.filteredFilesToDownload, false);
 			for (SettingsItem restoreItem : restoreItems.values()) {
 				if (restoreItem instanceof CollectionSettingsItem) {
 					CollectionSettingsItem<?> settingsItem = (CollectionSettingsItem<?>) restoreItem;
@@ -86,17 +86,18 @@ public class BackupUtils {
 	}
 
 	@NonNull
-	public static Map<RemoteFile, SettingsItem> getItemsMapForRestore(@Nullable BackupInfo info, @NonNull List<SettingsItem> settingsItems) {
+	public static Map<RemoteFile, SettingsItem> getItemsMapForRestore(@NonNull CloudFileNameNormalizer normalizer,
+			@Nullable BackupInfo info, @NonNull List<SettingsItem> settingsItems) {
 		Map<RemoteFile, SettingsItem> itemsForRestore = new HashMap<>();
 		if (info != null) {
-			itemsForRestore.putAll(getRemoteFilesSettingsItems(settingsItems, info.filteredFilesToDownload, false));
+			itemsForRestore.putAll(getRemoteFilesSettingsItems(normalizer, settingsItems, info.filteredFilesToDownload, false));
 		}
 		return itemsForRestore;
 	}
 
 	@NonNull
-	public static Map<RemoteFile, SettingsItem> getRemoteFilesSettingsItems(@NonNull List<SettingsItem> items,
-			@NonNull List<RemoteFile> remoteFiles, boolean infoFiles) {
+	public static Map<RemoteFile, SettingsItem> getRemoteFilesSettingsItems(@NonNull CloudFileNameNormalizer normalizer,
+			@NonNull List<SettingsItem> items, @NonNull List<RemoteFile> remoteFiles, boolean infoFiles) {
 		Map<RemoteFile, SettingsItem> res = new LinkedHashMap<>();
 		Map<String, SettingsItem> settingsItemMap = new HashMap<>();
 		Map<String, SettingsItem> normalizedSettingsItemMap = new HashMap<>();
@@ -106,7 +107,7 @@ public class BackupUtils {
 			String itemFileName = getItemFileName(item);
 			String itemKey = item.getType().name() + DELIMETER + itemFileName;
 			settingsItemMap.put(itemKey, item);
-			normalizedSettingsItemMap.putIfAbsent(KUnicode.INSTANCE.normalizeNFC(itemKey), item);
+			normalizedSettingsItemMap.putIfAbsent(normalizer.normalize(itemKey), item);
 			// Commits FileSettingsItem introduced likely are related to TTS / Voice configuration (folders)
 			// https://github.com/osmandapp/OsmAnd/commit/ba750f9df87057da268b36e0d32b8c1996f4023a
 			// https://github.com/osmandapp/OsmAnd/commit/bf93162bd13ef7ab16622bb662c953e931c34a21
@@ -126,7 +127,7 @@ public class BackupUtils {
 			String fileKey = type + DELIMETER + name;
 			SettingsItem item = settingsItemMap.get(fileKey);
 			if (item == null) {
-				item = normalizedSettingsItemMap.get(KUnicode.INSTANCE.normalizeNFC(fileKey));
+				item = normalizedSettingsItemMap.get(normalizer.normalize(fileKey));
 			}
 			if (item != null) {
 				res.put(file, item);
@@ -147,26 +148,6 @@ public class BackupUtils {
 			}
 		}
 		return res;
-	}
-
-	@NonNull
-	public static Map<String, RemoteFile> normalizeRemoteFiles(@NonNull Collection<RemoteFile> files) {
-		Map<String, RemoteFile> result = new HashMap<>(files.size());
-		for (RemoteFile remoteFile : files) {
-			String key = remoteFile.getNormalizedTypeNamePath();
-			RemoteFile existing = result.get(key);
-			if (existing == null || isPreferredRemoteFile(remoteFile, existing)) {
-				result.put(key, remoteFile);
-			}
-		}
-		return result;
-	}
-
-	private static boolean isPreferredRemoteFile(@NonNull RemoteFile remoteFile, @NonNull RemoteFile other) {
-		if (remoteFile.isDeleted() != other.isDeleted()) {
-			return other.isDeleted();
-		}
-		return remoteFile.getUpdatetimems() > other.getUpdatetimems();
 	}
 
 	@NonNull

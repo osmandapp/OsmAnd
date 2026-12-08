@@ -69,6 +69,7 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 				}
 				operationLog.log("=== deletedRemoteFiles ===");
 				*/
+		CloudFileNameNormalizer normalizer = backupHelper.getFileNameNormalizer();
 		BackupDbHelper dbHelper = backupHelper.getDbHelper();
 		Map<String, UploadedFileInfo> uploadedFileInfos = dbHelper.getUploadedFileInfoMap();
 		for (Map.Entry<String, RemoteFile> entry : normalizedRemoteFiles.entrySet()) {
@@ -122,7 +123,7 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 			if (exportType == null || !exportType.isAvailable()) {
 				continue;
 			}
-			boolean hasRemoteFile = normalizedRemoteFiles.containsKey(localFile.getNormalizedTypeFileName());
+			boolean hasRemoteFile = normalizedRemoteFiles.containsKey(normalizer.getNormalizedPath(localFile));
 			boolean toDelete = info.localFilesToDelete.contains(localFile);
 			if (!hasRemoteFile && !toDelete) {
 				boolean shouldSkip = shouldSkip(localFile);
@@ -141,7 +142,7 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 		operationLog.log("=== filesToUpload ===");
 		operationLog.log("=== filesToDownload ===");
 		for (RemoteFile remoteFile : info.filesToDownload) {
-			LocalFile localFile = normalizedLocalFiles.get(remoteFile.getNormalizedTypeNamePath());
+			LocalFile localFile = normalizedLocalFiles.get(normalizer.getNormalizedPath(remoteFile));
 			if (localFile != null) {
 				operationLog.log(remoteFile + " localUploadTime=" + localFile.uploadTime);
 			} else {

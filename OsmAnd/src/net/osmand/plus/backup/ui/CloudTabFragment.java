@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 
 import net.osmand.plus.backup.BackupInfo;
 import net.osmand.plus.backup.BackupUtils;
+import net.osmand.plus.backup.CloudFileNameNormalizer;
 import net.osmand.plus.backup.LocalFile;
 import net.osmand.plus.backup.NetworkSettingsHelper.SyncOperationType;
 import net.osmand.plus.backup.PrepareBackupResult;
@@ -38,11 +39,12 @@ public class CloudTabFragment extends ChangesTabFragment {
 		if (info == null) {
 			return changeItems;
 		}
+		CloudFileNameNormalizer normalizer = backupHelper.getFileNameNormalizer();
 		Map<String, FileInfo> filesByName = new HashMap<>();
-		Map<RemoteFile, SettingsItem> downloadItems = BackupUtils.getItemsMapForRestore(info, backup.getSettingsItems());
+		Map<RemoteFile, SettingsItem> downloadItems = BackupUtils.getItemsMapForRestore(normalizer, info, backup.getSettingsItems());
 		for (Map.Entry<RemoteFile, SettingsItem> entry : downloadItems.entrySet()) {
 			RemoteFile remoteFile = entry.getKey();
-			String key = remoteFile.getNormalizedTypeNamePath();
+			String key = normalizer.getNormalizedPath(remoteFile);
 
 			FileInfo fileInfo = new FileInfo();
 			fileInfo.remoteFile = remoteFile;
@@ -50,7 +52,7 @@ public class CloudTabFragment extends ChangesTabFragment {
 		}
 		List<LocalFile> deletedFiles = info.localFilesToDelete;
 		for (LocalFile deletedFile : deletedFiles) {
-			String key = deletedFile.getNormalizedTypeFileName();
+			String key = normalizer.getNormalizedPath(deletedFile);
 			FileInfo fileInfo = new FileInfo();
 			fileInfo.localFile = deletedFile;
 			fileInfo.deleted = true;
@@ -59,7 +61,7 @@ public class CloudTabFragment extends ChangesTabFragment {
 		if (filesByName.size() > 0) {
 			List<LocalFile> localFiles = info.filteredFilesToUpload;
 			for (LocalFile localFile : localFiles) {
-				String key = localFile.getNormalizedTypeFileName();
+				String key = normalizer.getNormalizedPath(localFile);
 				FileInfo fileInfo = filesByName.get(key);
 				if (fileInfo != null && fileInfo.localFile == null) {
 					fileInfo.localFile = localFile;

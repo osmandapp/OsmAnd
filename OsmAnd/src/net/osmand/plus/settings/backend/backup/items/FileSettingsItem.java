@@ -10,7 +10,7 @@ import net.osmand.IndexConstants;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupUtils;
-import net.osmand.plus.backup.LocalFileForms;
+import net.osmand.plus.backup.CloudFileNameNormalizer.ExistingLocalNames;
 import net.osmand.plus.download.SrtmDownloadItem;
 import net.osmand.plus.helpers.ColorsPaletteUtils;
 import net.osmand.plus.helpers.FileNameTranslationHelper;
@@ -390,8 +390,8 @@ public class FileSettingsItem extends StreamSettingsItem {
 		}
 	}
 
-	public void useExistingFileForm(@NonNull LocalFileForms localFileForms) {
-		file = localFileForms.fileToWrite(file);
+	public void useExistingFileForm(@NonNull ExistingLocalNames existingLocalNames) {
+		file = existingLocalNames.fileToWrite(file);
 	}
 
 	@Override

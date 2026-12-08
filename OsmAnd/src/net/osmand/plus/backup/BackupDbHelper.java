@@ -7,7 +7,6 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.api.SQLiteAPI.SQLiteConnection;
 import net.osmand.plus.api.SQLiteAPI.SQLiteCursor;
 import net.osmand.plus.utils.AndroidDbUtils;
-import net.osmand.shared.util.KUnicode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,6 +17,7 @@ import java.util.Map;
 public class BackupDbHelper {
 
 	private final OsmandApplication app;
+	private final CloudFileNameNormalizer normalizer;
 
 	private static final String DB_NAME = "backup_files";
 	private static final int DB_VERSION = 4;
@@ -84,8 +84,9 @@ public class BackupDbHelper {
 
 	}
 
-	public BackupDbHelper(@NonNull OsmandApplication app) {
+	public BackupDbHelper(@NonNull OsmandApplication app, @NonNull CloudFileNameNormalizer normalizer) {
 		this.app = app;
+		this.normalizer = normalizer;
 	}
 
 	@Nullable
@@ -135,10 +136,11 @@ public class BackupDbHelper {
 		SQLiteConnection db = openConnection(false);
 		if (db != null) {
 			try {
-				db.execSQL("DELETE FROM " + UPLOADED_FILES_TABLE_NAME + " WHERE " +
-								UPLOADED_FILE_COL_TYPE + " = ? AND " + UPLOADED_FILE_COL_NAME + " IN (?, ?)",
-						new Object[] {info.getType(), KUnicode.INSTANCE.normalizeNFC(info.getName()),
-								KUnicode.INSTANCE.normalizeNFD(info.getName())});
+				for (String name : normalizer.getNameForms(info.getName())) {
+					db.execSQL("DELETE FROM " + UPLOADED_FILES_TABLE_NAME + " WHERE " +
+									UPLOADED_FILE_COL_TYPE + " = ? AND " + UPLOADED_FILE_COL_NAME + " = ?",
+							new Object[] {info.getType(), name});
+				}
 			} finally {
 				db.close();
 			}
@@ -217,8 +219,7 @@ public class BackupDbHelper {
 					do {
 						UploadedFileInfo info = readUploadedFileInfo(query);
 						String key = getUploadedFileInfoKey(info.getType(), info.getName());
-						UploadedFileInfo existing = infoMap.get(key);
-						if (existing == null || info.getUploadTime() > existing.getUploadTime()) {
+						if (normalizer.isPreferred(info, infoMap.get(key))) {
 							infoMap.put(key, info);
 						}
 					} while (query.moveToNext());
@@ -235,7 +236,7 @@ public class BackupDbHelper {
 
 	@NonNull
 	public String getUploadedFileInfoKey(@NonNull String type, @NonNull String name) {
-		return type + "___" + KUnicode.INSTANCE.normalizeNFC(name);
+		return type + "___" + normalizer.normalize(name);
 	}
 
 	// the newer of the NFC and NFD rows, as getUploadedFileInfoMap picks, without reading the whole table
@@ -246,14 +247,14 @@ public class BackupDbHelper {
 			return null;
 		}
 		try {
-			String nfcName = KUnicode.INSTANCE.normalizeNFC(name);
-			String nfdName = KUnicode.INSTANCE.normalizeNFD(name);
-			UploadedFileInfo info = getUploadedFileInfo(db, type, nfcName);
-			if (nfdName.equals(nfcName)) {
-				return info;
+			UploadedFileInfo info = null;
+			for (String formName : normalizer.getNameForms(name)) {
+				UploadedFileInfo formInfo = getUploadedFileInfo(db, type, formName);
+				if (formInfo != null && normalizer.isPreferred(formInfo, info)) {
+					info = formInfo;
+				}
 			}
-			UploadedFileInfo nfdInfo = getUploadedFileInfo(db, type, nfdName);
-			return info == null || (nfdInfo != null && nfdInfo.getUploadTime() > info.getUploadTime()) ? nfdInfo : info;
+			return info;
 		} finally {
 			db.close();
 		}

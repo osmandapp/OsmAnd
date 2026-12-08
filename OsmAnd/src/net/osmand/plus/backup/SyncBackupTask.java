@@ -105,7 +105,7 @@ public class SyncBackupTask extends AsyncTask<Void, Void, Void> implements OnPre
 			return;
 		}
 
-		List<SettingsItem> settingsItems = BackupUtils.getItemsForRestore(info, backup.getSettingsItems());
+		List<SettingsItem> settingsItems = BackupUtils.getItemsForRestore(backupHelper.getFileNameNormalizer(), info, backup.getSettingsItems());
 
 		if (operation != SYNC_OPERATION_DOWNLOAD) {
 			maxProgress += calculateExportMaxProgress() / 1024;

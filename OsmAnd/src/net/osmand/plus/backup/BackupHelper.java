@@ -108,11 +108,12 @@ public class BackupHelper {
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
 	private final BackupDbHelper dbHelper;
+	private final CloudFileNameNormalizer fileNameNormalizer = new CloudFileNameNormalizer();
 	private final BackupExecutor executor;
 	private List<OnPrepareBackupListener> prepareBackupListeners = new ArrayList<>();
 
 	private PrepareBackupTask prepareBackupTask;
-	private PrepareBackupResult backup = new PrepareBackupResult(false);
+	private PrepareBackupResult backup = new PrepareBackupResult(false, fileNameNormalizer);
 	private long maximumAccountSize;
 
 	private final BackupListeners backupListeners = new BackupListeners();
@@ -121,7 +122,7 @@ public class BackupHelper {
 		this.app = app;
 		this.executor = new BackupExecutor(app);
 		this.settings = app.getSettings();
-		this.dbHelper = new BackupDbHelper(app);
+		this.dbHelper = new BackupDbHelper(app, fileNameNormalizer);
 	}
 
 	@NonNull
@@ -137,6 +138,11 @@ public class BackupHelper {
 	@NonNull
 	public BackupDbHelper getDbHelper() {
 		return dbHelper;
+	}
+
+	@NonNull
+	public CloudFileNameNormalizer getFileNameNormalizer() {
+		return fileNameNormalizer;
 	}
 
 	@NonNull
