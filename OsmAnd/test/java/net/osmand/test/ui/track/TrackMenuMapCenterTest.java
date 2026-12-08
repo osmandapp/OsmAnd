@@ -26,6 +26,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
@@ -158,7 +159,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assertMapCenteredAboveMenu(headerOnlyMenuTop);
 		assertZoomButtonsKeepMapCenter();
 
-		clickViewWithId(R.id.action_track);
+		clickTrackMenuTab(R.id.action_track);
 		awaitTrackMenuSettled();
 
 		float expandedMenuTop = getMenuTopRatio();
@@ -197,7 +198,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 
 		for (int tabId : new int[] {R.id.action_track, R.id.action_points, R.id.action_options, R.id.action_overview}) {
-			clickViewWithId(tabId);
+			clickTrackMenuTab(tabId);
 			awaitTrackMenuSettled();
 			int[] state = new int[1];
 			onTrackMenu(fragment -> state[0] = fragment.getCurrentMenuState());
@@ -237,7 +238,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		scenarioRule.getScenario().onActivity(activity ->
 				TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
 		awaitTrackMenuSettled();
-		clickViewWithId(R.id.action_track);
+		clickTrackMenuTab(R.id.action_track);
 		awaitTrackMenuSettled();
 		float menuTop = getMenuTopRatio();
 		float ratio = getMapRatio().y;
@@ -265,7 +266,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		scenarioRule.getScenario().onActivity(activity ->
 				TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
 		awaitTrackMenuSettled();
-		clickViewWithId(R.id.action_track);
+		clickTrackMenuTab(R.id.action_track);
 		awaitTrackMenuSettled();
 		PointF ratio = new PointF(getMapRatio().x, getMapRatio().y);
 		LatLon target = getMapTarget();
@@ -298,6 +299,21 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			double moved = MapUtils.getDistance(target, getMapTarget());
 			assertTrue(button + " moved the map center by " + moved + " m", moved < 1);
 		}
+	}
+
+	/**
+	 * Opens a tab of the track menu through its click handler rather than an Espresso tap:
+	 * on a loaded emulator a slow tap on {@code BottomNavigationView} triggers the item's
+	 * tooltip long-press instead of {@code onClick}, and {@code ViewActions.click()} returns
+	 * silently on {@code Tapper.Status.WARNING}.
+	 */
+	private void clickTrackMenuTab(@IdRes int tabId) {
+		String tab = app.getResources().getResourceEntryName(tabId);
+		onTrackMenu(fragment -> {
+			View view = findShownView(fragment.requireView(), tabId);
+			assertNotNull(tab + " is not shown", view);
+			assertTrue(tab + " click was not handled", view.performClick());
+		});
 	}
 
 	@Nullable
@@ -355,7 +371,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			scenarioRule.getScenario().onActivity(activity ->
 					TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
 			awaitTrackMenuSettled();
-			clickViewWithId(R.id.action_track);
+			clickTrackMenuTab(R.id.action_track);
 			awaitTrackMenuSettled();
 			// in portrait Back collapses the menu to its header first
 			for (int i = 0; i < 3 && getTrackMenuView() != null; i++) {
@@ -577,7 +593,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitTrackMenuSettled();
 			assertTrackFittedBesideMenu();
 
-			clickViewWithId(R.id.action_track);
+			clickTrackMenuTab(R.id.action_track);
 			awaitTrackMenuSettled();
 			assertMapCenteredBesideMenu();
 			assertZoomButtonsKeepMapCenter();
@@ -873,7 +889,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 		onTrackMenu(fragment -> fragment.setTemporarySelected(true));
 		try {
-			clickViewWithId(R.id.action_points);
+			clickTrackMenuTab(R.id.action_points);
 			awaitTrackMenuSettled();
 			Espresso.onView(ViewMatchers.withId(R.id.add_waypoint_button)).perform(ViewActions.scrollTo(), ViewActions.click());
 			awaitTrackMenuSettled();
@@ -1119,7 +1135,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitTrackMenuSettled();
 			LatLon target = getMapTarget();
 
-			clickViewWithId(R.id.action_track);
+			clickTrackMenuTab(R.id.action_track);
 			awaitTrackMenuSettled();
 			onTrackMenu(fragment -> assertEquals("Menu state", MenuState.HALF_SCREEN, fragment.getCurrentMenuState()));
 			assertTrue("Opening the Track tab must not move the map", MapUtils.getDistance(target, getMapTarget()) < 1);
