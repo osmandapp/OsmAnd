@@ -175,7 +175,9 @@ class TelegramSettings(private val app: TelegramApplication) {
 	init {
 		updatePrefs()
 		read()
-		applyProxyPref()
+		if (currentProxyPref.server.isNotEmpty()) {
+			applyProxyPref()
+		}
 	}
 
 	fun hasAnyChatToShareLocation() = shareChatsInfo.isNotEmpty()
