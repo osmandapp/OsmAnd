@@ -100,6 +100,25 @@ class LocaleHelperTest {
 	}
 
 	@Test
+	fun systemDefaultInAppInfoResetsTheLanguageEachTime() {
+		writePreferredLocale("")
+		localeState.edit().clear().commit()
+		setAppLocales(LocaleListCompat.getEmptyLocaleList())
+		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
+
+		// The first round leaves the app texts in the system language, made for it once: the second must not change them
+		repeat(2) {
+			setAppLocales(LocaleListCompat.forLanguageTags(appLanguage))
+			setAppLocales(LocaleListCompat.getEmptyLocaleList())
+		}
+
+		assertEquals("", app.settings.PREFERRED_LOCALE.get())
+		assertNull(localeHelper.preferredLocale)
+		assertEquals(systemLanguage, app.resources.configuration.locales[0].language)
+		assertEquals(systemLanguage, Locale.getDefault().language)
+	}
+
+	@Test
 	fun systemDefaultInAppInfoResetsLanguageChosenInOsmAnd() {
 		writePreferredLocale("")
 		localeState.edit().clear().commit()
