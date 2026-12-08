@@ -7,7 +7,7 @@ import java.util.TimeZone
  * Date groups of the plain map markers on the Groups tab: Today, Yesterday, Last 7 days,
  * the current and three previous months, This year, then one group per older year.
  */
-class MarkerDateGroups(now: Long, timeZone: TimeZone = TimeZone.getDefault()) {
+class MarkerDateGroups(now: Long, timeZone: TimeZone) {
 
 	enum class Period { TODAY, YESTERDAY, LAST_SEVEN_DAYS, MONTH, THIS_YEAR, YEAR }
 
