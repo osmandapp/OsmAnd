@@ -13,12 +13,12 @@ import net.osmand.plus.keyevent.listener.EventType
 import net.osmand.plus.keyevent.listener.InputDevicesEventListener
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.backend.OsmandSettings
+import net.osmand.plus.settings.backend.backup.SettingsContext
 import net.osmand.plus.settings.backend.backup.SettingsExporter
 import net.osmand.plus.settings.backend.backup.SettingsHelper.ImportListener
 import net.osmand.plus.settings.backend.backup.items.GlobalSettingsItem
 import net.osmand.plus.settings.backend.backup.items.ProfileSettingsItem
 import net.osmand.plus.settings.backend.backup.items.SettingsItem
-import net.osmand.plus.settings.backend.preferences.SettingsTransferMode
 import net.osmand.plus.utils.FileUtils
 import org.json.JSONArray
 import org.json.JSONObject
@@ -328,7 +328,7 @@ class CustomInputDevicesMergeTest {
 			val globalFuture = pool.submit<JSONObject> {
 				start.await()
 				val out = ByteArrayOutputStream()
-				GlobalSettingsItem(settings).writer!!.writeToStream(out, null)
+				GlobalSettingsItem(settings).getWriter(SettingsContext.CLOUD)!!.writeToStream(out, null)
 				JSONObject(out.toString(StandardCharsets.UTF_8.name()))
 			}
 			val profileFuture = pool.submit<JSONObject> {
@@ -370,20 +370,20 @@ class CustomInputDevicesMergeTest {
 		// Edit device A -> B and switch profile to Keyboard, then Reset to default -> keeps B, no duplicate
 		editDeviceKeyCode(customMode, "custom_1", KeyEvent.KEYCODE_B)
 		settings.EXTERNAL_INPUT_DEVICE.setModeValue(customMode, KEYBOARD.id)
-		importOsfFile(backupFile, SettingsTransferMode.RESET)
+		restoreProfileSettings(backupFile)
 		assertEquals(listOf("custom_1"), customDeviceIds(customMode))
 		assertEquals("custom_1", settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
 		assertEquals(listOf(KeyEvent.KEYCODE_B), selectedDeviceKeyCodes(customDevices(customMode), customMode))
 
 		// Delete device globally, then Reset to default -> does NOT restore, selects Keyboard
 		helper.removeCustomDevice(customMode, "custom_1")
-		importOsfFile(backupFile, SettingsTransferMode.RESET)
+		restoreProfileSettings(backupFile)
 		assertEquals(emptyList<String>(), customDeviceIds(customMode))
 		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
 
 		// Legacy-less 5.5 backup referencing deleted id also resets cleanly to Keyboard
 		val v55Backup = writeProfileArchive(backupFile, customMode, "custom_1", null)
-		importOsfFile(v55Backup, SettingsTransferMode.RESET)
+		restoreProfileSettings(v55Backup)
 		assertEquals(emptyList<String>(), customDeviceIds(customMode))
 		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
 	}
@@ -402,7 +402,7 @@ class CustomInputDevicesMergeTest {
 		settings.EXTERNAL_INPUT_DEVICE.setModeValue(customMode, "custom_1")
 		assertEquals("custom_1", settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
 
-		importOsfFile(backupFile, SettingsTransferMode.RESET)
+		restoreProfileSettings(backupFile)
 		assertEquals(listOf("custom_1"), customDeviceIds(customMode))
 		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
 	}
@@ -419,7 +419,7 @@ class CustomInputDevicesMergeTest {
 		setLegacyDevices(customMode, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
 		settings.EXTERNAL_INPUT_DEVICE.setModeValue(customMode, "custom_1")
 
-		importOsfFile(backupFile, SettingsTransferMode.RESET)
+		restoreProfileSettings(backupFile)
 		assertEquals(listOf("custom_1"), customDeviceIds(customMode))
 		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(customMode))
 	}
@@ -462,7 +462,7 @@ class CustomInputDevicesMergeTest {
 		val invalidJson = JSONObject()
 			.put(settings.ACCESSIBILITY_AUTOANNOUNCE_PERIOD.id, "not_an_int_1")
 			.put(settings.DISPLAYED_MARKERS_WIDGETS_COUNT.id, "not_an_int_2")
-		item.reader!!.readFromStream(
+		item.getReader(SettingsContext.CLOUD)!!.readFromStream(
 			ByteArrayInputStream(invalidJson.toString().toByteArray(StandardCharsets.UTF_8)), null, null)
 		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
@@ -513,14 +513,14 @@ class CustomInputDevicesMergeTest {
 			.put(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id,
 				JSONObject().put("items", JSONArray(legacyDevices.toList())).toString())
 		val item = ProfileSettingsItem(app, appMode)
-		item.reader!!.readFromStream(
+		item.getReader(SettingsContext.CLOUD)!!.readFromStream(
 			ByteArrayInputStream(profileJson.toString().toByteArray(StandardCharsets.UTF_8)), null, null)
 		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 	}
 
 	private fun writeProfileViaCloud(appMode: ApplicationMode): JSONObject {
 		val out = ByteArrayOutputStream()
-		ProfileSettingsItem(app, appMode).writer!!.writeToStream(out, null)
+		ProfileSettingsItem(app, appMode).getWriter(SettingsContext.CLOUD)!!.writeToStream(out, null)
 		return JSONObject(out.toString(StandardCharsets.UTF_8.name()))
 	}
 
@@ -561,22 +561,30 @@ class CustomInputDevicesMergeTest {
 		return file
 	}
 
-	private fun importOsfFile(file: File, transferMode: SettingsTransferMode = SettingsTransferMode.ARCHIVE) {
-		val latch = CountDownLatch(1)
-		var imported = false
+	private fun importOsfFile(file: File) = awaitImport(file) { listener ->
 		app.fileSettingsHelper.collectSettings(file, "", 1) { succeed, _, items ->
 			if (!succeed) {
-				latch.countDown()
+				listener.onImportFinished(false, false, emptyList())
 				return@collectSettings
 			}
 			items.forEach { it.isShouldReplace = true }
-			app.fileSettingsHelper.importSettings(file, items, "", 1, transferMode, object : ImportListener {
-				override fun onImportFinished(succeed: Boolean, needRestart: Boolean, items: MutableList<SettingsItem>) {
-					imported = succeed
-					latch.countDown()
-				}
-			})
+			app.fileSettingsHelper.importSettings(file, items, "", 1, listener)
 		}
+	}
+
+	private fun restoreProfileSettings(file: File) = awaitImport(file) { listener ->
+		app.fileSettingsHelper.restoreProfileSettings(file, listener)
+	}
+
+	private fun awaitImport(file: File, start: (ImportListener) -> Unit) {
+		val latch = CountDownLatch(1)
+		var imported = false
+		start(object : ImportListener {
+			override fun onImportFinished(succeed: Boolean, needRestart: Boolean, items: MutableList<SettingsItem>) {
+				imported = succeed
+				latch.countDown()
+			}
+		})
 		assertTrue("Import timed out for ${file.name}", latch.await(15, TimeUnit.SECONDS))
 		assertTrue("Import failed for ${file.name}", imported)
 		InstrumentationRegistry.getInstrumentation().waitForIdleSync()

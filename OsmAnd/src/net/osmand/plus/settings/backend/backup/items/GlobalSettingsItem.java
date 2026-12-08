@@ -9,6 +9,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.backup.OsmandSettingsItemReader;
 import net.osmand.plus.settings.backend.backup.OsmandSettingsItemWriter;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsItemReader;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
@@ -72,13 +73,13 @@ public class GlobalSettingsItem extends OsmandSettingsItem {
 
 	@Nullable
 	@Override
-	public SettingsItemReader<? extends SettingsItem> getReader() {
+	public SettingsItemReader<? extends SettingsItem> getReader(@NonNull SettingsContext settingsContext) {
 		return new OsmandSettingsItemReader<OsmandSettingsItem>(this) {
 			@Override
 			protected void readPreferenceFromJson(@NonNull OsmandPreference<?> preference, @NonNull JSONObject json) throws JSONException {
 				if ((preference instanceof CommonPreference) && (((CommonPreference<?>) preference).isShared())
 						|| getSettings().APPLICATION_MODE.getId().equals(preference.getId())) {
-					preference.readFromJson(json, null, getTransferMode());
+					preference.readFromJson(json, null, settingsContext);
 				}
 			}
 
@@ -109,12 +110,12 @@ public class GlobalSettingsItem extends OsmandSettingsItem {
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		return new OsmandSettingsItemWriter<OsmandSettingsItem>(this, getSettings()) {
 			@Override
 			protected void writePreferenceToJson(@NonNull OsmandPreference<?> preference, @NonNull JSONObject json) throws JSONException {
 				if (getSettings().isExportAvailableForPref(preference)) {
-					preference.writeToJson(json, null, getTransferMode());
+					preference.writeToJson(json, null, settingsContext);
 				}
 			}
 		};

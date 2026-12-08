@@ -16,7 +16,6 @@ import net.osmand.plus.settings.backend.ApplicationModeBean;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.backup.items.ProfileSettingsItem;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
-import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 import net.osmand.plus.settings.coordinates.CoordinateFormatSettingsStorage;
 import net.osmand.plus.settings.enums.SunPositionMode;
 import net.osmand.plus.settings.enums.WidgetSize;
@@ -34,11 +33,13 @@ import java.util.Set;
 public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends OsmandSettingsItemReader<T> {
 
 	private final ProfileSettingsItem settingsItem;
+	private final SettingsContext settingsContext;
 	private final Set<String> appModeBeanPrefsIds;
 
-	public ProfileSettingsItemReader(@NonNull T item) {
+	public ProfileSettingsItemReader(@NonNull T item, @NonNull SettingsContext settingsContext) {
 		super(item);
 		this.settingsItem = item;
+		this.settingsContext = settingsContext;
 		this.appModeBeanPrefsIds = ApplicationModeBean.getAppModeBeanPrefsIds(item.getApp());
 	}
 
@@ -46,7 +47,7 @@ public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends Os
 	protected void readPreferenceFromJson(@NonNull OsmandPreference<?> preference,
 			@NonNull JSONObject json) throws JSONException {
 		if (!appModeBeanPrefsIds.contains(preference.getId())) {
-			preference.readFromJson(json, settingsItem.getAppMode(), getTransferMode());
+			preference.readFromJson(json, settingsItem.getAppMode(), settingsContext);
 		}
 	}
 
@@ -59,7 +60,7 @@ public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends Os
 			OsmandSettings settings = app.getSettings();
 			ApplicationMode appMode = settingsItem.getAppMode();
 			Map<String, OsmandPreference<?>> prefs = settings.getRegisteredPreferences();
-			if (getTransferMode() == SettingsTransferMode.RESET) {
+			if (settingsContext == SettingsContext.RESET) {
 				resetMissingPreferences(json, settings, appMode, prefs);
 			}
 			Iterator<String> iterator = json.keys();
@@ -93,7 +94,7 @@ public class ProfileSettingsItemReader<T extends ProfileSettingsItem> extends Os
 				}
 			}
 			migrateLegacyCoordinateFormat(json, settings, appMode);
-			if (getTransferMode() == SettingsTransferMode.RESET) {
+			if (settingsContext == SettingsContext.RESET) {
 				settings.setAppModeCustomProperties();
 			}
 			long lastModifiedTime = settingsItem.getLastModifiedTime();

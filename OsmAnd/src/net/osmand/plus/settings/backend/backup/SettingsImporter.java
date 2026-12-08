@@ -10,7 +10,6 @@ import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupUtils;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
-import net.osmand.plus.settings.backend.preferences.SettingsTransferMode;
 import net.osmand.util.Algorithms;
 
 import org.json.JSONException;
@@ -32,15 +31,11 @@ import java.util.zip.ZipInputStream;
 class SettingsImporter {
 
 	private final OsmandApplication app;
-	private final SettingsTransferMode transferMode;
+	private final SettingsContext settingsContext;
 
-	SettingsImporter(@NonNull OsmandApplication app) {
-		this(app, SettingsTransferMode.ARCHIVE);
-	}
-
-	SettingsImporter(@NonNull OsmandApplication app, @NonNull SettingsTransferMode transferMode) {
+	SettingsImporter(@NonNull OsmandApplication app, @NonNull SettingsContext settingsContext) {
 		this.app = app;
-		this.transferMode = transferMode;
+		this.settingsContext = settingsContext;
 	}
 
 	List<SettingsItem> collectItems(@NonNull File file) throws IllegalArgumentException, IOException {
@@ -149,9 +144,8 @@ class SettingsImporter {
 				if (item != null && collecting && item.shouldReadOnCollecting()
 						|| item != null && !collecting && !item.shouldReadOnCollecting()) {
 					try {
-						SettingsItemReader<? extends SettingsItem> reader = item.getReader();
+						SettingsItemReader<? extends SettingsItem> reader = item.getReader(settingsContext);
 						if (reader != null) {
-							reader.setTransferMode(transferMode);
 							reader.readFromStream(ois, file, fileName);
 						}
 						item.applyAdditionalParams(reader);

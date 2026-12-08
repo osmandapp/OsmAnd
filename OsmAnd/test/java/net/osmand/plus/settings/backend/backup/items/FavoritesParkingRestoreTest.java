@@ -26,6 +26,7 @@ import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.parking.ParkingPositionPlugin;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 
 import org.junit.After;
 import org.junit.Before;
@@ -176,11 +177,11 @@ public class FavoritesParkingRestoreTest {
 		FavoritesSettingsItem backup = new FavoritesSettingsItem(app,
 				new ArrayList<>(Collections.singletonList(personal)));
 		ByteArrayOutputStream gpx = new ByteArrayOutputStream();
-		backup.getWriter().writeToStream(gpx, null);
+		backup.getWriter(SettingsContext.FILE).writeToStream(gpx, null);
 
 		FavoritesSettingsItem item = new FavoritesSettingsItem(app, new JSONObject()
 				.put("type", "FAVOURITES").put("file", backup.getDefaultFileName()));
-		item.getReader().readFromStream(new ByteArrayInputStream(gpx.toByteArray()), null,
+		item.getReader(SettingsContext.FILE).readFromStream(new ByteArrayInputStream(gpx.toByteArray()), null,
 				backup.getDefaultFileName());
 		assertEquals(1, item.getItems().size());
 		item.setShouldReplace(true);

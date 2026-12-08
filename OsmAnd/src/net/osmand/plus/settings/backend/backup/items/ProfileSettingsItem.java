@@ -197,6 +197,7 @@ public class ProfileSettingsItem extends OsmandSettingsItem {
 		ApplicationMode.deleteCustomModes(Collections.singletonList(appMode), app);
 	}
 
+	@Override
 	public void applyAdditionalParams(@Nullable SettingsItemReader<? extends SettingsItem> reader) {
 		if (additionalPrefsJson != null) {
 			updatePluginResPrefs();
@@ -256,19 +257,19 @@ public class ProfileSettingsItem extends OsmandSettingsItem {
 
 	@Nullable
 	@Override
-	public SettingsItemReader<? extends SettingsItem> getReader() {
-		return new ProfileSettingsItemReader(this);
+	public SettingsItemReader<? extends SettingsItem> getReader(@NonNull SettingsContext settingsContext) {
+		return new ProfileSettingsItemReader<>(this, settingsContext);
 	}
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		return new OsmandSettingsItemWriter<>(this, getSettings()) {
 			@Override
 			protected void writePreferenceToJson(@NonNull OsmandPreference<?> preference,
 					@NonNull JSONObject json) throws JSONException {
 				if (!appModeBeanPrefsIds.contains(preference.getId())) {
-					preference.writeToJson(json, appMode, getTransferMode());
+					preference.writeToJson(json, appMode, settingsContext);
 				}
 			}
 		};

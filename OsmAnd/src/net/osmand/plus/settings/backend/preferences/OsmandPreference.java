@@ -2,6 +2,7 @@ package net.osmand.plus.settings.backend.preferences;
 
 import net.osmand.StateChangedListener;
 import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -33,13 +34,13 @@ public interface OsmandPreference<T> {
 
 	boolean writeToJson(JSONObject json, ApplicationMode appMode) throws JSONException;
 
-	default boolean writeToJson(JSONObject json, ApplicationMode appMode, SettingsTransferMode mode) throws JSONException {
+	default boolean writeToJson(JSONObject json, ApplicationMode appMode, SettingsContext settingsContext) throws JSONException {
 		return writeToJson(json, appMode);
 	}
 
 	void readFromJson(JSONObject json, ApplicationMode appMode) throws JSONException;
 
-	default void readFromJson(JSONObject json, ApplicationMode appMode, SettingsTransferMode mode) throws JSONException {
+	default void readFromJson(JSONObject json, ApplicationMode appMode, SettingsContext settingsContext) throws JSONException {
 		readFromJson(json, appMode);
 	}
 
