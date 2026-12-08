@@ -34,10 +34,13 @@ class MarkerDateGroupsTest {
 		// List tab order (sorted by distance), as loaded from itinerary.gpx after a restart
 		val markers = listOf(
 			marker("nov", time(2026, NOVEMBER, 10)),
+			marker("week", time(2026, NOVEMBER, 27)),
 			marker("oct", time(2026, OCTOBER, 2)),
 			marker("2025", time(2025, JULY, 1)),
+			marker("today", time(2026, NOVEMBER, 30)),
 			marker("jul", time(2026, JULY, 14)),
 			marker("aug", time(2026, AUGUST, 20)),
+			marker("yesterday", time(2026, NOVEMBER, 29)),
 			marker("sep", time(2026, SEPTEMBER, 5)),
 			marker("oct2", time(2026, OCTOBER, 20)),
 		)
@@ -46,6 +49,9 @@ class MarkerDateGroupsTest {
 
 		assertEquals(
 			listOf(
+				Group(TODAY),
+				Group(YESTERDAY),
+				Group(LAST_SEVEN_DAYS),
 				Group(MONTH, 2026, NOVEMBER),
 				Group(MONTH, 2026, OCTOBER),
 				Group(MONTH, 2026, SEPTEMBER),
@@ -55,7 +61,7 @@ class MarkerDateGroupsTest {
 			),
 			groups
 		)
-		assertEquals(listOf("oct2", "oct"), names(groups[1]))
+		assertEquals(listOf("oct2", "oct"), names(groups[4]))
 		assertEquals(markers.size, groups.sumOf { it.markers.size })
 	}
 
