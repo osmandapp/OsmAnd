@@ -718,10 +718,11 @@ public class TravelObfHelper implements TravelHelper {
 			String parentLang = header.startsWith("en:") ? "en" : lang;
 			header = WikivoyageUtils.getTitleWithoutPrefix(header);
 			TravelArticle parentArticle = getParentArticleByTitle(header, parentLang);
+			navMap.put(header, new ArrayList<>());
 			if (parentArticle == null) {
+				// the level is in a travel guide that is not downloaded: keep it, without children
 				continue;
 			}
-			navMap.put(header, new ArrayList<>());
 			String[] isParentOf = parentArticle.isParentOf.split(";");
 			for (String childTitle : isParentOf) {
 				if (!childTitle.isEmpty()) {
