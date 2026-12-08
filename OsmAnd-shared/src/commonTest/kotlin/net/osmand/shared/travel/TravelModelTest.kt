@@ -283,6 +283,20 @@ class TravelModelTest {
 	}
 
 	@Test
+	fun geoDescriptionLeavesOutTheRootOfTheGuide() {
+		fun geo(partOf: String?) = TravelArticle().apply { aggregatedPartOf = partOf }.getGeoDescription()
+
+		assertEquals("Sudamérica • Provincia de Buenos Aires",
+			geo("Provincia de Buenos Aires,Centro (Argentina),Argentina,Sudamérica,Destinos"))
+		assertEquals("Південна Америка • Andino", geo("en:Andino,Колумбія,Південна Америка,en:Destinations"))
+		assertEquals("Europe • Île-de-France", geo("Île-de-France,France,Europe,Destinations"))
+		assertEquals("Франція", geo("Франція,en:Destinations"))
+		assertNull(geo("Destinations"))
+		assertNull(geo(""))
+		assertNull(geo(null))
+	}
+
+	@Test
 	fun articlesAreIdentifiedByWhereTheyCameFromAndWhereTheyAre() {
 		val article = TravelArticle()
 		article.file = KFile("/maps/Slovakia.travel.obf")

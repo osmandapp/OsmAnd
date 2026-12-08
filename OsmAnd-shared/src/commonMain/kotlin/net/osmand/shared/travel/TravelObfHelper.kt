@@ -1009,7 +1009,7 @@ class TravelObfHelper(
 		/** `WikivoyageUtils.EN_LANG_PREFIX` in the android app. */
 		private const val EN_LANG_PREFIX = "en:"
 
-		private fun getTitleWithoutPrefix(title: String): String =
+		internal fun getTitleWithoutPrefix(title: String): String =
 			if (title.startsWith(EN_LANG_PREFIX)) title.substring(EN_LANG_PREFIX.length) else title
 	}
 }
