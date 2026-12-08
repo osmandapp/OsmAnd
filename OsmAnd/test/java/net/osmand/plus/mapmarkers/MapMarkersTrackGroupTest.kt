@@ -1,6 +1,7 @@
 package net.osmand.plus.mapmarkers
 
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -23,8 +24,6 @@ import net.osmand.shared.gpx.primitives.WptPt
 import net.osmand.test.common.AndroidTest
 import net.osmand.test.common.CustomMatchers.first
 import net.osmand.test.common.EspressoUtils.onDialogView
-import net.osmand.test.common.EspressoUtils.waitForView
-import net.osmand.test.common.OsmAndDialogInteractions.clickViewWithText
 import net.osmand.test.common.OsmAndDialogInteractions.skipAppStartDialogs
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.anyOf
@@ -82,17 +81,17 @@ class MapMarkersTrackGroupTest : AndroidTest() {
 		instrumentation.runOnMainSync { app.mapMarkersHelper.addSyncListener(syncListener) }
 
 		scenarioRule.scenario.onActivity { MapMarkersDialogFragment.showInstance(it) }
-		onDialogView(withId(R.id.action_groups)).perform(click()) // the dialog window may not have focus yet
+		onDialogView(withId(R.id.action_groups)).perform(click())
 		val addGroup = anyOf(withId(R.id.add_group_fab), withId(R.id.import_button))
-		waitForView(first(allOf(addGroup, isDisplayed()))).perform(click())
-		clickViewWithText(R.string.shared_string_gpx_waypoints)
+		onDialogView(first(allOf(addGroup, isDisplayed()))).perform(click())
+		onDialogView(withText(R.string.shared_string_gpx_waypoints)).perform(click())
 		instrumentation.waitForIdleSync()
 		scenarioRule.scenario.onActivity {
 			val trackPicker = it.supportFragmentManager.findFragmentByTag(SelectTrackTabsFragment.TAG)
 			(trackPicker as SelectTrackTabsFragment).onTrackItemsSelected(setOf(trackItem), true) // a tap on the track
 		}
-		waitForView(first(allOf(withText(R.string.shared_string_select_all), isDisplayed()))) // the file is loaded
-		clickViewWithText(R.string.shared_string_add)
+		onDialogView(withText(R.string.shared_string_select_all)).check(matches(isDisplayed())) // the file is loaded
+		onDialogView(withText(R.string.shared_string_add)).perform(click())
 
 		assertNotNull("The track is not on the map", app.selectedGpxHelper.getSelectedFileByPath(track.absolutePath))
 		assertNotNull("The track is not a markers group", app.mapMarkersHelper.getMarkersGroup(gpx))
