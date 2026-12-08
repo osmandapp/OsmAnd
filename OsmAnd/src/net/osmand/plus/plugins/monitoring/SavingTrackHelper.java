@@ -55,6 +55,9 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInformationListener {
 
@@ -106,6 +109,9 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	private long lastTimeFileSaved;
 
 	private ApplicationMode lastRoutingApplicationMode;
+
+	private final AtomicInteger savesInProgress = new AtomicInteger();
+	private final ExecutorService trackWriter = Executors.newSingleThreadExecutor();
 
 	public SavingTrackHelper(@NonNull OsmandApplication app) {
 		super(app, DATABASE_NAME, null, DATABASE_VERSION);
@@ -189,7 +195,11 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 		return res;
 	}
 
-	public synchronized boolean hasDataToSave() {
+	public boolean hasDataToSave() {
+		return savesInProgress.get() > 0 || hasRecordedData();
+	}
+
+	private synchronized boolean hasRecordedData() {
 		try {
 			SQLiteDatabase db = getWritableDatabase();
 			if (db != null) {
@@ -228,7 +238,16 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	/**
 	 * @return warnings, gpxFilesByName
 	 */
-	public synchronized SaveGpxResult saveDataToGpx(@NonNull File dir) {
+	public SaveGpxResult saveDataToGpx(@NonNull File dir) {
+		savesInProgress.incrementAndGet();
+		try {
+			return saveRecordedData(dir);
+		} finally {
+			savesInProgress.decrementAndGet();
+		}
+	}
+
+	private synchronized SaveGpxResult saveRecordedData(@NonNull File dir) {
 		List<String> warnings = new ArrayList<>();
 		Map<String, GpxFile> gpxFilesByName = new LinkedHashMap<>();
 		dir.mkdirs();
@@ -508,8 +527,11 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	public void startNewSegment() {
 		lastTimeUpdated = 0;
 		lastPoint = null;
-		executeInsertTrackQuery(0, 0, 0, 0, 0, System.currentTimeMillis(), Float.NaN, null);
-		addTrackPoint(null, true, System.currentTimeMillis());
+		long time = System.currentTimeMillis();
+		trackWriter.execute(() -> {
+			executeInsertTrackQuery(0, 0, 0, 0, 0, time, Float.NaN, null);
+			app.runInUIThread(() -> addTrackPoint(null, true, time));
+		});
 	}
 
 	public void updateLocation(@Nullable Location location, @Nullable Float heading) {
@@ -597,7 +619,6 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	}
 
 	private void insertData(@NonNull WptPt wptPt, @Nullable String pluginsInfo) {
-		executeInsertTrackQuery(wptPt.getLat(), wptPt.getLon(), wptPt.getEle(), wptPt.getSpeed(), wptPt.getHdop(), wptPt.getTime(), wptPt.getHeading(), pluginsInfo);
 		boolean newSegment = false;
 		if (lastPoint == null || (wptPt.getTime() - lastTimeUpdated) > 180 * 1000) {
 			lastPoint = new LatLon(wptPt.getLat(), wptPt.getLon());
@@ -612,8 +633,14 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 			lastPoint = new LatLon(wptPt.getLat(), wptPt.getLon());
 		}
 		lastTimeUpdated = wptPt.getTime();
-		addTrackPoint(wptPt, newSegment, wptPt.getTime());
-		trkPoints++;
+		boolean startSegment = newSegment;
+		trackWriter.execute(() -> {
+			executeInsertTrackQuery(wptPt.getLat(), wptPt.getLon(), wptPt.getEle(), wptPt.getSpeed(), wptPt.getHdop(), wptPt.getTime(), wptPt.getHeading(), pluginsInfo);
+			app.runInUIThread(() -> {
+				addTrackPoint(wptPt, startSegment, wptPt.getTime());
+				trkPoints++;
+			});
+		});
 	}
 
 	private void addTrackPoint(WptPt pt, boolean newSegment, long time) {

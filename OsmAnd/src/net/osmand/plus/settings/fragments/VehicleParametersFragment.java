@@ -61,6 +61,9 @@ public class VehicleParametersFragment extends BaseSettingsFragment {
 			GeneralRouter router = app.getRouter(mode);
 			if (router != null) {
 				GeneralRouterProfile routerProfile = router.getProfile();
+				if (routerProfile == GeneralRouterProfile.BOAT) {
+					getPreferenceScreen().setTitle(R.string.vessel_parameters);
+				}
 				String derivedProfile = mode.getDerivedProfile();
 				Map<String, RoutingParameter> parameters = RoutingHelperUtils.getParametersForDerivedProfile(mode, router);
 

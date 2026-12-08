@@ -538,7 +538,8 @@ public class WaypointsFragment extends BaseFullScreenFragment implements IContex
 	}
 
 	private void deleteSwipeItem(int position) {
-		if (swipeDismissListener != null) {
+		// -1 when the point is already gone from the list, e.g. after a second tap on its remove button
+		if (swipeDismissListener != null && position >= 0) {
 			swipeDismissListener.delete(position);
 		}
 	}

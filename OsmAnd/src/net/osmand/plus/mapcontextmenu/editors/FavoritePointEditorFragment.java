@@ -35,7 +35,6 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dialogs.FavoriteDialogs;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
-import net.osmand.plus.mapcontextmenu.editors.icon.EditorIconController;
 import net.osmand.plus.myplaces.favorites.FavoriteFolderFormatter;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
@@ -137,19 +136,10 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 		callActivity(activity -> SelectFavouriteToReplaceBottomSheet.showInstance(activity, this));
 	}
 
-	@NonNull
+	@Nullable
 	@Override
-	protected EditorIconController getIconController() {
-		return EditorIconController.getInstance(app, this, getIconName(), originalIconKey);
-	}
-
-	@Override
-	public void onDestroy() {
-		super.onDestroy();
-		FragmentActivity activity = getActivity();
-		if (originalIconKey != null && activity != null && !activity.isChangingConfigurations()) {
-			EditorIconController.onDestroy(app, originalIconKey);
-		}
+	protected String getOriginalIconKey() {
+		return originalIconKey;
 	}
 
 	@Nullable

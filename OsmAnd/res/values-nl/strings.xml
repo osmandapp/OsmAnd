@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Gratis versie: alle kaarten van één regio (een land of een staat)\n\n • Android Auto is gratis; recente bestemmingen, Google Assistent en Gemini\n\n • Zoeken rond een plaats, betere rangschikking, synoniemen, tolerantie voor typefouten\n\n • 3D-gebouwen werpen schaduwen, zonrichting instelbaar\n\n • Panoramax: straatfoto\'s op de kaart\n\n • Mediabibliotheek: foto\'s, video\'s en audionotities op één plek\n\n • Gestreepte en gestippelde tracklijnen; reissnelheid instellen voor routeberekening</string>
     <string name="layer_map_appearance">Configureer scherm</string>
     <string name="show_lanes">Rijstroken</string>
     <string name="avoid_unpaved">Geen onverharde wegen</string>
@@ -654,8 +655,8 @@
     <string name="routing_attr_avoid_unpaved_description">Vermijdt onverharde wegen</string>
     <string name="routing_attr_avoid_ferries_name">Geen veerboten</string>
     <string name="routing_attr_avoid_ferries_description">Vermijd veerboten</string>
-    <string name="routing_attr_avoid_motorway_name">Geen autowegen</string>
-    <string name="routing_attr_avoid_motorway_description">Vermijdt autowegen</string>
+    <string name="routing_attr_avoid_motorway_name">Geen autosnelwegen</string>
+    <string name="routing_attr_avoid_motorway_description">Vermijdt autosnelwegen</string>
     <string name="routing_attr_weight_description">Geef het gewicht dat minimaal toegestaan moet zijn op de route.</string>
     <string name="routing_attr_weight_name">Gewicht</string>
     <string name="route_descr_select_destination">Bestemming kiezen</string>
@@ -1574,7 +1575,7 @@
     <string name="add_new_folder">Nieuwe map toevoegen</string>
     <string name="points_delete_multiple">%1$d punt(en) verwijderen\?</string>
     <string name="routing_attr_relief_smoothness_factor_name">Selecteer hoogte-schommelingen</string>
-    <string name="shared_string_paused">In pauze</string>
+    <string name="shared_string_paused">Gepauzeerd</string>
     <string name="lang_ber">Berbers</string>
     <string name="srtm_menu_download_descr">Download de \'Hoogtelijnen\'-kaart van deze regio.</string>
     <string name="shared_string_plugin">Plugin</string>
@@ -5652,4 +5653,11 @@
     <string name="rendering_attr_surface_laterite_name">Lateriet</string>
     <string name="astro_eclipse_column_below_horizon">Onder de horizon</string>
     <string name="astro_ar_mode">AR-modus</string>
+    <string name="route_calculation_fast_mixed_maps_warning">De kaarten verschillen van datum: %1$s. De snelste route is mogelijk incompleet, update de kaarten.</string>
+    <string name="sun_light_manual">Manueel</string>
+    <string name="fullscreen_mode_also_hide">Verberg ook</string>
+    <string name="fullscreen_mode_status_bar">Statusbalk</string>
+    <string name="fullscreen_mode_status_bar_descr">Klok, Meldingen, Batterij</string>
+    <string name="fullscreen_mode_navigation_bar">Navigatiebalk</string>
+    <string name="fullscreen_mode_navigation_bar_descr">Terug, Home, Recente</string>
 </resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• 무료 버전: 한 지역(국가 또는 주)의 모든 지도\n\n • Android Auto 무료 제공; 최근 목적지, Google 어시스턴트, Gemini 지원\n\n • 장소 주변 검색, 더 나은 순위, 동의어, 오타 허용\n\n • 3D 건물 그림자 표시, 태양 방향 조절 가능\n\n • Panoramax: 지도에서 거리 사진 보기\n\n • 미디어 라이브러리: 사진, 동영상, 음성 메모를 한곳에\n\n • 파선·점선 트랙 선; 경로 계산용 이동 속도 설정</string>
     <string name="play_commands_of_currently_selected_voice">현재 선택된 음성 명령을 재생합니다</string>
     <string name="debugging_and_development">OsmAnd 개발</string>
     <string name="test_voice_prompts">음성 안내 테스트</string>

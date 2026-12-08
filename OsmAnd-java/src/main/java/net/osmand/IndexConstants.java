@@ -107,6 +107,7 @@ public class IndexConstants {
 	public static final String ROUTING_PROFILES_DIR = "routing/";
 	public static final String PLUGINS_DIR = "plugins/";
 	public static final String GEOTIFF_SQLITE_CACHE_DIR = "geotiff_sqlite_cache/";
+	public static final String OBF_RASTER_CACHE_FILE = "obf_raster_cache.sqlite";
 	public static final String GEOTIFF_DIR = "geotiff/";
 	public static final String CLR_PALETTE_DIR = "color-palette/";
 	public static final String WEATHER_FORECAST_DIR = "weather_forecast/";

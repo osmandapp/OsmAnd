@@ -30,6 +30,8 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -87,6 +89,8 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	private boolean selectingIconInPalette;
 	private String iconName = DEFAULT_ICON_NAME;
 	private BackgroundType backgroundType = DEFAULT_BACKGROUND_TYPE;
+	private EditorColorController colorController;
+	private EditorIconController iconController;
 
 	private int scrollViewY;
 	private int layoutHeightPrevious;
@@ -249,11 +253,6 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		if (mediaCardBuilder != null) {
 			mediaCardBuilder.detach();
 			mediaCardBuilder = null;
-		}
-		FragmentActivity activity = getActivity();
-		if (activity != null && !activity.isChangingConfigurations()) {
-			EditorColorController.onDestroy(app);
-			EditorIconController.onDestroy(app);
 		}
 	}
 
@@ -462,12 +461,43 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 
 	@NonNull
 	private SolidPaletteController getColorController() {
-		return EditorColorController.getInstance(app, this, getColor());
+		if (colorController == null) {
+			PaletteControllers controllers = getPaletteControllers();
+			if (controllers.colorController == null) {
+				controllers.colorController = new EditorColorController(app, getColor());
+			}
+			colorController = controllers.colorController;
+			colorController.setTargetFragment(this);
+			colorController.setPaletteListener(this);
+		}
+		return colorController;
 	}
 
 	@NonNull
-	protected EditorIconController getIconController() {
-		return EditorIconController.getInstance(app, this, iconName);
+	public EditorIconController getIconController() {
+		if (iconController == null) {
+			PaletteControllers controllers = getPaletteControllers();
+			if (controllers.iconController == null) {
+				EditorIconController controller = new EditorIconController(app);
+				controller.setSelectedIconKey(iconName);
+				controller.setOriginalIconKey(getOriginalIconKey());
+				controller.init();
+				controllers.iconController = controller;
+			}
+			iconController = controllers.iconController;
+			iconController.setTargetFragment(this);
+		}
+		return iconController;
+	}
+
+	@NonNull
+	private PaletteControllers getPaletteControllers() {
+		return new ViewModelProvider(this).get(PaletteControllers.class);
+	}
+
+	@Nullable
+	protected String getOriginalIconKey() {
+		return null;
 	}
 
 	protected void updateContent() {
@@ -628,5 +658,14 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	public void exitEditing() {
 		cancelled = true;
 		dismiss();
+	}
+
+	/**
+	 * Keeps the palette controllers of the editor over a rotation: an open "All colors" or
+	 * "All icons" screen keeps the same controller, so what is picked there reaches the new editor.
+	 */
+	public static class PaletteControllers extends ViewModel {
+		private EditorColorController colorController;
+		private EditorIconController iconController;
 	}
 }

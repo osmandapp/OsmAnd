@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.R;
 import net.osmand.plus.backup.NetworkSettingsHelper.BackupExportListener;
 import net.osmand.plus.backup.NetworkSettingsHelper.SyncOperationType;
 import net.osmand.plus.backup.PrepareBackupResult.RemoteFilesType;
@@ -91,9 +92,18 @@ public class SyncBackupTask extends AsyncTask<Void, Void, Void> implements OnPre
 			return;
 		}
 		startSyncPending = false;
+		if (app.getUnavailableStorageDirectoryAtStartup() != null) {
+			app.runInUIThread(() -> onSyncFinished(app.getString(R.string.storage_unavailable_cloud_description)));
+			return;
+		}
 
 		PrepareBackupResult backup = backupHelper.getBackup();
 		BackupInfo info = backup.getBackupInfo();
+		if (info == null) {
+			// the backup was not prepared (e.g. the server refused the file list), so nothing would ever finish the sync
+			app.runInUIThread(() -> onSyncFinished(backup.getError()));
+			return;
+		}
 
 		List<SettingsItem> settingsItems = BackupUtils.getItemsForRestore(info, backup.getSettingsItems());
 

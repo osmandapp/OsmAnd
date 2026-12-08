@@ -128,6 +128,9 @@ public abstract class ConfigureMapOptionFragment extends BaseFullScreenFragment 
 		if (!shouldShowMapWidgets()) {
 			buildZoomButtons(view);
 			moveMap3DButton(view);
+		} else {
+			// not registered in MapControlsLayer, so the buttons have no MapActivity to act on
+			AndroidUiHelper.updateVisibility(view.findViewById(R.id.map_hud_controls), false);
 		}
 		setupBackgroundShadow(view);
 		setupBottomContainer(view.findViewById(R.id.bottom_container));

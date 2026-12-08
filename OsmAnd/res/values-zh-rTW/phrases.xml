@@ -5244,4 +5244,5 @@
     <string name="poi_socket_type2_cable_yes">種類 2 纜線</string>
     <string name="poi_zone">區域</string>
     <string name="poi_check_date">檢查日期</string>
+    <string name="poi_whatsapp">Whatsapp</string>
 </resources>

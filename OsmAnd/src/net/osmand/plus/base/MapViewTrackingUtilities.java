@@ -58,7 +58,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		OsmAndCompassListener, MapMarkerChangedListener {
 
 	public static final float COMPASS_HEADING_THRESHOLD = 1.0f;
-	private static final int MAP_LINKED_LOCATION_TIME_MS = 60 * 60 * 1000;
+	private static final long MAP_LINKED_LOCATION_TIME_MS = 36 * 60 * 60 * 1000L;
 	private static final int COMPASS_REQUEST_TIME_INTERVAL_MS = 5000;
 	private static final int AUTO_FOLLOW_MSG_ID = OsmAndConstants.UI_HANDLER_LOCATION_SERVICE + 4;
 	private static final long MOVE_ANIMATION_TIME = 500;
@@ -302,7 +302,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 						NativeUtilities.containsLatLon(mapRenderer, tb, location.getLatitude(), location.getLongitude()));
 				if (currentMapRotation == OsmandSettings.ROTATE_MAP_BEARING) {
 					// special case when bearing equals to zero (we don't change anything)
-					if (location.hasBearing() && location.getBearing() != 0f) {
+					if (location.hasBearing() && location.getBearing() != 0f && isBearingReliable(location)) {
 						rotation = -location.getBearing();
 					}
 					if (rotation == null && prevLocation != null && tb != null) {
@@ -348,6 +348,10 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		if (contextMenu != null) {
 			contextMenu.updateMyLocation(location);
 		}
+	}
+
+	private boolean isBearingReliable(@NonNull Location location) {
+		return routingHelper.hasRouteBearing(location) || app.getLocationProvider().isMoving();
 	}
 
 	public static boolean isSmallSpeedForCompass(Location location) {
