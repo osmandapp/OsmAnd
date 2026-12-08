@@ -55,6 +55,8 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	@Nullable
 	private CommandBuilder rejectedPrompt;
 	private long rejectedPromptTime;
+	@Nullable
+	private TextToSpeech replacedTts;
 
 	// Only for debugging
 	private static String ttsVoiceStatus = "-";
@@ -97,6 +99,11 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 						textToSpeech[0].shutdown();
 					}
 					return;
+				}
+				if (replacedTts != null) {
+					// TextToSpeech loses a shutdown() that comes while it reconnects by itself, so repeat it now
+					replacedTts.shutdown();
+					replacedTts = null;
 				}
 				if (status != TextToSpeech.SUCCESS) {
 					ttsVoiceStatus = "NO INIT SUCCESS";
@@ -291,6 +298,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		restartedAfterError = true;
 		rejectedPrompt = prompt;
 		rejectedPromptTime = System.currentTimeMillis();
+		replacedTts = mTts;
 		initializeEngine();
 	}
 
