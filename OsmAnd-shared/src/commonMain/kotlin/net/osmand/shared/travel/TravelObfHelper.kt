@@ -591,8 +591,9 @@ class TravelObfHelper(
 		for (rawHeader in headers) {
 			val parentLang = if (rawHeader.startsWith(EN_LANG_PREFIX)) "en" else lang
 			val header = getTitleWithoutPrefix(rawHeader)
-			val parentArticle = getParentArticleByTitle(header, parentLang) ?: continue
 			navMap[header] = ArrayList()
+			// the level is in a travel guide that is not downloaded: keep it, without children
+			val parentArticle = getParentArticleByTitle(header, parentLang) ?: continue
 			for (childTitle in parentArticle.isParentOf.split(";")) {
 				if (childTitle.isNotEmpty()) {
 					val searchResult = WikivoyageSearchResult("", childTitle, null, null, listOf(parentLang!!))
