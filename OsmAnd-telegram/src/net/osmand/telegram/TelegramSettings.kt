@@ -175,7 +175,7 @@ class TelegramSettings(private val app: TelegramApplication) {
 	init {
 		updatePrefs()
 		read()
-		if (currentProxyPref.server.isNotEmpty()) {
+		if (currentProxyPref.server.isNotEmpty() && currentProxyPref.port > 0) {
 			applyProxyPref()
 		}
 	}
