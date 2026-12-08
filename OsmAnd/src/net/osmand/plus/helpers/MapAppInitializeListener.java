@@ -8,6 +8,7 @@ import static net.osmand.plus.AppInitEvents.NATIVE_INITIALIZED;
 import static net.osmand.plus.AppInitEvents.NATIVE_OPEN_GL_INITIALIZED;
 import static net.osmand.plus.AppInitEvents.ROUTING_CONFIG_INITIALIZED;
 
+import android.app.ProgressDialog;
 import android.view.View;
 import android.widget.TextView;
 
@@ -30,10 +31,33 @@ public class MapAppInitializeListener implements AppInitializeListener {
 	private final MapActivity activity;
 
 	private boolean renderingViewSetup;
+	private ProgressDialog searchIndexDialog;
 
 	public MapAppInitializeListener(@NonNull MapActivity activity) {
 		this.activity = activity;
 		this.app = activity.getApp();
+	}
+
+	/** blocks the app while search indexes are added to maps */
+	public void updateSearchIndexDialog() {
+		String message = app.getResourceManager().getSearchIndexMessage();
+		if (message == null) {
+			dismissSearchIndexDialog();
+			return;
+		}
+		if (searchIndexDialog == null) {
+			searchIndexDialog = new ProgressDialog(activity);
+			searchIndexDialog.setCancelable(false);
+		}
+		searchIndexDialog.setMessage(message);
+		searchIndexDialog.show();
+	}
+
+	public void dismissSearchIndexDialog() {
+		if (searchIndexDialog != null) {
+			searchIndexDialog.dismiss();
+			searchIndexDialog = null;
+		}
 	}
 
 	@Override
@@ -42,6 +66,7 @@ public class MapAppInitializeListener implements AppInitializeListener {
 		if (tn != null) {
 			((TextView) activity.findViewById(R.id.ProgressMessage)).setText(tn);
 		}
+		updateSearchIndexDialog();
 		boolean openGlInitialized = event == NATIVE_OPEN_GL_INITIALIZED && NativeCoreContext.isInit();
 		if ((openGlInitialized || event == NATIVE_INITIALIZED) && !renderingViewSetup) {
 			app.getOsmandMap().setupRenderingView();
@@ -81,6 +106,7 @@ public class MapAppInitializeListener implements AppInitializeListener {
 
 	@Override
 	public void onFinish(@NonNull AppInitializer init) {
+		dismissSearchIndexDialog();
 		if (!renderingViewSetup) {
 			app.getOsmandMap().setupRenderingView();
 		}

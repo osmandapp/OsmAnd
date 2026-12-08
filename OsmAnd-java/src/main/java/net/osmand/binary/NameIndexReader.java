@@ -82,6 +82,7 @@ public class NameIndexReader {
 	private long cachedBytes;
 	private long tablePointer;
 	private boolean cacheRawBlocks;
+	private boolean keysOnly;
 	
 	// common words
 	private CommonIndexedStats commonStats;
@@ -308,6 +309,10 @@ public class NameIndexReader {
 		return commonsList.get(ind);
 	}
 	
+	public int getCommonIndexedCount() {
+		return commonsList.size();
+	}
+
 	public void resetMatchedKeys(String query) {
 		if (query != null) {
 			matchedKeys.put(query, new TLongHashSet());
@@ -329,6 +334,7 @@ public class NameIndexReader {
 		if (!indexByRef.containsKey(shift)) {
 			PrefixNameValue nameValue = new PrefixNameValue();
 			nameValue.key = key;
+			nameValue.shift = shift;
 			indexByRef.put(shift, nameValue);
 		}
 	}
@@ -386,6 +392,24 @@ public class NameIndexReader {
 	public NameIndexReader setCacheRawBlocks(boolean cacheRawBlocks) {
 		this.cacheRawBlocks = cacheRawBlocks;
 		return this;
+	}
+
+	/** BinaryMapIndexReader.readFullNameIndex returns the matched keys without their blocks */
+	public NameIndexReader setKeysOnly(boolean keysOnly) {
+		this.keysOnly = keysOnly;
+		return this;
+	}
+
+	boolean isKeysOnly() {
+		return keysOnly;
+	}
+
+	/** a block that is not kept by the reader */
+	PrefixNameValue createBlock(String key, long shift) {
+		PrefixNameValue block = new PrefixNameValue();
+		block.key = key;
+		block.shift = shift;
+		return block;
 	}
 
 	public PrefixNameValue addData(AddressNameIndexData from, long currentShift) {

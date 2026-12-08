@@ -26,6 +26,7 @@ import net.osmand.binary.BinaryMapAddressReaderAdapter.AddressRegion;
 import net.osmand.binary.BinaryMapIndexReader;
 import net.osmand.binary.BinaryMapPoiReaderAdapter.PoiRegion;
 import net.osmand.binary.NameIndexReader;
+import net.osmand.binary.NameTileIndexWriter;
 import net.osmand.search.rules.SearchModRules;
 import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
@@ -160,6 +161,13 @@ public class SpatialTextSearch {
 		// Use mechanism to smart selection results intead of all word x word intersections
 		public boolean DEV_USE_PIPELINE = true;
 		
+		// FEATURE #3. Take the objects of the words from OsmAndNameTileIndex and read only the atoms of the best ones,
+		// see SpatialSearchCandidates. No name index blocks are kept between searches.
+		// SPATIAL_SEARCH_TILE_INDEX=true in the environment turns it on
+		public boolean DEV_USE_TILE_INDEX = NameTileIndexWriter.ENABLED;
+		// atoms the tokens may get, the rest of the objects is dropped from the weakest
+		public int TILE_INDEX_LIMIT_ATOMS = 250_000;
+
 		// print some poi cat - to be deleted once web/android completed
 		public int TEST_PRINT_POI_CAT_LIMIT = 0; // 10
 		public int TEST_PRINT_POI_CAT_RADIUS_KM = 10;
@@ -668,6 +676,10 @@ public class SpatialTextSearch {
 			res.tokens = Collections.singletonList(new SpatialSearchToken(cache.searchRules, 0, input, input, 1));
 		} else {
 			res.tokens = splitWords(ctx, input);
+			if (ctx.settings.DEV_USE_TILE_INDEX && res.tokens.size() > SpatialPipelineObjectRes.MAX_SUPPORTED_TOKENS) {
+				// the pipeline takes no more words: the atoms of the rest are not read
+				res.tokens = new ArrayList<>(res.tokens.subList(0, SpatialPipelineObjectRes.MAX_SUPPORTED_TOKENS));
+			}
 		}
 		
 		// 2. read atoms & poi categories

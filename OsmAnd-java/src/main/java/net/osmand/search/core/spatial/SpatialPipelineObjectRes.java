@@ -169,7 +169,7 @@ public class SpatialPipelineObjectRes {
 			setAtom(atom, tokenIdx);
 			// the name takes the copies it stepped over: "carrer de sant bartomeu de la quadra" has both "de"
 			for (int ind = lastMatched + 1; copies != null && ind < tokenIdx; ind++) {
-				if (getTokenState(mainMask, ind) == STATE_NO_MATCH) {
+				if (getTokenState(mainMask, ind) == STATE_NO_MATCH && canStepOver(copies, objectTokens, ind)) {
 					setAtom(atom, ind);
 				}
 			}

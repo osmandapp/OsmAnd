@@ -132,6 +132,15 @@ public class SpatialSearchToken {
 		noRules = new LocaleRules("");
 	}
 
+	// the words with a common beginning are hundreds of thousands in many maps
+	private static final int LIMIT_CACHED_WORDS = 20_000;
+
+	private static void limitCache(Map<String, Boolean> cache) {
+		if (cache.size() >= LIMIT_CACHED_WORDS) {
+			cache.clear();
+		}
+	}
+
 	private record QueryMatcher(QueryForm form, CollatorStringMatcher matcher) {
 	}
 
@@ -267,6 +276,7 @@ public class SpatialSearchToken {
 					// query 'pa 21' match 'pa21' key
 					matched = true;
 				}
+				limitCache(lf.fastPrefMatchCheck);
 				lf.fastPrefMatchCheck.put(key, matched);
 				stats.sub1PartMatchTime.finish();
 				return matched;
@@ -446,6 +456,7 @@ public class SpatialSearchToken {
 				return res;
 			}
 		} finally {
+			limitCache(lf.fastMatchCheck);
 			lf.fastMatchCheck.put(name, res);
 		}
 		return false;

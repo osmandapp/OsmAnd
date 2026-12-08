@@ -284,31 +284,13 @@ public class SpatialSearchContext {
 				indx.resetBytesStat(); // before readAndCheckBroadIncompleteWords, it reads too
 			}
 		}
-		readAndCheckBroadIncompleteWords();
-		int indxInd = 0;
-		long cachedBytes = 0;
-		for (int fileInd = 0; fileInd < files.size(); fileInd++) {
-			SpatialSearchFileCache iCache = internalFile.get(fileInd);
-			BinaryMapIndexReader b = files.get(fileInd);
-			for (NameIndexReader indx : iCache.indexReaders) {
-				// a newer search was started (the next typed letter): the atoms of this one are not needed
-				if (isCancelled()) {
-					return;
-				}
-				readAtoms(tokens, b, indx, indxInd, iCache.locale);
-				indxInd++;
-				// the matched atoms are in the tokens now, the parsed blocks are only a cache for the next search
-				cachedBytes += indx.getCachedBytes();
-				if (cachedBytes > settings.AUTO_CLEAR_PREFIX_CACHE_BYTES) {
-					cachedBytes -= indx.getCachedBytes();
-					indx.clearPrefixes();
-				}
-				NameIndexReaderBytes bytesStat = indx.getBytesStat();
-				stats.readAtomsBytes += bytesStat.readAtomBytes;
-				stats.skipAtomsBytes += bytesStat.skipAtomBytes;
-				stats.readTableBytes += (bytesStat.readTableBytes - bytesStat.skipTableBytes);
-				stats.skipTableBytes += bytesStat.skipTableBytes;
-			}
+		if (settings.DEV_USE_TILE_INDEX && !settings.SEARCH_POI_BY_CATEGORY_ONLY) {
+			new SpatialSearchCandidates(this).readAtoms();
+		} else {
+			readAllAtoms();
+		}
+		if (isCancelled()) {
+			return;
 		}
 		// add partial once we read all files
 		for (SpatialSearchToken t : tokens) {
@@ -331,6 +313,39 @@ public class SpatialSearchContext {
 		
 		// after the partial matches: only a word that still names no object is looked up with a typo in its key
 		typos.readKeyNeighbours();
+	}
+
+	private void readAllAtoms() throws IOException {
+		readAndCheckBroadIncompleteWords();
+		int indxInd = 0;
+		long cachedBytes = 0;
+		for (int fileInd = 0; fileInd < files.size(); fileInd++) {
+			SpatialSearchFileCache iCache = internalFile.get(fileInd);
+			BinaryMapIndexReader b = files.get(fileInd);
+			for (NameIndexReader indx : iCache.indexReaders) {
+				// a newer search was started (the next typed letter): the atoms of this one are not needed
+				if (isCancelled()) {
+					return;
+				}
+				readAtoms(tokens, b, indx, indxInd, iCache.locale);
+				indxInd++;
+				// the matched atoms are in the tokens now, the parsed blocks are only a cache for the next search
+				cachedBytes += indx.getCachedBytes();
+				if (cachedBytes > settings.AUTO_CLEAR_PREFIX_CACHE_BYTES) {
+					cachedBytes -= indx.getCachedBytes();
+					indx.clearPrefixes();
+				}
+				addBytesStat(indx);
+			}
+		}
+	}
+
+	void addBytesStat(NameIndexReader indx) {
+		NameIndexReaderBytes bytesStat = indx.getBytesStat();
+		stats.readAtomsBytes += bytesStat.readAtomBytes;
+		stats.skipAtomsBytes += bytesStat.skipAtomBytes;
+		stats.readTableBytes += (bytesStat.readTableBytes - bytesStat.skipTableBytes);
+		stats.skipTableBytes += bytesStat.skipTableBytes;
 	}
 
 	private void addPartialMatch(SpatialSearchToken t, List<PartialMatch> partialAtoms) {
@@ -537,8 +552,7 @@ public class SpatialSearchContext {
 		return regroup;
 	}
 
-	private void readAtoms(List<SpatialSearchToken> tokens, BinaryMapIndexReader b, NameIndexReader indx, int indxInd,
-			String locale) throws IOException {
+	void sortTokensToRead(List<SpatialSearchToken> tokens) {
 		// sort to assign tokens to '2nd street 2' first instead '2 2nd street'
 		tokens.sort(new Comparator<SpatialSearchToken>() {
 			@Override
@@ -550,15 +564,23 @@ public class SpatialSearchContext {
 				return Integer.compare(o1.originalOrder, o2.originalOrder);
 			}
 		});
+	}
+
+	boolean isIndexSearched(NameIndexReader indx) {
+		if (settings.SEARCH_POI_BY_CATEGORY_ONLY && indx.poiRegion == null) {
+			return false;
+		}
+		return indx.poiRegion != null ? settings.SEARCH_POI : settings.SEARCH_ADDR;
+	}
+
+	private void readAtoms(List<SpatialSearchToken> tokens, BinaryMapIndexReader b, NameIndexReader indx, int indxInd,
+			String locale) throws IOException {
+		sortTokensToRead(tokens);
 		for (SpatialSearchToken t : tokens) {
 			if (isCancelled()) {
 				return;
 			}
-			if (settings.SEARCH_POI_BY_CATEGORY_ONLY && indx.poiRegion == null) {
-				continue;
-			} else if (!settings.SEARCH_POI && indx.poiRegion != null) {
-				continue;
-			} else if (!settings.SEARCH_ADDR && indx.addressRegion != null) {
+			if (!isIndexSearched(indx)) {
 				continue;
 			}
 			String query = t.broad ? t.word + " " : t.word; // a broad word reads other keys
@@ -605,7 +627,7 @@ public class SpatialSearchContext {
 		return id;
 	}
 
-	private void parseAtomSuffixes(SpatialSearchToken t, int indInd, NameIndexReader indx, PrefixNameValue prefix,
+	void parseAtomSuffixes(SpatialSearchToken t, int indInd, NameIndexReader indx, PrefixNameValue prefix,
 			List<SpatialSearchToken> allTokens, String locale) throws IOException {
 		String curSuffix = null;
 		List<String> suffixes = new ArrayList<>();
@@ -1112,6 +1134,18 @@ public class SpatialSearchContext {
 	 *  not which one: measured on the map, like the common words, never listed by hand */
 	boolean isKindWord(NameIndexReader indx, String word) {
 		return word != null && (wordFlags(indx, word) & WORD_KIND) != 0;
+	}
+
+	/** the word says what an object is in one of the maps */
+	boolean isKindWord(String word) {
+		for (SpatialSearchFileCache c : internalFile) {
+			for (NameIndexReader indx : c.indexReaders) {
+				if (isKindWord(indx, word)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private boolean isWordCommonlyUsed(NameIndexReader indx, String mainWord) {

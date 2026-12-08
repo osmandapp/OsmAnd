@@ -11,6 +11,7 @@ import java.io.InputStreamReader;
 import java.io.RandomAccessFile;
 import java.io.Reader;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -72,10 +73,14 @@ import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteRegion;
 import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteSubregion;
 import net.osmand.binary.BinaryMapTransportReaderAdapter.TransportIndex;
 import net.osmand.binary.NameIndexReader.PrefixNameValue;
+import net.osmand.binary.OsmandOdb.AddressNameIndexDataAtom;
 import net.osmand.binary.OsmandOdb.MapDataBlock;
+import net.osmand.binary.OsmandOdb.OsmAndAddressNameIndexData.AddressNameIndexData;
 import net.osmand.binary.OsmandOdb.OsmAndMapIndex.MapDataBox;
 import net.osmand.binary.OsmandOdb.OsmAndMapIndex.MapEncodingRule;
 import net.osmand.binary.OsmandOdb.OsmAndMapIndex.MapRootLevel;
+import net.osmand.binary.OsmandOdb.OsmAndPoiNameIndex.OsmAndPoiNameIndexData;
+import net.osmand.binary.OsmandOdb.OsmAndPoiNameIndexDataAtom;
 import net.osmand.data.Amenity;
 import net.osmand.data.Building;
 import net.osmand.data.City;
@@ -94,6 +99,7 @@ import net.osmand.router.HHRouteDataStructure.HHRoutingContext;
 import net.osmand.router.HHRouteDataStructure.NetworkDBPoint;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
+import net.osmand.util.SearchAlgorithms;
 
 public class BinaryMapIndexReader {
 
@@ -1550,6 +1556,96 @@ public class BinaryMapIndexReader {
 		return res;
 	}
 	
+
+	public int readNameIndexBlockLength(long shift) throws IOException {
+		codedIS.seek(shift);
+		return codedIS.readRawVarint32();
+	}
+
+	/** a block of the name index as it is in the file */
+	public byte[] readNameIndexBlock(NameIndexReader reader, long shift) throws IOException {
+		codedIS.seek(shift);
+		int length = codedIS.readRawVarint32();
+		reader.readAtomsBytes(length);
+		return codedIS.readRawBytes(length);
+	}
+
+	/** decoded suffixesDictionary of a block: key + suffix is a word of the block; the atoms are not read */
+	public List<String> readNameIndexSuffixes(NameIndexReader reader, long shift) throws IOException {
+		boolean poi = reader.poiRegion != null;
+		int suffixField = poi ? OsmAndPoiNameIndexData.SUFFIXESDICTIONARY_FIELD_NUMBER : AddressNameIndexData.SUFFIXESDICTIONARY_FIELD_NUMBER;
+		int atomField = poi ? OsmAndPoiNameIndexData.ATOMS_FIELD_NUMBER : AddressNameIndexData.ATOM_FIELD_NUMBER;
+		codedIS.seek(shift);
+		int length = codedIS.readRawVarint32();
+		long start = codedIS.getTotalBytesRead();
+		long old = codedIS.pushLimitLong(length);
+		List<String> res = new ArrayList<>();
+		String suffix = null;
+		for (int t = codedIS.readTag(); t != 0; t = codedIS.readTag()) {
+			int field = WireFormat.getTagFieldNumber(t);
+			if (field == atomField) {
+				break;
+			} else if (field == suffixField) {
+				suffix = SearchAlgorithms.nameIndexDecodeDictionarySuffix(suffix, codedIS.readString());
+				res.add(suffix);
+			} else {
+				codedIS.skipField(t);
+			}
+		}
+		reader.readAtomsBytes((int) (codedIS.getTotalBytesRead() - start));
+		codedIS.popLimit(old);
+		return res;
+	}
+
+	/** a block with a part of its atoms, the reader does not keep it */
+	public PrefixNameValue readNameIndexBlock(NameIndexReader reader, String key, long shift, BitSet atoms) throws IOException {
+		boolean poi = reader.poiRegion != null;
+		int atomField = poi ? OsmAndPoiNameIndexData.ATOMS_FIELD_NUMBER : AddressNameIndexData.ATOM_FIELD_NUMBER;
+		OsmAndPoiNameIndexData.Builder poiData = poi ? OsmAndPoiNameIndexData.newBuilder() : null;
+		AddressNameIndexData.Builder addrData = poi ? null : AddressNameIndexData.newBuilder();
+		codedIS.seek(shift);
+		int length = codedIS.readRawVarint32();
+		long old = codedIS.pushLimitLong(length);
+		int left = atoms.cardinality();
+		for (int atom = 0; left > 0; ) {
+			int t = codedIS.readTag();
+			int field = WireFormat.getTagFieldNumber(t);
+			if (t == 0) {
+				break;
+			} else if (field == atomField) {
+				int size = codedIS.readRawVarint32();
+				if (atoms.get(atom++)) {
+					reader.readAtomsBytes(size);
+					long oldAtom = codedIS.pushLimitLong(size);
+					if (poi) {
+						poiData.addAtoms(OsmAndPoiNameIndexDataAtom.parseFrom(codedIS));
+					} else {
+						addrData.addAtom(AddressNameIndexDataAtom.parseFrom(codedIS));
+					}
+					codedIS.popLimit(oldAtom);
+					left--;
+				} else {
+					reader.skipAtomsBytes(size);
+					codedIS.skipRawBytes(size);
+				}
+			} else if (poi && field == OsmAndPoiNameIndexData.SUFFIXESDICTIONARY_FIELD_NUMBER) {
+				poiData.addSuffixesDictionary(codedIS.readString());
+			} else if (poi && field == OsmAndPoiNameIndexData.SUFFIXESCOMMONDICTIONARY_FIELD_NUMBER) {
+				poiData.addSuffixesCommonDictionary(codedIS.readUInt32());
+			} else if (!poi && field == AddressNameIndexData.SUFFIXESDICTIONARY_FIELD_NUMBER) {
+				addrData.addSuffixesDictionary(codedIS.readString());
+			} else if (!poi && field == AddressNameIndexData.SUFFIXESCOMMONDICTIONARY_FIELD_NUMBER) {
+				addrData.addSuffixesCommonDictionary(codedIS.readUInt32());
+			} else {
+				codedIS.skipField(t);
+			}
+		}
+		codedIS.popLimit(old);
+		PrefixNameValue block = reader.createBlock(key, shift);
+		block.poi = poi ? poiData.build() : null;
+		block.addr = poi ? null : addrData.build();
+		return block;
+	}
 
 	public Map<PoiCategory, List<String>> searchPoiCategoriesByName(String query, Map<PoiCategory, List<String>> map) throws IOException {
 		if (query == null || query.length() == 0) {

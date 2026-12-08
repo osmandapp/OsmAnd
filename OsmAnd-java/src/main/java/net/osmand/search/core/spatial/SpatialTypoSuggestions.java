@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.function.IntUnaryOperator;
 
 import net.osmand.binary.BinaryMapPoiReaderAdapter.PoiRegion;
 import net.osmand.binary.NameIndexReader;
@@ -76,6 +77,28 @@ class SpatialTypoSuggestions {
 				countNeighbours(t, prefix);
 			}
 		}
+	}
+
+	/** the same for the words of a block with the number of their atoms */
+	void countNeighbours(SpatialSearchToken t, List<String> words, IntUnaryOperator atomsCount) {
+		if (!isCandidate(t)) {
+			return;
+		}
+		String typed = typoKey(t.wordNoDot);
+		for (int i = 0; i < words.size(); i++) {
+			String name = nearName(t, typed, words.get(i));
+			if (name != null && atomsCount.applyAsInt(i) > 0) {
+				neighbours.computeIfAbsent(t, k -> new HashMap<>()).computeIfAbsent(name, k -> new int[1])[0] += atomsCount.applyAsInt(i);
+			}
+		}
+	}
+
+	// the word as it is compared with the typed one, null if it is not one edit away
+	private static String nearName(SpatialSearchToken t, String typed, String word) {
+		String name = typoKey(word);
+		boolean near = name.indexOf(' ') == -1
+				&& (isOneEdit(typed, name) || (t.incomplete && isOneEditPrefix(typed, name)));
+		return near ? name : null;
 	}
 
 	/**
@@ -163,11 +186,9 @@ class SpatialTypoSuggestions {
 		boolean any = false;
 		for (String s : addrData != null ? addrData.getSuffixesDictionaryList() : poiData.getSuffixesDictionaryList()) {
 			curSuffix = SearchAlgorithms.nameIndexDecodeDictionarySuffix(curSuffix, s);
-			String name = typoKey(prefix.key + curSuffix);
-			boolean near = name.indexOf(' ') == -1
-					&& (isOneEdit(typed, name) || (t.incomplete && isOneEditPrefix(typed, name)));
-			names.add(near ? name : null);
-			any |= near;
+			String name = nearName(t, typed, prefix.key + curSuffix);
+			names.add(name);
+			any |= name != null;
 		}
 		if (!any) {
 			return;

@@ -6,8 +6,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 
 import gnu.trove.iterator.TLongObjectIterator;
 import gnu.trove.map.hash.TLongObjectHashMap;
@@ -21,7 +24,9 @@ import net.osmand.search.core.spatial.SpatialSearchContext.SpatialSearchStats;
 import net.osmand.search.core.spatial.SpatialSearchToken.NameIndexAtom;
 import net.osmand.search.core.spatial.SpatialSearchToken.NameIndexAtomXY;
 import net.osmand.search.core.spatial.SpatialTextSearch.SpatialTextSearchSettings;
+import net.osmand.search.rules.SearchModDictionary;
 import net.osmand.util.MapUtils;
+import net.osmand.util.SearchAlgorithms;
 
 public class SpatialPipelineSearch {
 
@@ -824,7 +829,167 @@ public class SpatialPipelineSearch {
 		return singleResults;
 	}
 
+	////////////////////////////// TILE SEARCH //////////////////////////////
+
+	/**
+	 * The same stages as in runPipeline, the combinations are found by the tiles of the objects (SpatialTileCover):
+	 * all words in one place, all words nearby, then the most valuable part of the words.
+	 */
+	private List<SpatialSearchResultsList> runTileSearch() throws IOException {
+		prepareInitialBuckets();
+		List<SpatialPipelineObjectRes> objects = new ArrayList<>();
+		for (SpatialObjectsBucket b : ctx.initBuckets) {
+			for (List<SpatialPipelineObjectRes> l : b.resObjectsByMasks.valueCollection()) {
+				objects.addAll(l);
+			}
+		}
+		if (searchAllWords(objects, false) || ctx.tokens.size() == 1 || ctx.nonCatResults > MIN_RESULTS_ENLARGE) {
+			return ctx.results;
+		}
+		enlargeBboxes(ctx.initBuckets);
+		if (searchAllWords(objects, true) || ctx.nonCatResults > MIN_RESULTS_PARTIAL) {
+			return ctx.results;
+		}
+		searchPartOfWords(objects);
+		return ctx.results;
+	}
+
+	private boolean searchAllWords(List<SpatialPipelineObjectRes> objects, boolean enlarged) throws IOException {
+		int[] weights = new int[ctx.tokens.size()];
+		Arrays.fill(weights, 1);
+		SpatialTileCover cover = new SpatialTileCover(objects, weights, 0, true, ctx::isCancelled);
+		SpatialTileCover.Search search = cover.new Search(0);
+		for (int stage = 0; search.hasNext(); stage++) {
+			List<SpatialPipelineObjectRes> res = search.next();
+			logTileSearch(cover, 0, stage, res);
+			if (enlarged && stage == 0) {
+				continue; // one object is found or not with any bbox
+			}
+			if (validateResultsAndFinish(res, stage, ctx.tokens)) {
+				return true;
+			}
+		}
+		return ctx.isCancelled();
+	}
+
+	/**
+	 * Not all words are in one place: the words without which the rest is found are left out, the cheapest first.
+	 * Any place has some street with "de" and a bank with "españa" in its name, so an object joins others only when
+	 * the query names it: an area always, a POI and a street when they are together.
+	 */
+	private void searchPartOfWords(List<SpatialPipelineObjectRes> objects) throws IOException {
+		List<SpatialPipelineObjectRes> named = new ArrayList<>();
+		for (SpatialPipelineObjectRes o : objects) {
+			boolean fullyNamed = isFullyNamed(o);
+			if (!fullyNamed && (o.mainMask & 3) == 3) {
+				o.mainMask &= ~2L; // 01 - no other atomic object may be with it
+			}
+			if (fullyNamed || !o.mainAtom.isGeoArea()) {
+				named.add(o);
+			}
+		}
+		int[] weights = wordWeights();
+		int allWeight = Arrays.stream(weights).sum();
+		SpatialTileCover cover = new SpatialTileCover(named, weights, repeatedWords(), false, ctx::isCancelled);
+		for (int missing = 0; missing < allWeight && !ctx.isCancelled(); missing++) {
+			List<SpatialPipelineObjectRes> res = new ArrayList<>();
+			SpatialTileCover.Search search = cover.new Search(missing);
+			while (search.hasNext()) {
+				res.addAll(search.next());
+			}
+			logTileSearch(cover, missing, 0, res);
+			if (validatePartOfWords(res, missing + ctx.settings.PIPELINE_MAX_STEPS)) {
+				return;
+			}
+		}
+	}
+
+	/**
+	 * The rarer the word, the more it says about the place: "alfarería" is 3, "sevilla" is 1. A word that says what an
+	 * object is ("calle", "de"), a house number and the third mention of a word are 0: found or not, they choose no place.
+	 */
+	private int[] wordWeights() {
+		int[] counts = new int[ctx.tokens.size()];
+		int maxCount = 0;
+		for (int i = 0; i < counts.length; i++) {
+			SpatialSearchToken t = ctx.tokens.get(i);
+			int count = 0;
+			boolean postcode = false;
+			for (NameIndexAtom a : t.atoms) {
+				count += a.isBuilding() || a.isPOIRef() ? 0 : 1;
+				postcode |= a.isPostcode();
+			}
+			boolean number = t.word.chars().anyMatch(Character::isDigit);
+			if ((number ? postcode : !ctx.searchContext.isKindWord(t.word)) && mentions(i) < 2) {
+				counts[i] = Math.max(count, 1);
+				maxCount = Math.max(maxCount, counts[i]);
+			}
+		}
+		int[] weights = new int[counts.length];
+		for (int i = 0; i < weights.length; i++) {
+			if (maxCount == 0) {
+				weights[i] = 1; // only such words
+			} else if (counts[i] > 0) {
+				weights[i] = 1 + (int) Math.round(Math.log10((double) maxCount / counts[i]));
+			}
+		}
+		return weights;
+	}
+
+	/**
+	 * Words the query has before. Only an area counts for them: the second word of "Huns Huns 39a" is the village of the
+	 * street, but any POI of the city has the second word of "Sevilla, Provincia de Sevilla".
+	 */
+	private int repeatedWords() {
+		int repeated = 0;
+		for (int i = 0; i < ctx.tokens.size(); i++) {
+			repeated |= mentions(i) > 0 ? 1 << i : 0;
+		}
+		return repeated;
+	}
+
+	/** how many times the query has the word before */
+	private int mentions(int token) {
+		int count = 0;
+		for (int i = 0; i < token; i++) {
+			count += ctx.tokens.get(i).word.equals(ctx.tokens.get(token).word) ? 1 : 0;
+		}
+		return count;
+	}
+
+	/** the query has all words of the name, the ones a name of this type may go without ("calle") are not counted */
+	private boolean isFullyNamed(SpatialPipelineObjectRes o) {
+		NameIndexAtom atom = o.mainAtom;
+		if (atom.name.startsWith(NameIndexReader.POI_CATEGORY_PREFIX)) {
+			return false;
+		}
+		Set<String> nameWords = new HashSet<>(SearchAlgorithms.splitAndNormalize(atom.name.replace('-', ' '), false));
+		Set<String> foundWords = new HashSet<>();
+		for (int i = 0; i < ctx.tokens.size(); i++) {
+			if (o.atoms[i] != null) {
+				foundWords.add(ctx.tokens.get(i).word);
+			}
+		}
+		SpatialSearchToken t = ctx.tokens.get(0);
+		SearchModDictionary dictionary = t.globalRules.dictionary(atom.locale);
+		Predicate<String> optional = word -> NameIndexReader.isIndexMarker(word)
+				|| dictionary.isCommonSkipOtherCnt(word, t.ruleOwner(atom.type));
+		nameWords.removeIf(optional);
+		foundWords.removeIf(optional);
+		return nameWords.size() <= foundWords.size();
+	}
+
+	private void logTileSearch(SpatialTileCover cover, int missing, int stage, List<SpatialPipelineObjectRes> res) {
+		if (ctx.stats.printLogs) {
+			System.out.printf("TILE SEARCH %d missing %d stage: %s | %,d combinations -> %,d results\n", missing, stage, cover,
+					cover.getCombinationsCount(), res.size());
+		}
+	}
+
 	public List<SpatialSearchResultsList> runPipeline() throws IOException {
+		if (ctx.settings.DEV_USE_TILE_INDEX) {
+			return runTileSearch();
+		}
 		int tokensSize = ctx.tokens.size();
 		ctx.metrics.prepareTimer.start();
 		prepareInitialBuckets();
@@ -943,37 +1108,38 @@ public class SpatialPipelineSearch {
 			if (fullWithoutRefs.containsKey(targetTokens)) {
 				partialRes.addAll(fullWithoutRefs.get(targetTokens));
 			}
-			if (partialRes.isEmpty()) {
-				continue;
-			}
-			TLongObjectHashMap<List<SpatialPipelineObjectRes>> groupByTokens = new TLongObjectHashMap<List<SpatialPipelineObjectRes>>();
-			for (SpatialPipelineObjectRes r : partialRes) {
-				long mask = r.maskOnlyByTokens();
-				if (!groupByTokens.contains(mask)) {
-					groupByTokens.put(mask, new ArrayList<>());
-				}
-				groupByTokens.get(mask).add(r);
-			}
-			TLongObjectIterator<List<SpatialPipelineObjectRes>> it = groupByTokens.iterator();
-			boolean ex = false;
-			while (it.hasNext()) {
-				it.advance();
-				long mask = it.key();
-				List<SpatialPipelineObjectRes> res = it.value();
-				List<SpatialSearchToken> lst = new ArrayList<>();
-				for (int i = 0; i < tokensSize; i++) {
-					if (SpatialPipelineObjectRes.getTokenState(mask, i) != 0) {
-						lst.add(ctx.tokens.get(i));
-					}
-				}
-
-				ex |= validateResultsAndFinish(res, depth, lst);
-			}
-			if (ex) {
+			if (validatePartOfWords(partialRes, depth)) {
 				return ctx.results;
 			}
 		}
 		return ctx.results;
+	}
+
+	private boolean validatePartOfWords(List<SpatialPipelineObjectRes> partialRes, int depth) throws IOException {
+		TLongObjectHashMap<List<SpatialPipelineObjectRes>> groupByTokens = new TLongObjectHashMap<List<SpatialPipelineObjectRes>>();
+		for (SpatialPipelineObjectRes r : partialRes) {
+			long mask = r.maskOnlyByTokens();
+			if (!groupByTokens.contains(mask)) {
+				groupByTokens.put(mask, new ArrayList<>());
+			}
+			groupByTokens.get(mask).add(r);
+		}
+		TLongObjectIterator<List<SpatialPipelineObjectRes>> it = groupByTokens.iterator();
+		boolean ex = false;
+		while (it.hasNext()) {
+			it.advance();
+			long mask = it.key();
+			List<SpatialPipelineObjectRes> res = it.value();
+			List<SpatialSearchToken> lst = new ArrayList<>();
+			for (int i = 0; i < ctx.tokens.size(); i++) {
+				if (SpatialPipelineObjectRes.getTokenState(mask, i) != 0) {
+					lst.add(ctx.tokens.get(i));
+				}
+			}
+
+			ex |= validateResultsAndFinish(res, depth, lst);
+		}
+		return ex;
 	}
 
 	private static class PipelineMetrics {

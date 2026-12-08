@@ -11,6 +11,7 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="creating_search_index">Creating search index (%1$d of %2$d)…\n%3$s</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>
 	<string name="vessel_parameters">Vessel parameters</string>
 	<string name="storage_unavailable_title">Data folder unavailable</string>

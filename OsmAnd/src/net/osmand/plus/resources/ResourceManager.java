@@ -23,6 +23,7 @@ import net.osmand.ResultMatcher;
 import net.osmand.binary.BinaryMapIndexReader;
 import net.osmand.binary.BinaryMapPoiReaderAdapter.PoiSubType;
 import net.osmand.binary.CachedOsmandIndexes;
+import net.osmand.binary.NameTileIndexWriter;
 import net.osmand.data.LatLon;
 import net.osmand.data.QuadRect;
 import net.osmand.data.RotatedTileBox;
@@ -166,6 +167,7 @@ public class ResourceManager {
 	private volatile boolean contourLinesIndexed;
 	private boolean contourLinesReloadPending;
 	private boolean indexesLoadedOnStart;
+	private volatile String searchIndexMessage;
 
 	private final AmenitySearcher amenitySearcher;
 
@@ -537,6 +539,42 @@ public class ResourceManager {
 		}
 	}
 
+	/** the message while search indexes are added to maps: the app is blocked, see MapAppInitializeListener */
+	@Nullable
+	public String getSearchIndexMessage() {
+		return searchIndexMessage;
+	}
+
+	private void createSearchIndexes(@NonNull List<File> files, @Nullable IProgress progress) {
+		List<File> maps = new ArrayList<>();
+		for (File f : files) {
+			try {
+				if (f.canWrite() && NameTileIndexWriter.isNeeded(f)) {
+					maps.add(f);
+				}
+			} catch (IOException | RuntimeException e) {
+				log.error("Search index is not checked " + f.getName(), e);
+			}
+		}
+		try {
+			for (int i = 0; i < maps.size(); i++) {
+				File f = maps.get(i);
+				searchIndexMessage = app.getString(R.string.creating_search_index, i + 1, maps.size(), f.getName());
+				if (progress != null) {
+					progress.startTask(searchIndexMessage, -1);
+				}
+				try {
+					NameTileIndexWriter.append(f);
+				} catch (IOException | RuntimeException | OutOfMemoryError e) {
+					// the search works without it, but slower
+					log.error("Search index is not created " + f.getName(), e);
+				}
+			}
+		} finally {
+			searchIndexMessage = null;
+		}
+	}
+
 	public List<String> indexingMaps(@Nullable IProgress progress) {
 		return indexingMaps(progress, Collections.emptyList());
 	}
@@ -606,6 +644,10 @@ public class ResourceManager {
 
 		} else if (worldBasemapStd != null && worldBasemapMini != null) {
 			files.remove(worldBasemapMini);
+		}
+
+		if (NameTileIndexWriter.ENABLED) {
+			createSearchIndexes(files, progress);
 		}
 
 		DateFormat dateFormat = getDateFormat();

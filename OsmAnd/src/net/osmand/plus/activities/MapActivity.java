@@ -50,7 +50,6 @@ import net.osmand.data.PointDescription;
 import net.osmand.data.QuadRect;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.data.ValueHolder;
-import net.osmand.plus.AppInitializeListener;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
@@ -192,7 +191,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 	private final TrackballController trackballController = new TrackballController(this);
 	private final MapPermissionsResultCallback permissionsResultCallback = new MapPermissionsResultCallback(this);
 
-	private AppInitializeListener initListener;
+	private MapAppInitializeListener initListener;
 	private MapViewWithLayers mapViewWithLayers;
 	private DrawerLayout drawerLayout;
 	private boolean drawerDisabled;
@@ -451,6 +450,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 
 			initListener = new MapAppInitializeListener(this);
 			app.checkApplicationIsBeingInitialized(initListener);
+			initListener.updateSearchIndexDialog();
 		} else {
 			app.getOsmandMap().setupRenderingView();
 			restoreNavigationHelper.checkRestoreRoutingMode();
@@ -1162,6 +1162,9 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		app.getImportHelper().resetUIActivity(this);
 		PluginsHelper.onMapActivityDestroy(this);
 		app.unsubscribeInitListener(initListener);
+		if (initListener != null) {
+			initListener.dismissSearchIndexDialog();
+		}
 		NavigationSession carNavigationSession = app.getCarNavigationSession();
 		if (carNavigationSession == null || !carNavigationSession.hasStarted()) {
 			getMapViewTrackingUtilities().setMapView(null);
