@@ -100,7 +100,13 @@ public class CloudTrashController {
 					String key = normalizer.getNormalizedPath(deletedFile);
 					TrashItem existing = items.get(key);
 					if (normalizer.isPreferred(deletedFile, existing != null ? existing.deletedFile : null)) {
-						items.put(key, new TrashItem(oldFile, deletedFile));
+						TrashItem item = new TrashItem(oldFile, deletedFile);
+						if (existing != null) {
+							item.deletedFiles.addAll(existing.deletedFiles);
+						}
+						items.put(key, item);
+					} else {
+						existing.deletedFiles.add(deletedFile);
 					}
 				}
 			}
@@ -131,7 +137,7 @@ public class CloudTrashController {
 		}
 		try {
 			String message = app.getString(R.string.shared_string_is_deleted, item.getName(app));
-			backupHelper.emptyTrash(Collections.singletonList(item.deletedFile), new TrashDeletionListener(message));
+			backupHelper.emptyTrash(item.deletedFiles, new TrashDeletionListener(message));
 		} catch (UserNotRegisteredException e) {
 			log.error(e);
 		}
@@ -168,9 +174,8 @@ public class CloudTrashController {
 			return;
 		}
 		try {
-			List<RemoteFile> files = Collections.singletonList(item.deletedFile);
 			String message = app.getString(R.string.cloud_item_restored, item.getName(app));
-			backupHelper.deleteFiles(files, true, new TrashDeletionListener(message));
+			backupHelper.deleteFiles(item.deletedFiles, true, new TrashDeletionListener(message));
 		} catch (UserNotRegisteredException e) {
 			log.error(e);
 		}
@@ -179,9 +184,7 @@ public class CloudTrashController {
 	public void clearTrash() {
 		List<RemoteFile> files = new ArrayList<>();
 		for (TrashItem item : collectTrashItems()) {
-			if (item.deletedFile != null) {
-				files.add(item.deletedFile);
-			}
+			files.addAll(item.deletedFiles);
 		}
 		try {
 			String message = app.getString(R.string.trash_is_empty);
