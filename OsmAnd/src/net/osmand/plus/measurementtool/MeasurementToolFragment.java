@@ -2325,11 +2325,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		editingCtx.setSelectedSegment(segmentIndex);
 		editingCtx.setAppMode(app.getSettings().getApplicationMode());
 
-		MeasurementToolFragment fragment = new MeasurementToolFragment();
-		fragment.setEditingCtx(editingCtx);
-		fragment.setMode(modes, true);
-		fragment.setShowSnapWarning(true);
-		return showFragment(fragment, activity.getSupportFragmentManager());
+		return showInstance(activity.getSupportFragmentManager(), editingCtx, modes, true);
 	}
 
 	private static boolean showFragment(@NonNull MeasurementToolFragment fragment,

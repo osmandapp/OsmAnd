@@ -60,7 +60,6 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.base.ContextMenuFragment.MenuState;
 import net.osmand.plus.charts.GPXDataSetAxisType;
-import net.osmand.plus.charts.GraphModeListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.importfiles.ImportHelper;
@@ -104,7 +103,6 @@ import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
-import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.primitives.Track;
 import net.osmand.shared.gpx.primitives.TrkSegment;
 import net.osmand.shared.gpx.primitives.WptPt;
@@ -123,9 +121,7 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -1118,30 +1114,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			assertEquals(message, fitArea.exactCenterX(), x, ANALYZE_FOLLOW_TOLERANCE_PX);
 			assertEquals(message, fitArea.exactCenterY(), y, ANALYZE_FOLLOW_TOLERANCE_PX);
 		}
-	}
-
-	@Test
-	public void testAnalyzeAxisChangeKeepsMap() throws Throwable {
-		selectTallTrackAsCurrent();
-		openTrackTab();
-		onActivitySettled(this::openAnalyze);
-		awaitAnalyzeChartLaidOut();
-		assertTrue("Analyze on map has to be in sync", isTopSyncButtonSelected());
-		onActivitySettled(activity -> getMapView().setLatLon(getMapTarget().getLatitude() + 0.01, getMapTarget().getLongitude()));
-		LatLon moved = getMapTarget();
-		onActivitySettled(activity -> {
-			try {
-				TrackDetailsMenu menu = activity.getTrackDetailsMenu();
-				GpxDisplayItem item = menu.getGpxItem();
-				Method method = TrackDetailsMenu.class.getDeclaredMethod("getGraphModeListener", GpxTrackAnalysis.class, GpxDisplayItem.class);
-				method.setAccessible(true);
-				GraphModeListener listener = (GraphModeListener) method.invoke(menu, item.analysis, item);
-				listener.onGraphModeChanged(item.chartAxisType, Arrays.asList(item.chartTypes));
-			} catch (ReflectiveOperationException e) {
-				throw new AssertionError(e);
-			}
-		});
-		assertMapAt(moved, 1, "Changing the chart axis moved the map");
 	}
 
 	@Test

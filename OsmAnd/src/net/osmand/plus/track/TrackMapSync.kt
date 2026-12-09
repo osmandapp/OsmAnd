@@ -241,7 +241,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 
 	private fun getTarget(client: TrackMapSyncClient): KQuadRect? {
 		val target = client.getMapSyncTarget()
-		return if (target == null || (target.left == 0.0 && target.right == 0.0)) null else target
+		return if (target == null || target.hasInitialState()) null else target
 	}
 
 	private fun requestUpdate() {

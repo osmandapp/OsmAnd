@@ -166,7 +166,6 @@ import net.osmand.util.MapUtils;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -2002,14 +2001,14 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			return Collections.emptyList();
 		}
 		Rect rect = AndroidUtils.getViewBoundOnScreen(mainContentView);
-		if (isPortrait() && getCurrentMenuState() != MenuState.FULL_SCREEN) {
+		if (!isPortrait()) {
+			return Collections.singletonList(rect);
+		}
+		if (getCurrentMenuState() != MenuState.FULL_SCREEN) {
 			rect.offset(0, getMenuPosY() - getViewY());
+			return Collections.singletonList(rect);
 		}
-		if (toolbarContainer != null && toolbarContainer.getVisibility() == View.VISIBLE && toolbarContainer.getAlpha() > 0) {
-			Rect toolbarRect = AndroidUtils.getViewBoundOnScreen(toolbarContainer);
-			toolbarRect.top = 0;
-			return Arrays.asList(rect, toolbarRect);
-		}
+		rect.top = 0;
 		return Collections.singletonList(rect);
 	}
 

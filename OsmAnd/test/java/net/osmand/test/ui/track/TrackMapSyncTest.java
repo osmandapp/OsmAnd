@@ -147,7 +147,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	@Test
 	public void targetOnPrimeMeridianIsFitted() {
 		double halfHeight = latitudeSpan * SIZE_PART / 2;
-		openInSync(new FakeClient(new KQuadRect(0, latitudeBefore + halfHeight, longitudeSpan * SIZE_PART, latitudeBefore - halfHeight)));
+		openInSync(new FakeClient(new KQuadRect(0, latitudeBefore + halfHeight, 0, latitudeBefore - halfHeight)));
 	}
 
 	@Test
