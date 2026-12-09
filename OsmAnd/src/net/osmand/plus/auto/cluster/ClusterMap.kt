@@ -51,6 +51,12 @@ class ClusterMap private constructor(
 	val bitmap: Bitmap?
 		get() = view.bitmap
 
+	val zoom: Float
+		get() = view.zoom
+
+	val elevationAngle: Float
+		get() = view.elevationAngle
+
 	fun setNightMode(nightMode: Boolean) {
 		rendererContext.setNightMode(nightMode)
 		overlays.setNightMode(nightMode)
@@ -67,15 +73,31 @@ class ClusterMap private constructor(
 	/**
 	 * Tilts the map, 90 degrees shows it flat.
 	 */
-	fun setElevationAngle(elevationAngle: Float) {
+	fun setElevationAngle(elevationAngle: Float, animate: Boolean) {
+		val animator = view.mapAnimator
+		animator.cancelCurrentAnimation(animationKey, AnimatedValue.ElevationAngle)
 		if (elevationAngle == view.elevationAngle) {
 			return
 		}
-		val animator = view.mapAnimator
-		animator.cancelCurrentAnimation(animationKey, AnimatedValue.ElevationAngle)
-		animator.animateElevationAngleTo(elevationAngle, TILT_ANIMATION_S, TimingFunction.Linear, animationKey)
-		view.resumeMapAnimation()
-		renderAnimationFrames()
+		if (animate) {
+			animator.animateElevationAngleTo(elevationAngle, TILT_ANIMATION_S, TimingFunction.Linear, animationKey)
+			view.resumeMapAnimation()
+			renderAnimationFrames()
+		} else {
+			view.setElevationAngle(elevationAngle)
+			view.requestRender()
+		}
+	}
+
+	/**
+	 * Shows [latitude], [longitude] at the city zoom while there is no location fix yet,
+	 * instead of the whole world a new renderer starts with.
+	 */
+	fun showPosition(latitude: Double, longitude: Double, visibleArea: Rect, positionRatioY: Float) {
+		cancelCameraAnimations()
+		view.setZoom(CITY_ZOOM + userZoomDelta)
+		view.setMapTarget(getScreenPoint(visibleArea, positionRatioY), NativeUtilities.getPoint31FromLatLon(latitude, longitude))
+		view.requestRender()
 	}
 
 	fun setFrameListener(onFrameReady: () -> Unit) {
@@ -95,10 +117,7 @@ class ClusterMap private constructor(
 	 */
 	fun follow(location: Location, visibleArea: Rect, positionRatioY: Float) {
 		val location31 = NativeUtilities.getPoint31FromLatLon(location.latitude, location.longitude)
-		val point = PointI(
-			visibleArea.centerX(),
-			visibleArea.top + (visibleArea.height() * positionRatioY).toInt()
-		)
+		val point = getScreenPoint(visibleArea, positionRatioY)
 		val now = SystemClock.uptimeMillis()
 		val sinceLastFollow = now - lastFollowTime
 		lastFollowTime = now
@@ -129,6 +148,10 @@ class ClusterMap private constructor(
 		view.resumeMapAnimation()
 		overlays.updateMyLocation(location, location31, duration)
 		renderAnimationFrames()
+	}
+
+	private fun getScreenPoint(visibleArea: Rect, positionRatioY: Float): PointI {
+		return PointI(visibleArea.centerX(), visibleArea.top + (visibleArea.height() * positionRatioY).toInt())
 	}
 
 	/**
@@ -216,7 +239,6 @@ class ClusterMap private constructor(
 			view.setupRenderer(app, width, height, null)
 			view.setMinZoomLevel(ZoomLevel.swigToEnum(mapView.minZoom))
 			view.setMaxZoomLevel(ZoomLevel.swigToEnum(mapView.maxZoom))
-			view.setElevationAngle(app.settings.CLUSTER_MAP_ELEVATION.get())
 			view.setFlatEarth(!app.settings.SPHERICAL_MAP.get())
 			view.setMaximumFrameRate(MAX_FRAME_RATE)
 			rendererContext.setMapRendererView(view)

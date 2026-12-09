@@ -3,6 +3,8 @@ package net.osmand.plus.auto.cluster
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.LayerDrawable
+import android.os.Handler
+import android.os.Looper
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
@@ -11,6 +13,7 @@ import net.osmand.core.android.MapRendererView
 import net.osmand.core.jni.MapMarker
 import net.osmand.core.jni.MapMarkerBuilder
 import net.osmand.core.jni.MapMarkersCollection
+import net.osmand.core.jni.Model3D
 import net.osmand.core.jni.PointI
 import net.osmand.core.jni.QVectorPointI
 import net.osmand.core.jni.SWIGTYPE_p_void
@@ -45,6 +48,8 @@ class ClusterMapOverlays(
 	private var nightMode = false
 	private var lastLocation: Location? = null
 	private var lastLocation31: PointI? = null
+	private var brokenModelName: String? = null
+	private val handler = Handler(Looper.getMainLooper())
 
 	init {
 		view.addSymbolsProvider(lines)
@@ -67,17 +72,28 @@ class ClusterMapOverlays(
 		val marker = myLocationMarker ?: recreateMyLocationMarker() ?: return
 		val animator = view.mapMarkersAnimator
 		animator.cancelAnimations(marker)
+		// The icon and the model point to the right, like on the main map
+		val direction = if (location.hasBearing()) location.bearing - 90f else null
+		val hasModel = marker.model3D != null
 		if (animationSeconds > 0) {
 			animator.animatePositionTo(marker, location31, animationSeconds, TimingFunction.Linear)
-			if (location.hasBearing()) {
-				val direction = Utilities.normalizedAngleDegrees(location.bearing.toDouble()).toFloat()
-				animator.animateDirectionTo(marker, myLocationIconKey, direction, animationSeconds, TimingFunction.Linear)
+			if (direction != null) {
+				val normalized = Utilities.normalizedAngleDegrees(direction.toDouble()).toFloat()
+				if (hasModel) {
+					animator.animateModel3DDirectionTo(marker, normalized, animationSeconds, TimingFunction.Linear)
+				} else {
+					animator.animateDirectionTo(marker, myLocationIconKey, normalized, animationSeconds, TimingFunction.Linear)
+				}
 			}
 			view.resumeMapMarkersAnimation()
 		} else {
 			marker.setPosition(location31)
-			if (location.hasBearing()) {
-				marker.setOnMapSurfaceIconDirection(myLocationIconKey, location.bearing)
+			if (direction != null) {
+				if (hasModel) {
+					marker.setModel3DDirection(direction)
+				} else {
+					marker.setOnMapSurfaceIconDirection(myLocationIconKey, direction)
+				}
 			}
 		}
 		marker.setIsHidden(false)
@@ -150,36 +166,76 @@ class ClusterMapOverlays(
 		return line
 	}
 
+	/**
+	 * Draws my location like the main map does: as the 3D model of the profile's navigation icon,
+	 * which keeps its shape on a tilted map, or as a flat icon when the model can't be loaded.
+	 */
 	private fun recreateMyLocationMarker(): MapMarker? {
 		myLocationMarker?.let { markers.removeMarker(it) }
 		myLocationMarker = null
-		val icon = createMyLocationIcon() ?: return null
-		val iconKey = SwigUtilities.getOnSurfaceIconKey(1)
-		val marker = MapMarkerBuilder()
+		myLocationIconKey = null
+		val appMode = app.settings.applicationMode
+		val profileColor = appMode.getProfileColor(nightMode)
+		val builder = MapMarkerBuilder()
 			.setMarkerId(MY_LOCATION_MARKER_ID)
 			.setBaseOrder(app.osmandMap.mapLayers.locationLayer.pointsOrder)
 			.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.CenterVertical)
 			.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.CenterHorizontal)
 			.setIsHidden(true)
-			.addOnMapSurfaceIcon(iconKey, NativeUtilities.createSkImageFromBitmap(icon))
-			.buildAndAddToCollection(markers)
-		myLocationIconKey = iconKey
+
+		val model = getNavigationModel()
+		if (model != null) {
+			model.setMainColor(NativeUtilities.createFColorARGB(profileColor))
+			builder.setModel3D(model)
+			builder.setModel3DMaxSizeInPixels((MODEL_3D_MAX_SIZE_DP * density).toInt())
+		} else {
+			val icon = createMyLocationIcon(profileColor) ?: return null
+			val iconKey = SwigUtilities.getOnSurfaceIconKey(1)
+			builder.addOnMapSurfaceIcon(iconKey, NativeUtilities.createSkImageFromBitmap(icon))
+			myLocationIconKey = iconKey
+		}
+		val marker = builder.buildAndAddToCollection(markers)
 		myLocationMarker = marker
 		return marker
 	}
 
-	private fun createMyLocationIcon(): Bitmap? {
-		val appMode = app.settings.applicationMode
-		val iconName = appMode.navigationIcon
-		val locationIcon = if (LocationIcon.isModelRepresented(iconName)) {
+	private fun getNavigationModel(): Model3D? {
+		var iconName = app.settings.applicationMode.navigationIcon
+		if (LocationIcon.isModelRepresented(iconName)) {
+			iconName = LocationIcon.fromName(iconName, false).represented3DModelKey
+		}
+		if (!LocationIcon.isModel(iconName) || iconName == brokenModelName) {
+			return null
+		}
+		val modelName = iconName
+		return app.model3dHelper.getModel(modelName) { model ->
+			handler.post {
+				if (model == null) {
+					brokenModelName = modelName
+				}
+				updateProfile()
+			}
+			true
+		}
+	}
+
+	/**
+	 * The flat icon in the cluster's own density: the drawable comes in the phone's.
+	 */
+	private fun createMyLocationIcon(profileColor: Int): Bitmap? {
+		val iconName = app.settings.applicationMode.navigationIcon
+		val locationIcon = if (LocationIcon.isModel(iconName)) {
 			LocationIcon.MOVEMENT_DEFAULT
 		} else {
 			LocationIcon.fromName(iconName, false)
 		}
 		val drawable = AppCompatResources.getDrawable(app, locationIcon.iconId) as? LayerDrawable ?: return null
-		DrawableCompat.setTint(drawable.getDrawable(1), appMode.getProfileColor(nightMode))
-		val bitmap = Bitmap.createBitmap(drawable.intrinsicWidth, drawable.intrinsicHeight, Bitmap.Config.ARGB_8888)
-		AndroidUtils.drawScaledLayerDrawable(Canvas(bitmap), drawable, bitmap.width / 2, bitmap.height / 2, 1f)
+		DrawableCompat.setTint(drawable.getDrawable(1), profileColor)
+		val scale = density / app.resources.displayMetrics.density
+		val width = (drawable.intrinsicWidth * scale).toInt().coerceAtLeast(1)
+		val height = (drawable.intrinsicHeight * scale).toInt().coerceAtLeast(1)
+		val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+		AndroidUtils.drawScaledLayerDrawable(Canvas(bitmap), drawable, width / 2, height / 2, scale)
 		return bitmap
 	}
 
@@ -187,5 +243,6 @@ class ClusterMapOverlays(
 		private const val MY_LOCATION_MARKER_ID = 1
 		private const val ROUTE_LINE_ID = 1
 		private const val ROUTE_LINE_WIDTH_DP = 8f
+		private const val MODEL_3D_MAX_SIZE_DP = 6f
 	}
 }
