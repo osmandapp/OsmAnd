@@ -2,12 +2,13 @@ package net.osmand.plus.mapmarkers
 
 import java.util.Calendar
 import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 /**
  * Date groups of the plain map markers on the Groups tab: Today, Yesterday, Last 7 days,
  * the current and three previous months, This year, then one group per older year.
  */
-class MarkerDateGroups(now: Long, timeZone: TimeZone) {
+class MarkerDateGroups(now: Long, private val timeZone: TimeZone) {
 
 	enum class Period { TODAY, YESTERDAY, LAST_SEVEN_DAYS, MONTH, THIS_YEAR, YEAR }
 
@@ -16,25 +17,14 @@ class MarkerDateGroups(now: Long, timeZone: TimeZone) {
 	}
 
 	private val calendar = Calendar.getInstance(timeZone)
+	private val today = localDay(now)
 	private val currentYear: Int
 	private val currentMonth: Int
-	private val todayStart: Long
-	private val yesterdayStart: Long
-	private val lastSevenDaysStart: Long
 
 	init {
 		calendar.timeInMillis = now
 		currentYear = calendar.get(Calendar.YEAR)
 		currentMonth = monthNumber(currentYear, calendar.get(Calendar.MONTH))
-		calendar.set(Calendar.HOUR_OF_DAY, 0)
-		calendar.set(Calendar.MINUTE, 0)
-		calendar.set(Calendar.SECOND, 0)
-		calendar.set(Calendar.MILLISECOND, 0)
-		todayStart = calendar.timeInMillis
-		calendar.add(Calendar.DAY_OF_YEAR, -1)
-		yesterdayStart = calendar.timeInMillis
-		calendar.add(Calendar.DAY_OF_YEAR, -6)
-		lastSevenDaysStart = calendar.timeInMillis
 	}
 
 	/** Groups newest first; the markers keep their list order within the same creation time. */
@@ -54,13 +44,14 @@ class MarkerDateGroups(now: Long, timeZone: TimeZone) {
 	}
 
 	private fun groupOf(time: Long): Group {
-		if (time >= todayStart) {
+		val daysAgo = today - localDay(time)
+		if (daysAgo <= 0) {
 			return Group(Period.TODAY)
 		}
-		if (time >= yesterdayStart) {
+		if (daysAgo == 1L) {
 			return Group(Period.YESTERDAY)
 		}
-		if (time >= lastSevenDaysStart) {
+		if (daysAgo <= 7) {
 			return Group(Period.LAST_SEVEN_DAYS)
 		}
 		calendar.timeInMillis = time
@@ -73,4 +64,7 @@ class MarkerDateGroups(now: Long, timeZone: TimeZone) {
 	}
 
 	private fun monthNumber(year: Int, month: Int) = year * 12 + month
+
+	/** Local date as days since the epoch; a midnight that DST skips or repeats does not move it. */
+	private fun localDay(time: Long) = (time + timeZone.getOffset(time)).floorDiv(TimeUnit.DAYS.toMillis(1))
 }

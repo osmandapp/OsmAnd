@@ -129,6 +129,16 @@ class MarkerDateGroupsTest {
 		}
 	}
 
+	@Test
+	fun todayWhenDstRepeatsMidnight() {
+		// Havana, 2026-11-01: the clocks go back from 01:00 (UTC-4) to 00:00 (UTC-5); now 18:00
+		val utc = TimeZone.getTimeZone("UTC")
+		val dateGroups = MarkerDateGroups(time(2026, NOVEMBER, 1, 23, 0, utc), TimeZone.getTimeZone("America/Havana"))
+		// 00:30, before the clocks go back
+		val markers = listOf(marker("m", time(2026, NOVEMBER, 1, 4, 30, utc)))
+		assertEquals(listOf(Group(TODAY)), dateGroups.split(markers))
+	}
+
 	private fun names(group: Group) = group.markers.map { it.onlyName }
 
 	private fun marker(name: String, creationDate: Long): MapMarker {
@@ -136,8 +146,8 @@ class MarkerDateGroupsTest {
 		return MapMarker(LatLon(0.0, 0.0), description, 0).apply { this.creationDate = creationDate }
 	}
 
-	private fun time(year: Int, month: Int, day: Int, hour: Int = 12, minute: Int = 0): Long {
-		val calendar = Calendar.getInstance(timeZone)
+	private fun time(year: Int, month: Int, day: Int, hour: Int = 12, minute: Int = 0, zone: TimeZone = timeZone): Long {
+		val calendar = Calendar.getInstance(zone)
 		calendar.clear()
 		calendar.set(year, month, day, hour, minute)
 		return calendar.timeInMillis
