@@ -11,9 +11,10 @@
       android:fillColor="#F03434"
       android:fillType="evenOdd"/>
   <group
-      android:scaleX="0.2476"
-      android:scaleY="0.2476"
-      android:translateX="0.61">
+      android:scaleX="0.21"
+      android:scaleY="0.21"
+      android:translateX="2.34"
+      android:translateY="2.2">
     <path
         android:pathData="M44.9,46.9L51.6,38.6L52.8,39.6L46.1,47.9Z"
         android:fillColor="#000000"/>
