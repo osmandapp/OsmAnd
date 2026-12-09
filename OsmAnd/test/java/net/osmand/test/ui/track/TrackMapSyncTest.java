@@ -24,6 +24,7 @@ import net.osmand.data.QuadRect;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.base.MapViewTrackingUtilities;
 import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.TrackMapSyncClient;
 import net.osmand.plus.track.TrackMapSyncStart;
@@ -43,34 +44,28 @@ import org.junit.runner.RunWith;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 @LargeTest
 @RunWith(AndroidJUnit4.class)
 public class TrackMapSyncTest extends AndroidTest {
 
-	private static final long ANIMATION_START_TIMEOUT_MS = 3_000;
+	private static final long TIMEOUT_MS = 3_000;
 	private static final long POLL_INTERVAL_MS = 10;
-	private static final double MOVE_SCREEN_PART = 0.25;
-	private static final double TARGET_SHIFT_SCREEN_PART = 0.5;
-	private static final double TARGET_SIZE_SCREEN_PART = 0.25;
-	private static final double CENTER_TOLERANCE_DEGREES = 1e-6;
-	private static final float CENTER_TOLERANCE_PX = 20f;
+	private static final double SHIFT_PART = 0.5;
+	private static final double SIZE_PART = 0.25;
 
 	private static class FakeClient implements TrackMapSyncClient {
 
-		private KQuadRect target;
-
+		private final KQuadRect target;
 		FakeClient(@Nullable KQuadRect target) {
 			this.target = target;
 		}
-
-		@Nullable
 		@Override
 		public KQuadRect getMapSyncTarget() {
 			return target;
 		}
-
-		@NonNull
 		@Override
 		public List<Rect> getCoveredScreenRects() {
 			return Collections.emptyList();
@@ -81,9 +76,12 @@ public class TrackMapSyncTest extends AndroidTest {
 	public ActivityScenarioRule<MapActivity> scenarioRule = new ActivityScenarioRule<>(MapActivity.class);
 
 	private OsmandMapTileView mapView;
+	private MapViewTrackingUtilities tracking;
 	private TrackMapSync mapSync;
 	private TrackMapSyncButton button;
 	private FakeClient client;
+	private FakeClient far;
+	private FakeClient above;
 	private final List<FakeClient> openedClients = new ArrayList<>();
 	private boolean mapLinkedBefore;
 	private boolean noAnimationsBefore;
@@ -99,8 +97,9 @@ public class TrackMapSyncTest extends AndroidTest {
 		super.setup();
 		skipAppStartDialogs(app);
 		mapView = app.getOsmandMap().getMapView();
-		mapLinkedBefore = app.getMapViewTrackingUtilities().isMapLinkedToLocation();
-		mapSync = app.getMapViewTrackingUtilities().getTrackMapSync();
+		tracking = app.getMapViewTrackingUtilities();
+		mapLinkedBefore = tracking.isMapLinkedToLocation();
+		mapSync = tracking.getTrackMapSync();
 		noAnimationsBefore = settings.DO_NOT_USE_ANIMATIONS.get();
 		latitudeBefore = mapView.getLatitude();
 		longitudeBefore = mapView.getLongitude();
@@ -108,20 +107,21 @@ public class TrackMapSyncTest extends AndroidTest {
 		QuadRect bounds = mapView.getRotatedTileBox().getLatLonBounds();
 		latitudeSpan = bounds.top - bounds.bottom;
 		longitudeSpan = bounds.right - bounds.left;
-		runOnMain(() -> {
-			app.getMapViewTrackingUtilities().setMapLinkedToLocation(false);
+		far = createClient(-SHIFT_PART);
+		above = createClient(SHIFT_PART);
+		settle(() -> {
+			tracking.setMapLinkedToLocation(false);
 			button = new TrackMapSyncButton(app);
 			button.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-			client = new FakeClient(createTarget(TARGET_SHIFT_SCREEN_PART));
+			client = createClient(SHIFT_PART);
 			openClient(client, TrackMapSyncStart.OFF);
 			mapSync.bindButton(button, false);
 		});
-		waitForIdle();
 	}
 
 	@After
 	public void restoreMap() {
-		runOnMain(() -> {
+		settle(() -> {
 			mapSync.unbindButton(button);
 			for (int i = openedClients.size() - 1; i >= 0; i--) {
 				mapSync.close(openedClients.get(i));
@@ -130,263 +130,168 @@ public class TrackMapSyncTest extends AndroidTest {
 			mapView.getAnimatedDraggingThread().stopAnimatingSync();
 			mapView.setLatLon(latitudeBefore, longitudeBefore);
 			mapView.setIntZoom(zoomBefore);
-			app.getMapViewTrackingUtilities().setMapLinkedToLocation(mapLinkedBefore);
+			tracking.setMapLinkedToLocation(mapLinkedBefore);
 			mapSync.turnOff();
 		});
-		waitForIdle();
 		settings.DO_NOT_USE_ANIMATIONS.set(noAnimationsBefore);
 	}
 
 	@Test
 	public void syncStartFitsTargetOnce() {
-		FakeClient syncClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> openClient(syncClient, TrackMapSyncStart.SYNC));
-		waitForIdle();
-		assertTrue(mapSync.isInSync());
-		assertCenterInside(syncClient.target);
-
+		openInSync(far);
 		runOnMain(() -> mapView.setLatLon(latitudeBefore, longitudeBefore));
-		runOnMain(() -> mapSync.onVisibleAreaChanged(syncClient));
-		waitForIdle();
-		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
-		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
+		settle(() -> mapSync.onVisibleAreaChanged(far));
+		assertAtStart();
 	}
 
 	@Test
 	public void targetOnPrimeMeridianIsFitted() {
-		double halfHeight = latitudeSpan * TARGET_SIZE_SCREEN_PART / 2;
-		KQuadRect target = new KQuadRect(0, latitudeBefore + halfHeight,
-				longitudeSpan * TARGET_SIZE_SCREEN_PART, latitudeBefore - halfHeight);
-		FakeClient syncClient = new FakeClient(target);
-		runOnMain(() -> openClient(syncClient, TrackMapSyncStart.SYNC));
-		waitForIdle();
-		assertTrue(mapSync.isInSync());
-		assertCenterInside(syncClient.target);
+		double halfHeight = latitudeSpan * SIZE_PART / 2;
+		openInSync(new FakeClient(new KQuadRect(0, latitudeBefore + halfHeight, longitudeSpan * SIZE_PART, latitudeBefore - halfHeight)));
 	}
 
 	@Test
 	public void pendingPositionFitsOnceAreaIsKnown() {
-		FakeClient planClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> openClientWithPendingPosition(planClient));
-		waitForIdle();
-		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
-		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
-
-		runOnMain(() -> mapSync.onVisibleAreaChanged(planClient));
-		waitForIdle();
+		settle(() -> openPending(far));
+		assertAtStart();
+		settle(() -> mapSync.onVisibleAreaChanged(far));
 		assertFalse(mapSync.isInSync());
-		assertCenterInside(planClient.target);
+		assertCenterInside(far);
 	}
 
 	@Test
 	public void pendingPositionOfHiddenTopScreenFitsOnce() {
-		FakeClient planClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> {
-			openClientWithPendingPosition(planClient);
-			mapSync.setShown(planClient, false);
+		settle(() -> {
+			openPending(far);
+			mapSync.setShown(far, false);
 			mapSync.setShown(client, false);
-			mapSync.onVisibleAreaChanged(planClient);
+			mapSync.onVisibleAreaChanged(far);
 		});
-		waitForIdle();
 		assertFalse(mapSync.isInSync());
-		assertCenterInside(planClient.target);
-
-		runOnMain(() -> {
+		assertCenterInside(far);
+		settle(() -> {
 			mapView.setLatLon(latitudeBefore, longitudeBefore);
-			mapSync.onVisibleAreaChanged(planClient);
+			mapSync.onVisibleAreaChanged(far);
 		});
-		waitForIdle();
-		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
-		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
+		assertAtStart();
 	}
 
 	@Test
 	public void manualMoveCancelsPendingPosition() {
-		FakeClient planClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> {
-			openClientWithPendingPosition(planClient);
-			mapView.notifyManualMapMove();
-			mapSync.onVisibleAreaChanged(planClient);
-		});
-		waitForIdle();
-		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
-		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
+		assertMoveCancelsPendingPosition(mapView::notifyManualMapMove);
+	}
+
+	@Test
+	public void explicitMoveCancelsPendingPosition() {
+		assertMoveCancelsPendingPosition(mapSync::onExplicitMapMove);
 	}
 
 	@Test
 	public void manualMoveInvalidatesSavedSyncWithoutUnderlyingClient() {
-		FakeClient below = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		FakeClient above = new FakeClient(createTarget(TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> {
-			openClient(below, TrackMapSyncStart.SYNC);
-			openClient(above, TrackMapSyncStart.OFF);
-			mapSync.setShown(below, false);
-		});
-		waitForIdle();
+		settle(this::openStacked);
 		assertFalse(mapSync.isInSync());
-
-		runOnMain(() -> {
+		settle(() -> {
 			mapView.notifyManualMapMove();
-			mapSync.close(above);
-			mapSync.setShown(below, true);
+			closeAbove();
 		});
-		waitForIdle();
 		assertFalse(mapSync.isInSync());
 	}
 
 	@Test
 	public void explicitMoveTurnsSyncOffAndKeepsSavedSync() {
-		FakeClient below = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		FakeClient above = new FakeClient(createTarget(TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> {
-			openClient(below, TrackMapSyncStart.SYNC);
-			openClient(above, TrackMapSyncStart.OFF);
-			mapSync.setShown(below, false);
+		settle(() -> {
+			openStacked();
 			mapSync.turnOn();
 		});
-		waitForIdle();
 		assertTrue(mapSync.isInSync());
-
 		runOnMain(() -> mapSync.onExplicitMapMove());
 		assertFalse(mapSync.isInSync());
-
-		runOnMain(() -> {
-			mapSync.close(above);
-			mapSync.setShown(below, true);
-		});
-		waitForIdle();
+		settle(this::closeAbove);
 		assertTrue(mapSync.isInSync());
 	}
 
 	@Test
-	public void explicitMoveCancelsPendingPosition() {
-		FakeClient planClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> {
-			openClientWithPendingPosition(planClient);
-			mapSync.onExplicitMapMove();
-			mapSync.onVisibleAreaChanged(planClient);
-		});
-		waitForIdle();
-		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
-		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
+	public void closingScreenRestoresSavedSyncOfScreenBelow() {
+		settle(this::openStacked);
+		assertFalse(mapSync.isInSync());
+		settle(this::closeAbove);
+		assertTrue(mapSync.isInSync());
 	}
 
 	@Test
 	public void syncStartWhileLinkedToLocationStartsOff() {
-		FakeClient syncClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> {
-			app.getMapViewTrackingUtilities().setMapLinkedToLocation(true);
-			openClient(syncClient, TrackMapSyncStart.SYNC);
+		settle(() -> {
+			tracking.setMapLinkedToLocation(true);
+			openClient(far, TrackMapSyncStart.SYNC);
 		});
-		waitForIdle();
 		assertFalse(mapSync.isInSync());
 	}
 
 	@Test
 	public void hidingFittedScreenRefitsWhenShownAgain() {
-		FakeClient syncClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> {
+		settle(() -> {
 			mapSync.setShown(client, false);
-			openClient(syncClient, TrackMapSyncStart.SYNC);
+			openClient(far, TrackMapSyncStart.SYNC);
 		});
-		waitForIdle();
 		assertTrue(mapSync.isInSync());
-		assertCenterInside(syncClient.target);
-
-		runOnMain(() -> {
-			mapSync.setShown(syncClient, false);
+		assertCenterInside(far);
+		settle(() -> {
+			mapSync.setShown(far, false);
 			mapView.setLatLon(latitudeBefore, longitudeBefore);
 		});
-		waitForIdle();
-		runOnMain(() -> mapSync.setShown(syncClient, true));
-		waitForIdle();
+		settle(() -> mapSync.setShown(far, true));
 		assertTrue(mapSync.isInSync());
-		assertCenterInside(syncClient.target);
+		assertCenterInside(far);
 	}
 
 	@Test
 	public void chartFollowOnlyForActiveScreenInSync() {
-		FakeClient active = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
 		FakeClient withoutTarget = new FakeClient(null);
-		runOnMain(() -> openClient(active, TrackMapSyncStart.SYNC));
-		waitForIdle();
+		settle(() -> openClient(far, TrackMapSyncStart.SYNC));
 		assertTrue(mapSync.isInSync());
-		assertTrue(canFollowChart(active));
+		assertTrue(canFollowChart(far));
 		assertFalse(canFollowChart(client));
-
 		runOnMain(() -> mapSync.turnOff());
-		assertFalse(canFollowChart(active));
-
-		runOnMain(() -> {
-			openClient(withoutTarget, TrackMapSyncStart.SYNC);
-		});
-		waitForIdle();
+		assertFalse(canFollowChart(far));
+		settle(() -> openClient(withoutTarget, TrackMapSyncStart.SYNC));
 		assertTrue(mapSync.isInSync());
 		assertFalse(canFollowChart(withoutTarget));
-		assertFalse(canFollowChart(active));
+		assertFalse(canFollowChart(far));
 	}
 
 	@Test
 	public void targetChangeInSyncRefitsAfterMapMovedAway() {
-		FakeClient syncClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> openClient(syncClient, TrackMapSyncStart.SYNC));
-		waitForIdle();
+		openInSync(far);
+		settle(() -> mapView.setLatLon(latitudeBefore, longitudeBefore));
+		assertAtStart();
+		settle(() -> mapSync.onTargetChanged(far));
 		assertTrue(mapSync.isInSync());
-		assertCenterInside(syncClient.target);
-
-		runOnMain(() -> mapView.setLatLon(latitudeBefore, longitudeBefore));
-		waitForIdle();
-		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
-		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
-
-		runOnMain(() -> mapSync.onTargetChanged(syncClient));
-		waitForIdle();
-		assertTrue(mapSync.isInSync());
-		assertCenterInside(syncClient.target);
-	}
-
-	@Test
-	public void closingScreenRestoresSavedSyncOfScreenBelow() {
-		FakeClient below = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
-		FakeClient above = new FakeClient(createTarget(TARGET_SHIFT_SCREEN_PART));
-		runOnMain(() -> {
-			openClient(below, TrackMapSyncStart.SYNC);
-			openClient(above, TrackMapSyncStart.OFF);
-			mapSync.setShown(below, false);
-		});
-		waitForIdle();
-		assertFalse(mapSync.isInSync());
-
-		runOnMain(() -> {
-			mapSync.close(above);
-			mapSync.setShown(below, true);
-		});
-		waitForIdle();
-		assertTrue(mapSync.isInSync());
+		assertCenterInside(far);
 	}
 
 	@Test
 	public void manualMapMoveTurnsSyncOff() {
-		turnSyncOn();
-		runOnMain(() -> mapView.notifyManualMapMove());
-		assertFalse(mapSync.isInSync());
+		assertTurnsSyncOff(mapView::notifyManualMapMove);
 	}
 
 	@Test
 	public void manualZoomTurnsSyncOff() {
-		turnSyncOn();
-		runOnMain(() -> mapView.changeZoomManually(1));
-		assertFalse(mapSync.isInSync());
+		assertTurnsSyncOff(() -> mapView.changeZoomManually(1));
+	}
+
+	@Test
+	public void linkingToMyLocationTurnsSyncOff() {
+		assertTurnsSyncOff(() -> tracking.setMapLinkedToLocation(true));
 	}
 
 	@Test
 	public void plainTouchKeepsSync() {
 		turnSyncOn();
 		runOnMain(() -> {
-			dispatchTouch(MotionEvent.ACTION_DOWN);
-			dispatchTouch(MotionEvent.ACTION_UP);
-			dispatchTouch(MotionEvent.ACTION_DOWN);
-			dispatchTouch(MotionEvent.ACTION_UP);
+			for (int i = 0; i < 2; i++) {
+				dispatchTouch(MotionEvent.ACTION_DOWN);
+				dispatchTouch(MotionEvent.ACTION_UP);
+			}
 		});
 		assertTrue(mapSync.isInSync());
 	}
@@ -394,14 +299,9 @@ public class TrackMapSyncTest extends AndroidTest {
 	@Test
 	public void touchDuringMapAnimationTurnsSyncOff() {
 		turnSyncOn();
-		AnimateDraggingMapThread thread = mapView.getAnimatedDraggingThread();
-		withMapAnimations(() -> {
+		withMapAnimations(thread -> {
 			runOnMain(() -> startMovingMap(thread));
-			long deadline = SystemClock.uptimeMillis() + ANIMATION_START_TIMEOUT_MS;
-			while (!thread.isAnimatingMapMove() && SystemClock.uptimeMillis() < deadline) {
-				SystemClock.sleep(POLL_INTERVAL_MS);
-			}
-			assertTrue("The map move animation did not start", thread.isAnimatingMapMove());
+			assertFalse("The map move animation did not start", waitWhile(() -> !thread.isAnimatingMapMove()));
 			runOnMain(() -> dispatchTouch(MotionEvent.ACTION_DOWN));
 			assertFalse(mapSync.isInSync());
 		});
@@ -410,8 +310,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	@Test
 	public void touchRightAfterMapMoveStartTurnsSyncOff() {
 		turnSyncOn();
-		AnimateDraggingMapThread thread = mapView.getAnimatedDraggingThread();
-		withMapAnimations(() -> {
+		withMapAnimations(thread -> {
 			runOnMain(() -> {
 				startMovingMap(thread);
 				dispatchTouch(MotionEvent.ACTION_DOWN);
@@ -420,39 +319,13 @@ public class TrackMapSyncTest extends AndroidTest {
 		});
 	}
 
-	private void startMovingMap(@NonNull AnimateDraggingMapThread thread) {
-		QuadRect bounds = mapView.getRotatedTileBox().getLatLonBounds();
-		double latitude = latitudeBefore + (bounds.top - bounds.bottom) * MOVE_SCREEN_PART;
-		double longitude = longitudeBefore + (bounds.right - bounds.left) * MOVE_SCREEN_PART;
-		thread.startMoving(latitude, longitude, zoomBefore);
-	}
-
-	private void withMapAnimations(@NonNull Runnable test) {
-		settings.DO_NOT_USE_ANIMATIONS.set(false);
-		AnimateDraggingMapThread thread = mapView.getAnimatedDraggingThread();
-		boolean mapActivityEnabled = settings.MAP_ACTIVITY_ENABLED;
-		settings.MAP_ACTIVITY_ENABLED = true;
-		runOnMain(thread::toggleAnimations);
-		try {
-			test.run();
-		} finally {
-			settings.MAP_ACTIVITY_ENABLED = mapActivityEnabled;
-			runOnMain(thread::toggleAnimations);
-		}
-	}
-
 	@Test
 	public void touchAfterAnimationKeepsSync() {
 		turnSyncOn();
-		AnimateDraggingMapThread thread = mapView.getAnimatedDraggingThread();
-		withMapAnimations(() -> {
+		withMapAnimations(thread -> {
 			runOnMain(() -> startMovingMap(thread));
 			assertTrue("The map move animation did not start", thread.isAnimating());
-			long deadline = SystemClock.uptimeMillis() + ANIMATION_START_TIMEOUT_MS;
-			while (thread.isAnimating() && SystemClock.uptimeMillis() < deadline) {
-				SystemClock.sleep(POLL_INTERVAL_MS);
-			}
-			assertFalse("The map move animation did not finish", thread.isAnimating());
+			assertFalse("The map move animation did not finish", waitWhile(thread::isAnimating));
 			runOnMain(() -> dispatchTouch(MotionEvent.ACTION_DOWN));
 			assertTrue(mapSync.isInSync());
 		});
@@ -462,22 +335,52 @@ public class TrackMapSyncTest extends AndroidTest {
 	public void buttonClickTurnsSyncOnUnlinksFromMyLocationAndFits() {
 		runOnMain(() -> {
 			mapSync.turnOff();
-			app.getMapViewTrackingUtilities().setMapLinkedToLocation(true);
+			tracking.setMapLinkedToLocation(true);
 		});
 		assertFalse(mapSync.isInSync());
-		runOnMain(() -> button.performClick());
-		waitForIdle();
+		settle(() -> button.performClick());
 		assertTrue(mapSync.isInSync());
-		assertFalse(app.getMapViewTrackingUtilities().isMapLinkedToLocation());
-		assertCenterInside(client.target);
+		assertFalse(tracking.isMapLinkedToLocation());
+		assertCenterInside(client);
 	}
 
-	@Test
-	public void linkingToMyLocationTurnsSyncOff() {
+	private void startMovingMap(@NonNull AnimateDraggingMapThread thread) {
+		QuadRect bounds = mapView.getRotatedTileBox().getLatLonBounds();
+		thread.startMoving(latitudeBefore + (bounds.top - bounds.bottom) * 0.25, longitudeBefore + (bounds.right - bounds.left) * 0.25, zoomBefore);
+	}
+
+	private void withMapAnimations(@NonNull Consumer<AnimateDraggingMapThread> test) {
+		settings.DO_NOT_USE_ANIMATIONS.set(false);
+		AnimateDraggingMapThread thread = mapView.getAnimatedDraggingThread();
+		boolean mapActivityEnabled = settings.MAP_ACTIVITY_ENABLED;
+		settings.MAP_ACTIVITY_ENABLED = true;
+		runOnMain(thread::toggleAnimations);
+		try {
+			test.accept(thread);
+		} finally {
+			settings.MAP_ACTIVITY_ENABLED = mapActivityEnabled;
+			runOnMain(thread::toggleAnimations);
+		}
+	}
+
+	private void assertMoveCancelsPendingPosition(@NonNull Runnable move) {
+		settle(() -> {
+			openPending(far);
+			move.run();
+			mapSync.onVisibleAreaChanged(far);
+		});
+		assertAtStart();
+	}
+
+	private void assertTurnsSyncOff(@NonNull Runnable action) {
 		turnSyncOn();
-		assertTrue(mapSync.isInSync());
-		runOnMain(() -> app.getMapViewTrackingUtilities().setMapLinkedToLocation(true));
+		runOnMain(action);
 		assertFalse(mapSync.isInSync());
+	}
+
+	private void assertAtStart() {
+		assertEquals(latitudeBefore, mapView.getLatitude(), 1e-6);
+		assertEquals(longitudeBefore, mapView.getLongitude(), 1e-6);
 	}
 
 	private boolean canFollowChart(@NonNull FakeClient fakeClient) {
@@ -487,9 +390,14 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	private void turnSyncOn() {
-		runOnMain(() -> mapSync.turnOn());
-		waitForIdle();
+		settle(() -> mapSync.turnOn());
 		assertTrue(mapSync.isInSync());
+	}
+
+	private void openInSync(@NonNull FakeClient fakeClient) {
+		settle(() -> openClient(fakeClient, TrackMapSyncStart.SYNC));
+		assertTrue(mapSync.isInSync());
+		assertCenterInside(fakeClient);
 	}
 
 	private void openClient(@NonNull FakeClient fakeClient, @NonNull TrackMapSyncStart start) {
@@ -499,24 +407,34 @@ public class TrackMapSyncTest extends AndroidTest {
 		mapSync.onVisibleAreaChanged(fakeClient);
 	}
 
-	private void openClientWithPendingPosition(@NonNull FakeClient fakeClient) {
+	private void openPending(@NonNull FakeClient fakeClient) {
 		openedClients.add(fakeClient);
 		mapSync.open(fakeClient, TrackMapSyncStart.OFF);
 		mapSync.setShown(fakeClient, true);
 		mapSync.positionOnce(fakeClient);
 	}
 
-	@NonNull
-	private KQuadRect createTarget(double shiftScreenPart) {
-		double latitude = latitudeBefore + latitudeSpan * shiftScreenPart;
-		double longitude = longitudeBefore + longitudeSpan * shiftScreenPart;
-		double halfHeight = latitudeSpan * TARGET_SIZE_SCREEN_PART / 2;
-		double halfWidth = longitudeSpan * TARGET_SIZE_SCREEN_PART / 2;
-		return new KQuadRect(longitude - halfWidth, latitude + halfHeight, longitude + halfWidth, latitude - halfHeight);
+	private void openStacked() {
+		openClient(far, TrackMapSyncStart.SYNC);
+		openClient(above, TrackMapSyncStart.OFF);
+		mapSync.setShown(far, false);
 	}
 
-	private void assertCenterInside(@NonNull KQuadRect target) {
-		Rect area = app.getMapViewTrackingUtilities().getMapDisplayPositionManager().calculateVisibleMapRect();
+	private void closeAbove() {
+		mapSync.close(above);
+		mapSync.setShown(far, true);
+	}
+
+	private FakeClient createClient(double shiftPart) {
+		double latitude = latitudeBefore + latitudeSpan * shiftPart;
+		double longitude = longitudeBefore + longitudeSpan * shiftPart;
+		double halfHeight = latitudeSpan * SIZE_PART / 2;
+		double halfWidth = longitudeSpan * SIZE_PART / 2;
+		return new FakeClient(new KQuadRect(longitude - halfWidth, latitude + halfHeight, longitude + halfWidth, latitude - halfHeight));
+	}
+
+	private void assertCenterInside(@NonNull FakeClient fakeClient) {
+		Rect area = tracking.getMapDisplayPositionManager().calculateVisibleMapRect();
 		assertNotNull("The visible map rect is not known", area);
 		scenarioRule.getScenario().onActivity(activity -> {
 			View topBar = activity.findViewById(R.id.widget_top_bar);
@@ -526,24 +444,25 @@ public class TrackMapSyncTest extends AndroidTest {
 			}
 		});
 		RotatedTileBox tileBox = mapView.getRotatedTileBox();
-		double latitude = (target.getTop() + target.getBottom()) / 2;
-		double longitude = (target.getLeft() + target.getRight()) / 2;
-		float x = tileBox.getPixXFromLatLon(latitude, longitude);
-		float y = tileBox.getPixYFromLatLon(latitude, longitude);
-		assertEquals("The target center is at " + x + ", " + y + " px, the visible map part is " + area,
-				area.exactCenterX(), x, CENTER_TOLERANCE_PX);
-		assertEquals("The target center is at " + x + ", " + y + " px, the visible map part is " + area,
-				area.exactCenterY(), y, CENTER_TOLERANCE_PX);
+		float x = tileBox.getPixXFromLatLon(fakeClient.target.centerY(), fakeClient.target.centerX());
+		float y = tileBox.getPixYFromLatLon(fakeClient.target.centerY(), fakeClient.target.centerX());
+		String message = "The target center is at " + x + ", " + y + " px, the visible map part is " + area;
+		assertEquals(message, area.exactCenterX(), x, 20f);
+		assertEquals(message, area.exactCenterY(), y, 20f);
 	}
 
-	private void waitForIdle() {
-		InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-		AnimateDraggingMapThread thread = mapView.getAnimatedDraggingThread();
-		long deadline = SystemClock.uptimeMillis() + ANIMATION_START_TIMEOUT_MS;
-		while (thread.isAnimating() && SystemClock.uptimeMillis() < deadline) {
+	private boolean waitWhile(@NonNull BooleanSupplier condition) {
+		long deadline = SystemClock.uptimeMillis() + TIMEOUT_MS;
+		while (condition.getAsBoolean() && SystemClock.uptimeMillis() < deadline) {
 			SystemClock.sleep(POLL_INTERVAL_MS);
 		}
-		assertFalse("The map animation did not finish", thread.isAnimating());
+		return condition.getAsBoolean();
+	}
+
+	private void settle(@NonNull Runnable runnable) {
+		runOnMain(runnable);
+		InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+		assertFalse("The map animation did not finish", waitWhile(mapView.getAnimatedDraggingThread()::isAnimating));
 	}
 
 	private void dispatchTouch(int action) {
