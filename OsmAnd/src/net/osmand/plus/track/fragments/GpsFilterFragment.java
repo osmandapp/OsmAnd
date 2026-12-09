@@ -24,12 +24,15 @@ import net.osmand.plus.OsmAndConstants;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.base.ContextMenuScrollFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.measurementtool.SaveAsNewTrackBottomSheetDialogFragment.SaveAsNewTrackFragmentListener;
 import net.osmand.plus.measurementtool.SavedTrackBottomSheetDialogFragment;
 import net.osmand.plus.track.GpsFilterScreensAdapter;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.TrackMapSyncStart;
+import net.osmand.plus.track.TrackPanelMapSync;
 import net.osmand.plus.track.cards.GpsFilterBaseCard.SaveIntoFileListener;
 import net.osmand.plus.track.helpers.FilteredSelectedGpxFile;
 import net.osmand.plus.track.helpers.GpsFilterHelper;
@@ -41,12 +44,14 @@ import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.views.controls.PagerSlidingTabStrip;
 import net.osmand.plus.views.controls.WrapContentHeightViewPager;
+import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 
 public class GpsFilterFragment extends ContextMenuScrollFragment implements SaveAsNewTrackFragmentListener,
@@ -65,6 +70,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	private GpsFilterHelper gpsFilterHelper;
 	private GpxSelectionHelper gpxSelectionHelper;
 	private SelectedGpxFile selectedGpxFile;
+	private TrackPanelMapSync trackPanelMapSync;
 
 	private int toolbarHeight;
 	private int menuTitleHeight;
@@ -116,14 +122,8 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		return MenuState.HEADER_ONLY | MenuState.HALF_SCREEN | MenuState.FULL_SCREEN;
 	}
 
-	@Override
 	public SelectedGpxFile getSelectedGpxFile() {
 		return selectedGpxFile;
-	}
-
-	@Override
-	protected boolean usesSharedMapSync() {
-		return true;
 	}
 
 	@Override
@@ -141,6 +141,14 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 				savedGpxFilePath = savedInstanceState.getString(KEY_SAVED_GPX_FILE_PATH);
 			}
 		}
+		trackPanelMapSync = new TrackPanelMapSync(this, TrackMapSyncStart.CONTINUE, this::getTrackRect,
+				this::getGpsFilterCoveredRects);
+	}
+
+	@Nullable
+	private KQuadRect getTrackRect() {
+		GpxFile gpxFile = selectedGpxFile != null ? selectedGpxFile.getGpxFileToDisplay() : null;
+		return gpxFile != null && !gpxFile.isEmpty() ? gpxFile.getRect() : null;
 	}
 
 	private void restoreSelectedGpxFile(String gpxFilePath) {
@@ -267,14 +275,46 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		app.getGpsFilterHelper().addListener(this);
 	}
 
-	@Override
-	protected void addCoveredScreenRects(@NonNull List<Rect> rects) {
+	@NonNull
+	private List<Rect> getGpsFilterCoveredRects() {
+		List<Rect> rects = new ArrayList<>();
+		Rect menuRect = trackPanelMapSync.getMenuRect();
+		if (menuRect != null) {
+			rects.add(menuRect);
+		}
 		if (isPortrait() && view != null) {
 			View toolbar = view.findViewById(R.id.toolbar);
 			if (toolbar != null && toolbar.isShown()) {
 				rects.add(AndroidUtils.getViewBoundOnScreen(toolbar));
 			}
 		}
+		return rects;
+	}
+
+	@Override
+	protected void setupControlButtons(@NonNull View view) {
+		super.setupControlButtons(view);
+		trackPanelMapSync.bindButton(view, isNightMode());
+	}
+
+	@Override
+	public void onContextMenuStateChanged(@NonNull ContextMenuFragment fragment, int menuState, int previousMenuState) {
+		super.onContextMenuStateChanged(fragment, menuState, previousMenuState);
+		trackPanelMapSync.onMenuPositionChanged(getMenuStatePosY(menuState));
+	}
+
+	@Override
+	protected void updateMainViewLayout(int posY) {
+		super.updateMainViewLayout(posY);
+		if (posY == getViewY()) {
+			trackPanelMapSync.onMenuPositionChanged(posY);
+		}
+	}
+
+	@Override
+	public void onHiddenChanged(boolean hidden) {
+		super.onHiddenChanged(hidden);
+		trackPanelMapSync.onHiddenChanged(hidden);
 	}
 
 	@Override
@@ -287,6 +327,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
+		trackPanelMapSync.unbindButton();
 		exitGpsFilterMode();
 	}
 

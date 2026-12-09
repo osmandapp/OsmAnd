@@ -22,6 +22,7 @@ import static net.osmand.shared.gpx.GpxParameter.TRACK_VISUALIZATION_TYPE;
 import static net.osmand.shared.gpx.GpxParameter.WIDTH;
 
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -62,6 +63,8 @@ import net.osmand.plus.track.helpers.GpxDisplayHelper.GpxSplitParams;
 import net.osmand.plus.track.GpxSplitType;
 import net.osmand.plus.track.SplitTrackAsyncTask.SplitTrackListener;
 import net.osmand.plus.track.TrackDrawInfo;
+import net.osmand.plus.track.TrackMapSyncStart;
+import net.osmand.plus.track.TrackPanelMapSync;
 import net.osmand.plus.track.cards.ActionsCard;
 import net.osmand.plus.track.cards.DirectionArrowsCard;
 import net.osmand.plus.track.cards.ShowStartFinishCard;
@@ -84,6 +87,7 @@ import net.osmand.shared.gpx.ColoringPurpose;
 import net.osmand.shared.gpx.GpxDataItem;
 import net.osmand.shared.gpx.GpxDbHelper;
 import net.osmand.shared.gpx.GpxDbHelper.GpxDataItemCallback;
+import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.io.KFile;
 import net.osmand.shared.gpx.enums.GpxLineStyleType;
@@ -92,6 +96,7 @@ import net.osmand.shared.palette.domain.PaletteItem;
 import net.osmand.shared.routing.ColoringType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class TrackAppearanceFragment extends ContextMenuScrollFragment implements CardListener,
@@ -107,6 +112,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	private GpxDataItem gpxDataItem;
 	private TrackDrawInfo trackDrawInfo;
 	private SelectedGpxFile selectedGpxFile;
+	private TrackPanelMapSync trackPanelMapSync;
 	private List<GpxDisplayGroup> displayGroups;
 
 	private int menuTitleHeight;
@@ -165,14 +171,8 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 		return trackDrawInfo;
 	}
 
-	@Override
 	public SelectedGpxFile getSelectedGpxFile() {
 		return selectedGpxFile;
-	}
-
-	@Override
-	protected boolean usesSharedMapSync() {
-		return true;
 	}
 
 	public void setSelectedGpxFile(SelectedGpxFile selectedGpxFile) {
@@ -201,10 +201,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 					settings.CURRENT_TRACK_SHOW_START_FINISH.get());
 		} else {
 			showStartFinishIconsInitialValue = settings.CURRENT_TRACK_SHOW_START_FINISH.get();
-			if (!(getTargetFragment() instanceof TrackMenuFragment)) {
-				boolean linkedToLocation = app.getMapViewTrackingUtilities().isMapLinkedToLocation();
-				app.getMapViewTrackingUtilities().setTrackMapInSync(!linkedToLocation && hasTrackToFit());
-			}
 
 			if (selectedGpxFile.isShowCurrentTrack()) {
 				trackDrawInfo = new TrackDrawInfo(app, TrackDrawInfo.CURRENT_RECORDING);
@@ -229,6 +225,45 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 				trackDrawInfo = new TrackDrawInfo(app, gpxFile, gpxDataItem);
 			}
 		}
+		TrackMapSyncStart start;
+		if (savedInstanceState != null || getTargetFragment() instanceof TrackMenuFragment) {
+			start = TrackMapSyncStart.CONTINUE;
+		} else if (!app.getMapViewTrackingUtilities().isMapLinkedToLocation() && getTrackRect() != null) {
+			start = TrackMapSyncStart.SYNC;
+		} else {
+			start = TrackMapSyncStart.OFF;
+		}
+		trackPanelMapSync = new TrackPanelMapSync(this, start, this::getTrackRect, this::getAppearanceCoveredRects);
+	}
+
+	@Nullable
+	private KQuadRect getTrackRect() {
+		GpxFile gpxFile = selectedGpxFile != null ? selectedGpxFile.getGpxFileToDisplay() : null;
+		return gpxFile != null && !gpxFile.isEmpty() ? gpxFile.getRect() : null;
+	}
+
+	@NonNull
+	private List<Rect> getAppearanceCoveredRects() {
+		Rect menuRect = trackPanelMapSync.getMenuRect();
+		return menuRect != null ? Collections.singletonList(menuRect) : Collections.emptyList();
+	}
+
+	@Override
+	protected void setupControlButtons(@NonNull View view) {
+		super.setupControlButtons(view);
+		trackPanelMapSync.bindButton(view, isNightMode());
+	}
+
+	@Override
+	public void onContextMenuStateChanged(@NonNull ContextMenuFragment fragment, int menuState, int previousMenuState) {
+		super.onContextMenuStateChanged(fragment, menuState, previousMenuState);
+		trackPanelMapSync.onMenuPositionChanged(getMenuStatePosY(menuState));
+	}
+
+	@Override
+	public void onHiddenChanged(boolean hidden) {
+		super.onHiddenChanged(hidden);
+		trackPanelMapSync.onHiddenChanged(hidden);
 	}
 
 	private void restoreSelectedGpxFile(String gpxFilePath, boolean isCurrentRecording) {
@@ -299,6 +334,9 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	protected void updateMainViewLayout(int posY) {
 		super.updateMainViewLayout(posY);
 		updateStatusBarColor();
+		if (posY == getViewY()) {
+			trackPanelMapSync.onMenuPositionChanged(posY);
+		}
 	}
 
 	@Override
@@ -338,6 +376,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
+		trackPanelMapSync.unbindButton();
 		exitTrackAppearanceMode();
 	}
 
@@ -511,13 +550,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	private void updateAppearanceIcon() {
 		int color = getColorCardController().getSelectedControlsColor();
 		trackIcon.setImageDrawable(getTrackIcon(app, trackDrawInfo.getWidth(), trackDrawInfo.isShowArrows(), color));
-	}
-
-	@Override
-	protected void onHeaderClick() {
-		if (isMapSyncActive()) {
-			fitSyncedTrack(getViewY());
-		}
 	}
 
 	public static Drawable getTrackIcon(OsmandApplication app, String widthAttr, boolean showArrows, @ColorInt int color) {

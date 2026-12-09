@@ -43,17 +43,16 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.CompassMode;
 import net.osmand.plus.settings.enums.DrivingRegion;
+import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.AutoZoomBySpeedHelper;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.Zoom.ComplexZoom;
-import net.osmand.util.CollectionUtils;
 import net.osmand.util.MapUtils;
 
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.List;
 
 public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLocationListener,
@@ -73,14 +72,13 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	private final RoutingHelper routingHelper;
 	private final MapDisplayPositionManager mapDisplayPositionManager;
 	private final AutoZoomBySpeedHelper autoZoomBySpeedHelper;
+	private final TrackMapSync trackMapSync;
 
 	private OsmandMapTileView mapView;
 	private DashboardOnMap dashboard;
 	private MapContextMenu contextMenu;
 
 	private boolean isMapLinkedToLocation = true;
-	private boolean trackMapInSync;
-	private List<Runnable> trackMapSyncListeners = new ArrayList<>();
 	private boolean movingToMyLocation;
 	private volatile boolean trackingPaused;
 
@@ -106,6 +104,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		routingHelper = app.getRoutingHelper();
 		mapDisplayPositionManager = new MapDisplayPositionManager(app);
 		autoZoomBySpeedHelper = new AutoZoomBySpeedHelper(app);
+		trackMapSync = new TrackMapSync(app);
 		myLocation = app.getLocationProvider().getLastKnownLocation();
 		app.getLocationProvider().addLocationListener(this);
 		app.getLocationProvider().addCompassListener(this);
@@ -117,6 +116,11 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	@NonNull
 	public MapDisplayPositionManager getMapDisplayPositionManager() {
 		return mapDisplayPositionManager;
+	}
+
+	@NonNull
+	public TrackMapSync getTrackMapSync() {
+		return trackMapSync;
 	}
 
 	public void resetDrivingRegionUpdate() {
@@ -151,6 +155,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		this.mapView = mapView;
 		mapDisplayPositionManager.setMapView(mapView);
 		autoZoomBySpeedHelper.setMapView(mapView);
+		trackMapSync.setMapView(mapView);
 		if (mapView != null) {
 			Display display = AndroidUtils.getDisplay(app);
 			int orientation = 0;
@@ -606,32 +611,11 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		settings.MAP_LINKED_TO_LOCATION.set(isMapLinkedToLocation);
 	}
 
-	public boolean isTrackMapInSync() {
-		return trackMapInSync;
-	}
-
-	public void setTrackMapInSync(boolean inSync) {
-		if (trackMapInSync != inSync) {
-			trackMapInSync = inSync;
-			for (Runnable listener : trackMapSyncListeners) {
-				listener.run();
-			}
-		}
-	}
-
-	public void addTrackMapSyncListener(@NonNull Runnable listener) {
-		trackMapSyncListeners = CollectionUtils.addToList(trackMapSyncListeners, listener);
-	}
-
-	public void removeTrackMapSyncListener(@NonNull Runnable listener) {
-		trackMapSyncListeners = CollectionUtils.removeFromList(trackMapSyncListeners, listener);
-	}
-
 	public void setMapLinkedToLocation(boolean isMapLinkedToLocation) {
 		boolean linked = isMapLinkedToLocation && !this.isMapLinkedToLocation;
 		this.isMapLinkedToLocation = isMapLinkedToLocation;
 		if (linked) {
-			setTrackMapInSync(false);
+			trackMapSync.onMapLinkedToLocation();
 		}
 		if (!isMapLinkedToLocation) {
 			movingToMyLocation = false;

@@ -106,7 +106,8 @@ import net.osmand.plus.search.ShowQuickSearchMode;
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment;
 import net.osmand.plus.simulation.SimulateLocationFragment;
 import net.osmand.plus.track.GpxSelectionParams;
-import net.osmand.plus.track.TrackMapSync;
+import net.osmand.plus.track.TrackMapSyncStart;
+import net.osmand.plus.track.TrackPanelMapSync;
 import net.osmand.plus.track.cards.AuthorCard;
 import net.osmand.plus.track.cards.CopyrightCard;
 import net.osmand.plus.track.cards.DescriptionCard;
@@ -241,6 +242,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private int menuTitleHeight;
 	private int toolbarHeightPx;
 	private boolean adjustMapPosition = true;
+	private MapDisplayPositionManager mapDisplayPositionManager;
+	private TrackPanelMapSync trackPanelMapSync;
 	private boolean overviewInitialHeight = true;
 	private int overviewInitialPosY;
 	private View mainContentView;
@@ -333,6 +336,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		FragmentActivity activity = requireMyActivity();
 
 		displayHelper = new TrackDisplayHelper(app);
+		mapDisplayPositionManager = app.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 		gpxSelectionHelper = app.getSelectedGpxHelper();
 		updateLocationViewCache = UpdateLocationUtils.getUpdateLocationViewCache(activity);
 
@@ -344,6 +348,9 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			loadSelectedGpxFile(mapActivity, path, showCurrentTrack, result -> {
 				setSelectedGpxFile(result);
 				onSelectedGpxFileAvailable();
+				if (trackPanelMapSync != null) {
+					trackPanelMapSync.onTargetChanged();
+				}
 				if (getView() != null) {
 					initContent(getView());
 				}
@@ -361,7 +368,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		boolean trackLoaded = displayHelper.getGpxFileToDisplay() != null;
 		boolean syncOnStart = adjustMapPosition && !app.getMapViewTrackingUtilities().isMapLinkedToLocation()
 				&& (!trackLoaded || hasTrackToFit());
-		setMapInSync(savedInSync && syncOnStart);
+		TrackMapSyncStart start = savedInSync && syncOnStart ? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF;
+		trackPanelMapSync = new TrackPanelMapSync(this, start, this::getMapSyncTarget, this::getTrackMenuCoveredRects);
 	}
 
 	private void onSelectedGpxFileAvailable() {
@@ -956,6 +964,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			// the menu has settled at posY (laid out there or at the end of an animation),
 			// so the map center has to move into the part of the map it does not cover
 			mapDisplayPositionManager.updateMapDisplayPosition(true);
+			trackPanelMapSync.onMenuPositionChanged(posY);
 		}
 	}
 
@@ -965,20 +974,21 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	}
 
 	@Override
-	@Nullable
-	protected TrackMapSync createMapSync() {
-		return new TrackMapSync(app, this::fitTrackOnMap, this::hasTrackToFit);
+	protected void setupControlButtons(@NonNull View view) {
+		super.setupControlButtons(view);
+		trackPanelMapSync.bindButton(view, isNightMode());
 	}
 
-	@Override
 	@Nullable
-	protected KQuadRect getTrackBounds() {
+	private KQuadRect getMapSyncTarget() {
+		if (menuType == TrackMenuTab.POINTS && pointsCard != null) {
+			GpxDisplayGroup group = pointsCard.getSelectedGroup();
+			if (group != null) {
+				return getPointsGroupRect(group);
+			}
+		}
 		GpxFile gpxFile = displayHelper.getGpxFileToDisplay();
-		return gpxFile != null ? gpxFile.getRect() : null;
-	}
-
-	private void setMapInSync(boolean inSync) {
-		app.getMapViewTrackingUtilities().setTrackMapInSync(inSync);
+		return gpxFile != null && !gpxFile.isEmpty() ? gpxFile.getRect() : null;
 	}
 
 	@Override
@@ -994,10 +1004,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		if (menuStateChanged) {
 			updateControlsVisibility(true);
 		}
-		if (!isHidden() && (!isPortrait() || currentMenuState != MenuState.FULL_SCREEN)
-				&& (menuStateChanged || adjustMapPosition)) {
-			fitTrackOnMapIfInSync();
-		}
+		trackPanelMapSync.onMenuPositionChanged(getMenuPosY());
 	}
 
 	@Override
@@ -1013,9 +1020,9 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
+		trackPanelMapSync.unbindButton();
 		updateStatusBarColor();
 		mainContentView = null;
-		adjustMapPosition = true;
 		overviewInitialPosY = 0;
 		overviewInitialHeight = true;
 	}
@@ -1035,14 +1042,9 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	@Override
 	public void onHiddenChanged(boolean hidden) {
 		super.onHiddenChanged(hidden);
-		if (!hidden && mapSync != null) {
-			mapSync.restoreSync();
-		}
+		trackPanelMapSync.onHiddenChanged(hidden);
 		if (isResumed()) {
 			updateTrackMenuVisibilityState(hidden);
-			if (!hidden && (!isPortrait() || getCurrentMenuState() != MenuState.FULL_SCREEN)) {
-				fitTrackOnMapIfInSync();
-			}
 		}
 	}
 
@@ -1065,9 +1067,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private void updateMapDisplayPositionProviders(boolean register) {
 		if (register) {
 			mapDisplayPositionManager.registerMapPositionProvider(this);
-			mapDisplayPositionManager.registerCoveredScreenRectProvider(this);
 		} else {
-			mapDisplayPositionManager.unregisterCoveredScreenRectProvider(this);
 			mapDisplayPositionManager.unregisterMapPositionProvider(this);
 		}
 	}
@@ -1212,7 +1212,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			outState.putString(TRACK_FILE_NAME, selectedGpxFile.getGpxFile().getPath());
 			outState.putBoolean(CURRENT_RECORDING, selectedGpxFile.isShowCurrentTrack());
 		}
-		outState.putBoolean(MAP_IN_SYNC, mapSync != null ? mapSync.getSyncToSave() : isMapSyncActive());
+		outState.putBoolean(MAP_IN_SYNC, app.getMapViewTrackingUtilities().getTrackMapSync().getSyncToSave(trackPanelMapSync));
 		if (latLon != null) {
 			outState.putDouble(KEY_LATITUDE, latLon.getLatitude());
 			outState.putDouble(KEY_LONGITUDE, latLon.getLongitude());
@@ -1387,7 +1387,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 				if (pointsCard != null) {
 					LatLon latLon = pointsCard.getSelectedWptLatLon();
 					if (latLon != null) {
-						setMapInSync(false);
+						app.getMapViewTrackingUtilities().getTrackMapSync().turnOff();
 						OsmandMapTileView mapView = requireMapActivity().getMapView();
 						mapDisplayPositionManager.updateMapDisplayPosition();
 						mapView.getAnimatedDraggingThread().startMoving(latLon.getLatitude(),
@@ -1404,46 +1404,28 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			GpxDisplayGroup group = groupsCard.getSelectedGroup();
 			if (pointsCard != null) {
 				pointsCard.setSelectedGroup(group);
-				if (isMapSyncActive()) {
-					if (group != null) {
-						fitSelectedPointsGroupOnMap(group);
-					} else {
-						fitTrackOnMap();
-					}
-				}
+				trackPanelMapSync.onTargetChanged();
 			}
 		}
 	}
 
-	private void fitTrackOnMapIfInSync() {
-		if (isMapSyncActive()) {
-			fitTrackOnMap();
-		}
-	}
-
-	private void fitTrackOnMap() {
-		KQuadRect rect = getTrackBounds();
-		if (rect != null) {
-			adjustMapPosition(rect);
-		}
-	}
-
-	@Override
-	protected boolean hasTrackToFit() {
+	private boolean hasTrackToFit() {
 		GpxFile gpxFile = displayHelper.getGpxFileToDisplay();
 		return gpxFile != null && !gpxFile.isEmpty();
 	}
 
-	private void fitSelectedPointsGroupOnMap(GpxDisplayGroup group) {
+	@Nullable
+	private KQuadRect getPointsGroupRect(@NonNull GpxDisplayGroup group) {
 		DisplayGroupsHolder groupsHolder = getDisplayGroupsHolder();
 		List<GpxDisplayItem> points = groupsHolder.getItemsByGroupName(group.getName());
-		if (points != null) {
-			KQuadRect pointsRect = new KQuadRect();
-			for (GpxDisplayItem point : points) {
-				GpxUtilities.INSTANCE.updateQR(pointsRect, point.locationStart, 0, 0);
-			}
-			adjustMapPosition(pointsRect);
+		if (points == null) {
+			return null;
 		}
+		KQuadRect pointsRect = new KQuadRect();
+		for (GpxDisplayItem point : points) {
+			GpxUtilities.INSTANCE.updateQR(pointsRect, point.locationStart, 0, 0);
+		}
+		return pointsRect;
 	}
 
 	@NonNull
@@ -1489,14 +1471,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		}
 	}
 
-	private void adjustMapPosition(KQuadRect r) {
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null) {
-			mapActivity.getMapView().fitRectToVisibleMap(r);
-			adjustMapPosition = false;
-		}
-	}
-
 	private int getMenuPosY() {
 		return isOverviewAtInitialHeight() ? getOverviewInitialPosY() : getMenuStatePosY(getCurrentMenuState());
 	}
@@ -1513,6 +1487,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 					TrackMenuTab prevMenuType = menuType;
 					menuType = type;
 					setupCards(true);
+					trackPanelMapSync.onTargetChanged();
 					updateHeader();
 					updateHeadersBottomShadow();
 					updateControlsVisibility(isVisible());
@@ -1651,7 +1626,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public void onChartPointSelected(TrkSegment segment, double lat, double lon) {
 		onPointSelected(segment, lat, lon);
 		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null && isMapSyncActive() && (!isPortrait() || getCurrentMenuState() != MenuState.FULL_SCREEN)) {
+		if (mapActivity != null && app.getMapViewTrackingUtilities().getTrackMapSync().isInSync() && (!isPortrait() || getCurrentMenuState() != MenuState.FULL_SCREEN)) {
 			showPointInVisibleMap(mapActivity.getMapView(), lat, lon);
 		}
 	}
@@ -1695,6 +1670,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			gpxItem.locationOnMap = gpxPoint.getSelectedPoint();
 		}
 		TrackDetailsMenu trackDetailsMenu = getMapActivity().getTrackDetailsMenu();
+		trackDetailsMenu.setSyncStart(TrackMapSyncStart.CONTINUE);
 		trackDetailsMenu.setGpxItem(gpxItem);
 		trackDetailsMenu.setSelectedGpxFile(selectedGpxFile);
 		trackDetailsMenu.show();
@@ -1795,9 +1771,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public void openPlanRoute(int segmentIndex, @MeasurementToolMode int mode) {
 		MapActivity activity = getMapActivity();
 		if (activity != null) {
-			if (mapSync != null) {
-				mapSync.rememberSync();
-			}
 			GpxFile gpxFile = getGpx();
 			MeasurementToolFragment.showInstance(activity, gpxFile, segmentIndex, mode);
 		}
@@ -2058,8 +2031,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	}
 
 	@NonNull
-	@Override
-	public List<Rect> getCoveredScreenRects() {
+	private List<Rect> getTrackMenuCoveredRects() {
 		if (isHidden() || mainContentView == null) {
 			return Collections.emptyList();
 		}

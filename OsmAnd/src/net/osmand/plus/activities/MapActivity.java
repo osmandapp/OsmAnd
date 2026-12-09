@@ -116,6 +116,7 @@ import net.osmand.plus.simulation.LoadSimulatedLocationsTask.LoadSimulatedLocati
 import net.osmand.plus.simulation.OsmAndLocationSimulation;
 import net.osmand.plus.simulation.SimulatedLocation;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.TrackMapSyncStart;
 import net.osmand.plus.track.fragments.TrackAppearanceFragment;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
@@ -1065,7 +1066,9 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 				mapContextMenu.setMapZoom(containsPrevious ? tb.getZoom() : zoom);
 
 				if (toShow instanceof GpxDisplayItem displayItem) {
-					getMapViewTrackingUtilities().setTrackMapInSync(true);
+					PointDescription menuPoint = mapContextMenu.getPointDescription();
+					boolean gpxPointMenu = mapContextMenu.isActive() && menuPoint != null && menuPoint.isGpxPoint();
+					trackDetailsMenu.setSyncStart(gpxPointMenu ? TrackMapSyncStart.OFF : TrackMapSyncStart.SYNC);
 					trackDetailsMenu.setGpxItem(displayItem);
 					trackDetailsMenu.show();
 				} else if (mapRouteInfoMenu.isVisible()) {
@@ -1234,6 +1237,8 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			DestinationReachedFragment.resetShownState();
 		}
 		if (trackDetailsMenu.isVisible()) {
+			trackDetailsMenu.setSyncStart(getMapViewTrackingUtilities().getTrackMapSync().isInSync()
+					? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF);
 			trackDetailsMenu.dismiss(false);
 		}
 		pendingPause = false;

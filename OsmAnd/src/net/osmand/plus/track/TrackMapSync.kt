@@ -1,104 +1,236 @@
 package net.osmand.plus.track
 
-import java.util.function.BooleanSupplier
+import android.graphics.Rect
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.views.OsmandMapTileView
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
+import net.osmand.shared.data.KQuadRect
 
-class TrackMapSync @JvmOverloads constructor(
-	private val app: OsmandApplication,
-	private val fitTrack: Runnable,
-	private val hasTrack: BooleanSupplier = BooleanSupplier { true }
-) : OsmandMapTileView.ManualMapMoveListener {
+class TrackMapSync(private val app: OsmandApplication) :
+	OsmandMapTileView.ManualMapMoveListener, OsmandMapTileView.ViewportListener {
 
-	private val mapView: OsmandMapTileView = app.osmandMap.mapView
+	private class Screen(val client: TrackMapSyncClient, var savedSync: Boolean?) {
+		var shown = false
+		var areaKnown = false
+		var positionPending = false
+	}
 
-	private val syncListener = Runnable { updateButton() }
+	private class Fit(val client: TrackMapSyncClient, val target: KQuadRect, val area: Rect) {
 
-	private val viewportListener = OsmandMapTileView.ViewportListener {
-		if (isInSync) {
-			app.runInUIThread { fitIfInSync() }
+		fun matches(client: TrackMapSyncClient, target: KQuadRect, area: Rect): Boolean {
+			return this.client === client && this.area == area
+					&& this.target.left == target.left && this.target.top == target.top
+					&& this.target.right == target.right && this.target.bottom == target.bottom
 		}
 	}
 
-	private var button: TrackMapSyncButton? = null
+	private var mapView: OsmandMapTileView? = null
+	private val screens = mutableListOf<Screen>()
+	private val buttons = mutableListOf<TrackMapSyncButton>()
+	private var lastFit: Fit? = null
+	private var forceFit = false
+	private var updatePending = false
 
-	private var rememberedSync: Boolean? = null
+	var isInSync = false
+		private set
 
-	val isInSync: Boolean
-		get() = app.mapViewTrackingUtilities.isTrackMapInSync
-
-	val syncToSave: Boolean
-		get() = rememberedSync ?: isInSync
-
-	fun attach(button: TrackMapSyncButton, nightMode: Boolean) {
-		detach()
-		this.button = button
-		button.setNightMode(nightMode)
-		button.contentDescription = app.getString(R.string.track_map_sync)
-		button.setOnClickListener { enable() }
-		mapView.mapActivity?.mapLayers?.mapControlsLayer?.addCustomizedDefaultMapButton(button)
-		updateButton()
-		mapView.addManualMapMoveListener(this)
-		mapView.addViewportListener(viewportListener)
-		app.mapViewTrackingUtilities.addTrackMapSyncListener(syncListener)
-	}
-
-	fun detach() {
-		val syncButton = button
-		if (syncButton != null) {
-			button = null
-			syncButton.setOnClickListener(null)
-			mapView.mapActivity?.mapLayers?.mapControlsLayer?.removeCustomMapButtons(listOf(syncButton))
-			mapView.removeManualMapMoveListener(this)
-			mapView.removeViewportListener(viewportListener)
-			app.mapViewTrackingUtilities.removeTrackMapSyncListener(syncListener)
+	fun setMapView(mapView: OsmandMapTileView?) {
+		this.mapView?.let {
+			it.removeManualMapMoveListener(this)
+			it.removeViewportListener(this)
+		}
+		this.mapView = mapView
+		mapView?.let {
+			it.addManualMapMoveListener(this)
+			it.addViewportListener(this)
 		}
 	}
 
-	private fun setInSync(inSync: Boolean) {
-		app.mapViewTrackingUtilities.isTrackMapInSync = inSync
+	fun open(client: TrackMapSyncClient, start: TrackMapSyncStart) {
+		screens.removeAll { it.client === client }
+		val savedSync = if (start == TrackMapSyncStart.CONTINUE) null else isInSync
+		screens.add(Screen(client, savedSync))
+		if (start != TrackMapSyncStart.CONTINUE) {
+			setInSync(start == TrackMapSyncStart.SYNC)
+		}
 	}
 
-	private fun enable() {
-		if (!hasTrack.asBoolean) {
+	fun close(client: TrackMapSyncClient) {
+		val index = screens.indexOfFirst { it.client === client }
+		if (index < 0) {
+			return
+		}
+		val screen = screens.removeAt(index)
+		if (lastFit?.client === client) {
+			lastFit = null
+		}
+		val savedSync = screen.savedSync
+		if (savedSync != null && index == screens.size && index > 0) {
+			setInSync(savedSync && !app.mapViewTrackingUtilities.isMapLinkedToLocation)
+		}
+		requestUpdate()
+	}
+
+	fun setShown(client: TrackMapSyncClient, shown: Boolean) {
+		val screen = findScreen(client)
+		if (screen != null && screen.shown != shown) {
+			screen.shown = shown
+			requestUpdate()
+		}
+	}
+
+	fun onTargetChanged(client: TrackMapSyncClient) {
+		if (findScreen(client) != null) {
+			requestUpdate()
+		}
+	}
+
+	fun onVisibleAreaChanged(client: TrackMapSyncClient) {
+		val screen = findScreen(client)
+		if (screen != null) {
+			screen.areaKnown = true
+			requestUpdate()
+		}
+	}
+
+	fun positionOnce(client: TrackMapSyncClient) {
+		val screen = findScreen(client)
+		if (screen != null) {
+			screen.positionPending = true
+			requestUpdate()
+		}
+	}
+
+	fun turnOn() {
+		val client = getActiveScreen()?.client ?: return
+		if (getTarget(client) == null) {
 			return
 		}
 		app.mapViewTrackingUtilities.setMapLinkedToLocation(false)
 		setInSync(true)
-		fitTrack.run()
+		forceFit = true
+		requestUpdate()
 	}
 
-	fun fitIfInSync() {
-		if (button?.isShown == true && isInSync && hasTrack.asBoolean) {
-			app.mapViewTrackingUtilities.setMapLinkedToLocation(false)
-			fitTrack.run()
+	fun turnOff() {
+		setInSync(false)
+	}
+
+	fun getSyncToSave(client: TrackMapSyncClient): Boolean {
+		val index = screens.indexOfFirst { it.client === client }
+		if (index >= 0) {
+			for (i in index + 1 until screens.size) {
+				val savedSync = screens[i].savedSync
+				if (savedSync != null) {
+					return savedSync
+				}
+			}
+		}
+		return isInSync
+	}
+
+	fun onMapLinkedToLocation() {
+		invalidateSync()
+	}
+
+	override fun onManualMapMove() {
+		invalidateSync()
+	}
+
+	override fun onViewportChanged() {
+		requestUpdate()
+	}
+
+	fun bindButton(button: TrackMapSyncButton, nightMode: Boolean) {
+		button.setNightMode(nightMode)
+		button.contentDescription = app.getString(R.string.track_map_sync)
+		button.setOnClickListener { turnOn() }
+		mapView?.mapActivity?.mapLayers?.mapControlsLayer?.addCustomizedDefaultMapButton(button)
+		if (!buttons.contains(button)) {
+			buttons.add(button)
+		}
+		button.setInSync(isInSync)
+	}
+
+	fun unbindButton(button: TrackMapSyncButton) {
+		if (buttons.remove(button)) {
+			button.setOnClickListener(null)
+			mapView?.mapActivity?.mapLayers?.mapControlsLayer?.removeCustomMapButtons(listOf(button))
 		}
 	}
 
-	fun rememberSync() {
-		rememberedSync = isInSync
-	}
-
-	fun restoreSync() {
-		val inSync = rememberedSync ?: return
-		rememberedSync = null
-		setInSync(inSync && !app.mapViewTrackingUtilities.isMapLinkedToLocation)
-	}
-
-	private fun disable() {
-		if (rememberedSync != null) {
-			rememberedSync = false
+	private fun invalidateSync() {
+		for (screen in screens) {
+			screen.positionPending = false
+			if (screen.savedSync != null) {
+				screen.savedSync = false
+			}
 		}
 		setInSync(false)
 	}
 
-	private fun updateButton() {
-		button?.setInSync(isInSync)
+	private fun setInSync(inSync: Boolean) {
+		if (isInSync != inSync) {
+			isInSync = inSync
+			for (button in buttons) {
+				button.setInSync(inSync)
+			}
+		}
+		if (inSync) {
+			requestUpdate()
+		} else {
+			lastFit = null
+			forceFit = false
+		}
 	}
 
-	override fun onManualMapMove() {
-		disable()
+	private fun findScreen(client: TrackMapSyncClient): Screen? {
+		return screens.firstOrNull { it.client === client }
+	}
+
+	private fun getActiveScreen(): Screen? {
+		return screens.lastOrNull { it.shown }
+	}
+
+	private fun getTarget(client: TrackMapSyncClient): KQuadRect? {
+		val target = client.getMapSyncTarget()
+		return if (target == null || (target.left == 0.0 && target.right == 0.0)) null else target
+	}
+
+	private fun requestUpdate() {
+		if (!updatePending) {
+			updatePending = true
+			app.runInUIThread {
+				updatePending = false
+				update()
+			}
+		}
+	}
+
+	private fun update() {
+		val screen = getActiveScreen() ?: return
+		val mapView = mapView ?: return
+		if (!screen.areaKnown || (!screen.positionPending && !isInSync)) {
+			return
+		}
+		val target = getTarget(screen.client)
+		if (target == null) {
+			screen.positionPending = false
+			return
+		}
+		val positionManager = app.mapViewTrackingUtilities.mapDisplayPositionManager
+		positionManager.updateMapDisplayPosition(true)
+		val area = positionManager.calculateVisibleMapRect()
+		if (area == null || area.isEmpty) {
+			return
+		}
+		val fit = lastFit
+		if (screen.positionPending || forceFit || fit == null || !fit.matches(screen.client, target, area)) {
+			screen.positionPending = false
+			forceFit = false
+			lastFit = Fit(screen.client, KQuadRect(target), area)
+			mapView.fitRectToVisibleMap(target)
+		}
 	}
 }

@@ -26,23 +26,26 @@ import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.helpers.MapDisplayPositionManager.BoundsChangeListener;
-import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.track.TrackMapSync;
+import net.osmand.plus.track.TrackMapSyncClient;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
+import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
 import net.osmand.plus.views.controls.MapHudLayout;
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
 import net.osmand.plus.views.layers.MapControlsLayer.MapControlsThemeProvider;
+import net.osmand.shared.data.KQuadRect;
+import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.util.MapUtils;
 
 import java.util.Collections;
 import java.util.List;
 
 public class TrackDetailsMenuFragment extends BaseFullScreenFragment
-		implements OsmAndLocationListener, ICoveredScreenRectProvider, MapControlsThemeProvider {
+		implements OsmAndLocationListener, TrackMapSyncClient, MapControlsThemeProvider {
 
 	public static final String TAG = "TrackDetailsMenuFragment";
 
@@ -50,7 +53,9 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	private MapDisplayPositionManager displayPositionManager;
 	private View view;
 	private View mainView;
-	private TrackMapSync mapSync;
+	private TrackMapSync trackMapSync;
+	@Nullable
+	private TrackMapSyncButton syncButton;
 	private MapHudLayout mapHudLayout;
 	private View syncButtonContainer;
 	private BoundsChangeListener boundsChangeListener;
@@ -67,6 +72,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		super.onCreate(savedInstanceState);
 		MapActivity mapActivity = requireMapActivity();
 		menu = mapActivity.getTrackDetailsMenu();
+		trackMapSync = app.getMapViewTrackingUtilities().getTrackMapSync();
+		trackMapSync.open(this, menu.consumeSyncStart());
 		displayPositionManager = mapActivity.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 		boundsChangeListener = new BoundsChangeListener(displayPositionManager, false);
 
@@ -130,23 +137,13 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 			closeButton.setOnClickListener(v -> menu.hide(false));
 		}
 
-		MapContextMenu contextMenu = mapActivity.getContextMenu();
-		boolean forceFitTrackOnMap;
-		if (contextMenu.isActive()) {
-			forceFitTrackOnMap = !(contextMenu.getPointDescription() != null && contextMenu.getPointDescription().isGpxPoint());
-		} else {
-			forceFitTrackOnMap = true;
-		}
-		if (mapSync == null) {
-			mapSync = new TrackMapSync(app, menu::fitTrackOnMap);
-		}
-		TrackMapSyncButton syncButton = view.findViewById(R.id.map_center_on_track);
+		syncButton = view.findViewById(R.id.map_center_on_track);
 		if (syncButton == null) {
 			mapHudLayout = mapActivity.findViewById(R.id.map_hud_layout);
 			syncButtonContainer = inflate(R.layout.track_map_sync_button, mapHudLayout, false);
 			syncButton = syncButtonContainer.findViewById(R.id.map_center_on_track);
 		}
-		mapSync.attach(syncButton, nightMode);
+		trackMapSync.bindButton(syncButton, nightMode);
 		updateInfo(false);
 
 		ViewTreeObserver vto = mainView.getViewTreeObserver();
@@ -158,9 +155,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 				obs.removeOnGlobalLayoutListener(this);
 				if (getMapActivity() != null) {
 					updateInfo(false);
-					if (forceFitTrackOnMap && menu.isMapSyncActive()) {
-						menu.fitTrackOnMap();
-					}
+					trackMapSync.onVisibleAreaChanged(TrackDetailsMenuFragment.this);
 				}
 			}
 		});
@@ -181,6 +176,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	@Override
 	public void onResume() {
 		super.onResume();
+		trackMapSync.setShown(this, true);
 		if (menu == null || menu.getGpxItem() == null) {
 			dismiss(false);
 		} else {
@@ -200,6 +196,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	@Override
 	public void onPause() {
 		super.onPause();
+		trackMapSync.setShown(this, false);
 		stopLocationUpdate();
 		updateBoundsChangeListener(false);
 		if (mapHudLayout != null && syncButtonContainer != null) {
@@ -265,12 +262,30 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		super.onDestroyView();
 		mapHudLayout = null;
 		syncButtonContainer = null;
-		if (mapSync != null) {
-			mapSync.detach();
+		if (syncButton != null) {
+			trackMapSync.unbindButton(syncButton);
+			syncButton = null;
 		}
 		if (menu != null) {
 			menu.onDismiss();
 		}
+	}
+
+	@Override
+	public void onDestroy() {
+		super.onDestroy();
+		trackMapSync.close(this);
+	}
+
+	@Nullable
+	@Override
+	public KQuadRect getMapSyncTarget() {
+		GpxDisplayItem gpxItem = menu != null ? menu.getGpxItem() : null;
+		GpxTrackAnalysis analysis = gpxItem != null ? gpxItem.analysis : null;
+		if (analysis != null && analysis.isBoundsCalculated()) {
+			return new KQuadRect(analysis.getLeft(), analysis.getTop(), analysis.getRight(), analysis.getBottom());
+		}
+		return null;
 	}
 
 	@Override
@@ -300,6 +315,9 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 
 	public void updateInfo(boolean forceFitTrackOnMap) {
 		menu.updateInfo(mainView, forceFitTrackOnMap);
+		if (forceFitTrackOnMap) {
+			trackMapSync.onTargetChanged(this);
+		}
 		applyDayNightMode();
 	}
 

@@ -58,6 +58,7 @@ import net.osmand.plus.myplaces.tracks.dialogs.GPXItemPagerAdapter;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.charts.GraphModeListener;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.TrackMapSyncStart;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.track.helpers.GpxUtils;
@@ -104,6 +105,8 @@ public class TrackDetailsMenu {
 	private Location myLocation;
 
 	private boolean fitTrackOnMapForbidden;
+	@NonNull
+	private TrackMapSyncStart syncStart = TrackMapSyncStart.CONTINUE;
 
 	@Nullable
 	public MapActivity getMapActivity() {
@@ -443,19 +446,20 @@ public class TrackDetailsMenu {
 		return new QuadRect(left, top, right, bottom);
 	}
 
-	protected boolean isMapSyncActive() {
-		MapActivity mapActivity = getMapActivity();
-		return mapActivity != null && mapActivity.getApp().getMapViewTrackingUtilities().isTrackMapInSync();
+	public void setSyncStart(@NonNull TrackMapSyncStart syncStart) {
+		this.syncStart = syncStart;
 	}
 
-	public void fitTrackOnMap() {
+	@NonNull
+	public TrackMapSyncStart consumeSyncStart() {
+		TrackMapSyncStart start = syncStart;
+		syncStart = TrackMapSyncStart.CONTINUE;
+		return start;
+	}
+
+	protected boolean isMapSyncActive() {
 		MapActivity mapActivity = getMapActivity();
-		GpxDisplayItem gpxItem = getGpxItem();
-		GpxTrackAnalysis analysis = gpxItem != null ? gpxItem.analysis : null;
-		if (mapActivity != null && analysis != null && analysis.isBoundsCalculated()) {
-			mapActivity.getMapView().fitRectToVisibleMap(analysis.getLeft(), analysis.getRight(), analysis.getTop(),
-					analysis.getBottom());
-		}
+		return mapActivity != null && mapActivity.getApp().getMapViewTrackingUtilities().getTrackMapSync().isInSync();
 	}
 
 	private void fitTrackOnMap(LineChart chart, LatLon location, boolean forceFit) {
@@ -645,9 +649,6 @@ public class TrackDetailsMenu {
 		GpxTrackAnalysis analysis = gpxItem.analysis;
 		if (analysis == null || gpxItem.chartTypes == null) {
 			parentView.setVisibility(View.GONE);
-			if (forceFitTrackOnMap && isMapSyncActive()) {
-				fitTrackOnMap();
-			}
 			return;
 		}
 
