@@ -77,6 +77,7 @@ public class BackupHelper {
 	public static final String DOWNLOAD_FILE_URL = SERVER_URL + "/userdata/download-file";
 	public static final String DELETE_FILE_URL = SERVER_URL + "/userdata/delete-file";
 	public static final String DELETE_FILE_VERSION_URL = SERVER_URL + "/userdata/delete-file-version";
+	public static final String DELETE_FILE_VERSIONS_URL = SERVER_URL + "/userdata/delete-file-versions";
 	public static final String EMPTY_TRASH_URL = SERVER_URL + "/userdata/empty-trash";
 	public static final String ACCOUNT_DELETE_URL = SERVER_URL + "/userdata/delete-account";
 	public static final String SEND_CODE_URL = SERVER_URL + "/userdata/send-code";
