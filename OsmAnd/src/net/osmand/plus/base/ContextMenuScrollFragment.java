@@ -104,7 +104,6 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 
 			MapControlsLayer mapControlsLayer = mapLayers.getMapControlsLayer();
 			mapControlsLayer.removeCustomMapButtons(mapButtons);
-			mapButtons = new ArrayList<>();
 
 			if (rulerWidget != null) {
 				MapInfoLayer mapInfoLayer = mapLayers.getMapInfoLayer();
@@ -123,15 +122,17 @@ public abstract class ContextMenuScrollFragment extends ContextMenuFragment impl
 		MapLayers mapLayers = activity.getMapLayers();
 		if (!isPortrait() && hasMapControlsBesideMenuInLandscape()) {
 			AndroidUiHelper.updateVisibility(view.findViewById(R.id.map_hud_controls), false);
-		} else {
-			MapControlsLayer layer = mapLayers.getMapControlsLayer();
-
-			mapButtons = new ArrayList<>();
-			mapButtons.add(view.findViewById(R.id.map_zoom_in_button));
-			mapButtons.add(view.findViewById(R.id.map_zoom_out_button));
-			mapButtons.add(view.findViewById(R.id.map_my_location_button));
-			layer.addCustomizedDefaultMapButtons(mapButtons);
+			setupMapRulerWidget(view, mapLayers);
+			return;
 		}
+		MapControlsLayer layer = mapLayers.getMapControlsLayer();
+
+		mapButtons = new ArrayList<>();
+		mapButtons.add(view.findViewById(R.id.map_zoom_in_button));
+		mapButtons.add(view.findViewById(R.id.map_zoom_out_button));
+		mapButtons.add(view.findViewById(R.id.map_my_location_button));
+		layer.addCustomizedDefaultMapButtons(mapButtons);
+
 		setupMapRulerWidget(view, mapLayers);
 	}
 
