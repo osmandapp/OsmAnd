@@ -111,7 +111,7 @@ public class WidgetsAvailabilityHelper {
 		long installTime = Version.getInstallTime(app);
 		boolean enableWidgetsV2 = installTime == 0 || installTime >= ROUTE_WIDGETS_V2_INTRO_TIME_MS;
 		if (enableWidgetsV2) {
-			regWidgetVisibility(ROUTE_INFO, exceptDefault);
+			regWidgetVisibility(ROUTE_INFO, all);
 			// the bottom Route info leaves a phone in landscape too little map: the side widgets go there instead
 			registerWidget(ROUTE_INFO.id, phoneLandscapeVisibilityMap, none);
 			registerWidget(INTERMEDIATE_DESTINATION.id, phoneLandscapeVisibilityMap, exceptDefault);
