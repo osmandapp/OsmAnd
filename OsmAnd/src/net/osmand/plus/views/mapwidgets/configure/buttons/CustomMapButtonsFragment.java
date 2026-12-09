@@ -50,6 +50,7 @@ public class CustomMapButtonsFragment extends BaseMapButtonsFragment implements 
 		ImageView actionButton = toolbar.findViewById(R.id.action_button);
 		actionButton.setOnClickListener(this::showAddButtonDialog);
 		actionButton.setImageDrawable(getContentIcon(R.drawable.ic_action_add_no_bg));
+		actionButton.setContentDescription(getString(R.string.shared_string_add));
 
 		ImageView optionsButton = toolbar.findViewById(R.id.options_button);
 		AndroidUiHelper.updateVisibility(optionsButton, false);

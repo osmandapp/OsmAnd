@@ -135,6 +135,7 @@ public class ConfigureScreenFragment extends BaseFullScreenFragment implements C
 
 		ImageButton profilesButton = toolbar.findViewById(R.id.profiles_button);
 		profilesButton.setImageDrawable(getPaintedIcon(appMode.getIconRes(), appMode.getProfileColor(nightMode)));
+		profilesButton.setContentDescription(getString(R.string.switch_profile));
 		profilesButton.setOnClickListener(v -> {
 			FragmentManager manager = getFragmentManager();
 			if (manager != null) {

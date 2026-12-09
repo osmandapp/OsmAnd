@@ -118,6 +118,7 @@ class GalleryGridFragment : BaseFullScreenFragment(), IGalleryGridView {
 
 		val backIconId = if (selection) R.drawable.ic_action_close else AndroidUtils.getNavigationIconResId(app)
 		backButton.setImageResource(backIconId)
+		backButton.contentDescription = getString(if (selection) R.string.shared_string_close else R.string.access_shared_string_navigate_up)
 		backButton.imageTintList = ColorStateList.valueOf(iconColor)
 		backButton.setOnClickListener { onBackPressed() }
 
