@@ -57,6 +57,8 @@ class SpatialSearchCandidates {
 	private long[] sortedTileKeys;
 	private int[] sortedTileMasks;
 	private long atomsCount;
+	// the first token with the same word ("q 6 q 7"): its words are found once
+	private int[] sameToken;
 
 	/** one name index of a map with the words found in it */
 	private class Index {
@@ -69,6 +71,8 @@ class SpatialSearchCandidates {
 		NameTileIndexReader lists;
 		// keys of the blocks with words of the query
 		final TIntObjectHashMap<String> keys = new TIntObjectHashMap<>();
+		// keys of the blocks of every token read by checkBroadIncompleteWords, null if not read
+		final List<List<PrefixNameValue>> tokenKeys = new ArrayList<>();
 		// block << 32 | word << 1 | 1 if the token is the word, for every token
 		final TLongArrayList[] words = new TLongArrayList[tokens.size()];
 		final TIntArrayList[] commonWords = new TIntArrayList[tokens.size()];
@@ -84,6 +88,7 @@ class SpatialSearchCandidates {
 			for (int i = 0; i < words.length; i++) {
 				words[i] = new TLongArrayList();
 				commonWords[i] = new TIntArrayList();
+				tokenKeys.add(null);
 				SpatialSearchToken t = tokens.get(i);
 				if (poi ? ctx.settings.SEARCH_POI_REF && t.likelyRef()
 						: ctx.settings.SEARCH_BUILDINGS && t.likelyPartOfBuilding(locale)) {
@@ -114,11 +119,17 @@ class SpatialSearchCandidates {
 		ctx.sortTokensToRead(tokens);
 		openIndexes();
 		checkBroadIncompleteWords();
+		findSameTokens();
 		for (Index index : indexes) {
 			if (ctx.isCancelled()) {
 				return;
 			}
 			findWords(index);
+		}
+		for (int token = 0; token < tokens.size(); token++) {
+			if (sameToken[token] != token) {
+				ctx.typos.copyNeighbours(tokens.get(sameToken[token]), tokens.get(token));
+			}
 		}
 		int minScore = -1;
 		int[] minScoreAtoms = { 0 };
@@ -187,7 +198,8 @@ class SpatialSearchCandidates {
 
 	/** as SpatialSearchContext.readAndCheckBroadIncompleteWords, the sizes are read without the blocks */
 	private void checkBroadIncompleteWords() throws IOException {
-		for (SpatialSearchToken t : tokens) {
+		for (int token = 0; token < tokens.size(); token++) {
+			SpatialSearchToken t = tokens.get(token);
 			if (!t.incomplete || t.isOnlyFullMatch() || ctx.settings.LIMIT_INCOMPLETE_BYTES <= 0) {
 				continue;
 			}
@@ -196,13 +208,38 @@ class SpatialSearchCandidates {
 				if (ctx.isCancelled() || bytes > ctx.settings.LIMIT_INCOMPLETE_BYTES) {
 					break;
 				}
-				for (PrefixNameValue key : readKeys(index, t)) {
+				List<PrefixNameValue> keys = readKeys(index, t);
+				index.tokenKeys.set(token, keys);
+				for (PrefixNameValue key : keys) {
 					bytes += index.file.readNameIndexBlockLength(key.shift);
 				}
 			}
 			t.broad = bytes > ctx.settings.LIMIT_INCOMPLETE_BYTES;
-			t.localeRules.clear();
-			t.noRules.fastPrefMatchCheck.clear();
+			if (t.broad) {
+				// a broad word is matched whole: its keys are other ones
+				for (Index index : indexes) {
+					index.tokenKeys.set(token, null);
+				}
+				t.localeRules.clear();
+				t.noRules.fastPrefMatchCheck.clear();
+			}
+		}
+	}
+
+	/** tokens with the same word match the same words of the maps */
+	private void findSameTokens() {
+		sameToken = new int[tokens.size()];
+		for (int token = 0; token < tokens.size(); token++) {
+			sameToken[token] = token;
+			SpatialSearchToken t = tokens.get(token);
+			for (int first = 0; first < token; first++) {
+				SpatialSearchToken f = tokens.get(first);
+				if (f.word.equals(t.word) && f.broad == t.broad
+						&& f.poiCategoryKeysToAutocomplete.equals(t.poiCategoryKeysToAutocomplete)) {
+					sameToken[token] = first;
+					break;
+				}
+			}
 		}
 	}
 
@@ -210,14 +247,21 @@ class SpatialSearchCandidates {
 
 	private void findWords(Index index) throws IOException {
 		List<List<PrefixNameValue>> keys = new ArrayList<>();
-		for (SpatialSearchToken t : tokens) {
-			keys.add(readKeys(index, t));
+		for (int token = 0; token < tokens.size(); token++) {
+			List<PrefixNameValue> read = index.tokenKeys.get(token);
+			keys.add(sameToken[token] != token ? List.of() : read != null ? read : readKeys(index, tokens.get(token)));
 		}
 		if (index.lists == null) {
 			index.lists = buildLists(index, keys);
 		}
 		int[] masks = new int[index.lists.getTilesCount()];
+		long[] tokenAtoms = new long[tokens.size()];
 		for (int token = 0; token < tokens.size(); token++) {
+			if (sameToken[token] != token) {
+				copyWords(index, sameToken[token], token, masks, tokenAtoms[sameToken[token]]);
+				continue;
+			}
+			long atomsBefore = atomsCount;
 			List<PrefixNameValue> tokenKeys = new ArrayList<>(keys.get(token));
 			tokenKeys.sort(Comparator.comparingLong(key -> key.shift));
 			// the names and the lists are far from each other in the file: each are read in their order
@@ -229,11 +273,24 @@ class SpatialSearchCandidates {
 				findWords(index, token, tokenKeys.get(i), suffixes.get(i), masks);
 			}
 			findCommonWords(index, token, masks);
+			tokenAtoms[token] = atomsCount - atomsBefore;
 		}
 		for (int tile = 0; tile < masks.length; tile++) {
 			if (masks[tile] != 0) {
 				tileKeys.add(index.lists.getTileKey(tile));
 				tileMasks.add(masks[tile]);
+			}
+		}
+	}
+
+	/** a token repeated in the query has the words, the tiles and the atoms of its first occurrence */
+	private void copyWords(Index index, int from, int to, int[] tileMasks, long atoms) {
+		index.words[to].addAll(index.words[from]);
+		index.commonWords[to].addAll(index.commonWords[from]);
+		atomsCount += atoms;
+		for (int tile = 0; tile < tileMasks.length; tile++) {
+			if ((tileMasks[tile] & mask(from)) != 0) {
+				tileMasks[tile] |= mask(to);
 			}
 		}
 	}

@@ -62,6 +62,15 @@ class SpatialTypoSuggestions {
 		neighbours.clear();
 	}
 
+	/** a token repeated in the query gets the neighbours counted for its first occurrence */
+	void copyNeighbours(SpatialSearchToken from, SpatialSearchToken to) {
+		Map<String, int[]> near = neighbours.get(from);
+		if (near != null) {
+			Map<String, int[]> copy = neighbours.computeIfAbsent(to, k -> new HashMap<>());
+			near.forEach((name, count) -> copy.computeIfAbsent(name, k -> new int[1])[0] += count[0]);
+		}
+	}
+
 	private boolean isCandidate(SpatialSearchToken t) {
 		return ctx.settings.TYPO_SUGGESTION && !t.broad && t.wordNoDot.length() >= MIN_LETTERS
 				&& SearchAlgorithms.letters(t.wordNoDot) == t.wordNoDot.length();

@@ -23,6 +23,8 @@ class NameTileCodec {
 		private final long highLength;
 		// position of every SAMPLE-th one of the high bits, built on the first random access
 		private int[] ones;
+		// all numbers, decoded on the first lowerBound
+		private long[] values;
 
 		EliasFano(byte[] data, int offset, int n, long u) {
 			this.data = data;
@@ -56,22 +58,43 @@ class NameTileCodec {
 		}
 
 		long get(int i) {
+			if (values != null) {
+				return values[i];
+			}
 			return ((select(i) - i) << l) | low(i);
 		}
 
 		/** index of the first number >= x, size() if there is none */
 		int lowerBound(long x) {
+			if (values == null) {
+				// a search reads a number many times, select() is slow for that
+				values = toLongArray();
+			}
 			int from = 0;
 			int to = n;
 			while (from < to) {
 				int mid = (from + to) >>> 1;
-				if (get(mid) < x) {
+				if (values[mid] < x) {
 					from = mid + 1;
 				} else {
 					to = mid;
 				}
 			}
 			return from;
+		}
+
+		private long[] toLongArray() {
+			long[] r = new long[n];
+			long pos = highStartBit;
+			long high = 0;
+			for (int i = 0; i < n; i++, pos++) {
+				while (!bit(data, pos)) {
+					high++;
+					pos++;
+				}
+				r[i] = (high << l) | low(i);
+			}
+			return r;
 		}
 
 		int[] toArray() {
