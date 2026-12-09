@@ -34,8 +34,7 @@ public class GpxRouteHelper {
 
     protected RouteCalculationResult calculateGpxRoute(@NonNull RouteCalculationParams routeParams) throws IOException {
         GPXRouteParams gpxParams = routeParams.gpxRoute;
-        boolean calcWholeRoute = gpxParams.passWholeRoute &&
-                (routeParams.previousToRecalculate == null || !routeParams.onlyStartPointChanged);
+        boolean calcWholeRoute = gpxParams.passWholeRoute && getPreviousDistanceToFinish(routeParams) < 0;
         boolean calculateOsmAndRouteParts = gpxParams.calculateOsmAndRouteParts;
 
         boolean followOsmAndRoute = gpxParams.hasOsmAndRoute();
@@ -70,6 +69,7 @@ public class GpxRouteHelper {
             Location nearestGpxLocation = null;
             Location gpxLastLocation = !gpxRouteLocations.isEmpty() ? gpxRouteLocations.get(gpxRouteLocations.size() - 1) : null;
             List<RouteSegmentResult> firstSegmentRoute = null;
+            int approach = 0;
             List<RouteSegmentResult> lastSegmentRoute = null;
             List<RouteSegmentResult> gpxRoute;
 
@@ -101,6 +101,7 @@ public class GpxRouteHelper {
                 RouteCalculationResult firstSegmentResult = findOfflineRouteSegment(
                         routeParams, routeParams.start, new LatLon(nearestGpxLocation.getLatitude(), nearestGpxLocation.getLongitude()));
                 firstSegmentRoute = firstSegmentResult.getOriginalRoute();
+                approach = Algorithms.isEmpty(firstSegmentRoute) ? 0 : firstSegmentResult.getWholeDistance();
             }
             if (calculateOsmAndRouteParts
                     && routeParams.end != null && gpxLastLocation != null
@@ -120,12 +121,17 @@ public class GpxRouteHelper {
                 newGpxRoute.addAll(lastSegmentRoute);
             }
 
-            return new RouteCalculationResult(newGpxRoute, routeParams, null, gpxParams.wpt, true);
+            RouteCalculationResult route = new RouteCalculationResult(newGpxRoute, routeParams, null, gpxParams.wpt, true);
+            route.setTrackApproachDistance(approach);
+            return route;
         }
 
         if (routeParams.gpxRoute.useIntermediatePointsRTE) {
-            return calculateOsmAndRouteWithIntermediatePoints(routeParams, gpxParams.points,
+            RouteCalculationResult route = calculateOsmAndRouteWithIntermediatePoints(routeParams, gpxParams.points,
                     gpxParams.connectPointsStraightly);
+            // the way to the first route point taken
+            route.setTrackApproachDistance(route.getDistanceToNextIntermediate(null));
+            return route;
         }
 
         List<Location> gpxRoute;
@@ -140,7 +146,7 @@ public class GpxRouteHelper {
         List<RouteDirectionInfo> inputDirections = gpxParams.directions;
         List<RouteDirectionInfo> gpxDirections = provider.calcDirections(routeParams, startI[0], endI[0], inputDirections);
         insertIntermediateSegments(routeParams, gpxRoute, gpxDirections, gpxParams.segmentEndpoints, calculateOsmAndRouteParts);
-        insertInitialSegment(routeParams, gpxRoute, gpxDirections, calculateOsmAndRouteParts);
+        int approach = insertInitialSegment(routeParams, gpxRoute, gpxDirections, calculateOsmAndRouteParts);
         insertFinalSegment(routeParams, gpxRoute, gpxDirections, calculateOsmAndRouteParts);
 
         for (RouteDirectionInfo info : gpxDirections) {
@@ -149,8 +155,10 @@ public class GpxRouteHelper {
             info.afterLeftTime = 0;
         }
 
-        return new RouteCalculationResult(gpxRoute, gpxDirections, routeParams,
+        RouteCalculationResult route = new RouteCalculationResult(gpxRoute, gpxDirections, routeParams,
             gpxParams.wpt, routeParams.gpxRoute.addMissingTurns || gpxDirections.isEmpty());
+        route.setTrackApproachDistance(approach);
+        return route;
     }
 
     private void calculateGpxRouteTimeSpeed(RouteCalculationParams params, List<RouteSegmentResult> gpxRouteResult) throws IOException {
@@ -208,8 +216,9 @@ public class GpxRouteHelper {
     }
 
     private int findClosestIntermediate(@NonNull RouteCalculationParams params, @NonNull List<Location> intermediates) {
-        return params.gpxRoute.passWholeRoute ? 0
-                : new TrackStartPointFinder(intermediates, true).findStartIndex(params.start, getPreviousDistanceToFinish(params));
+        float previousDistanceToFinish = getPreviousDistanceToFinish(params);
+        return params.gpxRoute.passWholeRoute && previousDistanceToFinish < 0 ? 0
+                : new TrackStartPointFinder(intermediates, true).findStartIndex(params.start, previousDistanceToFinish);
     }
 
     @NonNull
@@ -302,11 +311,9 @@ public class GpxRouteHelper {
         return nearestPointIndex;
     }
 
-    // on recalculation the start is looked for around what was left of the previous route, else a loop restarts or ends early
+    // following the track on, the start is looked for around what was left of it, else a loop restarts or ends early
     float getPreviousDistanceToFinish(@NonNull RouteCalculationParams routeParams) {
-        return routeParams.recheckRouteNearestPoint()
-                ? routeParams.previousToRecalculate.getRouteDistanceToFinish(0)
-                : -1;
+        return routeParams.trackDistanceToFinish;
     }
 
     private int findStartGpxPointIndex(RouteCalculationParams routeParams, List<Location> route, boolean calculateOsmAndRouteParts) {
@@ -387,7 +394,8 @@ public class GpxRouteHelper {
         }
     }
 
-    protected void insertInitialSegment(RouteCalculationParams routeParams, List<Location> points,
+    // returns the length of the inserted way to the track
+    protected int insertInitialSegment(RouteCalculationParams routeParams, List<Location> points,
                                      List<RouteDirectionInfo> directions, boolean calculateOsmAndRouteParts) {
         Location realStart = routeParams.start;
         if (realStart != null && points.size() > 0 && realStart.distanceTo(points.get(0)) > MIN_DISTANCE_FOR_INSERTING_ROUTE_SEGMENT) {
@@ -412,7 +420,9 @@ public class GpxRouteHelper {
             for (int i = dt.size(); i < directions.size(); i++) {
                 directions.get(i).routePointOffset += loct.size();
             }
+            return newRes != null && newRes.isCalculated() ? newRes.getWholeDistance() : (int) realStart.distanceTo(trackStart);
         }
+        return 0;
     }
 
     private RouteCalculationResult findOfflineRouteSegment(RouteCalculationParams params, Location start, LatLon end) {

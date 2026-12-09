@@ -71,6 +71,8 @@ public class RouteCalculationResult {
 	protected final double routeVisibleAngle;
 	protected final boolean initialCalculation;
 	protected GpxFile gpxFile;
+	// following a track: the length of the way to it at the start of the route
+	private int trackApproachDistance;
 
 	// Note always currentRoute > get(currentDirectionInfo).routeOffset, 
 	//         but currentRoute <= get(currentDirectionInfo+1).routeOffset 
@@ -1141,6 +1143,14 @@ public class RouteCalculationResult {
 
 	public int getLoadedTiles() {
 		return loadedTiles;
+	}
+
+	public int getTrackApproachDistance() {
+		return trackApproachDistance;
+	}
+
+	void setTrackApproachDistance(int trackApproachDistance) {
+		this.trackApproachDistance = trackApproachDistance;
 	}
 
 	public int getWholeDistance() {

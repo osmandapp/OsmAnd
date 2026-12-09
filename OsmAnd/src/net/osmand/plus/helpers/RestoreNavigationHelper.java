@@ -132,6 +132,7 @@ public class RestoreNavigationHelper {
 		settings.FOLLOW_THE_GPX_ROUTE.set(gpxRoute != null ? gpxRoute.getFile().getPath() : null);
 
 		routingHelper.setGpxParams(gpxRoute);
+		routingHelper.restoreTrackPlace();
 		if (targetPointsHelper.getPointToStart() == null) {
 			targetPointsHelper.setStartPoint(null, false, null);
 		}
