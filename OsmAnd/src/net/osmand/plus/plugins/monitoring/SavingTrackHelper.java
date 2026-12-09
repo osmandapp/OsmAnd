@@ -175,7 +175,7 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 		}
 	}
 
-	public long getLastTrackPointTime() {
+	public synchronized long getLastTrackPointTime() {
 		long res = 0;
 		try {
 			SQLiteDatabase db = getWritableDatabase();
@@ -252,7 +252,15 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 		Map<String, GpxFile> gpxFilesByName = new LinkedHashMap<>();
 		dir.mkdirs();
 		if (dir.getParentFile().canWrite() && dir.exists()) {
-			Map<String, GpxFile> data = collectRecordedData();
+			Map<String, GpxFile> data;
+			try {
+				data = readRecordedData();
+			} catch (RuntimeException e) {
+				// keep the recorded points in the database: clearing them after a failed read loses the track
+				log.error(e.getMessage(), e);
+				warnings.add(e.getMessage());
+				return new SaveGpxResult(warnings, new HashMap<>());
+			}
 			for (Map.Entry<String, GpxFile> entry : data.entrySet()) {
 				String f = entry.getKey();
 				GpxFile gpx = entry.getValue();
@@ -329,7 +337,7 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 		item.setParameter(COLOR_PALETTE, settings.CURRENT_GRADIENT_PALETTE);
 	}
 
-	public void clearRecordedData(boolean clearDb) {
+	public synchronized void clearRecordedData(boolean clearDb) {
 		long time = System.currentTimeMillis();
 		if (clearDb) {
 			SQLiteDatabase db = getWritableDatabase();
@@ -360,15 +368,24 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 		prepareCurrentTrackForRecording();
 	}
 
-	public Map<String, GpxFile> collectRecordedData() {
+	@NonNull
+	public synchronized Map<String, GpxFile> collectRecordedData() {
+		try {
+			return readRecordedData();
+		} catch (RuntimeException e) {
+			log.error(e.getMessage(), e);
+			return new LinkedHashMap<>();
+		}
+	}
+
+	@NonNull
+	private synchronized Map<String, GpxFile> readRecordedData() {
 		Map<String, GpxFile> data = new LinkedHashMap<>();
 		SQLiteDatabase db = getReadableDatabase();
 		if (db != null && db.isOpen()) {
 			try {
 				collectDBPoints(db, data);
 				collectDBTracks(db, data);
-			} catch (Exception e) {
-				log.error(e.getMessage(), e);
 			} finally {
 				db.close();
 			}
