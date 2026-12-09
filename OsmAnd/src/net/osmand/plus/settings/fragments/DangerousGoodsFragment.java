@@ -12,19 +12,18 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.DimenRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SwitchPreferenceCompat;
 
+import com.google.android.material.appbar.MaterialToolbar;
+
 import net.osmand.plus.R;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routing.RoutingHelperUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
@@ -65,20 +64,13 @@ public class DangerousGoodsFragment extends BaseSettingsFragment {
 		super.createToolbar(inflater, view);
 
 		boolean nightMode = isNightMode();
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		MaterialToolbar toolbar = view.findViewById(R.id.toolbar);
 		toolbar.setBackgroundColor(ColorUtilities.getCardAndListBackgroundColor(app, nightMode));
 
-		TextView title = view.findViewById(R.id.toolbar_title);
-		title.setTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
-
-		ImageView closeButton = view.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(AndroidUtils.getNavigationIconResId(app), ColorUtilities.getPrimaryIconColorId(nightMode)));
-
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		actionButton.setOnClickListener(v -> resetToDefault());
-		actionButton.setContentDescription(getString(R.string.reset_to_default));
-		actionButton.setImageDrawable(getContentIcon(R.drawable.ic_action_reset_to_default_dark));
-		AndroidUiHelper.updateVisibility(actionButton, true);
+		toolbar.setTitleTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
+		toolbar.setNavigationIconTint(ColorUtilities.getPrimaryIconColor(app, nightMode));
+		addToolbarAction(toolbar, R.string.reset_to_default,
+				getContentIcon(R.drawable.ic_action_reset_to_default_dark), this::resetToDefault);
 	}
 
 	@Override
