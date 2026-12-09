@@ -31,7 +31,7 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 		implements ReorderItemTouchHelperCallback.OnItemMoveCallback {
 
 	private final MapActivity mapActivity;
-	private final List<WptPt> points;
+	private List<WptPt> points;
 	private MeasurementAdapterListener listener;
 	private boolean nightMode;
 	private static final String BULLET = "   •   ";
@@ -133,6 +133,10 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 		l.setLatitude(lat);
 		l.setLongitude(lon);
 		return l;
+	}
+
+	public void setPoints(@NonNull List<WptPt> points) {
+		this.points = points;
 	}
 
 	@Override

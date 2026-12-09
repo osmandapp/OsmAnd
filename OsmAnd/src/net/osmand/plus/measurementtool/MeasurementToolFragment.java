@@ -693,6 +693,12 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		updateInfoView(chartsCard);
 	}
 
+	// the points list shows the points before the split, so it is refreshed at once
+	private void splitSegments(int position) {
+		editingCtx.splitSegments(position);
+		updateInfoView();
+	}
+
 	private void updateInfoView(OnUpdateInfoListener listener) {
 		if (listener != null) {
 			listener.onUpdateInfo();
@@ -1235,6 +1241,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	@Override
 	public void onMovePoint() {
 		getMeasurementLayer().enterMovingPointMode();
+		updateInfoView();
 		switchMovePointMode(true);
 	}
 
@@ -1248,7 +1255,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	public void onAddPointAfter() {
 		getMeasurementLayer().moveMapToPoint(editingCtx.getSelectedPointPosition());
 		editingCtx.setInAddPointMode(true, false);
-		editingCtx.splitSegments(editingCtx.getSelectedPointPosition() + 1);
+		splitSegments(editingCtx.getSelectedPointPosition() + 1);
 
 		((TextView) mainView.findViewById(R.id.add_point_before_after_text)).setText(mainView.getResources().getString(R.string.add_point_after));
 		mainIcon.setImageDrawable(getActiveIcon(R.drawable.ic_action_addpoint_above));
@@ -1259,7 +1266,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	public void onAddPointBefore() {
 		getMeasurementLayer().moveMapToPoint(editingCtx.getSelectedPointPosition());
 		editingCtx.setInAddPointMode(true, true);
-		editingCtx.splitSegments(editingCtx.getSelectedPointPosition());
+		splitSegments(editingCtx.getSelectedPointPosition());
 
 		((TextView) mainView.findViewById(R.id.add_point_before_after_text)).setText(mainView.getResources().getString(R.string.add_point_before));
 		mainIcon.setImageDrawable(getActiveIcon(R.drawable.ic_action_addpoint_below));
@@ -1314,7 +1321,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		editingCtx.getCommandManager().execute(new ClearPointsCommand(measurementLayer, before));
 		collapseInfoViewIfExpanded();
 		editingCtx.setSelectedPointPosition(-1);
-		editingCtx.splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
+		splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
 		updateUndoRedoButton(false, redoBtn);
 		updateUndoRedoButton(true, undoBtn);
 		updateDistancePointsText();
@@ -1649,7 +1656,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		}
 		editingCtx.setOriginalPointToMove(null);
 		editingCtx.setSelectedPointPosition(-1);
-		editingCtx.splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
+		splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
 		getMeasurementLayer().exitMovePointMode();
 	}
 
@@ -1666,7 +1673,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		int pointsCount = editingCtx.getPointsCount();
 		if (addCenterPoint()) {
 			if (selectedPoint == pointsCount) {
-				editingCtx.splitSegments(editingCtx.getPointsCount() - 1);
+				splitSegments(editingCtx.getPointsCount() - 1);
 			} else {
 				editingCtx.setSelectedPointPosition(selectedPoint + 1);
 			}
@@ -1676,7 +1683,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private void applyAddPointBeforeAfterMode() {
 		switchAddPointBeforeAfterMode(false);
-		editingCtx.splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
+		splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
 		editingCtx.setSelectedPointPosition(-1);
 		editingCtx.setInAddPointMode(false, false);
 		useLastPointAppMode();
@@ -1686,7 +1693,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private void cancelAddPointBeforeOrAfterMode() {
 		switchAddPointBeforeAfterMode(false);
-		editingCtx.splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
+		splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
 		editingCtx.setSelectedPointPosition(-1);
 		editingCtx.setInAddPointMode(false, false);
 		useLastPointAppMode();
