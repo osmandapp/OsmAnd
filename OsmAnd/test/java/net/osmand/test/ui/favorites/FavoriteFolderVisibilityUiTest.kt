@@ -25,6 +25,7 @@ import net.osmand.data.FavouritePoint
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.myplaces.MyPlacesActivity
+import net.osmand.plus.myplaces.favorites.FavoriteFolderFormatter
 import net.osmand.plus.myplaces.favorites.FavouritesHelper
 import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions
 import net.osmand.test.common.AndroidTest
@@ -53,11 +54,16 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 
 	private lateinit var helper: FavouritesHelper
 	private var showFavoritesBefore = true
-	private val root = "ui26433-${UUID.randomUUID().toString().take(6)}"
+	// Unique folder names: a folder of the same name elsewhere on the device would match the same rows
+	private val token = UUID.randomUUID().toString().take(6)
+	private val root = "ui26433-$token"
+	private val nameA = "A-$token"
+	private val nameB = "B-$token"
+	private val nameD = "D-$token"
 
-	private val folderA get() = "$root/A"
-	private val folderB get() = "$root/A/B"
-	private val folderD get() = "$root/A/D"
+	private val folderA get() = "$root/$nameA"
+	private val folderB get() = "$folderA/$nameB"
+	private val folderD get() = "$folderA/$nameD"
 
 	@Before
 	fun prepareFavorites() {
@@ -86,36 +92,38 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 
 	@Test
 	@Throws(Throwable::class)
-	fun hidingFolderFromMenuHidesSubfoldersAndShowsHiddenLabel() {
+	fun hidingFolderHidesSubfoldersAndShowingSubfolderShowsTheFolder() {
 		val hidden = app.getString(R.string.shared_string_hidden)
 
 		ActivityScenario.launch<MyPlacesActivity>(favoritesTabIntent()).use {
 			openFolder(root)
-			assertRowDescription("A", not(containsString(hidden)))
+			assertRowDescription(nameA, not(containsString(hidden)))
 
-			openFolderMenu("A")
+			openFolderMenu(nameA)
 			onDialogView(withId(R.id.compound_button)).check(matches(isChecked()))
 			onDialogView(withText(R.string.shared_string_show_on_map)).perform(click())
 
 			assertFalse(helper.isFolderVisible(folderA))
 			assertFalse(findPoint("b").isVisible)
 			assertFalse(findPoint("d").isVisible)
-			assertRowDescription("A", containsString(hidden))
+			assertRowDescription(nameA, containsString(hidden))
 
-			openFolder("A")
-			assertRowDescription("B", containsString(hidden))
-			assertRowDescription("D", containsString(hidden))
-			Espresso.pressBack()
-			assertRowDescription("A", containsString(hidden))
+			openFolder(nameA)
+			assertRowDescription(nameB, containsString(hidden))
+			assertRowDescription(nameD, containsString(hidden))
 
-			openFolderMenu("A")
+			openFolderMenu(nameB)
 			onDialogView(withId(R.id.compound_button)).check(matches(not(isChecked())))
 			onDialogView(withText(R.string.shared_string_show_on_map)).perform(click())
 
+			val breadcrumb = FavoriteFolderFormatter.getBreadcrumb(app, folderA)
+			waitForView(withText(app.getString(R.string.favorite_parent_folder_shown, breadcrumb)))
 			assertTrue(helper.isFolderVisible(folderA))
 			assertTrue(findPoint("b").isVisible)
 			assertTrue(findPoint("d").isVisible)
-			assertRowDescription("A", not(containsString(hidden)))
+			assertRowDescription(nameD, not(containsString(hidden)))
+			Espresso.pressBack()
+			assertRowDescription(nameA, not(containsString(hidden)))
 		}
 	}
 

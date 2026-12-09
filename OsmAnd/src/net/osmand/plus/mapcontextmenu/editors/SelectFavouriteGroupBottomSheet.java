@@ -169,7 +169,7 @@ public class SelectFavouriteGroupBottomSheet extends SelectPointsCategoryBottomS
 	@Override
 	protected String getCategoryDescription(@NonNull PointsGroup pointsGroup) {
 		FavoriteFolder folder = favoriteFolders.get(pointsGroup.getName());
-		if (folder != null && folder.isVirtual()) {
+		if (folder != null && folder.hasOnlySubFolders()) {
 			return String.valueOf(folder.getSubtreePointsCount());
 		}
 		return super.getCategoryDescription(pointsGroup);

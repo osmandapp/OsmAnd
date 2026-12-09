@@ -65,6 +65,14 @@ public class FavoriteFolder {
 		return parent == null;
 	}
 
+	/**
+	 * A folder that holds only subfolders: it has no group or an empty one, which keeps its "Show on map" flag.
+	 * Its point counts are those of its subtree. The root folder is never one: its subfolders are separate folders.
+	 */
+	public boolean hasOnlySubFolders() {
+		return !isRoot() && getExactPointsCount() == 0 && !subFolders.isEmpty();
+	}
+
 	@NonNull
 	public List<FavoriteFolder> getSubFolders() {
 		return Collections.unmodifiableList(subFolders);
