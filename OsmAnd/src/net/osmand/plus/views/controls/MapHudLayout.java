@@ -161,6 +161,21 @@ public class MapHudLayout extends FrameLayout {
 		setupPositions();
 	}
 
+	@Override
+	public void onWindowSystemUiVisibilityChanged(int visible) {
+		super.onWindowSystemUiVisibilityChanged(visible);
+		// Below Android 15 the HUD container is moved off the system bars only by fitsSystemWindows.
+		// Once the window stops laying out under the system bars, the window root pads for them itself
+		// and consumes the insets, so they never reach the container and its old padding doubles the offset.
+		// Requesting the insets again makes the root and the container change their padding in one layout pass.
+		if (getParent() instanceof View container && container.getFitsSystemWindows()) {
+			if ((visible & (SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)) == 0) {
+				container.setPadding(0, 0, 0, 0);
+			}
+			container.requestApplyInsets();
+		}
+	}
+
 	public boolean setExternalVisibleArea(@NonNull Rect visibleArea) {
 		if (getWidth() <= 0 || getHeight() <= 0) {
 			return false;
