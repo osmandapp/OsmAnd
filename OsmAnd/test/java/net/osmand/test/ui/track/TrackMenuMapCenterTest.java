@@ -162,6 +162,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	private static final int PICKED_TWICE_COUNT = 80;
 	private static final int SMALL_DRAG_PX = 40;
 	private static final float ABOVE_PANEL_RATIO = 0.62f;
+	private static final double ADDED_POINT_SHIFT_DEGREES = 0.002;
+	private static final double ADDED_POINT_TOLERANCE_M = 5;
 
 	@Rule
 	public ActivityScenarioRule<MapActivity> scenarioRule = new ActivityScenarioRule<>(MapActivity.class);
@@ -1665,6 +1667,50 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		onView(allOf(withId(R.id.map_center_on_track), isDisplayed())).check(matches(not(isSelected())));
 	}
 
+	@Test
+	public void testPlanRouteTapToAddPointTurnsSyncOff() throws Throwable {
+		openTrackMenu();
+		openPlanRouteFromTrackMenu();
+		tapSyncButton();
+		awaitTrackMenuSettled();
+		assertTrue("The sync button has to be on before a point is added", isTopSyncButtonSelected());
+
+		LatLon before = getMapTarget();
+		LatLon point = new LatLon(before.getLatitude() + ADDED_POINT_SHIFT_DEGREES,
+				before.getLongitude() + ADDED_POINT_SHIFT_DEGREES);
+		scenarioRule.getScenario().onActivity(activity ->
+				activity.getFragmentsHelper().getMeasurementToolFragment().addPoint(point));
+		awaitTrackMenuSettled();
+
+		assertFalse("A point added by a tap has to turn the sync off",
+				app.getMapViewTrackingUtilities().getTrackMapSync().isInSync());
+		assertFalse("The sync button has to be off after a point is added", isTopSyncButtonSelected());
+		assertTrue("The map has to move to the added point, it is at " + getMapTarget() + ", the point is at " + point,
+				MapUtils.getDistance(point, getMapTarget()) < ADDED_POINT_TOLERANCE_M);
+	}
+
+	@Test
+	public void testPlanRouteOptionsEditFitsTrackOnce() throws Throwable {
+		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
+		openTrackMenu();
+		zoomIntoTrack();
+		scenarioRule.getScenario().onActivity(this::openPlanRoute);
+		assertTrue("Plan route did not load the track", waitUntil(() -> fromActivity(activity ->
+				activity.getFragmentsHelper().getMeasurementToolFragment().getEditingCtx().getPointsCount() > 0), 10_000));
+		awaitTrackMenuSettled();
+		assertPlanRouteTrackInsideMapPart(false);
+		assertFalse("Plan route has to start out of sync", app.getMapViewTrackingUtilities().getTrackMapSync().isInSync());
+
+		LatLon fitted = getMapTarget();
+		float fittedZoom = getZoom();
+		scenarioRule.getScenario().onActivity(activity ->
+				activity.getFragmentsHelper().getMeasurementToolFragment().requireView().requestLayout());
+		awaitTrackMenuSettled();
+		assertTrue("A layout of Plan route fitted the track a second time",
+				MapUtils.getDistance(fitted, getMapTarget()) < 0.5 && Math.abs(fittedZoom - getZoom()) < 0.01f);
+		assertFalse("Plan route has to stay out of sync", app.getMapViewTrackingUtilities().getTrackMapSync().isInSync());
+	}
+
 	private void openPlanRouteFromTrackMenu() {
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
 		awaitTrackMenuSettled();
@@ -2409,7 +2455,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	private void openPlanRoute(@NonNull MapActivity activity) {
 		activity.getFragmentsHelper().getTrackMenuFragment().dismiss();
 		MeasurementToolFragment.showInstance(activity.getSupportFragmentManager(),
-				selectedGpxFile.getGpxFile().getPath(), false);
+				selectedGpxFile.getGpxFile().getPath());
 	}
 
 	private void openAnalyze(@NonNull MapActivity activity) {

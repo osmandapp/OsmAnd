@@ -1068,9 +1068,8 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 				if (toShow instanceof GpxDisplayItem displayItem) {
 					PointDescription menuPoint = mapContextMenu.getPointDescription();
 					boolean gpxPointMenu = mapContextMenu.isActive() && menuPoint != null && menuPoint.isGpxPoint();
-					trackDetailsMenu.setSyncStart(gpxPointMenu ? TrackMapSyncStart.OFF : TrackMapSyncStart.SYNC);
 					trackDetailsMenu.setGpxItem(displayItem);
-					trackDetailsMenu.show();
+					trackDetailsMenu.show(gpxPointMenu ? TrackMapSyncStart.OFF : TrackMapSyncStart.SYNC);
 				} else if (mapRouteInfoMenu.isVisible()) {
 					mapContextMenu.showMinimized(latLonToShow, mapLabelToShow, toShow);
 					mapRouteInfoMenu.updateMenu();
@@ -1096,8 +1095,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 				} else if (toShow instanceof GpxData gpxData) {
 					hideContextAndRouteInfoMenues();
 
-					QuadRect qr = gpxData.getRect();
-					mapView.fitRectToMap(qr.left, qr.right, qr.top, qr.bottom, (int) qr.width(), (int) qr.height(), 0);
 					MeasurementEditingContext editingContext = new MeasurementEditingContext(app);
 					editingContext.setGpxData(gpxData);
 					MeasurementToolFragment.showInstance(getSupportFragmentManager(), editingContext, PLAN_ROUTE_MODE, true);
@@ -1237,8 +1234,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			DestinationReachedFragment.resetShownState();
 		}
 		if (trackDetailsMenu.isVisible()) {
-			trackDetailsMenu.setSyncStart(getMapViewTrackingUtilities().getTrackMapSync().isInSync()
-					? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF);
 			trackDetailsMenu.dismiss(false);
 		}
 		pendingPause = false;

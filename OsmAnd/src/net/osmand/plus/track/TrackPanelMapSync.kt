@@ -2,8 +2,6 @@ package net.osmand.plus.track
 
 import android.graphics.Rect
 import android.view.View
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.base.ContextMenuFragment
@@ -17,63 +15,49 @@ import java.util.function.Supplier
 class TrackPanelMapSync(
 	private val fragment: ContextMenuFragment,
 	start: TrackMapSyncStart,
-	private val target: Supplier<KQuadRect?>,
-	private val coveredRects: Supplier<List<Rect>>
-) : TrackMapSyncClient, DefaultLifecycleObserver {
+	target: Supplier<KQuadRect?>,
+	coveredRects: Supplier<List<Rect>>
+) {
 
 	private val app = fragment.requireActivity().application as OsmandApplication
-	private val sync = app.mapViewTrackingUtilities.trackMapSync
 	private val positionManager = app.mapViewTrackingUtilities.mapDisplayPositionManager
-	private var button: TrackMapSyncButton? = null
+	private val mapSync = TrackScreenMapSync.forFragment(fragment, start, {
+		if (fragment.isPortrait && fragment.currentMenuState == MenuState.FULL_SCREEN) {
+			null
+		} else {
+			target.get()
+		}
+	}, coveredRects)
 	private var menuPosY = 0
 
-	init {
-		sync.open(this, start)
-		fragment.lifecycle.addObserver(this)
-	}
-
-	override fun onResume(owner: LifecycleOwner) {
-		updateShown(!fragment.isHidden)
-	}
-
-	override fun onPause(owner: LifecycleOwner) {
-		updateShown(false)
-	}
-
-	override fun onDestroy(owner: LifecycleOwner) {
-		fragment.lifecycle.removeObserver(this)
-		sync.close(this)
-	}
-
 	fun onHiddenChanged(hidden: Boolean) {
-		if (fragment.isResumed) {
-			updateShown(!hidden)
-		}
+		mapSync.onHiddenChanged(hidden)
 	}
 
 	fun onMenuPositionChanged(posY: Int) {
 		menuPosY = posY
 		positionManager.updateMapDisplayPosition(true)
-		sync.onVisibleAreaChanged(this)
+		mapSync.onVisibleAreaChanged()
 	}
 
 	fun onTargetChanged() {
-		sync.onTargetChanged(this)
+		mapSync.onTargetChanged()
 	}
 
 	fun bindButton(view: View, nightMode: Boolean) {
 		val found = view.findViewById<View>(R.id.map_center_on_track)
 		if (found is TrackMapSyncButton) {
-			unbindButton()
-			button = found
-			sync.bindButton(found, nightMode)
+			mapSync.bindButton(found, nightMode)
 			AndroidUiHelper.updateVisibility(found, true)
 		}
 	}
 
 	fun unbindButton() {
-		button?.let { sync.unbindButton(it) }
-		button = null
+		mapSync.unbindButton()
+	}
+
+	fun getSyncToSave(): Boolean {
+		return mapSync.getSyncToSave()
 	}
 
 	fun getMenuRect(): Rect? {
@@ -83,26 +67,5 @@ class TrackPanelMapSync(
 			rect.offset(0, menuPosY - fragment.viewY)
 		}
 		return rect
-	}
-
-	override fun getMapSyncTarget(): KQuadRect? {
-		if (fragment.isPortrait && fragment.currentMenuState == MenuState.FULL_SCREEN) {
-			return null
-		}
-		return target.get()
-	}
-
-	override fun getCoveredScreenRects(): List<Rect> {
-		return if (fragment.isHidden || fragment.view == null) emptyList() else coveredRects.get()
-	}
-
-	private fun updateShown(shown: Boolean) {
-		if (shown) {
-			positionManager.registerCoveredScreenRectProvider(this)
-		} else {
-			positionManager.unregisterCoveredScreenRectProvider(this)
-		}
-		positionManager.updateMapDisplayPosition(true)
-		sync.setShown(this, shown)
 	}
 }

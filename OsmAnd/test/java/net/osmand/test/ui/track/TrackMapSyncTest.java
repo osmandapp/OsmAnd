@@ -201,6 +201,76 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
+	public void explicitMoveTurnsSyncOffAndKeepsSavedSync() {
+		FakeClient below = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
+		FakeClient above = new FakeClient(createTarget(TARGET_SHIFT_SCREEN_PART));
+		runOnMain(() -> {
+			openClient(below, TrackMapSyncStart.SYNC);
+			openClient(above, TrackMapSyncStart.OFF);
+			mapSync.setShown(below, false);
+			mapSync.turnOn();
+		});
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+
+		runOnMain(() -> mapSync.onExplicitMapMove());
+		assertFalse(mapSync.isInSync());
+
+		runOnMain(() -> {
+			mapSync.close(above);
+			mapSync.setShown(below, true);
+		});
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+	}
+
+	@Test
+	public void explicitMoveCancelsPendingPosition() {
+		FakeClient planClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
+		runOnMain(() -> {
+			openClientWithPendingPosition(planClient);
+			mapSync.onExplicitMapMove();
+			mapSync.onVisibleAreaChanged(planClient);
+		});
+		waitForIdle();
+		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
+		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
+	}
+
+	@Test
+	public void syncStartWhileLinkedToLocationStartsOff() {
+		FakeClient syncClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
+		runOnMain(() -> {
+			app.getMapViewTrackingUtilities().setMapLinkedToLocation(true);
+			openClient(syncClient, TrackMapSyncStart.SYNC);
+		});
+		waitForIdle();
+		assertFalse(mapSync.isInSync());
+	}
+
+	@Test
+	public void hidingFittedScreenRefitsWhenShownAgain() {
+		FakeClient syncClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
+		runOnMain(() -> {
+			mapSync.setShown(client, false);
+			openClient(syncClient, TrackMapSyncStart.SYNC);
+		});
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+		assertCenterInside(syncClient.target);
+
+		runOnMain(() -> {
+			mapSync.setShown(syncClient, false);
+			mapView.setLatLon(latitudeBefore, longitudeBefore);
+		});
+		waitForIdle();
+		runOnMain(() -> mapSync.setShown(syncClient, true));
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+		assertCenterInside(syncClient.target);
+	}
+
+	@Test
 	public void closingScreenRestoresSavedSyncOfScreenBelow() {
 		FakeClient below = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
 		FakeClient above = new FakeClient(createTarget(TARGET_SHIFT_SCREEN_PART));

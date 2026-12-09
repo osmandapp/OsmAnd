@@ -985,6 +985,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 	}
 
 	private void moveMapToLatLon(double lat, double lon) {
+		view.getApplication().getMapViewTrackingUtilities().getTrackMapSync().onExplicitMapMove();
 		view.getAnimatedDraggingThread().startMoving(lat, lon, view.getZoom());
 	}
 

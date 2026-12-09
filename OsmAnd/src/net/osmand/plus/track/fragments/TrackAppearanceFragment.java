@@ -228,7 +228,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 		TrackMapSyncStart start;
 		if (savedInstanceState != null || getTargetFragment() instanceof TrackMenuFragment) {
 			start = TrackMapSyncStart.CONTINUE;
-		} else if (!app.getMapViewTrackingUtilities().isMapLinkedToLocation() && getTrackRect() != null) {
+		} else if (getTrackRect() != null) {
 			start = TrackMapSyncStart.SYNC;
 		} else {
 			start = TrackMapSyncStart.OFF;

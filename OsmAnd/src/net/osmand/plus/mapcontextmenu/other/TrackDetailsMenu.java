@@ -9,6 +9,7 @@ import static net.osmand.plus.charts.GPXDataSetAxisType.TIME_OF_DAY;
 import android.content.Context;
 import android.graphics.Matrix;
 import android.graphics.PointF;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.Pair;
 import android.view.MotionEvent;
@@ -39,6 +40,7 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.charts.ElevationChartAppearance;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
+import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.primitives.TrkSegment;
@@ -59,6 +61,7 @@ import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.charts.GraphModeListener;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.TrackMapSyncStart;
+import net.osmand.plus.track.TrackScreenMapSync;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.track.helpers.GpxUtils;
@@ -105,8 +108,8 @@ public class TrackDetailsMenu {
 	private Location myLocation;
 
 	private boolean fitTrackOnMapForbidden;
-	@NonNull
-	private TrackMapSyncStart syncStart = TrackMapSyncStart.CONTINUE;
+	@Nullable
+	private TrackScreenMapSync mapSync;
 
 	@Nullable
 	public MapActivity getMapActivity() {
@@ -144,9 +147,25 @@ public class TrackDetailsMenu {
 		return visible;
 	}
 
+	@Nullable
+	public TrackScreenMapSync getMapSync() {
+		if (mapSync != null && !mapSync.isOpen()) {
+			mapSync = null;
+		}
+		return mapSync;
+	}
+
 	public void show() {
+		show(TrackMapSyncStart.CONTINUE);
+	}
+
+	public void show(@NonNull TrackMapSyncStart start) {
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null && getGpxItem() != null) {
+			if (getMapSync() == null) {
+				mapSync = new TrackScreenMapSync(mapActivity.getApp(), start, this::getMapSyncTarget,
+						this::getMapSyncCoveredRects);
+			}
 			visible = true;
 			TrackDetailsMenuFragment.showInstance(mapActivity);
 		}
@@ -165,6 +184,7 @@ public class TrackDetailsMenu {
 			hidding = true;
 			fragment.dismiss(backPressed);
 		} else {
+			closeMapSync();
 			reset();
 		}
 	}
@@ -320,6 +340,7 @@ public class TrackDetailsMenu {
 		if (hidding) {
 			hidding = false;
 			visible = false;
+			closeMapSync();
 			reset();
 		}
 	}
@@ -446,15 +467,29 @@ public class TrackDetailsMenu {
 		return new QuadRect(left, top, right, bottom);
 	}
 
-	public void setSyncStart(@NonNull TrackMapSyncStart syncStart) {
-		this.syncStart = syncStart;
+	private void closeMapSync() {
+		if (mapSync != null) {
+			mapSync.close();
+			mapSync = null;
+		}
+	}
+
+	@Nullable
+	private KQuadRect getMapSyncTarget() {
+		GpxDisplayItem gpxItem = getGpxItem();
+		GpxTrackAnalysis analysis = gpxItem != null ? gpxItem.analysis : null;
+		if (analysis != null && analysis.isBoundsCalculated()) {
+			return new KQuadRect(analysis.getLeft(), analysis.getTop(), analysis.getRight(), analysis.getBottom());
+		}
+		return null;
 	}
 
 	@NonNull
-	public TrackMapSyncStart consumeSyncStart() {
-		TrackMapSyncStart start = syncStart;
-		syncStart = TrackMapSyncStart.CONTINUE;
-		return start;
+	private List<Rect> getMapSyncCoveredRects() {
+		TrackDetailsMenuFragment fragment = getMenuFragment();
+		View view = fragment != null ? fragment.getView() : null;
+		Rect rect = view != null ? AndroidUtils.getViewBoundOnScreen(view) : null;
+		return rect != null ? Collections.singletonList(rect) : Collections.emptyList();
 	}
 
 	protected boolean isMapSyncActive() {

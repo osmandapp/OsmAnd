@@ -1890,12 +1890,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		}
 		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
 		displayPositionManager.updateMapDisplayPosition(true);
-		Rect box = displayPositionManager.calculateVisibleMapRect();
-		if (box == null) {
-			return;
-		}
-		cutTopToolbar(box);
-		if (box.isEmpty()) {
+		Rect box = calculateFitArea();
+		if (box == null || box.isEmpty()) {
 			return;
 		}
 		PointF ratio = displayPositionManager.getMapRatio();
@@ -1905,6 +1901,15 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		boolean ignoreRouteMenu = true;
 		fitRectToMap(tb, left, right, top, bottom, box.width(), box.height(),
 				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, null, ignoreRouteMenu);
+	}
+
+	@Nullable
+	public Rect calculateFitArea() {
+		Rect box = mapViewTrackingUtilities.getMapDisplayPositionManager().calculateVisibleMapRect();
+		if (box != null) {
+			cutTopToolbar(box);
+		}
+		return box;
 	}
 
 	private void cutTopToolbar(@NonNull Rect box) {

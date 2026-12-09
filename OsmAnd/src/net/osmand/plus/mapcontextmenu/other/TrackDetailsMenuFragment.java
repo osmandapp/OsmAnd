@@ -1,6 +1,5 @@
 package net.osmand.plus.mapcontextmenu.other;
 
-import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -27,25 +26,18 @@ import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.helpers.MapDisplayPositionManager.BoundsChangeListener;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
-import net.osmand.plus.track.TrackMapSync;
-import net.osmand.plus.track.TrackMapSyncClient;
+import net.osmand.plus.track.TrackScreenMapSync;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
-import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
 import net.osmand.plus.views.controls.MapHudLayout;
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
 import net.osmand.plus.views.layers.MapControlsLayer.MapControlsThemeProvider;
-import net.osmand.shared.data.KQuadRect;
-import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.util.MapUtils;
 
-import java.util.Collections;
-import java.util.List;
-
 public class TrackDetailsMenuFragment extends BaseFullScreenFragment
-		implements OsmAndLocationListener, TrackMapSyncClient, MapControlsThemeProvider {
+		implements OsmAndLocationListener, MapControlsThemeProvider {
 
 	public static final String TAG = "TrackDetailsMenuFragment";
 
@@ -53,7 +45,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	private MapDisplayPositionManager displayPositionManager;
 	private View view;
 	private View mainView;
-	private TrackMapSync trackMapSync;
+	@Nullable
+	private TrackScreenMapSync mapSync;
 	@Nullable
 	private TrackMapSyncButton syncButton;
 	private MapHudLayout mapHudLayout;
@@ -72,8 +65,10 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		super.onCreate(savedInstanceState);
 		MapActivity mapActivity = requireMapActivity();
 		menu = mapActivity.getTrackDetailsMenu();
-		trackMapSync = app.getMapViewTrackingUtilities().getTrackMapSync();
-		trackMapSync.open(this, menu.consumeSyncStart());
+		mapSync = menu.getMapSync();
+		if (mapSync != null) {
+			mapSync.attach(this, () -> !menu.isVisible());
+		}
 		displayPositionManager = mapActivity.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 		boundsChangeListener = new BoundsChangeListener(displayPositionManager, false);
 
@@ -143,7 +138,9 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 			syncButtonContainer = inflate(R.layout.track_map_sync_button, mapHudLayout, false);
 			syncButton = syncButtonContainer.findViewById(R.id.map_center_on_track);
 		}
-		trackMapSync.bindButton(syncButton, nightMode);
+		if (mapSync != null) {
+			mapSync.bindButton(syncButton, nightMode);
+		}
 		updateInfo(false);
 
 		ViewTreeObserver vto = mainView.getViewTreeObserver();
@@ -155,7 +152,9 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 				obs.removeOnGlobalLayoutListener(this);
 				if (getMapActivity() != null) {
 					updateInfo(false);
-					trackMapSync.onVisibleAreaChanged(TrackDetailsMenuFragment.this);
+					if (mapSync != null) {
+						mapSync.onVisibleAreaChanged();
+					}
 				}
 			}
 		});
@@ -176,7 +175,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	@Override
 	public void onResume() {
 		super.onResume();
-		trackMapSync.setShown(this, true);
 		if (menu == null || menu.getGpxItem() == null) {
 			dismiss(false);
 		} else {
@@ -196,7 +194,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	@Override
 	public void onPause() {
 		super.onPause();
-		trackMapSync.setShown(this, false);
 		stopLocationUpdate();
 		updateBoundsChangeListener(false);
 		if (mapHudLayout != null && syncButtonContainer != null) {
@@ -214,7 +211,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	}
 
 	private void updateBoundsChangeListener(boolean listen) {
-		displayPositionManager.updateCoveredScreenRectProvider(this, listen);
 		if (mainView != null) {
 			if (listen) {
 				mainView.addOnLayoutChangeListener(boundsChangeListener);
@@ -225,12 +221,12 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		displayPositionManager.updateMapDisplayPosition();
 	}
 
-	@NonNull
 	@Override
-	public List<Rect> getCoveredScreenRects() {
-		View view = getView();
-		Rect rect = view == null ? null : AndroidUtils.getViewBoundOnScreen(view);
-		return rect != null ? Collections.singletonList(rect) : Collections.emptyList();
+	public void onHiddenChanged(boolean hidden) {
+		super.onHiddenChanged(hidden);
+		if (mapSync != null) {
+			mapSync.onHiddenChanged(hidden);
+		}
 	}
 
 	private void startLocationUpdate() {
@@ -262,30 +258,13 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		super.onDestroyView();
 		mapHudLayout = null;
 		syncButtonContainer = null;
-		if (syncButton != null) {
-			trackMapSync.unbindButton(syncButton);
-			syncButton = null;
+		if (mapSync != null) {
+			mapSync.unbindButton();
 		}
+		syncButton = null;
 		if (menu != null) {
 			menu.onDismiss();
 		}
-	}
-
-	@Override
-	public void onDestroy() {
-		super.onDestroy();
-		trackMapSync.close(this);
-	}
-
-	@Nullable
-	@Override
-	public KQuadRect getMapSyncTarget() {
-		GpxDisplayItem gpxItem = menu != null ? menu.getGpxItem() : null;
-		GpxTrackAnalysis analysis = gpxItem != null ? gpxItem.analysis : null;
-		if (analysis != null && analysis.isBoundsCalculated()) {
-			return new KQuadRect(analysis.getLeft(), analysis.getTop(), analysis.getRight(), analysis.getBottom());
-		}
-		return null;
 	}
 
 	@Override
@@ -315,8 +294,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 
 	public void updateInfo(boolean forceFitTrackOnMap) {
 		menu.updateInfo(mainView, forceFitTrackOnMap);
-		if (forceFitTrackOnMap) {
-			trackMapSync.onTargetChanged(this);
+		if (forceFitTrackOnMap && mapSync != null) {
+			mapSync.onTargetChanged();
 		}
 		applyDayNightMode();
 	}

@@ -52,7 +52,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 		val savedSync = if (start == TrackMapSyncStart.CONTINUE) null else isInSync
 		screens.add(Screen(client, savedSync))
 		if (start != TrackMapSyncStart.CONTINUE) {
-			setInSync(start == TrackMapSyncStart.SYNC)
+			setInSync(start == TrackMapSyncStart.SYNC && !app.mapViewTrackingUtilities.isMapLinkedToLocation)
 		}
 	}
 
@@ -76,6 +76,9 @@ class TrackMapSync(private val app: OsmandApplication) :
 		val screen = findScreen(client)
 		if (screen != null && screen.shown != shown) {
 			screen.shown = shown
+			if (!shown && lastFit?.client === client) {
+				lastFit = null
+			}
 			requestUpdate()
 		}
 	}
@@ -114,6 +117,13 @@ class TrackMapSync(private val app: OsmandApplication) :
 	}
 
 	fun turnOff() {
+		setInSync(false)
+	}
+
+	fun onExplicitMapMove() {
+		for (screen in screens) {
+			screen.positionPending = false
+		}
 		setInSync(false)
 	}
 
@@ -219,9 +229,8 @@ class TrackMapSync(private val app: OsmandApplication) :
 			screen.positionPending = false
 			return
 		}
-		val positionManager = app.mapViewTrackingUtilities.mapDisplayPositionManager
-		positionManager.updateMapDisplayPosition(true)
-		val area = positionManager.calculateVisibleMapRect()
+		app.mapViewTrackingUtilities.mapDisplayPositionManager.updateMapDisplayPosition(true)
+		val area = mapView.calculateFitArea()
 		if (area == null || area.isEmpty) {
 			return
 		}
