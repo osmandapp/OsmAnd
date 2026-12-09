@@ -35,6 +35,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	private static final Log log = PlatformUtil.getLog(JsTtsCommandPlayer.class);
 
 	private static final String PEBBLE_ALERT = "PEBBLE_ALERT";
+	private static final long REJECTED_PROMPT_REPLAY_MS = 10000;
 
 	private static TextToSpeech mTts;
 
@@ -50,6 +51,12 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	private static int ttsRequests;
 	private float cSpeechRate = 1;
 	private boolean speechAllowed;
+	private boolean restartedAfterError;
+	@Nullable
+	private CommandBuilder rejectedPrompt;
+	private long rejectedPromptTime;
+	@Nullable
+	private TextToSpeech replacedTts;
 
 	// Only for debugging
 	private static String ttsVoiceStatus = "-";
@@ -93,6 +100,11 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 					}
 					return;
 				}
+				if (replacedTts != null) {
+					// TextToSpeech loses a shutdown() that comes while it reconnects by itself, so repeat it now
+					replacedTts.shutdown();
+					replacedTts = null;
+				}
 				if (status != TextToSpeech.SUCCESS) {
 					ttsVoiceStatus = "NO INIT SUCCESS";
 					internalClear();
@@ -102,6 +114,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 					if (tts != null) {
 						Locale locale = new LocaleBuilder(app, tts, language).buildLocale();
 						onSuccessfulTtsInit(locale, cSpeechRate);
+						replayRejectedPrompt();
 					}
 				}
 			});
@@ -211,6 +224,9 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 				if (mTts.speak(bld.toString(), TextToSpeech.QUEUE_ADD, params) == TextToSpeech.ERROR) {
 					// Not queued (the engine is unbound or died), so no completion callback will come
 					stop();
+					restartEngineAfterError(builder);
+				} else {
+					restartedAfterError = false;
 				}
 			} else {
 				stop();
@@ -270,6 +286,30 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	public void clear() {
 		super.clear();
 		internalClear();
+	}
+
+	private void restartEngineAfterError(@NonNull CommandBuilder prompt) {
+		if (restartedAfterError) {
+			log.warn("Restarted TTS engine rejected a voice prompt too, not restarting it again");
+			return;
+		}
+		// TextToSpeech does not bind again by itself once its engine service is gone
+		log.warn("TTS engine rejected a voice prompt, restarting it");
+		restartedAfterError = true;
+		rejectedPrompt = prompt;
+		rejectedPromptTime = System.currentTimeMillis();
+		replacedTts = mTts;
+		initializeEngine();
+	}
+
+	private synchronized void replayRejectedPrompt() {
+		CommandBuilder prompt = rejectedPrompt;
+		rejectedPrompt = null;
+		// A navigation prompt that comes much later than its moment would mislead the driver
+		if (prompt != null && System.currentTimeMillis() - rejectedPromptTime < REJECTED_PROMPT_REPLAY_MS) {
+			log.info("Replaying the voice prompt rejected before the TTS engine restart");
+			playCommands(prompt);
+		}
 	}
 
 	private void internalClear() {
