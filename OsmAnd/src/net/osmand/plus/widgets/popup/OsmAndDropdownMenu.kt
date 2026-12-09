@@ -684,7 +684,7 @@ fun showComposeDropdownMenu(displayData: PopUpMenuDisplayData): PopupWindow? {
 	val spaceAbove = anchorLocation[1] - visibleFrame.top
 	val shouldShowAbove = displayData.customDropDown == PopUpMenuDisplayData.CustomDropDown.TOP_DROPDOWN ||
 		(displayData.customDropDown != PopUpMenuDisplayData.CustomDropDown.BOTTOM_DROPDOWN &&
-			spaceBelow < approxMenuHeightPx && spaceAbove > spaceBelow)
+			spaceBelow - verticalSpacingPx < approxMenuHeightPx && spaceAbove > spaceBelow)
 
 	val availableSpacePx = if (shouldShowAbove) {
 		spaceAbove - screenMarginPx - verticalSpacingPx
@@ -727,8 +727,10 @@ fun showComposeDropdownMenu(displayData: PopUpMenuDisplayData): PopupWindow? {
 	val maxMenuHeightPx = AndroidUtils.dpToPx(context, maxMenuHeightDp.value)
 	val effectiveMenuHeightPx = minOf(actualMenuHeightPx, maxMenuHeightPx)
 
+	// The popup has MENU_SHADOW_PADDING around the menu, so for the menu to end MENU_VERTICAL_SPACING above the anchor,
+	// the popup must start one more padding higher
 	val vOffset = if (shouldShowAbove) {
-		-anchorView.height - effectiveMenuHeightPx + shadowPaddingPx - verticalSpacingPx
+		-anchorView.height - effectiveMenuHeightPx - shadowPaddingPx - verticalSpacingPx
 	} else {
 		-shadowPaddingPx + verticalSpacingPx
 	}
