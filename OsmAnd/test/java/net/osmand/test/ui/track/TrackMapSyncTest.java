@@ -271,6 +271,47 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
+	public void chartFollowOnlyForActiveScreenInSync() {
+		FakeClient active = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
+		FakeClient withoutTarget = new FakeClient(null);
+		runOnMain(() -> openClient(active, TrackMapSyncStart.SYNC));
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+		assertTrue(canFollowChart(active));
+		assertFalse(canFollowChart(client));
+
+		runOnMain(() -> mapSync.turnOff());
+		assertFalse(canFollowChart(active));
+
+		runOnMain(() -> {
+			openClient(withoutTarget, TrackMapSyncStart.SYNC);
+		});
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+		assertFalse(canFollowChart(withoutTarget));
+		assertFalse(canFollowChart(active));
+	}
+
+	@Test
+	public void targetChangeInSyncRefitsAfterMapMovedAway() {
+		FakeClient syncClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
+		runOnMain(() -> openClient(syncClient, TrackMapSyncStart.SYNC));
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+		assertCenterInside(syncClient.target);
+
+		runOnMain(() -> mapView.setLatLon(latitudeBefore, longitudeBefore));
+		waitForIdle();
+		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
+		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
+
+		runOnMain(() -> mapSync.onTargetChanged(syncClient));
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+		assertCenterInside(syncClient.target);
+	}
+
+	@Test
 	public void closingScreenRestoresSavedSyncOfScreenBelow() {
 		FakeClient below = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
 		FakeClient above = new FakeClient(createTarget(TARGET_SHIFT_SCREEN_PART));
@@ -403,6 +444,12 @@ public class TrackMapSyncTest extends AndroidTest {
 		assertTrue(mapSync.isInSync());
 		runOnMain(() -> app.getMapViewTrackingUtilities().setMapLinkedToLocation(true));
 		assertFalse(mapSync.isInSync());
+	}
+
+	private boolean canFollowChart(@NonNull FakeClient fakeClient) {
+		boolean[] result = new boolean[1];
+		runOnMain(() -> result[0] = mapSync.canFollowChart(fakeClient));
+		return result[0];
 	}
 
 	private void turnSyncOn() {

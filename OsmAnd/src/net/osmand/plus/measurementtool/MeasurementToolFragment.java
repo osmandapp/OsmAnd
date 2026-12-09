@@ -85,6 +85,7 @@ import net.osmand.plus.settings.enums.MapPosition;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.SelectTrackTabsFragment;
+import net.osmand.plus.mapcontextmenu.other.ChartMapFollower;
 import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.TrackMapSyncStart;
 import net.osmand.plus.track.TrackScreenMapSync;
@@ -368,7 +369,18 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 		mainView = view.findViewById(R.id.main_view);
 		mainContentView = view.findViewById(R.id.main_content);
-		detailsMenu = new GraphDetailsMenu(mainView, this::isMapInSync);
+		detailsMenu = new GraphDetailsMenu(mainView);
+		detailsMenu.setChartMapFollower(new ChartMapFollower() {
+			@Override
+			public boolean canMoveMap() {
+				return isFollowTrackMode() || mapSync.canFollowChart();
+			}
+
+			@Override
+			public boolean usesVisibleMap() {
+				return true;
+			}
+		});
 		LinearLayout infoButtonsContainer = mainView.findViewById(R.id.custom_radio_buttons);
 		if (portrait) {
 			cardsContainer = mainView.findViewById(R.id.cards_container);

@@ -1912,6 +1912,44 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		return box;
 	}
 
+	@NonNull
+	public RotatedTileBox getVisibleMapTileBox() {
+		RotatedTileBox tb = currentViewport.copy();
+		Rect box = calculateFitArea();
+		if (box != null && !box.isEmpty()) {
+			double lat = tb.getLatFromPixel(box.centerX(), box.centerY());
+			double lon = tb.getLonFromPixel(box.centerX(), box.centerY());
+			tb.setPixelDimensions(box.width(), box.height());
+			tb.setLatLonCenter(lat, lon);
+		}
+		return tb;
+	}
+
+	public void fitLocationToVisibleMap(double lat, double lon, int zoom, boolean animated) {
+		if (view == null) {
+			return;
+		}
+		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
+		displayPositionManager.updateMapDisplayPosition(true);
+		Rect box = calculateFitArea();
+		if (box == null || box.isEmpty()) {
+			return;
+		}
+		PointF ratio = displayPositionManager.getMapRatio();
+		int dx = box.centerX() - (int) (ratio.x * view.getWidth());
+		int dy = box.centerY() - (int) (ratio.y * view.getHeight());
+		RotatedTileBox tb = currentViewport.copy();
+		tb.setLatLonCenter(lat, lon);
+		tb.setZoom(zoom);
+		double clat = tb.getLatFromPixel(tb.getCenterPixelX() - dx, tb.getCenterPixelY() - dy);
+		double clon = tb.getLonFromPixel(tb.getCenterPixelX() - dx, tb.getCenterPixelY() - dy);
+		if (animated) {
+			animatedDraggingThread.startMoving(clat, clon, tb.getZoom());
+		} else {
+			setLatLon(clat, clon);
+		}
+	}
+
 	private void cutTopToolbar(@NonNull Rect box) {
 		View topToolbar = mapActivity != null ? mapActivity.findViewById(R.id.widget_top_bar) : null;
 		if (view != null && topToolbar != null && topToolbar.getVisibility() == View.VISIBLE) {

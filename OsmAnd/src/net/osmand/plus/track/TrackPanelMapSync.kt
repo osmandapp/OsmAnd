@@ -56,6 +56,10 @@ class TrackPanelMapSync(
 		mapSync.unbindButton()
 	}
 
+	fun canFollowChart(): Boolean {
+		return mapSync.canFollowChart()
+	}
+
 	fun getSyncToSave(): Boolean {
 		return mapSync.getSyncToSave()
 	}

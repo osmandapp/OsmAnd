@@ -110,6 +110,18 @@ public class TrackDetailsMenu {
 	private boolean fitTrackOnMapForbidden;
 	@Nullable
 	private TrackScreenMapSync mapSync;
+	@NonNull
+	private ChartMapFollower chartMapFollower = new ChartMapFollower() {
+		@Override
+		public boolean canMoveMap() {
+			return true;
+		}
+
+		@Override
+		public boolean usesVisibleMap() {
+			return false;
+		}
+	};
 
 	@Nullable
 	public MapActivity getMapActivity() {
@@ -155,6 +167,10 @@ public class TrackDetailsMenu {
 		return mapSync;
 	}
 
+	public void setChartMapFollower(@NonNull ChartMapFollower chartMapFollower) {
+		this.chartMapFollower = chartMapFollower;
+	}
+
 	public void show() {
 		show(TrackMapSyncStart.CONTINUE);
 	}
@@ -165,6 +181,18 @@ public class TrackDetailsMenu {
 			if (getMapSync() == null) {
 				mapSync = new TrackScreenMapSync(mapActivity.getApp(), start, this::getMapSyncTarget,
 						this::getMapSyncCoveredRects);
+				setChartMapFollower(new ChartMapFollower() {
+					@Override
+					public boolean canMoveMap() {
+						TrackScreenMapSync sync = getMapSync();
+						return sync != null && sync.canFollowChart();
+					}
+
+					@Override
+					public boolean usesVisibleMap() {
+						return true;
+					}
+				});
 			}
 			visible = true;
 			TrackDetailsMenuFragment.showInstance(mapActivity);
@@ -492,11 +520,6 @@ public class TrackDetailsMenu {
 		return rect != null ? Collections.singletonList(rect) : Collections.emptyList();
 	}
 
-	protected boolean isMapSyncActive() {
-		MapActivity mapActivity = getMapActivity();
-		return mapActivity != null && mapActivity.getApp().getMapViewTrackingUtilities().getTrackMapSync().isInSync();
-	}
-
 	private void fitTrackOnMap(LineChart chart, LatLon location, boolean forceFit) {
 		QuadRect rect = getRect(chart, chart.getLowestVisibleX(), chart.getHighestVisibleX());
 		MapActivity mapActivity = getMapActivity();
@@ -514,13 +537,19 @@ public class TrackDetailsMenu {
 				tileBoxHeightPx = height != -1 ? tb.getPixHeight() - height : 0;
 			}
 			if (tileBoxHeightPx > 0 || tileBoxWidthPx > 0) {
+				boolean visibleMap = chartMapFollower.usesVisibleMap();
 				if (forceFit) {
-					mapActivity.getMapView().fitRectToMap(rect.left, rect.right, rect.top, rect.bottom,
-							tileBoxWidthPx, tileBoxHeightPx, topMarginPx);
+					if (visibleMap) {
+						mapActivity.getMapView().fitRectToVisibleMap(rect.left, rect.right, rect.top, rect.bottom);
+					} else {
+						mapActivity.getMapView().fitRectToMap(rect.left, rect.right, rect.top, rect.bottom,
+								tileBoxWidthPx, tileBoxHeightPx, topMarginPx);
+					}
 					return;
 				}
 				OsmandMapTileView mapView = mapActivity.getMapView();
-				RotatedTileBox visibleBox = mapView.getTileBox(tileBoxWidthPx, tileBoxHeightPx, topMarginPx);
+				RotatedTileBox visibleBox = visibleMap ? mapView.getVisibleMapTileBox()
+						: mapView.getTileBox(tileBoxWidthPx, tileBoxHeightPx, topMarginPx);
 				boolean dragging = chart.getOnTouchListener().getLastGesture() == ChartGesture.DRAG;
 				boolean following = mapView.getAnimatedDraggingThread().isFollowing();
 				if (location == null || visibleBox.containsLatLon(location) && !(dragging && following)) {
@@ -530,8 +559,13 @@ public class TrackDetailsMenu {
 					mapActivity.refreshMap();
 				} else {
 					boolean animating = mapView.getAnimatedDraggingThread().isAnimating();
-					mapView.fitLocationToMap(location.getLatitude(), location.getLongitude(),
-							mapView.getZoom(), tileBoxWidthPx, tileBoxHeightPx, topMarginPx, !animating);
+					if (visibleMap) {
+						mapView.fitLocationToVisibleMap(location.getLatitude(), location.getLongitude(),
+								mapView.getZoom(), !animating);
+					} else {
+						mapView.fitLocationToMap(location.getLatitude(), location.getLongitude(),
+								mapView.getZoom(), tileBoxWidthPx, tileBoxHeightPx, topMarginPx, !animating);
+					}
 				}
 			}
 		}
@@ -636,7 +670,7 @@ public class TrackDetailsMenu {
 		if (location != null) {
 			mapActivity.refreshMap();
 		}
-		if (!fitTrackOnMapForbidden && fitTrackOnMap && isMapSyncActive()) {
+		if (!fitTrackOnMapForbidden && fitTrackOnMap && chartMapFollower.canMoveMap()) {
 			fitTrackOnMap(chart, location, forceFit);
 		}
 	}

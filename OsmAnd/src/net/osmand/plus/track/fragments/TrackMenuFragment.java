@@ -1626,14 +1626,14 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public void onChartPointSelected(TrkSegment segment, double lat, double lon) {
 		onPointSelected(segment, lat, lon);
 		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null && app.getMapViewTrackingUtilities().getTrackMapSync().isInSync() && (!isPortrait() || getCurrentMenuState() != MenuState.FULL_SCREEN)) {
+		if (mapActivity != null && trackPanelMapSync.canFollowChart()) {
 			showPointInVisibleMap(mapActivity.getMapView(), lat, lon);
 		}
 	}
 
 	private void showPointInVisibleMap(@NonNull OsmandMapTileView mapView, double lat, double lon) {
 		RotatedTileBox tb = mapView.getRotatedTileBox();
-		Rect visibleRect = mapDisplayPositionManager.getVisibleMapRect();
+		Rect visibleRect = mapView.calculateFitArea();
 		if (visibleRect == null) {
 			visibleRect = new Rect(0, 0, tb.getPixWidth(), tb.getPixHeight());
 		}

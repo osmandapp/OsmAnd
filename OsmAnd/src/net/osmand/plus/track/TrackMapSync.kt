@@ -83,8 +83,15 @@ class TrackMapSync(private val app: OsmandApplication) :
 		}
 	}
 
+	fun canFollowChart(client: TrackMapSyncClient): Boolean {
+		return isInSync && getActiveScreen()?.client === client && getTarget(client) != null
+	}
+
 	fun onTargetChanged(client: TrackMapSyncClient) {
 		if (findScreen(client) != null) {
+			if (isInSync && getActiveScreen()?.client === client) {
+				forceFit = true
+			}
 			requestUpdate()
 		}
 	}

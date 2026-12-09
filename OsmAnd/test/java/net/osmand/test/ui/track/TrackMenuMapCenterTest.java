@@ -55,6 +55,8 @@ import androidx.test.filters.LargeTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.github.mikephil.charting.charts.Chart;
+import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.highlight.Highlight;
 import com.github.mikephil.charting.utils.ViewPortHandler;
 
 import net.osmand.IndexConstants;
@@ -75,6 +77,7 @@ import net.osmand.plus.helpers.MapScrollHelper;
 import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.importfiles.SaveImportedGpxListener;
 import net.osmand.plus.mapcontextmenu.controllers.SelectedGpxMenuController.SelectedGpxPoint;
+import net.osmand.plus.mapcontextmenu.other.TrackDetailsMenu;
 import net.osmand.plus.mapcontextmenu.other.TrackDetailsMenuFragment;
 import net.osmand.plus.measurementtool.ExitBottomSheetDialogFragment;
 import net.osmand.plus.measurementtool.MeasurementToolFragment;
@@ -91,6 +94,7 @@ import net.osmand.plus.track.cards.OptionsCard;
 import net.osmand.plus.track.fragments.GpsFilterFragment;
 import net.osmand.plus.track.fragments.TrackAppearanceFragment;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
+import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FileUtils;
@@ -158,6 +162,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	private static final String EMPTY_GPX_NAME = "track_menu_empty_track_test.gpx";
 	private static final float RATIO_TOLERANCE = 0.05f;
 	private static final float TRACK_CENTER_TOLERANCE = 0.03f;
+	private static final float ANALYZE_FOLLOW_TOLERANCE_PX = 10f;
 	private static final int ZOOM_INTO_TRACK = 18;
 	private static final int PICKED_TWICE_COUNT = 80;
 	private static final int SMALL_DRAG_PX = 40;
@@ -1781,6 +1786,24 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	@NonNull
+	private LatLon getAnalyzeHighlightedLocation() {
+		return fromActivity(activity -> {
+			Fragment fragment = activity.getSupportFragmentManager().findFragmentByTag(TrackDetailsMenuFragment.TAG);
+			assertNotNull("Analyze on map is not shown", fragment);
+			Chart<?> shownChart = findShownChart(fragment.requireView());
+			assertTrue("Analyze on map shows no line chart", shownChart instanceof LineChart);
+			LineChart chart = (LineChart) shownChart;
+			Highlight[] highlights = chart.getHighlighted();
+			assertTrue("Analyze on map highlights no chart point", highlights != null && highlights.length > 0);
+			GpxDisplayItem gpxItem = activity.getTrackDetailsMenu().getGpxItem();
+			TrkSegment segment = TrackDetailsMenu.getTrackSegment(chart, gpxItem);
+			LatLon location = TrackDetailsMenu.getLocationAtPos(chart, gpxItem, segment, highlights[0].getX(), false, false);
+			assertNotNull("The highlighted chart point has no location", location);
+			return location;
+		});
+	}
+
+	@NonNull
 	private static LatLon getTrackEnd(@NonNull GpxFile gpxFile, boolean end) {
 		List<WptPt> points = gpxFile.getTracks().get(0).getSegments().get(0).getPoints();
 		WptPt point = points.get(end ? points.size() - 1 : 0);
@@ -1815,6 +1838,75 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			tapChart(chart, chartEnd);
 		});
 		SystemClock.sleep(ViewConfiguration.getDoubleTapTimeout());
+	}
+
+	@Test
+	public void testChartPointThenTabSwitchRefitsTrackInSync() throws Throwable {
+		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
+
+		GpxFile gpxFile = selectTallTrackAsCurrent();
+		TrkSegment segment = gpxFile.getTracks().get(0).getSegments().get(0);
+		WptPt end = segment.getPoints().get(segment.getPoints().size() - 1);
+		openTrackMenu();
+		clickTrackMenuTab(R.id.action_track);
+		awaitTrackMenuSettled();
+		boolean chartShown = fromTrackMenu(fragment -> findChart(fragment.requireView()) != null);
+		assumeTrue("The Track tab list creates the chart only when it fits into the half screen menu", chartShown);
+		onTrackMenu(fragment -> app.getMapViewTrackingUtilities().getTrackMapSync().turnOn());
+		awaitTrackMenuSettled();
+		zoomIntoTrack();
+		assertTrue("The track menu has to be in sync", isTrackMenuInSync());
+
+		LatLon target = getMapTarget();
+		onTrackMenu(fragment -> fragment.onChartPointSelected(segment, end.getLat(), end.getLon()));
+		awaitTrackMenuSettled();
+		double moved = MapUtils.getDistance(target, getMapTarget());
+		assertTrue("A chart point picked in sync has to move the map, moved " + moved + " m", moved > 1);
+		assertTrue("A chart point has to keep the sync", isTrackMenuInSync());
+
+		clickTrackMenuTab(R.id.action_points);
+		awaitTrackMenuSettled();
+		clickTrackMenuTab(R.id.action_track);
+		awaitTrackMenuSettled();
+		assertTrue("The Track tab has to keep the sync", isTrackMenuInSync());
+		assertRectFittedAboveMenu("The track after a chart point and a tab switch", gpxFile.getRect());
+	}
+
+	@Test
+	public void testAnalyzeChartFollowStaysInVisibleMap() throws Throwable {
+		selectTallTrackAsCurrent();
+		OsmandPreference<GPXDataSetAxisType> xAxis = app.getSettings().TRACK_CHART_X_AXIS;
+		GPXDataSetAxisType xAxisBefore = xAxis.get();
+		xAxis.set(GPXDataSetAxisType.DISTANCE);
+		restoreLater(() -> xAxis.set(xAxisBefore));
+		openTrackMenu();
+		clickTrackMenuTab(R.id.action_track);
+		awaitTrackMenuSettled();
+		scenarioRule.getScenario().onActivity(this::openAnalyze);
+		awaitTrackMenuSettled();
+		awaitAnalyzeChartLaidOut();
+		tapSyncButton();
+		awaitTrackMenuSettled();
+		zoomIntoTrack();
+		assertTrue("Analyze on map has to be in sync", isTopSyncButtonSelected());
+
+		for (boolean chartEnd : new boolean[] {true, false}) {
+			tapAnalyzeChart(chartEnd);
+			awaitTrackMenuSettled();
+			assertTrue("The map animation did not finish",
+					waitUntil(() -> !getMapView().getAnimatedDraggingThread().isAnimating(), 3000));
+			LatLon point = getAnalyzeHighlightedLocation();
+			assertPointsInVisibleMapRect("The chart point of Analyze on map",
+					Collections.singletonList(new WptPt(point.getLatitude(), point.getLongitude())));
+			Rect fitArea = fromActivity(activity -> getMapView().calculateFitArea());
+			assertNotNull("The fit area is not known", fitArea);
+			RotatedTileBox tileBox = getMapView().getRotatedTileBox();
+			float x = tileBox.getPixXFromLatLon(point.getLatitude(), point.getLongitude());
+			float y = tileBox.getPixYFromLatLon(point.getLatitude(), point.getLongitude());
+			String message = "The chart point is at " + x + ", " + y + " px, the visible map part is " + fitArea;
+			assertEquals(message, fitArea.exactCenterX(), x, ANALYZE_FOLLOW_TOLERANCE_PX);
+			assertEquals(message, fitArea.exactCenterY(), y, ANALYZE_FOLLOW_TOLERANCE_PX);
+		}
 	}
 
 	@Test

@@ -95,6 +95,10 @@ class TrackScreenMapSync(
 		return sync.isInSync
 	}
 
+	fun canFollowChart(): Boolean {
+		return sync.canFollowChart(this)
+	}
+
 	fun getSyncToSave(): Boolean {
 		return sync.getSyncToSave(this)
 	}
