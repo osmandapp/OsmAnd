@@ -120,7 +120,6 @@ public class TrackMapSyncTest extends AndroidTest {
 			}
 			assertTrue("The map move animation did not start", thread.isAnimatingMapMove());
 			runOnMain(() -> dispatchTouch(MotionEvent.ACTION_DOWN));
-			assertTrue(thread.isTouchStoppedMove());
 			assertFalse(mapSync.isInSync());
 		});
 	}
@@ -133,7 +132,6 @@ public class TrackMapSyncTest extends AndroidTest {
 				startMovingMap(thread);
 				dispatchTouch(MotionEvent.ACTION_DOWN);
 			});
-			assertTrue(thread.isTouchStoppedMove());
 			assertFalse(mapSync.isInSync());
 		});
 	}
@@ -171,7 +169,6 @@ public class TrackMapSyncTest extends AndroidTest {
 			}
 			assertFalse("The map move animation did not finish", thread.isAnimating());
 			runOnMain(() -> dispatchTouch(MotionEvent.ACTION_DOWN));
-			assertFalse(thread.isTouchStoppedMove());
 			assertTrue(mapSync.isInSync());
 		});
 	}
@@ -200,7 +197,6 @@ public class TrackMapSyncTest extends AndroidTest {
 		long time = SystemClock.uptimeMillis();
 		MotionEvent event = MotionEvent.obtain(time, time, action, 100f, 100f, 0);
 		mapView.getAnimatedDraggingThread().onTouchEvent(event);
-		mapSync.onTouchEvent(event);
 		event.recycle();
 	}
 

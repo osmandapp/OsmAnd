@@ -1,6 +1,5 @@
 package net.osmand.plus.track
 
-import android.view.MotionEvent
 import java.util.function.BooleanSupplier
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
@@ -11,7 +10,7 @@ class TrackMapSync @JvmOverloads constructor(
 	private val app: OsmandApplication,
 	private val fitTrack: Runnable,
 	private val hasTrack: BooleanSupplier = BooleanSupplier { true }
-) : OsmandMapTileView.TouchListener, OsmandMapTileView.ManualMapMoveListener {
+) : OsmandMapTileView.ManualMapMoveListener {
 
 	private val mapView: OsmandMapTileView = app.osmandMap.mapView
 
@@ -41,7 +40,6 @@ class TrackMapSync @JvmOverloads constructor(
 		button.setOnClickListener { enable() }
 		mapView.mapActivity?.mapLayers?.mapControlsLayer?.addCustomizedDefaultMapButton(button)
 		updateButton()
-		mapView.addTouchListener(this)
 		mapView.addManualMapMoveListener(this)
 		mapView.addViewportListener(viewportListener)
 		app.mapViewTrackingUtilities.addTrackMapSyncListener(syncListener)
@@ -53,7 +51,6 @@ class TrackMapSync @JvmOverloads constructor(
 			button = null
 			syncButton.setOnClickListener(null)
 			mapView.mapActivity?.mapLayers?.mapControlsLayer?.removeCustomMapButtons(listOf(syncButton))
-			mapView.removeTouchListener(this)
 			mapView.removeManualMapMoveListener(this)
 			mapView.removeViewportListener(viewportListener)
 			app.mapViewTrackingUtilities.removeTrackMapSyncListener(syncListener)
@@ -99,12 +96,6 @@ class TrackMapSync @JvmOverloads constructor(
 
 	private fun updateButton() {
 		button?.setInSync(isInSync)
-	}
-
-	override fun onTouchEvent(event: MotionEvent) {
-		if (event.actionMasked == MotionEvent.ACTION_DOWN && mapView.animatedDraggingThread.isTouchStoppedMove) {
-			disable()
-		}
 	}
 
 	override fun onManualMapMove() {

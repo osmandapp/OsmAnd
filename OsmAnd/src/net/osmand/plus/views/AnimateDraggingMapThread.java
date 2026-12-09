@@ -76,7 +76,6 @@ public class AnimateDraggingMapThread implements TouchListener {
 	private boolean animatingMapTilt;
 	private boolean userAnimationsActive;
 	private volatile boolean mapMoveStarted;
-	private boolean touchStoppedMove;
 	private volatile boolean following;
 	private volatile double followLatitude;
 	private volatile double followLongitude;
@@ -853,10 +852,6 @@ public class AnimateDraggingMapThread implements TouchListener {
 		}
 	}
 
-	public boolean isTouchStoppedMove() {
-		return touchStoppedMove;
-	}
-
 	public boolean isAnimatingMapZoom() {
 		return animatingMapZoom;
 	}
@@ -1262,11 +1257,14 @@ public class AnimateDraggingMapThread implements TouchListener {
 	@Override
 	public void onTouchEvent(@NonNull MotionEvent event) {
 		if (event.getAction() == MotionEvent.ACTION_DOWN) {
-			touchStoppedMove = mapMoveStarted || animatingMapMove || animatingMapZoom;
+			boolean moveInterrupted = mapMoveStarted || animatingMapMove || animatingMapZoom;
 			if (app.getMapViewTrackingUtilities().isMovingToMyLocation()) {
 				stopAnimatingSync();
 			} else {
 				stopAnimating();
+			}
+			if (moveInterrupted) {
+				tileView.notifyManualMapMove();
 			}
 		}
 	}
