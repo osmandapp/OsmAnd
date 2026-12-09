@@ -142,15 +142,17 @@ class TravelObfHelper(
 	 * The tracks drawn under [location], of the given osm route types. Android calls this
 	 * `searchTravelGpx(LatLon, NetworkRouteSelectorFilter)` and passes `OsmRouteType`s, which are
 	 * not in shared; [osmRouteTypeTags] are their names, e.g. "hiking", "bicycle".
+	 * [objectFilter] is its `NetworkRouteSelectorFilter.objectFilter`: null - all.
 	 */
 	fun searchTravelGpxByRouteTypes(
-		location: KLatLon, osmRouteTypeTags: Set<String>
+		location: KLatLon, osmRouteTypeTags: Set<String>,
+		objectFilter: ((BinaryMapDataObject) -> Boolean)? = null
 	): List<TravelGpx> = synchronized(lock) {
 		val routeIds = HashSet<String>()
 
 		val mapRequest = SearchRequest.buildSearchRequest(
 			0, 0, 0, 0, ROUTES_ON_LINE_ZOOM,
-			getRoutesSearchFilter(osmRouteTypeTags), getRoutesResultMatcher(routeIds, location)
+			getRoutesSearchFilter(osmRouteTypeTags), getRoutesResultMatcher(routeIds, location, objectFilter)
 		)
 		mapRequest.setBBoxRadius(location.latitude, location.longitude, ROUTES_ON_LINE_RADIUS)
 
@@ -195,14 +197,16 @@ class TravelObfHelper(
 	}
 
 	private fun getRoutesResultMatcher(
-		routeIds: MutableSet<String>, pointLatLon: KLatLon
+		routeIds: MutableSet<String>, pointLatLon: KLatLon,
+		objectFilter: ((BinaryMapDataObject) -> Boolean)?
 	): ResultMatcher<BinaryMapDataObject> {
 		return object : ResultMatcher<BinaryMapDataObject> {
 			override fun publish(obj: BinaryMapDataObject): Boolean {
 				if (obj.getPointsLength() > 1 && !TravelObfGpxBuilder.isDeletedBinaryMapDataObject(obj)) {
 					val routeIdPrefixed = obj.getTagValue(Amenity.ROUTE_ID)
 					if (ObfConstants.getOsmIdFromPrefixedRouteId(routeIdPrefixed) > 0
-						&& matchByDistance(obj, pointLatLon)) {
+						&& matchByDistance(obj, pointLatLon)
+						&& (objectFilter == null || objectFilter(obj))) {
 						routeIds.add(routeIdPrefixed)
 					}
 				}
