@@ -89,6 +89,13 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 	@Override
 	protected void setupView(@NonNull View view) {
 		super.setupView(view);
+		// The panel can be narrower than the screen (compact layout, side margins), so fit the text to the real width
+		view.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+			int width = right - left;
+			if (width > 0 && width != widgetWidth) {
+				v.post(() -> updateWidgetWidth(width));
+			}
+		});
 		setupViews();
 		updateVisibility(false);
 	}
@@ -176,12 +183,21 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 	@Override
 	public void updateFullRowState(int widgetsCount) {
 		if (widgetsCount == 0) return;
-		int screenWidth = AndroidUtils.getScreenWidth(mapActivity);
-		widgetWidth = screenWidth / widgetsCount;
+		if (getView().getWidth() == 0) {
+			// not laid out yet: estimate from the screen, the layout listener corrects it
+			updateWidgetWidth(AndroidUtils.getScreenWidth(mapActivity) / widgetsCount);
+		}
+	}
+
+	private void updateWidgetWidth(int width) {
+		if (widgetWidth == width) return;
+		widgetWidth = width;
 		boolean hasEnoughWidth = widgetWidth >= AndroidUtils.dpToPx(app, 240);
 		if (this.hasEnoughWidth != hasEnoughWidth) {
 			this.hasEnoughWidth = hasEnoughWidth;
 			recreateView();
+		} else if (cachedRouteInfo != null) {
+			applySuitableTextSize();
 		}
 	}
 
