@@ -464,6 +464,7 @@ public class BackupHelper {
 		params.put("deviceid", getDeviceId());
 		params.put("accessToken", getAccessToken());
 		params.put("name", fileName);
+		params.put("normalizeName", "true");
 		params.put("type", type);
 		params.put("clienttime", String.valueOf(clienttime));
 		params.put("autoSync", String.valueOf(autoSync));
