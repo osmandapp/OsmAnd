@@ -15,6 +15,8 @@ public class RoundaboutTurn {
 	private final boolean miniRoundabout;
 	private final boolean prevRoundabout;
 	private final boolean leftSide;
+	// least total turn (degrees) along the passed roundabout part to trust its direction
+	private static final double MIN_ROUNDABOUT_TURN_SUM = 30;
 
 	public RoundaboutTurn(List<RouteSegmentResult> routeSegmentResults, int i, boolean leftSide) {
 		this.routeSegmentResults = routeSegmentResults;
@@ -110,12 +112,55 @@ public class RoundaboutTurn {
 			}
 		}
 		// combine all roundabouts
-		TurnType t = TurnType.getExitTurn(exit, 0, leftSide);
+		TurnType t = TurnType.getExitTurn(exit, 0, isClockwise(leftSide));
 		float turnAngle;
 		turnAngle = calculateRoundaboutTurnAngle(last, firstRoundabout, lastRoundabout, -1);
 		t.setTurnAngle(turnAngle);
 		t.setOtherTurnAngles(turnAngles);
 		return t;
+	}
+
+	/**
+	 * Direction the route goes round, taken from the geometry of the roundabout ways it passes:
+	 * junction=circular may be two-way (#13497), so the driving side alone is not enough.
+	 * Returns defaultValue when the passed part turns too little to tell.
+	 */
+	private boolean isClockwise(boolean defaultValue) {
+		double turnSum = 0;
+		int px = 0, py = 0;
+		double pdx = 0, pdy = 0;
+		boolean hasPoint = false, hasDirection = false;
+		for (int j = iteration; j < routeSegmentResults.size(); j++) {
+			RouteSegmentResult s = routeSegmentResults.get(j);
+			if (!s.getObject().roundabout()) {
+				break;
+			}
+			boolean plus = s.getStartPointIndex() < s.getEndPointIndex();
+			for (int k = s.getStartPointIndex(); ; k = plus ? k + 1 : k - 1) {
+				int x = s.getObject().getPoint31XTile(k);
+				int y = s.getObject().getPoint31YTile(k);
+				if (hasPoint && (x != px || y != py)) {
+					double dx = x - px, dy = y - py;
+					if (hasDirection) {
+						turnSum += Math.toDegrees(Math.atan2(pdx * dy - pdy * dx, pdx * dx + pdy * dy));
+					}
+					pdx = dx;
+					pdy = dy;
+					hasDirection = true;
+				}
+				px = x;
+				py = y;
+				hasPoint = true;
+				if (k == s.getEndPointIndex()) {
+					break;
+				}
+			}
+		}
+		if (Math.abs(turnSum) < MIN_ROUNDABOUT_TURN_SUM) {
+			return defaultValue;
+		}
+		// y31 grows to the south, so a positive turn is clockwise on the map
+		return turnSum > 0;
 	}
 
 	private float calculateRoundaboutTurnAngle(RouteSegmentResult last, RouteSegmentResult firstRoundabout,

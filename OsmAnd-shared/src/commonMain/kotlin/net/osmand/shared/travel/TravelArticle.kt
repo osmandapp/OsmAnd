@@ -170,22 +170,25 @@ open class TravelArticle {
 
 	fun getAggregatedPartOf(): String? = aggregatedPartOf
 
-	/** The innermost and outermost regions the article belongs to, for the subtitle of a card. */
+	/**
+	 * The innermost and outermost regions the article belongs to, for the subtitle of a card.
+	 * The last part of every chain is the root of the guide ("Destinations", "en:Destinations"), it is not shown.
+	 */
 	fun getGeoDescription(): String? {
 		val aggregatedPartOf = this.aggregatedPartOf
 		if (KAlgorithms.isEmpty(aggregatedPartOf)) {
 			return null
 		}
 		val parts = aggregatedPartOf!!.split(",")
-		if (parts.isNotEmpty()) {
-			val res = StringBuilder()
-			res.append(parts[parts.size - 1])
-			if (parts.size > 1) {
-				res.append(" • ").append(parts[0])
-			}
-			return res.toString()
+		val outer = parts.size - 2
+		if (outer < 0) {
+			return null
 		}
-		return null
+		val res = StringBuilder(TravelObfHelper.getTitleWithoutPrefix(parts[outer]))
+		if (outer > 0) {
+			res.append(" • ").append(TravelObfHelper.getTitleWithoutPrefix(parts[0]))
+		}
+		return res.toString()
 	}
 
 	open fun getPointFilterString(): String = MapPoiTypes.ROUTE_ARTICLE_POINT

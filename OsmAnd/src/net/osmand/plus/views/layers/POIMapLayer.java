@@ -210,6 +210,8 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 					topPlacesFilter = null;
 					return new Pair<>(Collections.emptyList(), Collections.emptyList());
 				}
+				// combineStandardPoiFilters below changes the set, which another task may be iterating
+				poiUIFilters = new TreeSet<>(poiUIFilters);
 				int z = (int) Math.floor(zoom + Math.log(getMapDensity()) / Math.log(2));
 
 				List<Amenity> res = new ArrayList<>();

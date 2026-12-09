@@ -76,10 +76,18 @@ class SQLiteTileSourceTitleTest {
 		val drained = CountDownLatch(1)
 		@Suppress("DEPRECATION")
 		val observer = object : FileObserver(dir.path, OPEN) {
+			private var lastOpened: String? = null
+
 			override fun onEvent(event: Int, path: String?) {
 				when (path) {
 					sentinel.name -> drained.countDown()
-					in names -> opens.incrementAndGet()
+					in names -> if (path != lastOpened) {
+						// One SQLiteDatabase open in WAL mode opens two connections, and FUSE can
+						// emit two OPEN events per connection; inotify merges consecutive events
+						// only when unread. Count switches between sources instead of raw events.
+						lastOpened = path
+						opens.incrementAndGet()
+					}
 				}
 			}
 		}
@@ -97,7 +105,7 @@ class SQLiteTileSourceTitleTest {
 
 		val exportedSources = exported.map { (it as File).name }.filter { it in names }
 		assertEquals("sorted by title", sources.map { it.name }.reversed(), exportedSources)
-		assertTrue("opens of $SOURCES map sources: ${opens.get()}", opens.get() <= 2 * SOURCES)
+		assertEquals("opens of $SOURCES map sources", SOURCES, opens.get())
 	}
 
 	/**

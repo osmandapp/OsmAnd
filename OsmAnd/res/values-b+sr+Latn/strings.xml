@@ -5473,7 +5473,7 @@
     <string name="cloud_file_name_too_long">Naziv datoteke je predugačak za ovaj uređaj; promenite mu naziv u OsmAnd Oblaku</string>
     <string name="average_vertical_speed">Prosečna vertikalna brzina</string>
     <string name="public_transport_route_out_of_memory">Ruta javnog prevoza je predugačka za izračunavanje na ovom uređaju. Izaberite bliže odredište.</string>
-    <string name="release_5_5">• Prostorna pretraga uključena je podrazumevano: pretraga oko određene lokacije, bolje rangiranje, sinonimi, tolerancija na greške u kucanju\n\n • 3D objekti bacaju senke, uz mogućnost podešavanja pravca sunca\n\n • Dodatak Panoramax: prikaz fotografija sa nivoa ulice na mapi\n\n • Biblioteka medija: sve fotografije, video-zapisi i audio-beleške na jednom mestu\n\n • Linije tragova prikazane isprekidanim ili tačkastim crtama, podrazumevani izgled po fascikli sa tragovima\n\n • Podešavanja brzine kretanja za planiranje rute i procenu vremena dolaska\n\n • Android Auto: nedavne destinacije, automatski režim slobodne vožnje, Google Assistant i Gemini\n\n • Brza radnja za prikazivanje ili skrivanje tragova\n\n • Oznake na izohipsama (linije visine) okrenute su uzbrdo</string>
+    <string name="release_5_5">• 🗺️ Besplatna verzija: sve mape jednog regiona (zemlje ili države)\n\n • 🚗 Android Auto je sada besplatan; nedavne destinacije, Google asistent i Gemini\n\n • 🔍 Pretraga mesta, bolji rang, sinonimi, tolerancija na greške u kucanju\n\n • 🏙️ 3D zgrade bacaju senke, podesiv pravac sunca\n\n • 📷 Panoramax: fotografije na nivou ulice na mapi\n\n • 🖼️ Medijska biblioteka: fotografije, video snimci i audio beleške na jednom mestu\n\n • 🛤️ Isprekidane i tačkaste linije putanje; podešavanja brzine kretanja za rutiranje</string>
     <string name="update_maps_to_use_new_search">Ažurirajte mape da biste koristili novu pretragu (%1$s)</string>
     <string name="free_region_not_chosen_descr">Region vaše prve preuzete mape postaje vaš besplatni region.</string>
     <string name="free_region_banner_descr">Sve mape od %1$s su besplatne.</string>
@@ -5518,4 +5518,6 @@
     <string name="storage_unavailable_title">Folder sa podacima nije dostupan</string>
     <string name="storage_unavailable_description">OsmAnd nije mogao da pristupi folderu %1$s pri pokretanju, pa privremeno koristi internu memoriju. Sinhronizacija sa oblakom je pauzirana. Omogućite ponovo pristup ovom folderu i ponovo pokrenite OsmAnd.</string>
     <string name="storage_unavailable_cloud_description">Sinhronizacija u oblaku je pauzirana jer vaš folder sa podacima nije bio dostupan pri pokretanju. Omogućite ponovo pristup i ponovo pokrenite OsmAnd.</string>
+    <string name="gps_status_reset_app_choice">Resetuj zapamćenu aplikaciju</string>
+    <string name="vessel_parameters">Parametri plovila</string>
 </resources>

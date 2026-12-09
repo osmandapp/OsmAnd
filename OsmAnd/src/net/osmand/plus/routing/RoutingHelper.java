@@ -82,6 +82,7 @@ public class RoutingHelper {
 	private LatLon finalLocation;
 	private List<LatLon> intermediatePoints;
 	private Location lastProjection;
+	private Location routeBearingLocation;
 	private Location lastFixedLocation;
 	private Location lastGoodRouteLocation;
 	private boolean routeWasFinished;
@@ -388,6 +389,10 @@ public class RoutingHelper {
 		return lastProjection;
 	}
 
+	public boolean hasRouteBearing(@Nullable Location location) {
+		return location != null && location == routeBearingLocation;
+	}
+
 	public Location getLastFixedLocation() {
 		return lastFixedLocation;
 	}
@@ -436,6 +441,7 @@ public class RoutingHelper {
 	private Location setCurrentLocation(Location currentLocation, boolean returnUpdatedLocation,
 	                                    RouteCalculationResult previousRoute, boolean targetPointsChanged) {
 		Location locationProjection = currentLocation;
+		routeBearingLocation = null;
 		if (isPublicTransportMode() && currentLocation != null && finalLocation != null &&
 				(targetPointsChanged || transportRoutingHelper.getStartLocation() == null)) {
 			lastFixedLocation = currentLocation;
@@ -536,9 +542,12 @@ public class RoutingHelper {
 					if (settings.SNAP_TO_ROAD.get() && currentRoute + 1 < routeNodes.size()) {
 						boolean previewNextTurn = settings.PREVIEW_NEXT_TURN.get();
 						Location nextRouteLocation = routeNodes.get(currentRoute + 1);
-						RoutingHelperUtils.approximateBearingIfNeeded(this,
+						boolean routeBearing = RoutingHelperUtils.approximateBearingIfNeeded(this,
 								locationProjection, currentLocation, previousRouteLocation,
 								currentRouteLocation, nextRouteLocation, previewNextTurn);
+						if (routeBearing) {
+							routeBearingLocation = locationProjection;
+						}
 					}
 				}
 			}

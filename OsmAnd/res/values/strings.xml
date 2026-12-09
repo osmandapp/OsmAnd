@@ -12,6 +12,8 @@
 	Thx - Hardy
 -->
 	<string name="traffic_warning_tram">Tram crossing</string>
+	<string name="gps_status_reset_app_choice">Reset remembered app</string>
+	<string name="vessel_parameters">Vessel parameters</string>
 	<string name="storage_unavailable_title">Data folder unavailable</string>
 	<string name="storage_unavailable_description">OsmAnd could not access %1$s at startup and is using internal storage temporarily. Cloud sync is paused. Restore access to the folder and restart OsmAnd.</string>
 	<string name="storage_unavailable_cloud_description">Cloud sync is paused because your data folder was unavailable at startup. Restore access and restart OsmAnd.</string>
@@ -246,15 +248,13 @@
 	<string name="share_favorites_share_failed">Could not share the file.</string>
 	<string name="share_favorites_missing_media_warning">Some attached media could not be included.</string>
     <string name="release_5_5">
-        • Spatial Search on by default: search around a place, better ranking, synonyms, typo-tolerant\n\n
-        • 3D buildings cast shadows, with an adjustable sun direction\n\n
-        • Panoramax plugin: street-level imagery on the map\n\n
-        • Media library: all photos, videos and audio notes in one place\n\n
-        • Dashed and dotted track lines, default look per track folder\n\n
-        • Travel speed settings for routing and arrival time\n\n
-        • Android Auto: recent destinations, auto Free ride, Google Assistant and Gemini\n\n
-        • Quick action to show or hide tracks\n\n
-        • Contour line labels face uphill\n\n
+        • 🗺️ Free version: all maps of one region (a country or a state)\n\n
+        • 🚗 Android Auto is now free; recent destinations, Google Assistant and Gemini\n\n
+        • 🔍 Search around a place, better ranking, synonyms, typo tolerance\n\n
+        • 🏙️ 3D buildings cast shadows, adjustable sun direction\n\n
+        • 📷 Panoramax: street-level photos on the map\n\n
+        • 🖼️ Media library: photos, videos and audio notes in one place\n\n
+        • 🛤️ Dashed and dotted track lines; travel speed settings for routing\n\n
     </string>
     <string name="release_5_4">
         • Refreshed search UI: sorting, category filters, cleaner look\n\n

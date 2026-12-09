@@ -9,7 +9,10 @@ import net.osmand.search.core.spatial.SpatialTextSearchAPI;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -134,12 +137,46 @@ public class OsmandRegionsTest {
         Assert.assertNotNull(searchReader);
         try {
             Assert.assertNotSame(osmandRegions.getReader(), searchReader);
-            Assert.assertEquals(osmandRegions.getReader().getFile(), searchReader.getFile());
+            Assert.assertSame(osmandRegions.getReader().getFile(), searchReader.getFile());
             Throwable failure = readWhileLookingUp(searchReader);
             Assert.assertNull(String.valueOf(failure), failure);
         } finally {
             searchReader.close();
         }
+    }
+
+    @Test
+    public void testRegionsFileMovedByDataStorage() throws Exception {
+        // Data storage moves regions.ocbf while the app runs: the search copy opened the old path (ENOENT)
+        File from = copyRegionsFile();
+        File to = copyRegionsFile();
+        OsmandRegions regions = new OsmandRegions(from.getAbsolutePath());
+        try {
+            regions.reopenFile(to);
+            Assert.assertEquals("Don't move keeps the old file", from, regions.getReader().getFile());
+            // the move deletes the old file; Windows cannot delete an open one
+            regions.getReader().close();
+            Assert.assertTrue(from.delete());
+            regions.reopenFile(to);
+            BinaryMapIndexReader searchReader = SpatialTextSearchAPI.openRegionsReader(regions);
+            Assert.assertNotNull("the search copy did not open the moved file", searchReader);
+            searchReader.close();
+            Assert.assertFalse(regions.getWorldRegionsAt(new LatLon(49.1922, 16.6113)).isEmpty());
+        } finally {
+            regions.close();
+            for (File file : new File[] {from, to}) {
+                file.delete();
+                file.getParentFile().delete();
+            }
+        }
+    }
+
+    private File copyRegionsFile() throws IOException {
+        File file = new File(Files.createTempDirectory("regions").toFile(), OsmandRegions.REGIONS_OCBF);
+        try (InputStream is = OsmandRegions.class.getResourceAsStream(OsmandRegions.REGIONS_OCBF)) {
+            Files.copy(is, file.toPath());
+        }
+        return file;
     }
 
     private Throwable readWhileLookingUp(BinaryMapIndexReader reader) throws InterruptedException {

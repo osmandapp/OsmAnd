@@ -523,7 +523,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 						cancelSearch();
 						setResultCollection(null);
 						searchUICore.resetPhrase();
-						mainSearchFragment.getAdapter().clear();
+						// null until the list fragment's onActivityCreated, e.g. while the restored search field gets its text back
+						QuickSearchListAdapter adapter = mainSearchFragment.getListAdapter();
+						if (adapter != null) {
+							adapter.clear();
+						}
 						updateTopFilterChips();
 					} else {
 						runSearch();

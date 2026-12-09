@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Versión gratuita: todos los mapas de una región (un país o un estado)\n\n • Android Auto es gratis; destinos recientes, Google Assistant y Gemini\n\n • Búsqueda alrededor de un lugar, mejor orden, sinónimos, tolerancia a erratas\n\n • Los edificios 3D proyectan sombras; dirección del sol ajustable\n\n • Panoramax: fotos a pie de calle en el mapa\n\n • Biblioteca multimedia: fotos, vídeos y notas de audio en un solo lugar\n\n • Líneas de track discontinuas y punteadas; velocidad de viaje para las rutas</string>
     <string name="layer_map_appearance">Configurar pantalla</string>
     <string name="show_lanes">Carriles</string>
     <string name="avoid_unpaved">Sólo caminos pavimentados</string>

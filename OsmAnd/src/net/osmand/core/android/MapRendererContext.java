@@ -2,6 +2,7 @@ package net.osmand.core.android;
 
 import static net.osmand.IndexConstants.GEOTIFF_DIR;
 import static net.osmand.IndexConstants.GEOTIFF_SQLITE_CACHE_DIR;
+import static net.osmand.IndexConstants.OBF_RASTER_CACHE_FILE;
 import static net.osmand.IndexConstants.OPENGL_SHADERS_CACHE_DIR;
 import static net.osmand.plus.settings.backend.OsmandSettings.BUILDINGS_3D_DEFAULT_COLOR;
 import static net.osmand.plus.views.OsmandMapTileView.FOG_DEFAULT_COLOR;
@@ -410,6 +411,17 @@ public class MapRendererContext {
 		}
 	}
 
+	/**
+	 * Empties the OBF raster cache through its open provider, so the file is not deleted under SQLite.
+	 * Returns false when no provider holds the cache.
+	 */
+	public boolean clearObfRasterCache() {
+		if (obfMapRasterLayerProvider instanceof MapRasterLayerProvider_Software provider) {
+			return provider.clearLocalCache();
+		}
+		return false;
+	}
+
 	public void resetRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
 		MapRendererView mapRendererView = this.mapRendererView;
 		ProviderType currentProviderType = this.providerType;
@@ -470,7 +482,7 @@ public class MapRendererContext {
 			MapRasterLayerProvider_Software rasterLayerProvider = new MapRasterLayerProvider_Software(
 					mapPrimitivesProvider, providerType.fillBackground, false, true);
 			if (providerType == ProviderType.MAIN) {
-				File cacheFile = new File(app.getCacheDir(), "obf_raster_cache.sqlite");
+				File cacheFile = new File(app.getCacheDir(), OBF_RASTER_CACHE_FILE);
 				rasterLayerProvider.setLocalCache(cacheFile.getAbsolutePath());
 			}
 			obfMapRasterLayerProvider = rasterLayerProvider;

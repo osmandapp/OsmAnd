@@ -2109,11 +2109,12 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	private void exitMeasurementMode() {
+		// The layer outlives the activity, which is already destroyed when Plan a route is closed with it
+		getMeasurementLayer().setInMeasurementMode(false);
 		callMapActivity(mapActivity -> {
 			if (toolBarController != null) {
 				mapActivity.hideTopToolbar(toolBarController);
 			}
-			getMeasurementLayer().setInMeasurementMode(false);
 			mapActivity.enableDrawer();
 
 			ViewTreeObserver observer = mainView.getViewTreeObserver();

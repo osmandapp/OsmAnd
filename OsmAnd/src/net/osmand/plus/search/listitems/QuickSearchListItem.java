@@ -137,6 +137,10 @@ public class QuickSearchListItem {
 				return ctx.getString(R.string.city_type_district);
 			case NEIGHBOURHOOD:
 				return ctx.getString(R.string.city_type_neighbourhood);
+			case BOROUGH:
+				return ctx.getString(R.string.poi_borough);
+			case BOUNDARY:
+				return ctx.getString(R.string.city_type_boundary);
 			default:
 				return ctx.getString(R.string.city_type_city);
 		}
