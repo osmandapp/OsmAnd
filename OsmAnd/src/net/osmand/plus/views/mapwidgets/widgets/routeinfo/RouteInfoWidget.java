@@ -7,6 +7,8 @@ import static net.osmand.plus.views.mapwidgets.widgets.DistanceToPointWidget.DIS
 import static net.osmand.plus.views.mapwidgets.widgets.TimeToNavigationPointWidget.UPDATE_INTERVAL_SECONDS;
 
 import android.content.Context;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.util.Pair;
 import android.util.TypedValue;
@@ -333,9 +335,14 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 		int preferredTextSizePx = spToPx(useSingleLine ? textSize.getSingleLineTextSizeSp() : textSize.getMaxTextSizeSp());
 		int minTextSizePx = spToPx(textSize.getMinTextSizeSp());
 
+		// The text is in sp and grows with the system font size, while the widget height is fixed in dp
+		Typeface typeface = tvPrimaryLine1.getTypeface();
+		int maxTextSizeForHeightPx = getMaxTextSizeForHeight(typeface, view.findViewById(R.id.primary_block).getHeight());
+
 		if (widgetSize == WidgetSize.SMALL) {
-			int secondaryBlockTextSizeSp = textSize.getMinTextSizeSp();
-			int secondaryBlockTextSizePx = spToPx(secondaryBlockTextSizeSp);
+			int secondaryBlockHeightPx = view.findViewById(R.id.secondary_block).getHeight();
+			int secondaryBlockTextSizePx = Math.min(spToPx(textSize.getMinTextSizeSp()),
+					getMaxTextSizeForHeight(typeface, secondaryBlockHeightPx / 2));
 			String tertiaryText1 = tvPrimaryLine2.getText().toString();
 			String tertiaryText2 = tvSecondaryLine2.getText().toString();
 			int secondaryBlockMaxTextWidth = Math.max(
@@ -344,16 +351,15 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 			);
 			availableTextWidthPx = availableTextWidthPx - secondaryBlockMaxTextWidth;
 			String fullText = tvPrimaryLine1.getText().toString();
-			int textSizePx = AndroidUtils.getMaxPossibleTextSize(fullText, tvPrimaryLine1.getTypeface(), availableTextWidthPx, minTextSizePx, preferredTextSizePx);
+			int textSizePx = AndroidUtils.getMaxPossibleTextSize(fullText, typeface, availableTextWidthPx,
+					Math.min(minTextSizePx, maxTextSizeForHeightPx), Math.min(preferredTextSizePx, maxTextSizeForHeightPx));
 			tvPrimaryLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
-			tvPrimaryLine2.setTextSize(secondaryBlockTextSizeSp);
-			tvSecondaryLine2.setTextSize(secondaryBlockTextSizeSp);
+			tvPrimaryLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, secondaryBlockTextSizePx);
+			tvSecondaryLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, secondaryBlockTextSizePx);
 		} else {
 			// Calculate possible text sizes for top and bottom lines
 			String fullText = "" + tvPrimaryLine1.getText() + (hasSecondaryBlock ? tvPrimaryLine2.getText() : "");
-			int textSizePx = AndroidUtils.getMaxPossibleTextSize(fullText, tvPrimaryLine1.getTypeface(), availableTextWidthPx, minTextSizePx, preferredTextSizePx);
-			tvPrimaryLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
-			tvPrimaryLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
+			int textSizePx = AndroidUtils.getMaxPossibleTextSize(fullText, typeface, availableTextWidthPx, minTextSizePx, preferredTextSizePx);
 
 			preferredTextSizePx = spToPx(textSize.getSecondaryMaxTextSizeSp());
 			minTextSizePx = spToPx(textSize.getMinTextSizeSp());
@@ -364,12 +370,33 @@ public class RouteInfoWidget extends MapWidget implements ISupportVerticalPanel,
 			if (hasSecondaryBlock) {
 				fullText += tvSecondaryLine2.getText();
 			}
-			textSizePx = AndroidUtils.getMaxPossibleTextSize(fullText, tvSecondaryLine2.getTypeface(), availableTextWidthPx, minTextSizePx, preferredTextSizePx);
-			if (tvSecondaryLine1 != null) {
-				tvSecondaryLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
+			int secondaryTextSizePx = AndroidUtils.getMaxPossibleTextSize(fullText, tvSecondaryLine2.getTypeface(), availableTextWidthPx, minTextSizePx, preferredTextSizePx);
+
+			// The top and bottom lines share the block height: shrink both when they do not fit
+			int linesTextSizePx = useSingleLine ? textSizePx : textSizePx + secondaryTextSizePx;
+			if (linesTextSizePx > maxTextSizeForHeightPx) {
+				float scale = (float) maxTextSizeForHeightPx / linesTextSizePx;
+				textSizePx = (int) (textSizePx * scale);
+				secondaryTextSizePx = (int) (secondaryTextSizePx * scale);
 			}
-			tvSecondaryLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
+			tvPrimaryLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
+			tvPrimaryLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
+			if (tvSecondaryLine1 != null) {
+				tvSecondaryLine1.setTextSize(TypedValue.COMPLEX_UNIT_PX, secondaryTextSizePx);
+			}
+			tvSecondaryLine2.setTextSize(TypedValue.COMPLEX_UNIT_PX, secondaryTextSizePx);
 		}
+	}
+
+	private static int getMaxTextSizeForHeight(@Nullable Typeface typeface, int heightPx) {
+		if (heightPx <= 0) {
+			return Integer.MAX_VALUE;
+		}
+		Paint paint = new Paint();
+		paint.setTypeface(typeface);
+		paint.setTextSize(100);
+		Paint.FontMetrics metrics = paint.getFontMetrics();
+		return (int) (heightPx * 100 / (metrics.descent - metrics.ascent));
 	}
 
 	@NonNull
