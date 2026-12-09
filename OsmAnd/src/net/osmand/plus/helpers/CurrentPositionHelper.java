@@ -4,18 +4,26 @@ import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.ResultMatcher;
+import net.osmand.binary.GeocodingUtilities.GeocodingResult;
 import net.osmand.binary.RouteDataObject;
 import net.osmand.plus.GeocodingLookupService;
 import net.osmand.plus.GeocodingLookupService.RoadsLookup;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
+
+import java.util.List;
 
 // the road under the current position for the widgets; the roads themselves are found by
 // GeocodingLookupService
 public class CurrentPositionHelper {
 
+	private static final List<String> NOT_CARRIAGEWAYS = List.of("footway", "path", "cycleway",
+			"pedestrian", "steps", "bridleway", "corridor", "platform");
+
 	private RouteDataObject lastFound;
+	private RouteDataObject lastFoundNamed;
 	private Location lastAskedLocation;
 	private final OsmandApplication app;
 
@@ -61,6 +69,11 @@ public class CurrentPositionHelper {
 		return null;
 	}
 
+	@Nullable
+	public RouteDataObject getLastKnownNamedRouteSegment() {
+		return lastFoundNamed;
+	}
+
 	private void findCurrentRoad(Location loc) {
 		GeocodingLookupService service = app.getGeocodingLookupService();
 		if (service == null) {
@@ -70,8 +83,21 @@ public class CurrentPositionHelper {
 			if (roads != null) {
 				lastAskedLocation = loc;
 				lastFound = roads.isEmpty() ? null : roads.get(0).point.getRoad();
+				lastFoundNamed = findNamedRoad(roads);
 			}
 		});
+	}
+
+	@Nullable
+	private static RouteDataObject findNamedRoad(List<GeocodingResult> roads) {
+		for (GeocodingResult road : roads) {
+			RouteDataObject r = road.point.getRoad();
+			if (road.getDistance() < 70 && !Algorithms.isEmpty(road.streetName)
+					&& !NOT_CARRIAGEWAYS.contains(r.getHighway())) {
+				return r;
+			}
+		}
+		return null;
 	}
 
 	public static double getOrthogonalDistance(RouteDataObject r, Location loc){
