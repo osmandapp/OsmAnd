@@ -61,6 +61,7 @@ public class WorldRegion implements Serializable {
 		protected String regionRoadSigns;
 		protected String wikiLink;
 		protected String population;
+		protected String regionTimezone;
 
 		public String getRegionLeftHandDriving() {
 			return regionLeftHandDriving;
@@ -84,6 +85,10 @@ public class WorldRegion implements Serializable {
 
 		public String getPopulation() {
 			return population;
+		}
+
+		public String getRegionTimezone() {
+			return regionTimezone;
 		}
 	}
 
