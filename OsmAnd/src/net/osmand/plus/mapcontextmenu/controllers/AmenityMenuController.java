@@ -215,7 +215,12 @@ public class AmenityMenuController extends MenuController {
 	public String getNameStr() {
 		String preferredLang = PluginsHelper.onGetMapObjectPreferredLang(amenity,
 				getPreferredMapAppLang(), getPreferredMapLang());
-		String name = amenity.getName(preferredLang, isTransliterateNames());
+		return getNameStr(amenity, preferredLang, isTransliterateNames());
+	}
+
+	@NonNull
+	public static String getNameStr(@NonNull Amenity amenity, @Nullable String lang, boolean transliterate) {
+		String name = amenity.getName(lang, transliterate);
 		String ref = amenity.getAdditionalInfo("ref");
 		if (Algorithms.isNotEmpty(ref) && !ref.equals(name)) {
 			return Algorithms.isBlank(name) ? ref : name + " (" + ref + ")";
