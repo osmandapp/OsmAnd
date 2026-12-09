@@ -134,7 +134,7 @@ public class TrackMapSyncTest extends AndroidTest {
 			mapSync.turnOff();
 		});
 		waitForIdle();
-		settings.setPreferenceForAllModes(settings.DO_NOT_USE_ANIMATIONS.getId(), noAnimationsBefore);
+		settings.DO_NOT_USE_ANIMATIONS.set(noAnimationsBefore);
 	}
 
 	@Test
@@ -153,6 +153,18 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
+	public void targetOnPrimeMeridianIsFitted() {
+		double halfHeight = latitudeSpan * TARGET_SIZE_SCREEN_PART / 2;
+		KQuadRect target = new KQuadRect(0, latitudeBefore + halfHeight,
+				longitudeSpan * TARGET_SIZE_SCREEN_PART, latitudeBefore - halfHeight);
+		FakeClient syncClient = new FakeClient(target);
+		runOnMain(() -> openClient(syncClient, TrackMapSyncStart.SYNC));
+		waitForIdle();
+		assertTrue(mapSync.isInSync());
+		assertCenterInside(syncClient.target);
+	}
+
+	@Test
 	public void pendingPositionFitsOnceAreaIsKnown() {
 		FakeClient planClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
 		runOnMain(() -> openClientWithPendingPosition(planClient));
@@ -164,6 +176,28 @@ public class TrackMapSyncTest extends AndroidTest {
 		waitForIdle();
 		assertFalse(mapSync.isInSync());
 		assertCenterInside(planClient.target);
+	}
+
+	@Test
+	public void pendingPositionOfHiddenTopScreenFitsOnce() {
+		FakeClient planClient = new FakeClient(createTarget(-TARGET_SHIFT_SCREEN_PART));
+		runOnMain(() -> {
+			openClientWithPendingPosition(planClient);
+			mapSync.setShown(planClient, false);
+			mapSync.setShown(client, false);
+			mapSync.onVisibleAreaChanged(planClient);
+		});
+		waitForIdle();
+		assertFalse(mapSync.isInSync());
+		assertCenterInside(planClient.target);
+
+		runOnMain(() -> {
+			mapView.setLatLon(latitudeBefore, longitudeBefore);
+			mapSync.onVisibleAreaChanged(planClient);
+		});
+		waitForIdle();
+		assertEquals(latitudeBefore, mapView.getLatitude(), CENTER_TOLERANCE_DEGREES);
+		assertEquals(longitudeBefore, mapView.getLongitude(), CENTER_TOLERANCE_DEGREES);
 	}
 
 	@Test
@@ -394,7 +428,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	private void withMapAnimations(@NonNull Runnable test) {
-		settings.setPreferenceForAllModes(settings.DO_NOT_USE_ANIMATIONS.getId(), false);
+		settings.DO_NOT_USE_ANIMATIONS.set(false);
 		AnimateDraggingMapThread thread = mapView.getAnimatedDraggingThread();
 		boolean mapActivityEnabled = settings.MAP_ACTIVITY_ENABLED;
 		settings.MAP_ACTIVITY_ENABLED = true;

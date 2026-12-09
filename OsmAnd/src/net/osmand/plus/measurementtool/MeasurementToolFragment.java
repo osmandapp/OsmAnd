@@ -1490,10 +1490,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		}
 	}
 
-	public boolean isMapInSync() {
-		return isFollowTrackMode() || mapSync.isInSync();
-	}
-
 	@Nullable
 	private KQuadRect getMapSyncTarget() {
 		if (editingCtx.getPointsCount() > 0) {

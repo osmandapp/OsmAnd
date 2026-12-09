@@ -226,7 +226,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 	}
 
 	private fun update() {
-		val screen = getActiveScreen() ?: return
+		val screen = getActiveScreen() ?: screens.lastOrNull()?.takeIf { it.positionPending } ?: return
 		val mapView = mapView ?: return
 		if (!screen.areaKnown || (!screen.positionPending && !isInSync)) {
 			return
@@ -246,7 +246,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 			screen.positionPending = false
 			forceFit = false
 			lastFit = Fit(screen.client, KQuadRect(target), area)
-			mapView.fitRectToVisibleMap(target)
+			mapView.fitRectToVisibleMap(target.left, target.right, target.top, target.bottom)
 		}
 	}
 }

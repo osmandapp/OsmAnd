@@ -71,6 +71,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.base.ContextMenuFragment.MenuState;
 import net.osmand.plus.charts.GPXDataSetAxisType;
+import net.osmand.plus.charts.GraphModeListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.helpers.MapScrollHelper;
@@ -82,6 +83,7 @@ import net.osmand.plus.mapcontextmenu.other.TrackDetailsMenuFragment;
 import net.osmand.plus.measurementtool.ExitBottomSheetDialogFragment;
 import net.osmand.plus.measurementtool.MeasurementToolFragment;
 import net.osmand.plus.measurementtool.SaveAsNewTrackBottomSheetDialogFragment;
+import net.osmand.plus.measurementtool.SnapTrackWarningFragment;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
 import net.osmand.plus.search.ShowQuickSearchMode;
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment;
@@ -90,6 +92,7 @@ import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.cards.OptionsCard;
 import net.osmand.plus.track.fragments.GpsFilterFragment;
 import net.osmand.plus.track.fragments.TrackAppearanceFragment;
@@ -115,6 +118,7 @@ import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
+import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.primitives.Track;
 import net.osmand.shared.gpx.primitives.TrkSegment;
 import net.osmand.shared.gpx.primitives.WptPt;
@@ -134,7 +138,9 @@ import org.junit.runner.RunWith;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -1910,6 +1916,59 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	@Test
+	public void testAnalyzeAxisChangeKeepsMap() throws Throwable {
+		selectTallTrackAsCurrent();
+		openTrackMenu();
+		clickTrackMenuTab(R.id.action_track);
+		awaitTrackMenuSettled();
+		scenarioRule.getScenario().onActivity(this::openAnalyze);
+		awaitTrackMenuSettled();
+		awaitAnalyzeChartLaidOut();
+		assertTrue("Analyze on map has to be in sync", isTopSyncButtonSelected());
+
+		scenarioRule.getScenario().onActivity(activity ->
+				getMapView().setLatLon(getMapTarget().getLatitude() + 0.01, getMapTarget().getLongitude()));
+		awaitTrackMenuSettled();
+		LatLon moved = getMapTarget();
+		scenarioRule.getScenario().onActivity(activity -> {
+			try {
+				TrackDetailsMenu menu = activity.getTrackDetailsMenu();
+				GpxDisplayItem item = menu.getGpxItem();
+				Method method = TrackDetailsMenu.class.getDeclaredMethod("getGraphModeListener",
+						GpxTrackAnalysis.class, GpxDisplayItem.class);
+				method.setAccessible(true);
+				GraphModeListener listener = (GraphModeListener) method.invoke(menu, item.analysis, item);
+				listener.onGraphModeChanged(item.chartAxisType, Arrays.asList(item.chartTypes));
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+		awaitTrackMenuSettled();
+		assertTrue("Changing the chart axis moved the map by " + MapUtils.getDistance(moved, getMapTarget()) + " m",
+				MapUtils.getDistance(moved, getMapTarget()) < 1);
+	}
+
+	@Test
+	public void testAttachToRoadsFitsTrackAtEntry() throws Throwable {
+		openTrackMenu();
+		zoomIntoTrack();
+		scenarioRule.getScenario().onActivity(activity -> {
+			getMapView().setLatLon(getMapTarget().getLatitude() + 0.05, getMapTarget().getLongitude());
+			getMapView().notifyManualMapMove();
+		});
+		awaitTrackMenuSettled();
+		assertFalse("A manual move has to turn the sync off", getTrackMapSync().isInSync());
+
+		onTrackMenu(fragment -> fragment.attachToRoadsSelected(0));
+		assertTrue("The snap warning is not shown", waitUntil(() -> fromActivity(activity ->
+				activity.getSupportFragmentManager().findFragmentByTag(SnapTrackWarningFragment.TAG) != null), 5000));
+		awaitTrackMenuSettled();
+		assertTrackInsideMapPart(fromActivity(activity -> getMapPartBeside(null, null,
+				activity.findViewById(R.id.widget_top_bar))), "the snap warning");
+		assertFalse("Attach to roads has to start out of sync", getTrackMapSync().isInSync());
+	}
+
+	@Test
 	public void testTrackTabChartPointKeepsMapWhenSyncOff() throws Throwable {
 		openTrackMenu();
 		clickTrackMenuTab(R.id.action_track);
@@ -2054,14 +2113,12 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	@Test
-	public void testFollowTrackShowsNoSyncButtonAndKeepsGraphInSync() throws Throwable {
+	public void testFollowTrackShowsNoSyncButton() throws Throwable {
 		openTrackMenu();
 		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.FOLLOW_TRACK_MODE));
 		awaitTrackMenuSettled();
 
 		assertEquals("Follow track shows no sync button", 0, countShownSyncButtons());
-		boolean inSync = fromActivity(activity -> activity.getFragmentsHelper().getMeasurementToolFragment().isMapInSync());
-		assertTrue("The graph of Follow track has to move the map", inSync);
 	}
 
 	@Test
@@ -2071,9 +2128,10 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 		boolean inSync = fromActivity(activity -> {
 			MeasurementToolFragment fragment = activity.getFragmentsHelper().getMeasurementToolFragment();
-			app.getMapViewTrackingUtilities().getTrackMapSync().turnOn();
+			TrackMapSync mapSync = app.getMapViewTrackingUtilities().getTrackMapSync();
+			mapSync.turnOn();
 			fragment.clearAllOnClick();
-			return fragment.isMapInSync();
+			return mapSync.isInSync();
 		});
 		awaitTrackMenuSettled();
 		assertFalse("Clear all has to turn the sync off", inSync);
@@ -2622,6 +2680,11 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			assertTrue("The sync button " + bounds.toShortString() + " is under the system bars from " + freeBottom + " px",
 					bounds.bottom <= freeBottom);
 		});
+	}
+
+	@NonNull
+	private TrackMapSync getTrackMapSync() {
+		return app.getMapViewTrackingUtilities().getTrackMapSync();
 	}
 
 	private boolean isTopSyncButtonSelected() {

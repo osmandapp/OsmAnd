@@ -294,9 +294,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 
 	public void updateInfo(boolean forceFitTrackOnMap) {
 		menu.updateInfo(mainView, forceFitTrackOnMap);
-		if (forceFitTrackOnMap && mapSync != null) {
-			mapSync.onTargetChanged();
-		}
 		applyDayNightMode();
 	}
 
