@@ -2,6 +2,7 @@ package net.osmand.test.ui.track;
 
 import static net.osmand.plus.simulation.SimulationProvider.SIMULATED_PROVIDER;
 import static net.osmand.test.common.OsmAndDialogInteractions.clickViewWithId;
+import static net.osmand.test.common.OsmAndDialogInteractions.clickViewWithText;
 import static net.osmand.test.common.OsmAndDialogInteractions.skipAppStartDialogs;
 import static net.osmand.test.common.OsmAndDialogInteractions.skipSpeedCamerasBottomSheet;
 
@@ -14,7 +15,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
+import android.app.Activity;
 import android.app.UiAutomation;
+import android.content.Intent;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -25,6 +28,7 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -36,11 +40,14 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.espresso.Espresso;
 import androidx.test.espresso.action.ViewActions;
+import androidx.test.espresso.matcher.RootMatchers;
 import androidx.test.espresso.matcher.ViewMatchers;
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
 import com.github.mikephil.charting.charts.Chart;
 import com.github.mikephil.charting.utils.ViewPortHandler;
@@ -61,6 +68,8 @@ import net.osmand.plus.mapcontextmenu.controllers.SelectedGpxMenuController.Sele
 import net.osmand.plus.measurementtool.ExitBottomSheetDialogFragment;
 import net.osmand.plus.measurementtool.MeasurementToolFragment;
 import net.osmand.plus.measurementtool.SaveAsNewTrackBottomSheetDialogFragment;
+import net.osmand.plus.measurementtool.SavedTrackBottomSheetDialogFragment;
+import net.osmand.plus.myplaces.MyPlacesActivity;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
 import net.osmand.plus.search.ShowQuickSearchMode;
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment;
@@ -72,6 +81,7 @@ import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.fragments.GpsFilterFragment;
 import net.osmand.plus.track.fragments.TrackAppearanceFragment;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
+import net.osmand.plus.track.fragments.TrackMenuFragment.TrackMenuTab;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FileUtils;
@@ -100,6 +110,7 @@ import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
 import org.jetbrains.annotations.NotNull;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -107,10 +118,13 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * The map center has to be moved into the visible part of the map as soon as the track menu
@@ -132,17 +146,54 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	private static final int ZOOM_INTO_TRACK = 18;
 	private static final int PICKED_TWICE_COUNT = 80;
 	private static final int SMALL_DRAG_PX = 40;
+	private static final int MAX_BACKS = 6;
+	private static final String TRACK_MENU = "track menu ";
 
 	@Rule
 	public ActivityScenarioRule<MapActivity> scenarioRule = new ActivityScenarioRule<>(MapActivity.class);
 
 	private SelectedGpxFile selectedGpxFile;
+	private final List<File> createdFiles = new ArrayList<>();
 
 	@Before
 	@Override
 	public void setup() {
 		super.setup();
 		importAndSelectGpx();
+	}
+
+	@After
+	@Override
+	public void cleanUp() {
+		scenarioRule.getScenario().onActivity(activity -> {
+			if (activity.getFragmentsHelper().getTrackDetailsMenuFragment() != null) {
+				activity.getTrackDetailsMenu().hide(false);
+			}
+			MeasurementToolFragment planRoute = activity.getFragmentsHelper().getMeasurementToolFragment();
+			if (planRoute != null) {
+				planRoute.onActivityResult(ExitBottomSheetDialogFragment.REQUEST_CODE, ExitBottomSheetDialogFragment.EXIT_RESULT_CODE, null);
+			}
+			if (activity.getMapLayers().getContextMenuLayer().isInAddGpxPointMode()) {
+				activity.getMapLayers().getContextMenuLayer().getAddGpxPointBottomSheetHelper().close();
+			}
+			TrackMenuFragment trackMenu = activity.getFragmentsHelper().getTrackMenuFragment();
+			if (trackMenu != null) {
+				trackMenu.dismiss();
+			}
+			MapActivity.clearPrevActivityIntent();
+			for (Stage stage : Stage.values()) {
+				for (Activity myPlaces : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(stage)) {
+					if (myPlaces instanceof MyPlacesActivity) {
+						myPlaces.finish();
+					}
+				}
+			}
+		});
+		for (File file : createdFiles) {
+			FileUtils.removeGpxFile(app, file);
+			new File(FileUtils.getTempDir(app), file.getName()).delete();
+		}
+		super.cleanUp();
 	}
 
 	@Test
@@ -875,6 +926,12 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		try {
 			clickViewWithId(R.id.action_points);
 			awaitTrackMenuSettled();
+			boolean portrait = isPortrait();
+			int[] menuState = new int[1];
+			onTrackMenu(fragment -> menuState[0] = fragment.getCurrentMenuState());
+			if (portrait) {
+				assertNotEquals("The Points tab did not expand the track menu", MenuState.HEADER_ONLY, menuState[0]);
+			}
 			Espresso.onView(ViewMatchers.withId(R.id.add_waypoint_button)).perform(ViewActions.scrollTo(), ViewActions.click());
 			awaitTrackMenuSettled();
 			scenarioRule.getScenario().onActivity(activity ->
@@ -885,13 +942,20 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitTrackMenuSettled();
 			scenarioRule.getScenario().onActivity(activity ->
 					assertFalse("Back did not quit Add Waypoint mode", activity.getMapLayers().getContextMenuLayer().isInAddGpxPointMode()));
-			Fragment[] trackMenuCheck = new Fragment[1];
-			scenarioRule.getScenario().onActivity(activity ->
-					trackMenuCheck[0] = activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG));
-			if (trackMenuCheck[0] != null) {
+			onTrackMenu(fragment -> {
+				assertFalse("Back in Add Waypoint did not show the track menu", fragment.isHidden());
+				assertEquals("Back in Add Waypoint changed the track menu state", menuState[0], fragment.getCurrentMenuState());
+			});
+			if (portrait) {
 				Espresso.pressBackUnconditionally();
 				awaitTrackMenuSettled();
+				onTrackMenu(fragment -> {
+					assertFalse("The Back after Add Waypoint hid the track menu", fragment.isHidden());
+					assertEquals("The Back after Add Waypoint did not collapse the track menu",
+							MenuState.HEADER_ONLY, fragment.getCurrentMenuState());
+				});
 			}
+			assertBackClosesShownTrackMenu("Back in Add Waypoint");
 			scenarioRule.getScenario().onActivity(activity -> {
 				FragmentManager manager = activity.getSupportFragmentManager();
 				assertNull("Back did not close the track menu, fragments " + manager.getFragments(),
@@ -910,7 +974,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	@Test
-	public void testCancelledSaveFromExitDialogKeepsTrackMenuHidden() throws Throwable {
+	public void testNavigationAfterCancelledSaveFromExitDialogClosesHiddenTrackMenu() throws Throwable {
 		skipAppStartDialogs(app);
 		assertNotNull(selectedGpxFile);
 		ApplicationMode appMode = app.getSettings().getApplicationMode();
@@ -940,7 +1004,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitTrackMenuSettled();
 			scenarioRule.getScenario().onActivity(activity ->
 					assertNull("Navigation did not close Plan route", activity.getFragmentsHelper().getMeasurementToolFragment()));
-			onTrackMenu(fragment -> assertTrue("The cancelled save showed the hidden track menu when Plan route closed", fragment.isHidden()));
+			scenarioRule.getScenario().onActivity(activity ->
+					assertNull("Navigation after the cancelled save did not close the hidden track menu",
+							activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG)));
 		} finally {
 			scenarioRule.getScenario().onActivity(activity -> {
 				Fragment trackMenu = activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG);
@@ -1014,16 +1080,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		awaitTrackMenuSettled();
 		scenarioRule.getScenario().onActivity(activity ->
 				assertNull("Done did not close Plan route", activity.getFragmentsHelper().getMeasurementToolFragment()));
-		onTrackMenu(fragment -> assertTrue("Done showed the hidden track menu", fragment.isHidden()));
-		Espresso.pressBackUnconditionally();
-		awaitTrackMenuSettled();
-		Fragment[] trackMenuCheck = new Fragment[1];
-		scenarioRule.getScenario().onActivity(activity ->
-				trackMenuCheck[0] = activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG));
-		if (trackMenuCheck[0] != null) {
-			Espresso.pressBackUnconditionally();
-			awaitTrackMenuSettled();
-		}
+		onTrackMenu(fragment -> assertFalse("Done did not show the hidden track menu", fragment.isHidden()));
+		assertBackClosesShownTrackMenu("Done in Plan route");
 		scenarioRule.getScenario().onActivity(activity -> {
 			FragmentManager manager = activity.getSupportFragmentManager();
 			assertNull("Back did not close the track menu, fragments " + manager.getFragments(),
@@ -1059,6 +1117,196 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		}
 		assertFalse("Back in Plan route after GPS filter did not close Plan route", planRouteOpen[0]);
 		onTrackMenu(fragment -> assertFalse("Plan route closed without showing the hidden track menu", fragment.isHidden()));
+	}
+
+	@Test
+	public void testSaveFromPlanRouteShowsHiddenTrackMenu() throws Throwable {
+		String overview = saveEditedPlanRoute();
+		assertNotEquals("Save did not update the track statistics in the track menu", overview, getOverviewText());
+		assertBackClosesShownTrackMenu("Save in Plan route");
+	}
+
+	@Test
+	public void testUndoAfterSaveFromPlanRouteHidesTrackMenuAgain() throws Throwable {
+		saveEditedPlanRoute();
+		clickViewWithText(R.string.shared_string_undo);
+		waitFor("Undo did not open Plan route again", activity -> activity.getFragmentsHelper().getMeasurementToolFragment() != null);
+		onTrackMenu(fragment -> assertTrue("Undo did not hide the track menu again", fragment.isHidden()));
+		exitPlanRoute("Exit from Plan route after Undo");
+	}
+
+	@Test
+	public void testSaveAsNewTrackFromPlanRouteShowsHiddenTrackMenu() throws Throwable {
+		saveAsNewTrack("track_menu_save_as_new_test");
+		assertBackClosesShownTrackMenu("Save as new track in Plan route");
+	}
+
+	@Test
+	public void testAddToTrackFromPlanRouteShowsHiddenTrackMenu() throws Throwable {
+		showTrackMenu();
+		File track = new File(selectedGpxFile.getGpxFile().getPath());
+		File target = new File(track.getParentFile(), "track_menu_add_to_test" + IndexConstants.GPX_FILE_EXT);
+		createdFiles.add(target);
+		Algorithms.fileCopy(track, target);
+		saveFromPlanRoute("Add to a track", planRoute -> planRoute.processResult(target.getAbsolutePath()));
+		assertBackClosesShownTrackMenu("Add to a track in Plan route");
+	}
+
+	@Test
+	public void testCreateNewRouteAfterSaveAsNewTrackHidesTrackMenu() throws Throwable {
+		saveAsNewTrack("track_menu_create_new_route_test");
+		onTrackMenu(fragment -> assertFalse("Save as new track did not show the hidden track menu", fragment.isHidden()));
+		Espresso.onView(ViewMatchers.withText(R.string.plan_route_create_new_route)).inRoot(RootMatchers.isDialog())
+				.perform(ViewActions.click());
+		waitFor("Create new route did not open Plan route", activity -> activity.getFragmentsHelper().getMeasurementToolFragment() != null);
+		onTrackMenu(fragment -> assertTrue("Create new route did not hide the track menu", fragment.isHidden()));
+		exitPlanRoute("Exit from the new Plan route");
+	}
+
+	@Test
+	public void testCloseAnalyzeOnMapShowsHiddenTrackMenu() throws Throwable {
+		skipAppStartDialogs(app);
+		assumeTrue("Analyze on map has its X in the top toolbar in portrait", isPortrait());
+		openTrackFromMyPlaces();
+		scenarioRule.getScenario().onActivity(activity -> {
+			View analyze = findShownView(activity.getWindow().getDecorView(), R.id.analyze_on_map);
+			assertNotNull("Analyze on map is not shown in the Track tab", analyze);
+			analyze.performClick();
+		});
+		waitFor("Analyze on map did not open", activity -> activity.getFragmentsHelper().getTrackDetailsMenuFragment() != null);
+		onTrackMenu(fragment -> assertTrue("Analyze on map did not hide the track menu", fragment.isHidden()));
+		clickViewWithId(R.id.widget_top_bar_close_button);
+		waitFor("X did not close Analyze on map", activity -> activity.getFragmentsHelper().getTrackDetailsMenuFragment() == null);
+		assertBackClosesShownTrackMenu("X in Analyze on map");
+		waitFor("The last Back did not return to My Places", activity -> getResumedActivity() instanceof MyPlacesActivity);
+	}
+
+	private void openTrackFromMyPlaces() {
+		Intent[] mapIntent = new Intent[1];
+		scenarioRule.getScenario().onActivity(activity -> {
+			mapIntent[0] = activity.getIntent();
+			activity.startActivity(new Intent(activity, MyPlacesActivity.class));
+		});
+		waitFor("My Places did not open", activity -> getResumedActivity() instanceof MyPlacesActivity);
+		File track = new File(selectedGpxFile.getGpxFile().getPath());
+		scenarioRule.getScenario().onActivity(activity -> TrackMenuFragment.openTrack(getResumedActivity(), track, null,
+				app.getString(R.string.shared_string_tracks), TrackMenuTab.TRACK, true));
+		waitFor("The track from My Places did not open the track menu", activity ->
+				getResumedActivity() == activity && activity.getFragmentsHelper().getTrackMenuFragment() != null);
+		scenarioRule.getScenario().onActivity(activity -> activity.setIntent(mapIntent[0]));
+	}
+
+	@Nullable
+	private static Activity getResumedActivity() {
+		Collection<Activity> resumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED);
+		return resumed.isEmpty() ? null : resumed.iterator().next();
+	}
+
+	private void showTrackMenu() {
+		skipAppStartDialogs(app);
+		assertNotNull(selectedGpxFile);
+		scenarioRule.getScenario().onActivity(activity -> TrackMenuFragment.showInstance(activity, selectedGpxFile, null));
+		awaitTrackMenuSettled();
+	}
+
+	private void openPlanRouteOverTrackMenu() {
+		onTrackMenu(fragment -> fragment.openPlanRoute(0, MeasurementToolFragment.PLAN_ROUTE_MODE));
+		waitFor("Plan route did not open", activity -> activity.getFragmentsHelper().getMeasurementToolFragment() != null);
+		onTrackMenu(fragment -> assertTrue("Plan route did not hide the track menu", fragment.isHidden()));
+	}
+
+	@NonNull
+	private String saveEditedPlanRoute() throws Throwable {
+		assumeTrue("Plan route shows its Save button in the top toolbar in portrait", isPortrait());
+		showTrackMenu();
+		createdFiles.add(new File(selectedGpxFile.getGpxFile().getPath()));
+		String overview = getOverviewText();
+		assertFalse("The track overview shows no statistics", overview.isEmpty());
+		openPlanRouteOverTrackMenu();
+		clickViewWithId(R.id.add_point_button);
+		awaitTrackMenuSettled();
+		clickViewWithId(R.id.widget_top_bar_save);
+		waitFor("Save did not close Plan route", activity -> activity.getFragmentsHelper().getMeasurementToolFragment() == null);
+		onTrackMenu(fragment -> assertFalse("Save did not show the hidden track menu", fragment.isHidden()));
+		return overview;
+	}
+
+	private void saveAsNewTrack(@NonNull String name) {
+		showTrackMenu();
+		File file = new File(new File(selectedGpxFile.getGpxFile().getPath()).getParent(), name + IndexConstants.GPX_FILE_EXT);
+		createdFiles.add(file);
+		saveFromPlanRoute("Save as new track", planRoute -> planRoute.onSaveAsNewTrack(file.getParent(), name, false, false));
+	}
+
+	private void saveFromPlanRoute(@NonNull String save, @NonNull Consumer<MeasurementToolFragment> action) {
+		openPlanRouteOverTrackMenu();
+		scenarioRule.getScenario().onActivity(activity -> action.accept(activity.getFragmentsHelper().getMeasurementToolFragment()));
+		waitFor(save + " did not close Plan route with the saved track sheet", activity ->
+				activity.getFragmentsHelper().getMeasurementToolFragment() == null && activity.getSupportFragmentManager()
+						.findFragmentByTag(SavedTrackBottomSheetDialogFragment.TAG) instanceof DialogFragment);
+	}
+
+	private void exitPlanRoute(@NonNull String exit) {
+		scenarioRule.getScenario().onActivity(activity -> activity.getFragmentsHelper().getMeasurementToolFragment()
+				.onActivityResult(ExitBottomSheetDialogFragment.REQUEST_CODE, ExitBottomSheetDialogFragment.EXIT_RESULT_CODE, null));
+		waitFor(exit + " did not close Plan route", activity -> activity.getFragmentsHelper().getMeasurementToolFragment() == null);
+		assertBackClosesShownTrackMenu(exit);
+	}
+
+	private void assertBackClosesShownTrackMenu(@NonNull String exit) {
+		onTrackMenu(fragment -> assertFalse(exit + " did not show the hidden track menu", fragment.isHidden()));
+		String state = getScreenState();
+		for (int i = 1; state.contains(TRACK_MENU); i++) {
+			assertTrue(exit + ": not left after " + MAX_BACKS + " Backs, " + state, i <= MAX_BACKS);
+			Espresso.pressBackUnconditionally();
+			awaitTrackMenuSettled();
+			String newState = getScreenState();
+			assertNotEquals(exit + ": Back " + i + " changed nothing, " + state, state, newState);
+			state = newState;
+		}
+	}
+
+	@NonNull
+	private String getScreenState() {
+		StringBuilder state = new StringBuilder();
+		scenarioRule.getScenario().onActivity(activity -> {
+			Activity resumed = getResumedActivity();
+			state.append(resumed != null ? resumed.getClass().getSimpleName() : null).append(": ");
+			activity.getSupportFragmentManager().getFragments().stream().filter(Fragment::isVisible)
+					.forEach(fragment -> state.append(fragment.getClass().getSimpleName()).append(", "));
+			TrackMenuFragment trackMenu = activity.getFragmentsHelper().getTrackMenuFragment();
+			if (trackMenu != null) {
+				state.append(TRACK_MENU).append(trackMenu.getCurrentMenuState()).append(trackMenu.isHidden() ? " hidden" : " shown");
+			}
+		});
+		return state.toString();
+	}
+
+	@NonNull
+	private String getOverviewText() {
+		List<String> texts = new ArrayList<>();
+		onTrackMenu(fragment -> collectTexts(fragment.requireView().findViewById(R.id.recycler_overview), texts));
+		return String.join("|", texts);
+	}
+
+	private static void collectTexts(@Nullable View view, @NonNull List<String> texts) {
+		if (view instanceof TextView textView) {
+			texts.add(textView.getText().toString());
+		} else if (view instanceof ViewGroup group) {
+			for (int i = 0; i < group.getChildCount(); i++) {
+				collectTexts(group.getChildAt(i), texts);
+			}
+		}
+	}
+
+	private void waitFor(@NonNull String message, @NonNull Predicate<MapActivity> condition) {
+		boolean[] met = new boolean[1];
+		for (int i = 0; i < 100 && !met[0]; i++) {
+			SystemClock.sleep(100);
+			scenarioRule.getScenario().onActivity(activity -> met[0] = condition.test(activity));
+		}
+		assertTrue(message + ", screen " + getScreenState(), met[0]);
+		awaitTrackMenuSettled();
 	}
 
 	private void openPlanRoute(@NonNull MapActivity activity) {

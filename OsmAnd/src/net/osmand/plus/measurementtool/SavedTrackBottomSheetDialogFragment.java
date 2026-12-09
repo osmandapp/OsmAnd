@@ -107,6 +107,10 @@ public class SavedTrackBottomSheetDialogFragment extends MenuBottomSheetDialogFr
 	@Override
 	protected void onRightBottomButtonClick() {
 		callMapActivity(activity -> {
+			TrackMenuFragment trackMenu = activity.getFragmentsHelper().getTrackMenuFragment();
+			if (trackMenu != null && !trackMenu.isHidden()) {
+				trackMenu.hide();
+			}
 			FragmentManager fragmentManager = activity.getSupportFragmentManager();
 			MeasurementToolFragment.showInstance(fragmentManager, activity.getMapLocation());
 		});
