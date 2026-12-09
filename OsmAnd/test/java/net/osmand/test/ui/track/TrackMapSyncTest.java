@@ -32,6 +32,7 @@ import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
+import net.osmand.plus.views.mapwidgets.TopToolbarController.TopToolbarControllerType;
 import net.osmand.shared.data.KQuadRect;
 import net.osmand.test.common.AndroidTest;
 
@@ -85,6 +86,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	private final List<FakeClient> openedClients = new ArrayList<>();
 	private boolean mapLinkedBefore;
 	private boolean noAnimationsBefore;
+	private boolean suggestMapBefore;
 	private double latitudeBefore;
 	private double longitudeBefore;
 	private int zoomBefore;
@@ -101,6 +103,9 @@ public class TrackMapSyncTest extends AndroidTest {
 		mapLinkedBefore = tracking.isMapLinkedToLocation();
 		mapSync = tracking.getTrackMapSync();
 		noAnimationsBefore = settings.DO_NOT_USE_ANIMATIONS.get();
+		suggestMapBefore = settings.SHOW_SUGGEST_MAP_DIALOG.get();
+		settings.SHOW_SUGGEST_MAP_DIALOG.set(false);
+		scenarioRule.getScenario().onActivity(activity -> activity.hideTopToolbar(TopToolbarControllerType.SUGGEST_MAP));
 		latitudeBefore = mapView.getLatitude();
 		longitudeBefore = mapView.getLongitude();
 		zoomBefore = mapView.getZoom();
@@ -134,6 +139,7 @@ public class TrackMapSyncTest extends AndroidTest {
 			mapSync.turnOff();
 		});
 		settings.DO_NOT_USE_ANIMATIONS.set(noAnimationsBefore);
+		settings.SHOW_SUGGEST_MAP_DIALOG.set(suggestMapBefore);
 	}
 
 	@Test
