@@ -1,8 +1,10 @@
 package net.osmand.plus.track
 
 import android.graphics.Rect
+import net.osmand.data.LatLon
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.utils.NativeUtilities
 import net.osmand.plus.views.OsmandMapTileView
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
 import net.osmand.shared.data.KQuadRect
@@ -31,6 +33,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 	private var lastFit: Fit? = null
 	private var forceFit = false
 	private var updatePending = false
+	private var chartPoint: LatLon? = null
 
 	var isInSync = false
 		private set
@@ -85,6 +88,32 @@ class TrackMapSync(private val app: OsmandApplication) :
 
 	fun canFollowChart(client: TrackMapSyncClient): Boolean {
 		return isInSync && getActiveScreen()?.client === client && getTarget(client) != null
+	}
+
+	fun followChartPoint(client: TrackMapSyncClient, lat: Double, lon: Double) {
+		if (!canFollowChart(client)) {
+			return
+		}
+		val mapView = mapView ?: return
+		val tileBox = mapView.rotatedTileBox
+		val visible = mapView.calculateFitArea()?.takeIf { !it.isEmpty }
+			?: Rect(0, 0, tileBox.pixWidth, tileBox.pixHeight)
+		visible.inset(visible.width() / 10, visible.height() / 10)
+		val pixel = NativeUtilities.getPixelFromLatLon(mapView.mapRenderer, tileBox, lat, lon)
+		if (visible.contains(pixel.x.toInt(), pixel.y.toInt())) {
+			return
+		}
+		val point = LatLon(lat, lon)
+		val thread = mapView.animatedDraggingThread
+		if (thread.isAnimating) {
+			if (mapView.mapRenderer == null && point == chartPoint) {
+				thread.stopAnimatingSync()
+			}
+			mapView.setLatLon(lat, lon)
+		} else {
+			thread.startMoving(lat, lon, mapView.zoom, mapView.zoomFloatPart)
+		}
+		chartPoint = point
 	}
 
 	fun onTargetChanged(client: TrackMapSyncClient) {
@@ -239,6 +268,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 		app.mapViewTrackingUtilities.mapDisplayPositionManager.updateMapDisplayPosition(true)
 		val area = mapView.calculateFitArea()
 		if (area == null || area.isEmpty) {
+			lastFit = null
 			return
 		}
 		val fit = lastFit

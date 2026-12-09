@@ -389,7 +389,6 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 			@Override
 			public void onTwoFingerTap() {
-				//afterTwoFingersTap = true;
 				if (blockTwoFingersTap) {
 					return;
 				}
@@ -1975,7 +1974,6 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 		MapRendererView renderer = getMapRenderer();
 		if (!rotate && renderer != null && elevationAngle < DEFAULT_ELEVATION_ANGLE) {
-			// The map is drawn under the status bar, but the route is not to be fitted there
 			int statusBarPx = routeMenu && tileBoxHeightPx > 0 ? getStatusBarInsetPx() : 0;
 			float centerX = tb.getCenterPixelX() + dx;
 			float areaTop = tb.getCenterPixelY() + dy - tbh / 2f + statusBarPx;
@@ -2738,13 +2736,11 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 						setZoomAndAnimationImpl(initialViewport.getZoom(), 0, initialViewport.getZoomFloatPart(), multiTouchFirstX, multiTouchFirstY);
 						initialFirstLocation = new PointI(firstTouchLocationX, firstTouchLocationY);
 					}
-					// Scale and shift around the pinch center
 					double scale = limitMagnificationScale(relativeToStart);
 					if (mapRenderer.setViewportScale(scale, false)) {
 						appliedMagnificationScale = scale;
 					}
 					mapRenderer.setViewportShift(multiTouchFirstX, getViewHeight() - multiTouchFirstY,  false);
-					// Re-center so the same initial tile stays under the finger
 					mapRenderer.setMapTarget(new PointI(multiTouchFirstX, multiTouchFirstY), initialFirstLocation);
 					float calcRotate = initialViewport.getRotate() + relAngle;
 					rotateToAnimate(calcRotate, multiTouchCenterX, multiTouchCenterY);

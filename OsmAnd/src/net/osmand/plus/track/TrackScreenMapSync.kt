@@ -99,6 +99,10 @@ class TrackScreenMapSync(
 		return sync.canFollowChart(this)
 	}
 
+	fun followChartPoint(lat: Double, lon: Double) {
+		sync.followChartPoint(this, lat, lon)
+	}
+
 	fun getSyncToSave(): Boolean {
 		return sync.getSyncToSave(this)
 	}

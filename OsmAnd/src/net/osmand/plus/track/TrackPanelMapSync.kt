@@ -5,7 +5,6 @@ import android.view.View
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.base.ContextMenuFragment
-import net.osmand.plus.base.ContextMenuFragment.MenuState
 import net.osmand.plus.helpers.AndroidUiHelper
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
@@ -21,13 +20,7 @@ class TrackPanelMapSync(
 
 	private val app = fragment.requireActivity().application as OsmandApplication
 	private val positionManager = app.mapViewTrackingUtilities.mapDisplayPositionManager
-	private val mapSync = TrackScreenMapSync.forFragment(fragment, start, {
-		if (fragment.isPortrait && fragment.currentMenuState == MenuState.FULL_SCREEN) {
-			null
-		} else {
-			target.get()
-		}
-	}, coveredRects)
+	private val mapSync = TrackScreenMapSync.forFragment(fragment, start, target, coveredRects)
 	private var menuPosY = 0
 
 	fun onHiddenChanged(hidden: Boolean) {
@@ -56,8 +49,8 @@ class TrackPanelMapSync(
 		mapSync.unbindButton()
 	}
 
-	fun canFollowChart(): Boolean {
-		return mapSync.canFollowChart()
+	fun followChartPoint(lat: Double, lon: Double) {
+		mapSync.followChartPoint(lat, lon)
 	}
 
 	fun getSyncToSave(): Boolean {

@@ -1022,7 +1022,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			fragmentsHelper.dismissSettingsScreens();
 		}
 		if (status != 0) {
-			// always enable and follow and let calculate it (i.e.GPS is not accessible in a garage)
 			Location loc = new Location("map");
 			loc.setLatitude(mapView.getLatitude());
 			loc.setLongitude(mapView.getLongitude());
@@ -1041,7 +1040,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			if (dashboardOnMap.isVisible()) {
 				dashboardOnMap.hideDashboard();
 			}
-			// remember if map should come back to isMapLinkedToLocation=true
 			getMapViewTrackingUtilities().setMapLinkedToLocation(false);
 			if (mapLabelToShow != null && !mapLabelToShow.contextMenuDisabled()) {
 				mapContextMenu.setMapCenter(latLonToShow);
