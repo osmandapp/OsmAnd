@@ -55,6 +55,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -241,9 +242,21 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	public SaveGpxResult saveDataToGpx(@NonNull File dir) {
 		savesInProgress.incrementAndGet();
 		try {
+			waitForQueuedTrackPoints();
 			return saveRecordedData(dir);
 		} finally {
 			savesInProgress.decrementAndGet();
+		}
+	}
+
+	// wait outside the lock, which the writer needs too: the save must include every point recorded before it
+	private void waitForQueuedTrackPoints() {
+		try {
+			trackWriter.submit(() -> {}).get();
+		} catch (ExecutionException e) {
+			log.error(e.getMessage(), e);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
 		}
 	}
 
