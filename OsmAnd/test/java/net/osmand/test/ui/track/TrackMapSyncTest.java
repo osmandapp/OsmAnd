@@ -59,7 +59,9 @@ public class TrackMapSyncTest extends AndroidTest {
 
 	private static class FakeClient implements TrackMapSyncClient {
 
-		private final KQuadRect target;
+		@Nullable
+		private KQuadRect target;
+
 		FakeClient(@Nullable KQuadRect target) {
 			this.target = target;
 		}
@@ -119,7 +121,6 @@ public class TrackMapSyncTest extends AndroidTest {
 			button = new TrackMapSyncButton(app);
 			button.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 			client = createClient(SHIFT_PART);
-			openClient(client, TrackMapSyncStart.OFF);
 			mapSync.bindButton(button, false);
 		});
 	}
@@ -136,7 +137,7 @@ public class TrackMapSyncTest extends AndroidTest {
 			mapView.setLatLon(latitudeBefore, longitudeBefore);
 			mapView.setIntZoom(zoomBefore);
 			tracking.setMapLinkedToLocation(mapLinkedBefore);
-			mapSync.turnOff();
+			mapSync.onExplicitMapMove();
 		});
 		settings.DO_NOT_USE_ANIMATIONS.set(noAnimationsBefore);
 		settings.SHOW_SUGGEST_MAP_DIALOG.set(suggestMapBefore);
@@ -225,6 +226,27 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
+	public void syncStartOverOpenScreenContinuesItsSync() {
+		settle(() -> {
+			openClient(client, TrackMapSyncStart.OFF);
+			openClient(far, TrackMapSyncStart.SYNC);
+		});
+		assertFalse(mapSync.isInSync());
+		assertAtStart();
+	}
+
+	@Test
+	public void targetGoneTurnsSyncOff() {
+		FakeClient emptied = createClient(-SHIFT_PART);
+		openInSync(emptied);
+		settle(() -> {
+			emptied.target = null;
+			mapSync.onTargetChanged(emptied);
+		});
+		assertFalse(mapSync.isInSync());
+	}
+
+	@Test
 	public void syncStartWhileLinkedToLocationStartsOff() {
 		settle(() -> {
 			tracking.setMapLinkedToLocation(true);
@@ -257,9 +279,12 @@ public class TrackMapSyncTest extends AndroidTest {
 		assertTrue(mapSync.isInSync());
 		assertTrue(canFollowChart(far));
 		assertFalse(canFollowChart(client));
-		runOnMain(() -> mapSync.turnOff());
+		runOnMain(() -> mapSync.onExplicitMapMove());
 		assertFalse(canFollowChart(far));
-		settle(() -> openClient(withoutTarget, TrackMapSyncStart.SYNC));
+		settle(() -> {
+			mapSync.turnOn();
+			openClient(withoutTarget, TrackMapSyncStart.SYNC);
+		});
 		assertTrue(mapSync.isInSync());
 		assertFalse(canFollowChart(withoutTarget));
 		assertFalse(canFollowChart(far));
@@ -339,10 +364,8 @@ public class TrackMapSyncTest extends AndroidTest {
 
 	@Test
 	public void buttonClickTurnsSyncOnUnlinksFromMyLocationAndFits() {
-		runOnMain(() -> {
-			mapSync.turnOff();
-			tracking.setMapLinkedToLocation(true);
-		});
+		settle(() -> openClient(client, TrackMapSyncStart.OFF));
+		runOnMain(() -> tracking.setMapLinkedToLocation(true));
 		assertFalse(mapSync.isInSync());
 		settle(() -> button.performClick());
 		assertTrue(mapSync.isInSync());
@@ -396,7 +419,10 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	private void turnSyncOn() {
-		settle(() -> mapSync.turnOn());
+		settle(() -> {
+			openClient(client, TrackMapSyncStart.OFF);
+			mapSync.turnOn();
+		});
 		assertTrue(mapSync.isInSync());
 	}
 
@@ -408,16 +434,15 @@ public class TrackMapSyncTest extends AndroidTest {
 
 	private void openClient(@NonNull FakeClient fakeClient, @NonNull TrackMapSyncStart start) {
 		openedClients.add(fakeClient);
-		mapSync.open(fakeClient, start);
+		mapSync.open(fakeClient, start, null);
 		mapSync.setShown(fakeClient, true);
 		mapSync.onVisibleAreaChanged(fakeClient);
 	}
 
 	private void openPending(@NonNull FakeClient fakeClient) {
 		openedClients.add(fakeClient);
-		mapSync.open(fakeClient, TrackMapSyncStart.OFF);
+		mapSync.open(fakeClient, TrackMapSyncStart.FIT_ONCE, null);
 		mapSync.setShown(fakeClient, true);
-		mapSync.positionOnce(fakeClient);
 	}
 
 	private void openStacked() {

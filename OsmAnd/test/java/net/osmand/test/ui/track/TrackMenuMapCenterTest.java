@@ -1136,7 +1136,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	public void testTrackTabChartPointKeepsMapWhenSyncOff() throws Throwable {
 		openTrackTab();
 		zoomIntoTrack();
-		onTrackMenu(fragment -> getTrackMapSync().turnOff());
+		onTrackMenu(fragment -> getTrackMapSync().onExplicitMapMove());
 		LatLon target = getMapTarget();
 		TrkSegment segment = selectedGpxFile.getGpxFile().getTracks().get(0).getSegments().get(0);
 		List<WptPt> points = segment.getPoints();
