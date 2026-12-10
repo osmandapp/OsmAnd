@@ -17,6 +17,7 @@ public class MeasurementCommandManager {
 	private final Deque<MeasurementModeCommand> redoCommands = new LinkedList<>();
 
 	private int changesCounter;
+	private Runnable changeListener;
 
 	public boolean hasChanges() {
 		return changesCounter != 0;
@@ -40,11 +41,16 @@ public class MeasurementCommandManager {
 		redoCommands.clear();
 	}
 
+	public void setChangeListener(@Nullable Runnable changeListener) {
+		this.changeListener = changeListener;
+	}
+
 	public boolean execute(MeasurementModeCommand command) {
 		if (command.execute()) {
 			undoCommands.push(command);
 			redoCommands.clear();
 			changesCounter++;
+			notifyChanged();
 			return true;
 		}
 		return false;
@@ -52,7 +58,11 @@ public class MeasurementCommandManager {
 
 	public boolean update(MeasurementModeCommand command) {
 		MeasurementModeCommand prevCommand = undoCommands.peek();
-		return prevCommand != null && prevCommand.update(command);
+		boolean updated = prevCommand != null && prevCommand.update(command);
+		if (updated) {
+			notifyChanged();
+		}
+		return updated;
 	}
 
 	@Nullable
@@ -62,6 +72,7 @@ public class MeasurementCommandManager {
 			redoCommands.push(command);
 			command.undo();
 			changesCounter--;
+			notifyChanged();
 			return command.getType();
 		}
 		return null;
@@ -74,9 +85,16 @@ public class MeasurementCommandManager {
 			undoCommands.push(command);
 			command.redo();
 			changesCounter++;
+			notifyChanged();
 			return command.getType();
 		}
 		return null;
+	}
+
+	private void notifyChanged() {
+		if (changeListener != null) {
+			changeListener.run();
+		}
 	}
 
 	public void setMeasurementLayer(MeasurementToolLayer layer) {

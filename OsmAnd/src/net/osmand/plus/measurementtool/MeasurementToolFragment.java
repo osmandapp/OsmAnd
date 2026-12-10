@@ -349,8 +349,10 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			public void refresh() {
 				measurementLayer.refreshMap();
 				updateDistancePointsText();
+				mapSync.onTargetChanged();
 			}
 		});
+		editingCtx.getCommandManager().setChangeListener(mapSync::onTargetChanged);
 		editingCtx.setupRouteSettingsListener();
 
 		measurementLayer.setEditingCtx(editingCtx);
@@ -689,9 +691,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private void collapseInfoIfNotEnoughPoints() {
 		int pointsCount = editingCtx.getPointsCount();
-		if (pointsCount < 1) {
-			mapSync.onTargetChanged();
-		}
 		if (isCurrentInfoType(InfoType.GRAPH) && pointsCount < 2) {
 			collapseInfoView();
 		} else if (pointsCount < 1) {
@@ -855,6 +854,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		layer.setOnSingleTapListener(null);
 		layer.setOnEnterMovePointModeListener(null);
 		layer.setOnExplicitMapMoveListener(null);
+		editingCtx.getCommandManager().setChangeListener(null);
 		mainContentView = null;
 	}
 
@@ -1152,7 +1152,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		MeasurementToolLayer measurementLayer = getMeasurementLayer();
 		editingCtx.getCommandManager().execute(new ClearPointsCommand(measurementLayer, ALL));
 		editingCtx.cancelSnapToRoad();
-		mapSync.onTargetChanged();
 		collapseInfoViewIfExpanded();
 		updateUndoRedoButton(false, redoBtn);
 		disable(upDownBtn);
@@ -1451,16 +1450,28 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	public void addNewGpxData(GpxFile gpxFile) {
+		addNewGpxData(gpxFile, true);
+	}
+
+	private void addNewGpxData(GpxFile gpxFile, boolean trackOpened) {
 		GpxData gpxData = setupGpxData(gpxFile);
 		initMeasurementMode(gpxData, true);
-		if (gpxData != null) {
+		if (gpxData != null && trackOpened) {
 			mapSync.onTrackOpened();
+		} else {
+			mapSync.onTargetChanged();
 		}
 	}
 
 	@Nullable
 	private KQuadRect getMapSyncTarget() {
-		return editingCtx.getPointsCount() > 0 ? getTrackRect() : null;
+		if (editingCtx.getPointsCount() > 0) {
+			return getTrackRect();
+		}
+		GpxData gpxData = editingCtx.getGpxData();
+		GpxFile gpxFile = gpxData != null ? gpxData.getGpxFile() : null;
+		boolean waypointsOnly = gpxFile != null && gpxFile.hasWptPt() && !gpxFile.hasTrkPt() && !gpxFile.hasRtePt();
+		return waypointsOnly ? gpxFile.getRect() : null;
 	}
 
 	@NonNull
@@ -2310,7 +2321,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		if (!approximationMode || !editingCtx.getCommandManager().update(command)) {
 			editingCtx.getCommandManager().execute(command);
 		}
-		mapSync.onTargetChanged();
 		collapseInfoViewIfExpanded();
 		updateSnapToRoadControls();
 	}
@@ -2408,7 +2418,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 					updateUndoRedoCommonStuff();
 
 					GpxFileLoaderTask.loadGpxFile(new File(savedFilePath), mapActivity, gpxFile -> {
-						addNewGpxData(gpxFile);
+						addNewGpxData(gpxFile, false);
 						return true;
 					});
 				}

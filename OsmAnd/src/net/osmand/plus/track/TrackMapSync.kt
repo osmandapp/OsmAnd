@@ -102,6 +102,10 @@ class TrackMapSync(private val app: OsmandApplication) :
 		}
 	}
 
+	fun hasTarget(client: TrackMapSyncClient): Boolean {
+		return findScreen(client)?.target != null
+	}
+
 	fun canFollowChart(client: TrackMapSyncClient): Boolean {
 		val screen = getActiveScreen() ?: return false
 		return isInSync && screen.client === client && screen.target != null
@@ -114,11 +118,12 @@ class TrackMapSync(private val app: OsmandApplication) :
 		val mapView = mapView ?: return
 		val tileBox = mapView.rotatedTileBox
 		val visible = mapView.calculateFitArea()?.takeIf { !it.isEmpty }
-			?: Rect(0, 0, tileBox.pixWidth, tileBox.pixHeight)
-		visible.inset(visible.width() / 10, visible.height() / 10)
-		val pixel = NativeUtilities.getPixelFromLatLon(mapView.mapRenderer, tileBox, lat, lon)
-		if (visible.contains(pixel.x.toInt(), pixel.y.toInt())) {
-			return
+		if (visible != null) {
+			visible.inset(visible.width() / 10, visible.height() / 10)
+			val pixel = NativeUtilities.getPixelFromLatLon(mapView.mapRenderer, tileBox, lat, lon)
+			if (visible.contains(pixel.x.toInt(), pixel.y.toInt())) {
+				return
+			}
 		}
 		val point = LatLon(lat, lon)
 		val thread = mapView.animatedDraggingThread

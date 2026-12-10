@@ -371,7 +371,7 @@ class TrackScreenMapSync private constructor(
 
 	private fun updateButtonVisibility() {
 		val button = button ?: return
-		AndroidUiHelper.updateVisibility(button, shown && buttonAvailable?.asBoolean != false)
+		AndroidUiHelper.updateVisibility(button, shown && sync.hasTarget(this) && buttonAvailable?.asBoolean != false)
 	}
 
 	private fun isNightMode(): Boolean {
