@@ -201,17 +201,10 @@ public class QuickSearchListItem {
 				LatLon latLon = searchResult.location;
 				return PointDescription.getLocationNamePlain(app, latLon.getLatitude(), latLon.getLongitude());
 			case POI:
-				SearchSettings settings = searchResult.requiredSearchPhrase.getSettings();
 				Amenity amenity = (Amenity) searchResult.object;
-				if (amenity.isRouteTrack()) {
-					return AmenityMenuController.getNameStr(amenity, settings.getLang(), settings.isTransliterate());
-				}
-				String name = amenity.getName(settings.getLang(), settings.isTransliterate());
-				if (Algorithms.isEmpty(name)) {
-					return amenity.getSubTypeStr();
-				} else {
-					return name;
-				}
+				SearchSettings settings = searchResult.requiredSearchPhrase.getSettings();
+				String name = AmenityMenuController.getNameStr(amenity, settings.getLang(), settings.isTransliterate());
+				return Algorithms.isEmpty(name) ? amenity.getSubTypeStr() : name;
 		}
 		return searchResult.localeName;
 	}

@@ -225,17 +225,17 @@ public class AmenityMenuController extends MenuController {
 		if (Algorithms.isNotEmpty(ref) && !ref.equals(name)) {
 			return Algorithms.isBlank(name) ? ref : name + " (" + ref + ")";
 		}
-		if (Algorithms.isEmpty(name) && amenity.getSubType().equalsIgnoreCase("atm")) {
-			// Could also be used in QuickSearchListItem and RenderedObjectMenuController
-			String operator = amenity.getAdditionalInfo("operator");
-			if (!Algorithms.isEmpty(operator)) {
-				name = operator;
-			}
-		}
+		name = getNameOrOperator(name, amenity.getSubType(), amenity.getAdditionalInfo(Amenity.OPERATOR));
 		if (Algorithms.isEmpty(name) && amenity.isRouteTrack()) {
 			name = amenity.getAdditionalInfo(Amenity.ROUTE_ID);
 		}
 		return name;
+	}
+
+	@NonNull
+	public static String getNameOrOperator(@NonNull String name, @Nullable String subType, @Nullable String operator) {
+		return Algorithms.isEmpty(name) && "atm".equalsIgnoreCase(subType) && Algorithms.isNotEmpty(operator)
+				? operator : name; // Used for "ATM" in Amenity Menu, What's here list and Search Results
 	}
 
 	@NonNull
