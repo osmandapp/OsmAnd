@@ -4,17 +4,16 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.appbar.MaterialToolbar;
 
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -65,25 +64,20 @@ public class ConfigureMenuRootFragment extends BaseFullScreenFragment {
 	}
 
 	private void setupToolbar(@NonNull View view) {
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		MaterialToolbar toolbar = view.findViewById(R.id.toolbar);
 		toolbar.setBackgroundColor(ColorUtilities.getListBgColor(app, nightMode));
 
-		ImageButton button = view.findViewById(R.id.close_button);
-		button.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(app)));
-		button.setOnClickListener(v -> {
+		setupToolbar(toolbar, getString(R.string.ui_customization), v -> {
 			FragmentManager manager = getFragmentManager();
 			if (manager != null) {
 				manager.popBackStack();
 			}
 		});
-		TextView title = view.findViewById(R.id.toolbar_title);
-		title.setText(R.string.ui_customization);
-		title.setTextColor(getColor(nightMode ? R.color.text_color_primary_dark : R.color.list_background_color_dark));
+		toolbar.setNavigationIconTint(getColor(R.color.icon_color_default_light));
+		toolbar.setTitleTextColor(getColor(nightMode ? R.color.text_color_primary_dark : R.color.list_background_color_dark));
 
-		TextView subTitle = view.findViewById(R.id.toolbar_subtitle);
-		subTitle.setText(appMode.toHumanString());
-		subTitle.setTextColor(getColor(R.color.text_color_secondary_light));
-		AndroidUiHelper.updateVisibility(subTitle, true);
+		toolbar.setSubtitle(appMode.toHumanString());
+		toolbar.setSubtitleTextColor(getColor(R.color.text_color_secondary_light));
 	}
 
 	private void setupRecyclerView(@NonNull View view) {

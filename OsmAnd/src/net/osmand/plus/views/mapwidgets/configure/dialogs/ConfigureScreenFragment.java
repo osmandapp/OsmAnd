@@ -2,9 +2,10 @@ package net.osmand.plus.views.mapwidgets.configure.dialogs;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -123,30 +124,35 @@ public class ConfigureScreenFragment extends BaseFullScreenFragment implements C
 
 	private void setupToolbar(@NonNull View view) {
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-
-		ImageButton backButton = toolbar.findViewById(R.id.back_button);
-		backButton.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(app)));
-		backButton.setOnClickListener(v -> {
+		setupToolbar(toolbar, getString(R.string.map_widget_config), v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
 
-		ImageButton profilesButton = toolbar.findViewById(R.id.profiles_button);
-		profilesButton.setImageDrawable(getPaintedIcon(appMode.getIconRes(), appMode.getProfileColor(nightMode)));
-		profilesButton.setOnClickListener(v -> {
+		MenuItem profilesItem = toolbar.getMenu().add(Menu.NONE, R.id.profiles_button, Menu.NONE, R.string.switch_profile);
+		profilesItem.setIcon(getPaintedIcon(appMode.getIconRes(), appMode.getProfileColor(nightMode)));
+		profilesItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		profilesItem.setOnMenuItemClickListener(item -> {
 			FragmentManager manager = getFragmentManager();
 			if (manager != null) {
 				SelectAppModesBottomSheetDialogFragment.showInstance(manager,
 						ConfigureScreenFragment.this, isUsedOnMap(), appMode, true);
 			}
+			return true;
 		});
-		ImageButton actionsButton = toolbar.findViewById(R.id.actions_button);
-		actionsButton.setOnClickListener(v -> openActionMenu(actionsButton));
+
+		MenuItem actionsItem = toolbar.getMenu().add(Menu.NONE, R.id.actions_button, Menu.NONE, R.string.shared_string_menu);
+		actionsItem.setIcon(getContentIcon(R.drawable.ic_overflow_menu_white));
+		actionsItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		actionsItem.setOnMenuItemClickListener(item -> {
+			openActionMenu(toolbar.findViewById(R.id.actions_button));
+			return true;
+		});
 	}
 
-	private void openActionMenu(@NonNull ImageButton actionButton) {
+	private void openActionMenu(@NonNull View actionButton) {
 		List<PopUpMenuItem> items = new ArrayList<>();
 
 		items.add(new PopUpMenuItem.Builder(app)

@@ -13,6 +13,7 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import net.osmand.telegram.R
 import net.osmand.telegram.TelegramSettings.*
+import net.osmand.telegram.helpers.FontCache
 
 class ProxySettingsDialogFragment : BaseDialogFragment() {
 
@@ -44,6 +45,8 @@ class ProxySettingsDialogFragment : BaseDialogFragment() {
 		mainView.findViewById<Toolbar>(R.id.toolbar).apply {
 			navigationIcon = uiUtils.getThemedIcon(R.drawable.ic_arrow_back)
 			setNavigationOnClickListener { dismiss() }
+			val titleTypeface = FontCache.getRobotoMonoBold(app)
+			(0 until childCount).map { getChildAt(it) }.filterIsInstance<TextView>().forEach { it.typeface = titleTypeface }
 		}
 
 		selectedProxyType = settings.currentProxyPref.type

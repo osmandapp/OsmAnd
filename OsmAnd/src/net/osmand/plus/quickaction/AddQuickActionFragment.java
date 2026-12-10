@@ -6,12 +6,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -54,9 +53,9 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 	private AddQuickActionsAdapter adapter;
 	private ImageButton clearSearchQuery;
 	private EditText searchEditText;
-	private ImageView backButton;
-	private TextView title;
-	private ImageView searchButton;
+	private Toolbar toolbar;
+	private View searchContainer;
+	private MenuItem searchItem;
 	private RecyclerView recyclerView;
 
 	private AddQuickActionController controller;
@@ -140,21 +139,15 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 	}
 
 	private void setupToolbar(@NonNull View view) {
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(R.string.dialog_add_action_title);
-
-		backButton = toolbar.findViewById(R.id.back_button);
-		backButton.setOnClickListener(v -> backPressedCallback.handleOnBackPressed());
-
-		searchButton = toolbar.findViewById(R.id.search_button);
-		searchButton.setOnClickListener(v -> setSearchMode(true));
-		searchButton.setImageDrawable(getContentIcon(R.drawable.ic_action_search_dark));
+		toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setNavigationOnClickListener(v -> backPressedCallback.handleOnBackPressed());
+		searchItem = addToolbarAction(toolbar, R.string.shared_string_search,
+				getContentIcon(R.drawable.ic_action_search_dark), () -> setSearchMode(true));
 		updateToolbar();
 	}
 
 	private void setupSearchBar(@NonNull View view) {
-		View searchContainer = view.findViewById(R.id.search_container);
+		searchContainer = view.findViewById(R.id.search_container);
 		clearSearchQuery = searchContainer.findViewById(R.id.clearButton);
 		clearSearchQuery.setVisibility(View.GONE);
 		clearSearchQuery.setImageDrawable(getContentIcon(R.drawable.ic_action_cancel));
@@ -191,10 +184,11 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 	}
 
 	private void updateToolbar() {
-		backButton.setImageDrawable(getContentIcon(searchMode ? AndroidUtils.getNavigationIconResId(app) : R.drawable.ic_action_close));
-		backButton.setContentDescription(app.getString(searchMode ? R.string.access_shared_string_navigate_up : R.string.shared_string_close));
-		AndroidUiHelper.setVisibility(searchMode ? View.GONE : View.VISIBLE, searchButton, title);
-		AndroidUiHelper.setVisibility(searchMode ? View.VISIBLE : View.GONE, searchEditText);
+		toolbar.setNavigationIcon(searchMode ? AndroidUtils.getNavigationIconResId(toolbar.getContext()) : R.drawable.ic_action_close);
+		toolbar.setNavigationContentDescription(searchMode ? R.string.access_shared_string_navigate_up : R.string.shared_string_close);
+		toolbar.setTitle(searchMode ? null : getString(R.string.dialog_add_action_title));
+		searchItem.setVisible(!searchMode);
+		AndroidUiHelper.setVisibility(searchMode ? View.VISIBLE : View.GONE, searchContainer);
 		if (searchMode) {
 			searchEditText.requestFocus();
 			AndroidUtils.showSoftKeyboard(requireActivity(), searchEditText);

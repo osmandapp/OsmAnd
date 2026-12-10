@@ -6,15 +6,15 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
-import androidx.core.content.ContextCompat;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -56,10 +56,10 @@ public class SearchMyPlacesTracksFragment extends SearchTrackBaseFragment implem
 
 	public static final String TAG = SearchMyPlacesTracksFragment.class.getSimpleName();
 
-	private ImageButton selectButton;
-	private ImageButton actionButton;
+	private Toolbar toolbar;
+	private MenuItem selectItem;
+	private MenuItem actionItem;
 	private View searchContainer;
-	private TextView selectedCountTv;
 	private SmartFolder smartFolder;
 	private TrackFolder currentFolder;
 	private DialogButton resetAllButton;
@@ -135,17 +135,20 @@ public class SearchMyPlacesTracksFragment extends SearchTrackBaseFragment implem
 			if (saveButton != null) {
 				saveButton.setEnabled(enableSaveButton);
 			}
-			AndroidUiHelper.setVisibility(selectionMode ? View.VISIBLE : View.GONE, selectButton, actionButton, selectedCountTv);
+			selectItem.setVisible(selectionMode);
+			actionItem.setVisible(selectionMode);
 			AndroidUiHelper.setVisibility(!selectionMode ? View.VISIBLE : View.GONE, searchContainer);
 			if (selectionMode) {
 				boolean allTracksSelected = areAllTracksSelected();
 
 				int iconId = allTracksSelected ? R.drawable.ic_action_deselect_all : R.drawable.ic_action_select_all;
-				selectButton.setImageDrawable(getIcon(iconId));
-				selectButton.setContentDescription(getString(allTracksSelected ? R.string.shared_string_deselect_all : R.string.shared_string_select_all));
+				selectItem.setIcon(getIcon(iconId));
+				selectItem.setTitle(allTracksSelected ? R.string.shared_string_deselect_all : R.string.shared_string_select_all);
 
 				String count = String.valueOf(selectionHelper.getSelectedItems().size());
-				selectedCountTv.setText(count);
+				toolbar.setTitle(count);
+			} else {
+				toolbar.setTitle(null);
 			}
 			AndroidUiHelper.setVisibility(smartFolder == null ? View.GONE : View.VISIBLE, bottomButtonsContainer);
 		});
@@ -218,26 +221,28 @@ public class SearchMyPlacesTracksFragment extends SearchTrackBaseFragment implem
 	protected void setupToolbar(@NonNull View view) {
 		super.setupToolbar(view);
 
-		selectedCountTv = view.findViewById(R.id.selected_count);
-		selectedCountTv.setTextColor(ContextCompat.getColor(app, R.color.card_and_list_background_light));
-
 		searchContainer = view.findViewById(R.id.search_container);
-		selectButton = view.findViewById(R.id.select_all_button);
-		selectButton.setOnClickListener(v -> {
+		toolbar = view.findViewById(R.id.toolbar);
+		toolbar.getMenu().clear();
+		selectItem = addToolbarAction(toolbar, R.string.shared_string_select_all, getIcon(R.drawable.ic_action_select_all), () -> {
 			Set<TrackItem> items = adapter.getFilteredItems();
 			selectionHelper.onItemsSelected(items, !areAllTracksSelected());
 			updateItems(items);
 		});
 
-		actionButton = view.findViewById(R.id.action_button);
-		actionButton.setOnClickListener(v -> {
+		actionItem = toolbar.getMenu().add(Menu.NONE, R.id.toolbar_more_action, Menu.NONE, R.string.shared_string_more_actions);
+		actionItem.setIcon(getIcon(R.drawable.ic_overflow_menu_white));
+		actionItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		actionItem.setOnMenuItemClickListener(item -> {
 			TrackFoldersHelper foldersHelper = getTrackFoldersHelper();
-			if (foldersHelper != null) {
+			View anchor = toolbar.findViewById(R.id.toolbar_more_action);
+			if (foldersHelper != null && anchor != null) {
 				Set<TrackItem> trackItems = selectionHelper.getSelectedItems();
 				SearchMyPlacesTracksFragment currentFragment = SearchMyPlacesTracksFragment.this;
-				foldersHelper.showItemsOptionsMenu(actionButton, null, trackItems, new HashSet<>(),
+				foldersHelper.showItemsOptionsMenu(anchor, null, trackItems, new HashSet<>(),
 						currentFragment, currentFragment, app.getDaynightHelper().isNightMode(ThemeUsageContext.APP));
 			}
+			return true;
 		});
 
 		updateButtonsState();

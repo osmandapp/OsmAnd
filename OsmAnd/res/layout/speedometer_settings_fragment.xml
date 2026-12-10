@@ -8,8 +8,15 @@
 	android:focusable="true"
 	android:orientation="vertical">
 
+	<LinearLayout
+		android:id="@+id/app_bar"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical">
 
-	<include layout="@layout/profile_preference_toolbar_with_switch_action" />
+		<include layout="@layout/profile_preference_toolbar_with_switch" />
+
+	</LinearLayout>
 
 	<ScrollView
 		android:id="@+id/scroll_view"

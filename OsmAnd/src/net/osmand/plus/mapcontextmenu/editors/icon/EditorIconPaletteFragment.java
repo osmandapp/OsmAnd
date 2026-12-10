@@ -5,12 +5,11 @@ import static net.osmand.plus.card.icon.IIconsPaletteController.ALL_ICONS_PROCES
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.EditText;
-import android.widget.ImageButton;
-import android.widget.TextView;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
@@ -50,9 +49,8 @@ public class EditorIconPaletteFragment extends BaseFullScreenDialogFragment impl
 	private EditorIconScreenController controller;
 	private HorizontalChipsView categorySelector;
 	private View searchContainer;
-	private TextView toolbarTitle;
-	private ImageButton backButton;
-	private ImageButton searchButton;
+	private Toolbar toolbar;
+	private MenuItem searchItem;
 	protected View clearSearchQueryButton;
 	protected EditText searchEditText;
 	private View progressBar;
@@ -115,18 +113,10 @@ public class EditorIconPaletteFragment extends BaseFullScreenDialogFragment impl
 		appbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
 		setStatusBarBackgroundColor(ColorUtilities.getStatusBarColor(app, nightMode));
 
-		searchButton = view.findViewById(R.id.action_button);
-		searchButton.setOnClickListener(v -> {
-			controller.enterSearchMode();
-		});
-
-		backButton = view.findViewById(R.id.back_button);
-		backButton.setVisibility(View.VISIBLE);
-		backButton.setOnClickListener((v) -> onBackPressed());
-
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(controller.getToolbarTitle());
+		toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setNavigationOnClickListener((v) -> onBackPressed());
+		searchItem = addToolbarAction(toolbar, R.string.shared_string_search,
+				getIcon(R.drawable.ic_action_search_dark), () -> controller.enterSearchMode());
 	}
 
 	private void setStatusBarBackgroundColor(@ColorInt int color) {
@@ -215,9 +205,9 @@ public class EditorIconPaletteFragment extends BaseFullScreenDialogFragment impl
 		boolean inSearchMode = controller.isInSearchMode();
 		AndroidUiHelper.updateVisibility(categorySelector, !inSearchMode);
 		AndroidUiHelper.updateVisibility(searchContainer, inSearchMode);
-		AndroidUiHelper.updateVisibility(searchButton, !inSearchMode);
-		AndroidUiHelper.updateVisibility(toolbarTitle, !inSearchMode);
-		backButton.setImageResource(getNavigationIconId());
+		searchItem.setVisible(!inSearchMode);
+		toolbar.setTitle(inSearchMode ? null : controller.getToolbarTitle());
+		toolbar.setNavigationIcon(getNavigationIconId());
 		if (inSearchMode) {
 			searchEditText.requestFocus();
 		}

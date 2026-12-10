@@ -3,10 +3,12 @@ package net.osmand.plus.base.dialog;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.*;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 
 import net.osmand.OnResultCallback;
@@ -218,5 +220,35 @@ public interface IOsmAndFragment extends AppModeDependentComponent {
 	@DrawableRes
 	default int getDrawableId(@Nullable String iconName) {
 		return AndroidUtils.getDrawableId(getApp(), iconName);
+	}
+
+	// === App bar ===
+
+	/**
+	 * Title and back navigation of a native app bar. The navigation icon follows the layout
+	 * direction; its tint comes from the toolbar layout.
+	 */
+	default void setupToolbar(@NonNull Toolbar toolbar, @Nullable CharSequence title,
+	                          @NonNull View.OnClickListener onBack) {
+		toolbar.setTitle(title);
+		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(toolbar.getContext()));
+		toolbar.setNavigationOnClickListener(onBack);
+	}
+
+	/**
+	 * Trailing icon action of a native app bar, always shown. {@code titleId} is its content
+	 * description.
+	 */
+	@NonNull
+	default MenuItem addToolbarAction(@NonNull Toolbar toolbar, @StringRes int titleId,
+	                                  @Nullable Drawable icon, @NonNull Runnable onClick) {
+		MenuItem item = toolbar.getMenu().add(titleId);
+		item.setIcon(icon);
+		item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		item.setOnMenuItemClickListener(i -> {
+			onClick.run();
+			return true;
+		});
+		return item;
 	}
 }

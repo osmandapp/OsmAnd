@@ -13,6 +13,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewAnimationUtils;
@@ -318,91 +319,81 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 	}
 
 	private void updateToolbarActions() {
-		TextView tv = dashboardView.findViewById(R.id.toolbar_text);
-		tv.setText("");
+		toolbar.setTitle("");
 		if (isCurrentType(CONFIGURE_MAP)) {
-			tv.setText(R.string.configure_map);
+			toolbar.setTitle(R.string.configure_map);
 		} else if (isCurrentType(UNDERLAY_MAP)) {
-			tv.setText(R.string.map_underlay);
+			toolbar.setTitle(R.string.map_underlay);
 		} else if (isCurrentType(OVERLAY_MAP)) {
-			tv.setText(R.string.map_overlay);
+			toolbar.setTitle(R.string.map_overlay);
 		} else if (isCurrentType(MAPILLARY)) {
-			tv.setText(R.string.street_level_imagery);
+			toolbar.setTitle(R.string.street_level_imagery);
 		} else if (isCurrentType(PANORAMAX)) {
-			tv.setText(R.string.panoramax);
+			toolbar.setTitle(R.string.panoramax);
 		} else if (isCurrentType(CONTOUR_LINES)) {
-			tv.setText(R.string.download_srtm_maps);
+			toolbar.setTitle(R.string.download_srtm_maps);
 		} else if (isCurrentType(OSM_NOTES)) {
-			tv.setText(R.string.osm_notes);
+			toolbar.setTitle(R.string.osm_notes);
 		} else if (isCurrentType(TERRAIN)) {
-			tv.setText(R.string.shared_string_terrain);
+			toolbar.setTitle(R.string.shared_string_terrain);
 		} else if (isCurrentType(RELIEF_3D)) {
-			tv.setText(R.string.relief_3d);
+			toolbar.setTitle(R.string.relief_3d);
 		} else if (isCurrentType(BUILDINGS_3D)) {
-			tv.setText(R.string.enable_3d_objects);
+			toolbar.setTitle(R.string.enable_3d_objects);
 		} else if (isCurrentType(WIKIPEDIA)) {
 			WikipediaPlugin plugin = PluginsHelper.requirePlugin(WikipediaPlugin.class);
-			tv.setText(plugin.getPopularPlacesTitle());
+			toolbar.setTitle(plugin.getPopularPlacesTitle());
 		} else if (isCurrentType(TRAVEL_ROUTES)) {
-			tv.setText(R.string.travel_routes);
+			toolbar.setTitle(R.string.travel_routes);
 		} else if (isCurrentType(TRANSPORT_LINES)) {
-			tv.setText(R.string.rendering_category_transport);
+			toolbar.setTitle(R.string.rendering_category_transport);
 		} else if (isCurrentType(WEATHER)) {
-			tv.setText(R.string.shared_string_weather);
+			toolbar.setTitle(R.string.shared_string_weather);
 		} else if (isCurrentType(WEATHER_LAYER)) {
 			WeatherPlugin plugin = PluginsHelper.getPlugin(WeatherPlugin.class);
 			if (plugin != null) {
 				WeatherBand weatherBand = getMyApplication().getWeatherHelper().getWeatherBand(plugin.getCurrentConfigureBand());
 				if (weatherBand != null) {
-					tv.setText(weatherBand.getMeasurementName());
+					toolbar.setTitle(weatherBand.getMeasurementName());
 				}
 			}
 		} else if (isCurrentType(WEATHER_CONTOURS)) {
-			tv.setText(R.string.shared_string_contours);
+			toolbar.setTitle(R.string.shared_string_contours);
 		} else if (isCurrentType(NAUTICAL_DEPTH)) {
-			tv.setText(R.string.nautical_depth);
+			toolbar.setTitle(R.string.nautical_depth);
 		} else if (isCurrentType(MAP_ROUTES)) {
 			RouteLayersHelper helper = getMyApplication().getRouteLayersHelper();
-			tv.setText(helper.getRoutesTypeName(helper.getSelectedAttrName()));
+			toolbar.setTitle(helper.getRoutesTypeName(helper.getSelectedAttrName()));
 		} else if (isCurrentType(RENDERING_CLASS)) {
 			RouteLayersHelper helper = getMyApplication().getRouteLayersHelper();
 			RenderingClass renderingClass = helper.getSelectedRenderingClass();
 			if (renderingClass != null) {
-				tv.setText(renderingClass.getTitle());
+				toolbar.setTitle(renderingClass.getTitle());
 			}
 		} else if (isCurrentType(COORDINATE_GRID)) {
-			tv.setText(R.string.layer_coordinates_grid);
+			toolbar.setTitle(R.string.layer_coordinates_grid);
 		}
-		ImageView edit = dashboardView.findViewById(R.id.toolbar_edit);
-		edit.setVisibility(View.GONE);
-		ImageView sort = dashboardView.findViewById(R.id.toolbar_sort);
-		sort.setVisibility(View.GONE);
-		ImageView ok = dashboardView.findViewById(R.id.toolbar_ok);
-		ok.setVisibility(View.GONE);
-		ImageView flat = dashboardView.findViewById(R.id.toolbar_flat);
-		flat.setVisibility(View.GONE);
-		ImageView settingsButton = dashboardView.findViewById(R.id.toolbar_settings);
-		settingsButton.setVisibility(View.GONE);
-		ImageView lst = dashboardView.findViewById(R.id.toolbar_list);
-		lst.setVisibility(View.GONE);
-		ImageButton back = dashboardView.findViewById(R.id.toolbar_back);
-		Drawable icBack = getMyApplication().getUIUtilities().getIcon(AndroidUtils.getNavigationIconResId(mapActivity));
-		back.setImageDrawable(icBack);
-		back.setOnClickListener(v -> backPressed());
-
-		if (isCurrentType(DASHBOARD)) {
-			settingsButton.setVisibility(View.VISIBLE);
-			settingsButton.setOnClickListener(v -> {
-				DashboardSettingsDialogFragment.showInstance(mapActivity.getSupportFragmentManager(), true);
-			});
-			lst.setVisibility(View.VISIBLE);
-			lst.setOnClickListener(v -> {
+		toolbar.getMenu().clear();
+		if (isBackButtonVisible()) {
+			Drawable icBack = getMyApplication().getUIUtilities().getIcon(AndroidUtils.getNavigationIconResId(mapActivity));
+			toolbar.setNavigationIcon(icBack);
+			toolbar.setNavigationContentDescription(R.string.back_to_map);
+			toolbar.setNavigationOnClickListener(v -> backPressed());
+		} else {
+			toolbar.setNavigationIcon(R.drawable.ic_navigation_drawer);
+			toolbar.setNavigationContentDescription(R.string.backToMenu);
+			toolbar.setNavigationOnClickListener(v -> {
 				hideDashboard(false);
 				mapActivity.openDrawer();
 			});
+			MenuItem settingsItem = toolbar.getMenu().add(R.string.shared_string_settings);
+			settingsItem.setIcon(R.drawable.ic_configure_screen_dark);
+			settingsItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+			settingsItem.setOnMenuItemClickListener(item -> {
+				DashboardSettingsDialogFragment.showInstance(mapActivity.getSupportFragmentManager(), true);
+				return true;
+			});
 		}
-
-		toolbar.getMenu().clear();
 	}
 
 	private FrameLayout.LayoutParams getActionButtonLayoutParams(int btnSizePx) {
@@ -648,7 +639,6 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 				updateListBackgroundHeight();
 				applyDayNightMode();
 			}
-			mapActivity.findViewById(R.id.toolbar_back).setVisibility(isBackButtonVisible() ? View.VISIBLE : View.GONE);
 			mapActivity.getMapLayers().getMapControlsLayer().hideMapControls();
 
 			updateToolbarActions();

@@ -12,51 +12,17 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/dashboard_map_toolbar"
         android:minHeight="@dimen/dashboard_map_toolbar"
+        android:paddingEnd="4dp"
+        android:theme="@style/ThemeOverlay.AppBarTextAction.DialogButtons"
         android:visibility="gone"
         app:contentInsetLeft="@dimen/toolbar_inset_start"
         app:contentInsetStart="@dimen/toolbar_inset_start"
         app:contentInsetRight="0dp"
         app:contentInsetEnd="0dp"
-        tools:visibility="visible">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <net.osmand.plus.widgets.TextViewEx
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:gravity="center_vertical"
-                android:maxLines="1"
-                android:text="@string/plan_route"
-                android:textColor="?android:textColorSecondary"
-                android:textSize="@dimen/dialog_header_text_size"
-                app:typefaceWeight="medium"/>
-
-            <net.osmand.plus.widgets.TextViewEx
-                android:id="@+id/options_button"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
-                android:ellipsize="end"
-                android:gravity="center_vertical"
-                android:maxLines="1"
-                android:paddingLeft="@dimen/content_padding"
-                android:paddingRight="@dimen/content_padding"
-                android:text="@string/shared_string_options"
-                android:textAllCaps="true"
-                android:textColor="?attr/color_dialog_buttons"
-                android:textSize="@dimen/default_list_text_size"
-                app:typefaceWeight="medium"
-                android:paddingStart="@dimen/content_padding"
-                android:paddingEnd="@dimen/content_padding" />
-        </LinearLayout>
-
-    </androidx.appcompat.widget.Toolbar>
+        app:title="@string/plan_route"
+        app:titleTextAppearance="@style/AppBarTitle"
+        app:titleTextColor="?android:textColorSecondary"
+        tools:visibility="visible" />
 
     <View
         android:id="@+id/toolbar_divider"

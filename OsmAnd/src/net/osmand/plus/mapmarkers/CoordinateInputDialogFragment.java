@@ -22,7 +22,6 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -35,6 +34,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
@@ -248,29 +248,28 @@ public class CoordinateInputDialogFragment extends BaseFullScreenDialogFragment 
 
 		mainView = inflate(R.layout.fragment_coordinate_input_dialog, container, false);
 
-		ImageButton backBtn = mainView.findViewById(R.id.back_button);
-		backBtn.setOnClickListener(view -> quit());
+		Toolbar toolbar = mainView.findViewById(R.id.coordinate_input_toolbar);
+		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
+		toolbar.setNavigationOnClickListener(view -> quit());
 
 		TextView optionsButton = mainView.findViewById(R.id.options_button);
 
 		if (orientationPortrait) {
 			Drawable icBack = getIcon(AndroidUtils.getNavigationIconResId(app), !nightMode ? R.color.activity_background_color_dark : R.color.active_buttons_and_links_text_dark);
-			backBtn.setImageDrawable(icBack);
+			toolbar.setNavigationIcon(icBack);
 			optionsButton.setTextColor(ColorUtilities.getActiveColor(app, nightMode));
-			TextView toolbar = mainView.findViewById(R.id.toolbar_text);
-			toolbar.setTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
-			toolbar.setText(R.string.coord_input_add_point);
+			toolbar.setTitleTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
+			toolbar.setTitle(R.string.coord_input_add_point);
 			setBackgroundColor(R.id.app_bar, !nightMode ? R.color.card_and_list_background_light : R.color.card_and_list_background_dark);
 			setBackgroundColor(mainView, ColorUtilities.getActivityBgColorId(nightMode));
 		} else {
 			int resId = AndroidUtils.getNavigationIconResId(app);
 			int color = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode);
 			Drawable icBack = getIcon(resId, color);
-			backBtn.setImageDrawable(icBack);
+			toolbar.setNavigationIcon(icBack);
 			optionsButton.setTextColor(getColor(!nightMode ? R.color.card_and_list_background_light : R.color.active_color_primary_dark));
-			TextView toolbar = mainView.findViewById(R.id.toolbar_text);
-			toolbar.setTextColor(getColor(!nightMode ? R.color.card_and_list_background_light : R.color.text_color_primary_dark));
-			toolbar.setText(R.string.coord_input_add_point);
+			toolbar.setTitleTextColor(getColor(!nightMode ? R.color.card_and_list_background_light : R.color.text_color_primary_dark));
+			toolbar.setTitle(R.string.coord_input_add_point);
 			setBackgroundColor(R.id.app_bar, !nightMode ? R.color.app_bar_main_light : R.color.card_and_list_background_dark);
 		}
 
@@ -1103,7 +1102,7 @@ public class CoordinateInputDialogFragment extends BaseFullScreenDialogFragment 
 		addButton.setText(R.string.shared_string_add);
 		@ColorRes int colorId = !nightMode ? R.color.active_color_primary_light : R.color.active_color_primary_dark;
 		addButton.setCompoundDrawablesWithIntrinsicBounds(null, null, getIcon(R.drawable.ic_action_type_add, colorId), null);
-		((TextView) mainView.findViewById(R.id.toolbar_text)).setText(R.string.coord_input_add_point);
+		((Toolbar) mainView.findViewById(R.id.coordinate_input_toolbar)).setTitle(R.string.coord_input_add_point);
 	}
 
 	private void enterEditingMode(WptPt wptPt) {
@@ -1132,7 +1131,7 @@ public class CoordinateInputDialogFragment extends BaseFullScreenDialogFragment 
 			updateSideOfTheWorldBtn(mainView.findViewById(R.id.lon_side_of_the_world_btn), true);
 		}
 		((EditText) mainView.findViewById(R.id.point_name_et)).setText(wptPt.getName());
-		((TextView) mainView.findViewById(R.id.toolbar_text)).setText(R.string.coord_input_edit_point);
+		((Toolbar) mainView.findViewById(R.id.coordinate_input_toolbar)).setTitle(R.string.coord_input_edit_point);
 		TextView addButton = mainView.findViewById(R.id.add_marker_button);
 		addButton.setText(R.string.shared_string_apply);
 		@ColorRes int colorId = !nightMode ? R.color.active_color_primary_light : R.color.active_color_primary_dark;

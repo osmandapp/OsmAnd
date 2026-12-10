@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import net.osmand.PlatformUtil
 import net.osmand.telegram.R
 import net.osmand.telegram.TelegramApplication
+import net.osmand.telegram.helpers.FontCache
 import java.io.*
 import java.lang.ref.WeakReference
 import java.util.*
@@ -32,6 +33,8 @@ class TrackerLogcatActivity : AppCompatActivity() {
         val toolbar = findViewById<Toolbar>(R.id.toolbar).apply {
             navigationIcon = app.uiUtils.getThemedIcon(R.drawable.ic_arrow_back)
             setNavigationOnClickListener { onBackPressed() }
+            val titleTypeface = FontCache.getRobotoMonoBold(app)
+            (0 until childCount).map { getChildAt(it) }.filterIsInstance<TextView>().forEach { it.typeface = titleTypeface }
         }
         setSupportActionBar(toolbar)
         setupIntermediateProgressBar()

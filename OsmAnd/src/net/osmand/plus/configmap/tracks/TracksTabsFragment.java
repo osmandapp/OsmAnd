@@ -4,14 +4,12 @@ import static net.osmand.plus.track.fragments.TrackMenuFragment.TrackMenuTab.OVE
 import static net.osmand.plus.utils.FileUtils.RenameCallback;
 
 import android.app.Dialog;
-import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -52,7 +50,6 @@ import net.osmand.plus.track.helpers.SelectGpxTask.SelectGpxTaskListener;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.track.helpers.save.SaveGpxHelper;
 import net.osmand.plus.utils.AndroidUtils;
-import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.FileUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
@@ -86,7 +83,7 @@ public class TracksTabsFragment extends BaseTracksTabsFragment implements LoadTr
 	private static final String SELECTED_TRACK_PATHS_KEY = "selected_track_paths";
 	private static final String SELECTION_LISTENER_TAG_KEY = "selection_listener_tag";
 
-	private ImageView searchButton;
+	private MenuItem searchItem;
 
 	private DialogButton applyButton;
 	private DialogButton selectionButton;
@@ -177,35 +174,33 @@ public class TracksTabsFragment extends BaseTracksTabsFragment implements LoadTr
 		appbar.setBackgroundColor(ContextCompat.getColor(app, nightMode ? R.color.app_bar_main_dark : R.color.card_and_list_background_light));
 
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		searchButton = toolbar.findViewById(R.id.search);
-		ImageView switchGroup = toolbar.findViewById(R.id.switch_group);
-		ImageView actionsButton = toolbar.findViewById(R.id.actions_button);
+		toolbar.setNavigationIcon(callingFragmentTag == null ? R.drawable.ic_action_close : AndroidUtils.getNavigationIconResId(app));
+		toolbar.setNavigationOnClickListener(v -> onBackPressed());
 
-		switchGroup.setOnClickListener(v -> {
-			FragmentActivity activity = getActivity();
-			if (activity != null) {
-				TrackGroupsBottomSheet.showInstance(activity.getSupportFragmentManager(), this);
-			}
-		});
-		actionsButton.setOnClickListener(this::showOptionsMenu);
-		searchButton.setOnClickListener((v) -> {
+		int iconColorId = nightMode ? R.color.icon_color_default_dark : R.color.icon_color_default_light;
+		searchItem = addToolbarAction(toolbar, R.string.search_button, getIcon(R.drawable.ic_action_search_dark, iconColorId), () -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				SearchTrackItemsFragment.showInstance(activity.getSupportFragmentManager(), this, true, isUsedOnMap());
 			}
 		});
-		ImageButton backButton = toolbar.findViewById(R.id.back_button);
-		backButton.setImageResource(callingFragmentTag == null ? R.drawable.ic_action_close : AndroidUtils.getNavigationIconResId(app));
-		backButton.setOnClickListener(v -> onBackPressed());
-
-		int iconColor = ColorUtilities.getColor(app, nightMode ? R.color.icon_color_default_dark : R.color.icon_color_default_light);
-		switchGroup.setImageTintList(ColorStateList.valueOf(iconColor));
-		actionsButton.setImageTintList(ColorStateList.valueOf(iconColor));
+		addToolbarAction(toolbar, R.string.switch_folder, getIcon(R.drawable.ic_action_list_folders, iconColorId), () -> {
+			FragmentActivity activity = getActivity();
+			if (activity != null) {
+				TrackGroupsBottomSheet.showInstance(activity.getSupportFragmentManager(), this);
+			}
+		});
+		MenuItem actionsItem = toolbar.getMenu().add(Menu.NONE, R.id.actions_button, Menu.NONE, R.string.shared_string_more_actions);
+		actionsItem.setIcon(getIcon(R.drawable.ic_overflow_menu_white, iconColorId));
+		actionsItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		actionsItem.setOnMenuItemClickListener(item -> {
+			showOptionsMenu(toolbar.findViewById(R.id.actions_button));
+			return true;
+		});
 
 		if (isSelectTracksMode()) {
-			TextView title = toolbar.findViewById(R.id.toolbar_title);
-			title.setText(R.string.select_tracks);
-			AndroidUiHelper.updateVisibility(actionsButton, false);
+			toolbar.setTitle(R.string.select_tracks);
+			actionsItem.setVisible(false);
 		}
 	}
 
@@ -285,7 +280,7 @@ public class TracksTabsFragment extends BaseTracksTabsFragment implements LoadTr
 			}
 			applyButton.setEnabled(itemsSelectionHelper.hasItemsToApply());
 			TrackTab allTracksTab = trackTabsHelper.getTrackTab(TrackTabType.ALL.name());
-			searchButton.setVisibility(allTracksTab == null ? View.GONE : View.VISIBLE);
+			searchItem.setVisible(allTracksTab != null);
 		}
 	}
 

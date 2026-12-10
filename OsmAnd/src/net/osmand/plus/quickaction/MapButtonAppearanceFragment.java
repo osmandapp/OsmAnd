@@ -6,18 +6,16 @@ import android.text.SpannableString;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
 
 import net.osmand.plus.R;
@@ -112,27 +110,22 @@ public class MapButtonAppearanceFragment extends BaseFullScreenFragment implemen
 	}
 
 	private void setupToolbar(@NonNull View view) {
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		MaterialToolbar toolbar = view.findViewById(R.id.toolbar);
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarSecondaryColor(view.getContext(), nightMode));
 
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(R.string.shared_string_appearance);
-		title.setTextColor(ColorUtilities.getPrimaryTextColor(view.getContext(), nightMode));
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getContentIcon(R.drawable.ic_action_close));
-		closeButton.setOnClickListener(v -> {
+		setupToolbar(toolbar, getString(R.string.shared_string_appearance), v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-		ImageView resetButton = toolbar.findViewById(R.id.action_button);
-		resetButton.setOnClickListener(v -> resetAppearance());
-		resetButton.setImageDrawable(getContentIcon(R.drawable.ic_action_reset));
-		resetButton.setContentDescription(getString(R.string.shared_string_reset));
-		AndroidUiHelper.updateVisibility(resetButton, true);
+		toolbar.setNavigationIcon(getContentIcon(R.drawable.ic_action_close));
+		toolbar.setNavigationIconTint(getColor(R.color.icon_color_default_light));
+		toolbar.setTitleTextColor(ColorUtilities.getPrimaryTextColor(view.getContext(), nightMode));
+
+		addToolbarAction(toolbar, R.string.shared_string_reset,
+				getContentIcon(R.drawable.ic_action_reset), this::resetAppearance);
 	}
 
 	private void setupCards(@NonNull View view) {

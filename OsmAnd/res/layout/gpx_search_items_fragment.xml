@@ -16,25 +16,15 @@
 		<androidx.appcompat.widget.Toolbar
 			android:id="@+id/toolbar"
 			android:layout_width="match_parent"
-			android:layout_height="wrap_content">
+			android:layout_height="wrap_content"
+			android:minHeight="@dimen/toolbar_height"
+			app:contentInsetStartWithNavigation="@dimen/toolbar_height"
+			app:navigationContentDescription="@string/back">
 
-			<LinearLayout
+			<include
+				layout="@layout/search_text_layout"
 				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:orientation="horizontal">
-
-				<ImageButton
-					android:id="@+id/back_button"
-					style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
-					android:layout_width="@dimen/toolbar_height"
-					android:layout_height="@dimen/toolbar_height"
-					android:layout_gravity="center"
-					android:contentDescription="@string/back"
-					app:srcCompat="@drawable/ic_arrow_back" />
-
-				<include layout="@layout/search_text_layout" />
-
-			</LinearLayout>
+				android:layout_height="@dimen/toolbar_height" />
 
 		</androidx.appcompat.widget.Toolbar>
 

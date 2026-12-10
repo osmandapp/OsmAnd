@@ -15,6 +15,7 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
@@ -37,7 +38,6 @@ import net.osmand.plus.base.dialog.DialogManager;
 import net.osmand.plus.base.dialog.interfaces.dialog.IAskRefreshDialogCompletely;
 import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
 import net.osmand.plus.download.DownloadItem;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.RequiredMapsController.RequiredMapItem;
 import net.osmand.plus.routepreparationmenu.RequiredMapsController.RequiredMapType;
 import net.osmand.plus.utils.AndroidUtils;
@@ -58,6 +58,7 @@ public class RequiredMapsFragment extends BaseFullScreenDialogFragment implement
 	public static final String OPEN_FRAGMENT_KEY = "REQUIRED_MAPS_FRAGMENT_OPEN_FRAGMENT_KEY";
 
 	private View view;
+	private MenuItem selectionItem;
 
 	private RequiredMapsController controller;
 
@@ -134,20 +135,16 @@ public class RequiredMapsFragment extends BaseFullScreenDialogFragment implement
 		Toolbar toolbar = appbar.findViewById(R.id.toolbar);
 		toolbar.setBackgroundColor(appBarColor);
 
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(R.drawable.ic_action_close));
-		closeButton.setOnClickListener(v -> closeDialog());
+		toolbar.setNavigationIcon(R.drawable.ic_action_close);
+		toolbar.setNavigationOnClickListener(v -> closeDialog());
 
 		updateToolbarTitle();
 
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		actionButton.setOnClickListener(v -> {
-			controller.onSelectAllClicked();
-			updateSelection();
-		});
-		actionButton.setImageDrawable(getIcon(R.drawable.ic_action_add_no_bg));
-		actionButton.setContentDescription(getString(R.string.shared_string_add));
-		AndroidUiHelper.updateVisibility(actionButton, true);
+		selectionItem = addToolbarAction(toolbar, R.string.shared_string_add,
+				getIcon(R.drawable.ic_action_add_no_bg), () -> {
+					controller.onSelectAllClicked();
+					updateSelection();
+				});
 
 		updateToolbarMenu();
 	}
@@ -169,9 +166,9 @@ public class RequiredMapsFragment extends BaseFullScreenDialogFragment implement
 
 	private void updateToolbarTitle() {
 		if (view != null) {
-			TextView toolbarTitle = view.findViewById(R.id.toolbar_title);
-			if (toolbarTitle != null) {
-				toolbarTitle.setText(controller.getToolbarTitleId());
+			Toolbar toolbar = view.findViewById(R.id.toolbar);
+			if (toolbar != null) {
+				toolbar.setTitle(controller.getToolbarTitleId());
 			}
 		}
 	}
@@ -183,17 +180,15 @@ public class RequiredMapsFragment extends BaseFullScreenDialogFragment implement
 	}
 
 	private void updateSelectionButtonVisibility() {
-		ImageView actionButton = view.findViewById(R.id.action_button);
-		updateVisibility(actionButton, !controller.isLoadingInProgress()
+		selectionItem.setVisible(!controller.isLoadingInProgress()
 				&& !Algorithms.isEmpty(controller.getMapsToProcess()));
 	}
 
 	private void updateToolbarMenu() {
 		boolean selected = controller.isAllItemsSelected();
-		ImageView actionButton = view.findViewById(R.id.action_button);
-		actionButton.setImageDrawable(getIcon(selected ? R.drawable.ic_action_deselect_all : R.drawable.ic_action_select_all));
+		selectionItem.setIcon(getIcon(selected ? R.drawable.ic_action_deselect_all : R.drawable.ic_action_select_all));
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			actionButton.setContentDescription(getString(selected ? R.string.shared_string_deselect_all : R.string.shared_string_select_all));
+			selectionItem.setTitle(selected ? R.string.shared_string_deselect_all : R.string.shared_string_select_all);
 		}
 	}
 

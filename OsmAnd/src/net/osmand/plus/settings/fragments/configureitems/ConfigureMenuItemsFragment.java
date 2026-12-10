@@ -9,13 +9,12 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -109,17 +108,12 @@ public class ConfigureMenuItemsFragment extends BaseFullScreenFragment implement
 
 	private void setupToolbar(@NonNull View view) {
 		AppBarLayout appbar = view.findViewById(R.id.appbar);
-		View toolbar = inflate(R.layout.global_preference_toolbar, appbar, false);
+		Toolbar toolbar = (Toolbar) inflate(R.layout.profile_preference_toolbar, appbar, false);
 		toolbar.setBackgroundColor(ColorUtilities.getListBgColor(app, nightMode));
 		appbar.addView(toolbar);
 
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(itemsHelper.getScreenType().titleId);
-		title.setTextColor(getColor(nightMode ? R.color.text_color_primary_dark : R.color.list_background_color_dark));
-
-		ImageButton button = toolbar.findViewById(R.id.close_button);
-		button.setOnClickListener(v -> onBackPressed());
-		button.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(app)));
+		setupToolbar(toolbar, getString(itemsHelper.getScreenType().titleId), v -> onBackPressed());
+		toolbar.setTitleTextColor(getColor(nightMode ? R.color.text_color_primary_dark : R.color.list_background_color_dark));
 	}
 
 	private void setupRecyclerView(@NonNull View view) {

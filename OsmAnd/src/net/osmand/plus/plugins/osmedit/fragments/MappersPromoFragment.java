@@ -14,6 +14,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -95,9 +96,8 @@ public class MappersPromoFragment extends BasePurchaseDialogFragment {
 	}
 
 	private void setupToolbar() {
-		ImageView backBtn = mainView.findViewById(R.id.button_back);
-		backBtn.setImageResource(AndroidUtils.getNavigationIconResId(app));
-		backBtn.setOnClickListener(v -> dismiss());
+		Toolbar toolbar = mainView.findViewById(R.id.toolbar);
+		setupToolbar(toolbar, getString(R.string.benefits_for_contributors), v -> dismiss());
 
 		FrameLayout iconBg = mainView.findViewById(R.id.header_icon_background);
 		int color = AndroidUtils.getColorFromAttr(mainView.getContext(), R.attr.purchase_sc_header_icon_bg);
@@ -166,8 +166,9 @@ public class MappersPromoFragment extends BasePurchaseDialogFragment {
 		float alpha = ColorUtilities.getProportionalAlpha(totalScrollRange * 0.25f, totalScrollRange * 0.9f, absOffset);
 		float inverseAlpha = 1.0f - ColorUtilities.getProportionalAlpha(totalScrollRange * 0.5f, totalScrollRange, absOffset);
 
-		TextView tvTitle = mainView.findViewById(R.id.toolbar_title);
-		tvTitle.setAlpha(inverseAlpha);
+		Toolbar toolbar = mainView.findViewById(R.id.toolbar);
+		int titleColor = ColorUtilities.getPrimaryTextColor(app, nightMode);
+		toolbar.setTitleTextColor(ColorUtilities.getColorWithAlpha(titleColor, inverseAlpha));
 
 		mainView.findViewById(R.id.header).setAlpha(alpha);
 		mainView.findViewById(R.id.shadowView).setAlpha(inverseAlpha);

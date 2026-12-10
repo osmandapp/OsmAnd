@@ -3,15 +3,14 @@ package net.osmand.plus.dialogs.selectlocation;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentManager;
+
+import com.google.android.material.appbar.MaterialToolbar;
 
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -53,20 +52,13 @@ public class SelectLocationFragment extends ConfigureMapOptionFragment implement
 	@Override
 	protected void setupToolBar(@NonNull View view) {
 		super.setupToolBar(view);
-		View appbar = view.findViewById(R.id.appbar);
-
-		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		MaterialToolbar toolbar = view.findViewById(R.id.toolbar);
 		toolbar.setBackgroundColor(ColorUtilities.getAppBarColor(app, nightMode));
 
 		int contentColor = ColorUtilities.getActiveButtonsAndLinksTextColor(app, nightMode);
-		TextView title = appbar.findViewById(R.id.title);
-		title.setTextColor(contentColor);
-
-		ImageView backButton = appbar.findViewById(R.id.back_button);
-		backButton.setImageDrawable(getPaintedIcon(R.drawable.ic_action_close, contentColor));
-
-		ImageButton resetButton = appbar.findViewById(R.id.reset_button);
-		resetButton.setVisibility(View.GONE);
+		toolbar.setTitleTextColor(contentColor);
+		toolbar.setNavigationIconTint(contentColor);
+		toolbar.getMenu().findItem(R.id.reset_button).setVisible(false);
 	}
 
 	@Nullable

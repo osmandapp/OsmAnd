@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -21,7 +22,12 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
+
+import com.google.android.material.appbar.MaterialToolbar;
 
 import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
@@ -59,6 +65,7 @@ public abstract class SelectedPlanFragment extends BasePurchaseDialogFragment {
 	protected List<PriceButton<?>> priceButtons = new ArrayList<>();
 	private final Map<PriceButton<?>, View> buttonViews = new HashMap<>();
 	private PriceButton<?> selectedPriceButton;
+	private MenuItem helpItem;
 
 	@Override
 	protected int getLayoutId() {
@@ -141,12 +148,11 @@ public abstract class SelectedPlanFragment extends BasePurchaseDialogFragment {
 	}
 
 	private void setupToolbar() {
-		ImageView backBtn = mainView.findViewById(R.id.button_back);
-		backBtn.setImageResource(AndroidUtils.getNavigationIconResId(app));
-		backBtn.setOnClickListener(v -> dismiss());
+		Toolbar toolbar = mainView.findViewById(R.id.toolbar);
+		setupToolbar(toolbar, null, v -> dismiss());
 
-		ImageView helpBtn = mainView.findViewById(R.id.button_help);
-		helpBtn.setOnClickListener(v -> {
+		Drawable helpIcon = AppCompatResources.getDrawable(toolbar.getContext(), R.drawable.ic_action_help);
+		helpItem = addToolbarAction(toolbar, R.string.shared_string_help, helpIcon != null ? helpIcon.mutate() : null, () -> {
 			AndroidUtils.openUrl(requireActivity(), R.string.docs_purchases_android, nightMode);
 		});
 	}
@@ -168,16 +174,16 @@ public abstract class SelectedPlanFragment extends BasePurchaseDialogFragment {
 		View header = mainView.findViewById(R.id.header);
 		header.setAlpha(alpha);
 
-		ImageView icBack = mainView.findViewById(R.id.button_back);
-		ImageView icInfo = mainView.findViewById(R.id.button_help);
+		MaterialToolbar toolbar = mainView.findViewById(R.id.toolbar);
 		int iconsColor = ColorUtilities.getProportionalColorMix(defaultLinksColor, activeLinksColor, 0, totalScrollRange, Math.abs(verticalOffset));
-		icBack.setColorFilter(iconsColor);
-		icInfo.setColorFilter(iconsColor);
+		toolbar.setNavigationIconTint(iconsColor);
+		Drawable helpIcon = helpItem != null ? helpItem.getIcon() : null;
+		if (helpIcon != null) {
+			DrawableCompat.setTint(helpIcon, iconsColor);
+		}
 
-		TextView tvTitle = mainView.findViewById(R.id.toolbar_title);
-		tvTitle.setTextColor(activeLinksColor);
-		tvTitle.setText(getHeader());
-		tvTitle.setAlpha(inverseAlpha);
+		toolbar.setTitleTextColor(ColorUtilities.getColorWithAlpha(activeLinksColor, inverseAlpha));
+		toolbar.setTitle(getHeader());
 
 		int toolbarColor = ColorUtilities.getProportionalColorMix(headerBgColor, activeColor, 0, totalScrollRange, Math.abs(verticalOffset));
 		appBar.setBackgroundColor(toolbarColor);

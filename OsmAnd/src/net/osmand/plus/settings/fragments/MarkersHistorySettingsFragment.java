@@ -6,6 +6,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -52,15 +53,13 @@ public class MarkersHistorySettingsFragment extends HistoryItemsFragment {
 	protected void setupToolbar(@NonNull View view) {
 		super.setupToolbar(view);
 
-		View toolbarContainer = view.findViewById(R.id.toolbar);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setTitle(R.string.map_markers_history);
 
-		TextView title = toolbarContainer.findViewById(R.id.toolbar_title);
-		title.setText(R.string.map_markers_history);
-
-		toolbarContainer.findViewById(R.id.toolbar_switch_container).setOnClickListener(view1 -> {
+		view.findViewById(R.id.toolbar_switch_container).setOnClickListener(view1 -> {
 			boolean checked = !settings.MAP_MARKERS_HISTORY.get();
 			settings.MAP_MARKERS_HISTORY.set(checked);
-			updateToolbarSwitch(toolbarContainer);
+			updateToolbarSwitch(view);
 			updateDisabledItems();
 
 			Fragment target = getTargetFragment();

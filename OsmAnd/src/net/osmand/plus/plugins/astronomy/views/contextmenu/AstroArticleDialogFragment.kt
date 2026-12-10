@@ -6,8 +6,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebSettings
-import android.widget.ImageView
 import android.widget.TextView
+import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentManager
@@ -59,6 +59,7 @@ class AstroArticleDialogFragment : WikiArticleBaseDialogFragment() {
 	private var htmlLoadJob: Job? = null
 	private var selectedLang: String? = null
 
+	private lateinit var toolbar: Toolbar
 	private lateinit var readFullArticleButton: TextView
 
 	@SuppressLint("SetJavaScriptEnabled")
@@ -70,12 +71,10 @@ class AstroArticleDialogFragment : WikiArticleBaseDialogFragment() {
 		updateNightMode()
 		val mainView = inflate(R.layout.wikipedia_dialog_fragment, container, false)
 
-		setupToolbar(mainView.findViewById(R.id.toolbar))
+		toolbar = mainView.findViewById(R.id.toolbar)
+		setupToolbar(toolbar)
 
-		articleToolbarText = mainView.findViewById(R.id.title_text_view)
 		setupLanguageChanger(mainView.findViewById(R.id.select_language_text_view))
-
-		mainView.findViewById<ImageView>(R.id.options_button).isVisible = false
 
 		readFullArticleButton = mainView.findViewById(R.id.read_full_article)
 		readFullArticleButton.setBackgroundResource(
@@ -161,7 +160,7 @@ class AstroArticleDialogFragment : WikiArticleBaseDialogFragment() {
 
 		setSelectedLanguage(currentArticleLanguage);
 
-		articleToolbarText.text = currentArticle.title
+		toolbar.title = currentArticle.title
 		val onlineArticleUrl = currentArticle.getOnlineArticleUrl()
 		contentWebView.webViewClient = AstroArticleWebViewClient(
 			requireActivity(),

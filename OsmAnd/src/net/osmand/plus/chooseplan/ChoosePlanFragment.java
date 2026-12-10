@@ -17,6 +17,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -155,12 +156,11 @@ public class ChoosePlanFragment extends BasePurchaseDialogFragment implements Ca
 	}
 
 	private void setupToolbar() {
-		ImageView backBtn = mainView.findViewById(R.id.button_back);
-		backBtn.setImageResource(AndroidUtils.getNavigationIconResId(app));
-		backBtn.setOnClickListener(v -> dismiss());
-
-		ImageView restoreBtn = mainView.findViewById(R.id.button_reset);
-		restoreBtn.setOnClickListener(v -> purchaseHelper.requestInventory(true));
+		Toolbar toolbar = mainView.findViewById(R.id.toolbar);
+		setupToolbar(toolbar, null, v -> dismiss());
+		addToolbarAction(toolbar, R.string.restore_purchases,
+				getIcon(R.drawable.ic_action_reset_to_default_dark, R.color.icon_color_default_light),
+				() -> purchaseHelper.requestInventory(true));
 
 		FrameLayout iconBg = mainView.findViewById(R.id.header_icon_background);
 		int color = AndroidUtils.getColorFromAttr(mainView.getContext(), R.attr.purchase_sc_header_icon_bg);
@@ -175,9 +175,10 @@ public class ChoosePlanFragment extends BasePurchaseDialogFragment implements Ca
 		float alpha = ColorUtilities.getProportionalAlpha(totalScrollRange * 0.25f, totalScrollRange * 0.9f, absOffset);
 		float inverseAlpha = 1.0f - ColorUtilities.getProportionalAlpha(totalScrollRange * 0.5f, totalScrollRange, absOffset);
 
-		TextView tvTitle = mainView.findViewById(R.id.toolbar_title);
-		tvTitle.setText(getString(selectedFeature.getTitleId()));
-		tvTitle.setAlpha(inverseAlpha);
+		Toolbar toolbar = mainView.findViewById(R.id.toolbar);
+		toolbar.setTitle(getString(selectedFeature.getTitleId()));
+		int titleColor = ColorUtilities.getPrimaryTextColor(app, nightMode);
+		toolbar.setTitleTextColor(ColorUtilities.getColorWithAlpha(titleColor, inverseAlpha));
 
 		mainView.findViewById(R.id.header).setAlpha(alpha);
 		mainView.findViewById(R.id.shadowView).setAlpha(inverseAlpha);

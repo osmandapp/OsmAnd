@@ -3,9 +3,10 @@ package net.osmand.plus.settings.fragments;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -14,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
@@ -73,15 +75,18 @@ public class CoordinatesFormatFragment extends BaseCoordinateFormatFragment
 	}
 
 	private void setupToolbar(@NonNull View view) {
-		TextView title = view.findViewById(R.id.toolbar_title);
-		title.setText(R.string.coordinates_format);
-		ImageButton closeButton = view.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getIcon(AndroidUtils.getNavigationIconResId(closeButton.getContext()), ColorUtilities.getDefaultIconColorId(nightMode)));
-		closeButton.setOnClickListener(v -> dismiss());
-		ImageButton editButton = view.findViewById(R.id.action_edit);
-		editButton.setOnClickListener(v -> CoordinatesFormatEditFragment.show(requireMyActivity(), appMode));
-		ImageButton overflowButton = view.findViewById(R.id.action_overflow);
-		overflowButton.setOnClickListener(this::showOverflowMenu);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		setupToolbar(toolbar, getString(R.string.coordinates_format), v -> dismiss());
+		int iconColorId = ColorUtilities.getDefaultIconColorId(nightMode);
+		addToolbarAction(toolbar, R.string.shared_string_edit, getIcon(R.drawable.ic_action_edit_outlined, iconColorId),
+				() -> CoordinatesFormatEditFragment.show(requireMyActivity(), appMode));
+		MenuItem overflowItem = toolbar.getMenu().add(Menu.NONE, R.id.action_overflow, Menu.NONE, R.string.shared_string_options);
+		overflowItem.setIcon(getIcon(R.drawable.ic_overflow_menu_white, iconColorId));
+		overflowItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		overflowItem.setOnMenuItemClickListener(item -> {
+			showOverflowMenu(toolbar.findViewById(R.id.action_overflow));
+			return true;
+		});
 	}
 
 	private void renderMainScreen() {

@@ -258,10 +258,9 @@ public class AddCoordinateFormatFragment extends BaseFullScreenDialogFragment {
 	}
 
 	private void setupToolbar(@NonNull View view) {
-		TextView title = view.findViewById(R.id.toolbar_title);
-		title.setText(R.string.coordinate_format_add_title);
-		View closeButton = view.findViewById(R.id.close_button);
-		closeButton.setOnClickListener(v -> onBackPressed());
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setTitle(R.string.coordinate_format_add_title);
+		toolbar.setNavigationOnClickListener(v -> onBackPressed());
 	}
 
 	private void setupSearch(@NonNull View view) {

@@ -9,7 +9,7 @@
 	android:clickable="true"
 	android:focusable="true">
 
-	<include layout="@layout/profile_preference_toolbar_with_switch_action" />
+	<include layout="@layout/profile_preference_toolbar_with_switch" />
 
 	<ScrollView
 		android:id="@+id/scroll_view"

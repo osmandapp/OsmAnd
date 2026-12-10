@@ -15,6 +15,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -375,25 +377,22 @@ public class GalleryPhotoPagerFragment extends BaseFullScreenDialogFragment impl
 
 	private void setupToolbar(@NonNull View view) {
 		toolbar = view.findViewById(R.id.toolbar);
+		int iconColor = ColorUtilities.getColor(app, R.color.app_bar_secondary_light);
 
-		ImageView backButton = toolbar.findViewById(R.id.back_button);
-		backButton.setImageDrawable(getPaintedIcon(R.drawable.ic_action_close,
-				ColorUtilities.getColor(app, R.color.app_bar_secondary_light)));
-		backButton.setContentDescription(getString(R.string.shared_string_close));
-		backButton.setOnClickListener(v -> dismiss());
-		setupSelectableBackground(backButton);
+		toolbar.setNavigationIcon(getPaintedIcon(R.drawable.ic_action_close, iconColor));
+		toolbar.setNavigationContentDescription(R.string.shared_string_close);
+		toolbar.setNavigationOnClickListener(v -> dismiss());
 
-		ImageView shareButton = toolbar.findViewById(R.id.share_button);
-		shareButton.setOnClickListener(v -> shareMedia());
-		shareButton.setImageDrawable(getPaintedIcon(R.drawable.ic_action_gshare_dark,
-				ColorUtilities.getColor(app, R.color.app_bar_secondary_light)));
-		setupSelectableBackground(shareButton);
+		addToolbarAction(toolbar, R.string.shared_string_share,
+				getPaintedIcon(R.drawable.ic_action_gshare_dark, iconColor), this::shareMedia);
 
-		ImageView optionsButton = toolbar.findViewById(R.id.options_button);
-		optionsButton.setOnClickListener(this::showContextWidgetMenu);
-		optionsButton.setImageDrawable(getPaintedIcon(R.drawable.ic_overflow_menu_white,
-				ColorUtilities.getColor(app, R.color.app_bar_secondary_light)));
-		setupSelectableBackground(optionsButton);
+		MenuItem optionsItem = toolbar.getMenu().add(Menu.NONE, R.id.options_button, Menu.NONE, R.string.shared_string_more_actions);
+		optionsItem.setIcon(getPaintedIcon(R.drawable.ic_overflow_menu_white, iconColor));
+		optionsItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		optionsItem.setOnMenuItemClickListener(item -> {
+			showContextWidgetMenu(toolbar.findViewById(R.id.options_button));
+			return true;
+		});
 	}
 
 	private void setupDetailsAppBar(@NonNull View view) {

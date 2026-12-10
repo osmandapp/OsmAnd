@@ -11,17 +11,16 @@ import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewPropertyAnimator;
 import android.view.animation.DecelerateInterpolator;
-import android.widget.ImageButton;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -100,7 +99,8 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 	private View shadowView;
 	private View bottomButtonsShadow;
 	private FloatingActionButton fabNewWidget;
-	private TextView toolbarTitleView;
+	private MenuItem editItem;
+	private MenuItem actionsItem;
 	private View view;
 
 	private ScreenLayoutMode layoutMode;
@@ -170,7 +170,6 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 		collapsingToolbarLayout = view.findViewById(R.id.toolbar_layout);
 		fabNewWidget = view.findViewById(R.id.fab);
 		bottomButtonsShadow = view.findViewById(R.id.buttons_shadow);
-		toolbarTitleView = toolbar.findViewById(R.id.toolbar_title);
 		bottomButtons = view.findViewById(R.id.bottom_buttons_container);
 		shadowView = view.findViewById(R.id.shadow_view);
 
@@ -234,13 +233,13 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 	}
 
 	private void setupToolbar() {
-		ImageButton backButton = toolbar.findViewById(R.id.back_button);
-		backButton.setOnClickListener(view -> {
+		toolbar.setNavigationOnClickListener(view -> {
 			closeFragment();
 		});
 
-		AppCompatImageButton infoButton = toolbar.findViewById(R.id.info_button);
-		infoButton.setOnClickListener(v -> {
+		editItem = toolbar.getMenu().add(R.string.shared_string_edit);
+		editItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		editItem.setOnMenuItemClickListener(item -> {
 			WidgetsListFragment fragment = getSelectedFragment();
 			if (!isEditMode) {
 				toggleEditMode(true);
@@ -250,15 +249,18 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 			} else if (fragment != null) {
 				fragment.resetToOriginal();
 			}
+			return true;
 		});
 
-		AppCompatImageButton actionButton = view.findViewById(R.id.actions_button);
-		actionButton.setOnClickListener(view -> {
+		actionsItem = toolbar.getMenu().add(Menu.NONE, R.id.actions_button, Menu.NONE, R.string.shared_string_menu);
+		actionsItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		actionsItem.setOnMenuItemClickListener(item -> {
 			if (isEditMode) {
 				copyFromProfile();
 			} else {
-				openActionMenu(actionButton);
+				openActionMenu(toolbar.findViewById(R.id.actions_button));
 			}
+			return true;
 		});
 
 		fabNewWidget.setOnClickListener(view -> {
@@ -266,7 +268,7 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 		});
 	}
 
-	private void openActionMenu(@NonNull AppCompatImageButton actionButton) {
+	private void openActionMenu(@NonNull View actionButton) {
 		List<PopUpMenuItem> items = new ArrayList<>();
 
 		if (layoutMode != null) {
@@ -343,22 +345,20 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 	}
 
 	private void updateToolbar() {
-		ImageButton backButton = toolbar.findViewById(R.id.back_button);
-		backButton.setImageDrawable(getContentIcon(isEditMode ? R.drawable.ic_action_close : AndroidUtils.getNavigationIconResId(app)));
-		backButton.setContentDescription(app.getString(isEditMode ? R.string.shared_string_close : R.string.access_shared_string_navigate_up));
-		AppCompatImageButton infoButton = toolbar.findViewById(R.id.info_button);
-		infoButton.setImageDrawable(getContentIcon(isEditMode ? R.drawable.ic_action_reset : R.drawable.ic_action_edit_outlined));
+		toolbar.setNavigationIcon(isEditMode ? R.drawable.ic_action_close : AndroidUtils.getNavigationIconResId(toolbar.getContext()));
+		toolbar.setNavigationContentDescription(isEditMode ? R.string.shared_string_close : R.string.access_shared_string_navigate_up);
+		editItem.setIcon(getContentIcon(isEditMode ? R.drawable.ic_action_reset : R.drawable.ic_action_edit_outlined));
+		editItem.setTitle(isEditMode ? R.string.shared_string_reset : R.string.shared_string_edit);
 
-		AppCompatImageButton actionButton = view.findViewById(R.id.actions_button);
-		actionButton.setImageDrawable(getContentIcon(isEditMode ? R.drawable.ic_action_copy : R.drawable.ic_overflow_menu_white));
-		actionButton.setContentDescription(getString(isEditMode ? R.string.copy_from_other_profile : R.string.shared_string_menu));
+		actionsItem.setIcon(getContentIcon(isEditMode ? R.drawable.ic_action_copy : R.drawable.ic_overflow_menu_white));
+		actionsItem.setTitle(isEditMode ? R.string.copy_from_other_profile : R.string.shared_string_menu);
 
 		updateToolbarName();
 	}
 
 	private void updateToolbarName() {
 		boolean rtl = AndroidUtils.isLayoutRtl(app);
-		toolbarTitleView.setText(selectedPanel.getTitleId(rtl));
+		toolbar.setTitle(selectedPanel.getTitleId(rtl));
 	}
 
 	private void copyFromProfile() {

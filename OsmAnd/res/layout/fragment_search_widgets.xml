@@ -19,75 +19,31 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:minHeight="@dimen/toolbar_height"
+			android:paddingEnd="4dp"
 			app:layout_collapseMode="pin"
+			app:navigationContentDescription="@string/shared_string_back"
+			app:title="@string/shared_string_widgets"
 			app:titleMarginEnd="0dp"
-			app:titleMarginStart="0dp">
+			app:titleMarginStart="0dp"
+			app:titleTextAppearance="@style/AppBarTitlePrimary">
 
-			<LinearLayout
-				android:id="@+id/toolbar_container"
+			<EditText
+				android:id="@+id/searchEditText"
 				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:background="@color/color_transparent"
-				android:minHeight="@dimen/toolbar_height"
-				android:orientation="horizontal">
-
-				<ImageButton
-					android:id="@+id/back_button"
-					style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
-					android:layout_width="@dimen/toolbar_height"
-					android:layout_height="@dimen/toolbar_height"
-					android:layout_gravity="center"
-					android:contentDescription="@string/shared_string_back"
-					app:srcCompat="@drawable/ic_arrow_back"
-					app:tint="@color/icon_color_default_light" />
-
-				<FrameLayout
-					android:layout_width="0dp"
-					android:layout_height="match_parent"
-					android:layout_gravity="center_vertical"
-					android:layout_marginHorizontal="@dimen/content_padding"
-					android:layout_weight="1"
-					android:orientation="vertical">
-
-					<EditText
-						android:id="@+id/searchEditText"
-						android:layout_width="match_parent"
-						android:layout_height="match_parent"
-						android:layout_gravity="center_vertical"
-						android:background="@null"
-						android:gravity="center_vertical"
-						android:hint="@string/search_poi_category_hint"
-						android:imeOptions="actionSearch"
-						android:inputType="text"
-						android:lines="1"
-						android:singleLine="true"
-						android:textColor="?attr/searchbar_text"
-						android:textColorHint="?attr/searchbar_text_hint"
-						android:textSize="@dimen/dialog_header_text_size" />
-
-					<net.osmand.plus.widgets.TextViewEx
-						android:id="@+id/toolbar_title"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:layout_gravity="center_vertical"
-						android:layout_marginVertical="@dimen/content_padding_half"
-						android:text="@string/shared_string_widgets"
-						android:textSize="@dimen/dialog_header_text_size"
-						app:typefaceWeight="medium" />
-
-				</FrameLayout>
-
-				<androidx.appcompat.widget.AppCompatImageButton
-					android:id="@+id/clearButton"
-					style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
-					android:layout_width="@dimen/toolbar_height"
-					android:layout_height="@dimen/toolbar_height"
-					android:layout_gravity="center"
-					android:contentDescription="@string/shared_string_menu"
-					android:tint="?default_icon_color"
-					app:srcCompat="@drawable/ic_overflow_menu_white" />
-
-			</LinearLayout>
+				android:layout_height="@dimen/toolbar_height"
+				android:layout_gravity="center_vertical"
+				android:layout_marginEnd="@dimen/content_padding"
+				android:background="@null"
+				android:gravity="center_vertical"
+				android:hint="@string/search_poi_category_hint"
+				android:imeOptions="actionSearch"
+				android:inputType="text"
+				android:lines="1"
+				android:singleLine="true"
+				android:textColor="?attr/searchbar_text"
+				android:textColorHint="?attr/searchbar_text_hint"
+				android:textSize="@dimen/dialog_header_text_size"
+				android:visibility="gone" />
 
 		</androidx.appcompat.widget.Toolbar>
 

@@ -9,7 +9,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -143,9 +142,8 @@ public class MapMarkersDialogFragment extends BaseFullScreenDialogFragment imple
 
 		progressBar = mainView.findViewById(R.id.progress_bar);
 
-		TextView toolbarTitle = mainView.findViewById(R.id.map_markers_toolbar_title);
 		bottomNav = mainView.findViewById(R.id.map_markers_bottom_navigation);
-		toolbarTitle.setTextColor(getColor(!nightMode ? R.color.active_buttons_and_links_text_light : R.color.text_color_primary_dark));
+		toolbar.setTitleTextColor(getColor(!nightMode ? R.color.active_buttons_and_links_text_light : R.color.text_color_primary_dark));
 		bottomNav.setItemIconTintList(getColorStateList(!nightMode ? R.color.bottom_navigation_color_selector_light : R.color.bottom_navigation_color_selector_dark));
 		bottomNav.setItemTextColor(getColorStateList(!nightMode ? R.color.bottom_navigation_color_selector_light : R.color.bottom_navigation_color_selector_dark));
 		if (groupIdToOpen != null) {

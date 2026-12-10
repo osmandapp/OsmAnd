@@ -108,10 +108,8 @@ public class AvoidRoadsBottomSheetDialogFragment extends MenuBottomSheetDialogFr
 		}
 
 		View titleView = inflate(R.layout.bottom_sheet_item_toolbar_title);
-		TextView textView = titleView.findViewById(R.id.title);
-		textView.setText(!hideImpassableRoads ? R.string.impassable_road : R.string.avoid_pt_types);
-
 		Toolbar toolbar = titleView.findViewById(R.id.toolbar);
+		toolbar.setTitle(!hideImpassableRoads ? R.string.impassable_road : R.string.avoid_pt_types);
 		if (InsetsUtils.isEdgeToEdgeSupported()) {
 			toolbar.setFitsSystemWindows(false);
 		}

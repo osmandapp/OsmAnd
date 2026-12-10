@@ -18,12 +18,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.FrameLayout.LayoutParams;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -173,12 +173,10 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 		View appbar = view.findViewById(R.id.appbar);
 		ViewCompat.setElevation(appbar, 5.0f);
 
-		TextView title = appbar.findViewById(R.id.toolbar_title);
-		ImageView closeButton = appbar.findViewById(R.id.close_button);
-
-		title.setText(R.string.import_tracks);
-		closeButton.setOnClickListener(v -> showExitDialog());
-		closeButton.setImageDrawable(getIcon(R.drawable.ic_action_close));
+		Toolbar toolbar = appbar.findViewById(R.id.toolbar);
+		toolbar.setTitle(R.string.import_tracks);
+		toolbar.setNavigationIcon(R.drawable.ic_action_close);
+		toolbar.setNavigationOnClickListener(v -> showExitDialog());
 	}
 
 	private void setupProgress(@NonNull View view) {

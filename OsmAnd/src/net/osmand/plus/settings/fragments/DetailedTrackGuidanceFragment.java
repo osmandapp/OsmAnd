@@ -91,12 +91,7 @@ public class DetailedTrackGuidanceFragment extends BaseFullScreenFragment {
 
 	private void setupToolbar(@NonNull View view) {
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
-		toolbar.findViewById(R.id.toolbar_subtitle).setVisibility(View.GONE);
-		TextView toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(R.string.detailed_track_guidance);
-
-		ImageView navigationIcon = toolbar.findViewById(R.id.close_button);
-		navigationIcon.setOnClickListener(iconView -> dismiss());
+		setupToolbar(toolbar, getString(R.string.detailed_track_guidance), v -> dismiss());
 	}
 
 	private void setupApplyButton(@NonNull View view) {

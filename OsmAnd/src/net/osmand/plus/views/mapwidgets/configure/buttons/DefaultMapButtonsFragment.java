@@ -2,9 +2,9 @@ package net.osmand.plus.views.mapwidgets.configure.buttons;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,7 +13,6 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
 import net.osmand.plus.R;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.profiles.SelectCopyAppModeBottomSheet;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.bottomsheets.ConfirmationBottomSheet;
@@ -41,16 +40,15 @@ public class DefaultMapButtonsFragment extends BaseMapButtonsFragment implements
 	@Override
 	protected void setupToolbar(@NonNull View view) {
 		super.setupToolbar(view);
+		toolbar.setTitle(R.string.default_buttons);
 
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(R.string.default_buttons);
-
-		ImageView actionButton = toolbar.findViewById(R.id.action_button);
-		AndroidUiHelper.updateVisibility(actionButton, false);
-
-		ImageView optionsButton = toolbar.findViewById(R.id.options_button);
-		optionsButton.setOnClickListener(this::showOptionsMenu);
-		optionsButton.setImageDrawable(getContentIcon(R.drawable.ic_overflow_menu_white));
+		MenuItem optionsItem = toolbar.getMenu().add(Menu.NONE, R.id.options_button, Menu.NONE, R.string.shared_string_more_actions);
+		optionsItem.setIcon(getContentIcon(R.drawable.ic_overflow_menu_white));
+		optionsItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		optionsItem.setOnMenuItemClickListener(item -> {
+			showOptionsMenu(toolbar.findViewById(R.id.options_button));
+			return true;
+		});
 	}
 
 	@NonNull

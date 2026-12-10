@@ -14,6 +14,8 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,6 +26,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -116,7 +119,10 @@ public abstract class PointEditorFragment extends EditorFragment {
 		AndroidUtils.addStatusBarPadding21v(requireMyActivity(), view);
 
 		int activeColor = ColorUtilities.getActiveColor(context, nightMode);
-		ImageView toolbarAction = view.findViewById(R.id.toolbar_action);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		MenuItem toolbarAction = toolbar.getMenu().add(Menu.NONE, R.id.toolbar_action, Menu.NONE, R.string.replace_point_descr);
+		toolbarAction.setIcon(R.drawable.ic_action_replace);
+		toolbarAction.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
 		ImageView replaceIcon = view.findViewById(R.id.replace_action_icon);
 		replaceIcon.setImageDrawable(getPaintedIcon(R.drawable.ic_action_replace, activeColor));
 		ImageView deleteIcon = view.findViewById(R.id.delete_action_icon);
@@ -221,10 +227,11 @@ public abstract class PointEditorFragment extends EditorFragment {
 		}
 		if (editor.isProcessingTemplate()) {
 			View replaceButton = view.findViewById(R.id.button_replace_container);
-			AndroidUiHelper.setVisibility(View.GONE, toolbarAction, replaceButton, deleteButton);
+			toolbarAction.setVisible(false);
+			AndroidUiHelper.setVisibility(View.GONE, replaceButton, deleteButton);
 		}
 		if (editor.isNew()) {
-			toolbarAction.setImageDrawable(getPaintedIcon(R.drawable.ic_action_replace, activeColor));
+			toolbarAction.setIcon(getPaintedIcon(R.drawable.ic_action_replace, activeColor));
 			deleteButton.setVisibility(View.GONE);
 			descriptionCaption.setVisibility(View.GONE);
 			deleteIcon.setVisibility(View.GONE);
@@ -235,15 +242,17 @@ public abstract class PointEditorFragment extends EditorFragment {
 				showKeyboard();
 			}
 		} else {
-			toolbarAction.setImageDrawable(getPaintedIcon(R.drawable.ic_action_delete_dark, activeColor));
+			toolbarAction.setIcon(getPaintedIcon(R.drawable.ic_action_delete_dark, activeColor));
+			toolbarAction.setTitle(R.string.shared_string_delete);
 			deleteButton.setVisibility(View.VISIBLE);
 			deleteIcon.setVisibility(View.VISIBLE);
 		}
 
-		toolbarAction.setOnClickListener(view -> {
+		toolbarAction.setOnMenuItemClickListener(item -> {
 			if (!editor.isNew) {
 				deletePressed();
 			}
+			return true;
 		});
 		createGroupSelector();
 

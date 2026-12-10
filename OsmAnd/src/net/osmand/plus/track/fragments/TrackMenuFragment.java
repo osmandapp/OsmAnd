@@ -41,6 +41,7 @@ import android.text.Editable;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
@@ -57,6 +58,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -208,12 +210,13 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private ImageView headerIcon;
 	private View toolbarContainer;
 	private View searchContainer;
-	private ImageView searchButton;
-	private ImageView displayGroupsButton;
+	private Toolbar toolbar;
+	private MenuItem searchItem;
+	private MenuItem displayGroupsItem;
+	private boolean toolbarTitleVisible = true;
 	private EditText searchEditText;
 	private View backButtonContainer;
 	private View displayGroupsWidget;
-	private TextView toolbarTextView;
 	private ViewGroup headerContainer;
 	private View routeMenuTopShadowAll;
 	private BottomNavigationView bottomNav;
@@ -503,9 +506,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			headerTitle = view.findViewById(R.id.title);
 			headerIcon = view.findViewById(R.id.icon_view);
 			toolbarContainer = view.findViewById(R.id.context_menu_toolbar_container);
-			toolbarTextView = view.findViewById(R.id.toolbar_title);
-			searchButton = view.findViewById(R.id.search_button);
-			displayGroupsButton = view.findViewById(R.id.appbar_display_groups_button);
+			toolbar = view.findViewById(R.id.toolbar);
+			toolbarTitleVisible = true;
 			searchContainer = view.findViewById(R.id.search_container);
 			backButtonContainer = view.findViewById(R.id.back_button_container);
 			displayGroupsWidget = view.findViewById(R.id.display_groups_button_container);
@@ -551,13 +553,13 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		headerTitle.setText(getHeaderTitle());
 
 		if (menuType == TrackMenuTab.POINTS) {
-			AndroidUiHelper.updateVisibility(searchButton, true);
+			updateMenuItemVisibility(searchItem, true);
 		} else {
-			AndroidUiHelper.updateVisibility(toolbarTextView, true);
-			AndroidUiHelper.updateVisibility(searchButton, false);
+			updateToolbarTitleVisibility(true);
+			updateMenuItemVisibility(searchItem, false);
 			AndroidUiHelper.updateVisibility(searchContainer, false);
 		}
-		AndroidUiHelper.updateVisibility(displayGroupsButton, hasPointsGroups());
+		updateMenuItemVisibility(displayGroupsItem, hasPointsGroups());
 		AndroidUiHelper.updateVisibility(headerIcon, menuType != TrackMenuTab.OPTIONS);
 
 		Drawable icon = routeKey != null ? new NetworkRouteDrawable(app, routeKey, isNightMode())
@@ -647,26 +649,27 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	}
 
 	private void setupToolbar() {
-		toolbarTextView.setText(gpxTitle);
+		updateToolbarTitleVisibility(toolbarTitleVisible);
 
-		ImageView closeButton = toolbarContainer.findViewById(R.id.close_button);
-		closeButton.setOnClickListener(v -> {
+		toolbar.setNavigationOnClickListener(v -> {
 			if (menuType == TrackMenuTab.POINTS) {
-				AndroidUiHelper.updateVisibility(toolbarTextView, true);
-				AndroidUiHelper.updateVisibility(searchButton, true);
-				AndroidUiHelper.updateVisibility(displayGroupsButton, hasPointsGroups());
+				updateToolbarTitleVisibility(true);
+				updateMenuItemVisibility(searchItem, true);
+				updateMenuItemVisibility(displayGroupsItem, hasPointsGroups());
 				AndroidUiHelper.updateVisibility(searchContainer, false);
 			}
 			openMenuHeaderOnly();
 		});
-		closeButton.setImageResource(AndroidUtils.getNavigationIconResId(toolbarContainer.getContext()));
+		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(toolbar.getContext()));
 
-		searchButton.setOnClickListener(v -> {
+		toolbar.getMenu().clear();
+		searchItem = addToolbarAction(toolbar, R.string.shared_string_search, getIcon(R.drawable.ic_action_search_dark), () -> {
 			AndroidUiHelper.updateVisibility(searchContainer, true);
-			AndroidUiHelper.updateVisibility(searchButton, false);
-			AndroidUiHelper.updateVisibility(displayGroupsButton, false);
-			AndroidUiHelper.updateVisibility(toolbarTextView, false);
+			updateMenuItemVisibility(searchItem, false);
+			updateMenuItemVisibility(displayGroupsItem, false);
+			updateToolbarTitleVisibility(false);
 		});
+		searchItem.setVisible(false);
 		searchEditText = toolbarContainer.findViewById(R.id.searchEditText);
 		searchEditText.setHint(R.string.search_poi_filter);
 		searchEditText.addTextChangedListener(new SimpleTextWatcher() {
@@ -714,9 +717,21 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 				DisplayGroupsBottomSheet.showInstance(manager, this, true);
 			}
 		};
-		displayGroupsButton.setOnClickListener(listener);
+		displayGroupsItem = addToolbarAction(toolbar, R.string.shared_string_gpx_points,
+				getIcon(R.drawable.ic_action_folder_visible), () -> listener.onClick(toolbar));
 		displayGroupsWidget.setOnClickListener(listener);
 		updateDisplayGroupsWidget();
+	}
+
+	private void updateToolbarTitleVisibility(boolean visible) {
+		toolbarTitleVisible = visible;
+		toolbar.setTitle(visible ? gpxTitle : null);
+	}
+
+	private void updateMenuItemVisibility(@Nullable MenuItem item, boolean visible) {
+		if (item != null) {
+			item.setVisible(visible);
+		}
 	}
 
 	public void updateDisplayGroupsWidget() {
@@ -1134,7 +1149,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private void updateFile(@NonNull File file) {
 		displayHelper.setFile(file);
 		updateGpxTitle();
-		toolbarTextView.setText(gpxTitle);
+		updateToolbarTitleVisibility(toolbarTitleVisible);
 		updateHeader();
 		updateContent();
 	}

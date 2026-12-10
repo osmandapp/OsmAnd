@@ -30,6 +30,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.view.ContextThemeWrapper;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -111,7 +112,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 	private InterceptorLinearLayout mainView;
 
 	private View toolbarContainer;
-	private TextView toolbarTextView;
+	private Toolbar toolbar;
 	private View topButtonContainer;
 
 	private LinearLayout mainRouteBadgeContainer;
@@ -221,11 +222,10 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 		mainView = view.findViewById(R.id.context_menu_main);
 
 		toolbarContainer = view.findViewById(R.id.context_menu_toolbar_container);
-		ImageView toolbarBackButton = view.findViewById(R.id.context_menu_toolbar_back);
-		toolbarTextView = view.findViewById(R.id.context_menu_toolbar_text);
+		toolbar = view.findViewById(R.id.context_menu_toolbar);
 		updateVisibility(toolbarContainer, 0);
-		toolbarBackButton.setOnClickListener(v -> openMenuHeaderOnly());
-		toolbarBackButton.setImageResource(AndroidUtils.getNavigationIconResId(mapActivity));
+		toolbar.setNavigationOnClickListener(v -> openMenuHeaderOnly());
+		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(mapActivity));
 
 		topButtonContainer = view.findViewById(R.id.context_menu_top_button_container);
 		ImageView backButton = view.findViewById(R.id.context_menu_top_back);
@@ -1818,7 +1818,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 			// Text line 1
 			TextView line1 = view.findViewById(R.id.context_menu_line1);
 			line1.setText(menu.getTitleStr());
-			toolbarTextView.setText(menu.getTitleStr());
+			toolbar.setTitle(menu.getTitleStr());
 			// Text line 2
 			TextView line2 = view.findViewById(R.id.context_menu_line2);
 			MenuObjectUtils.resetSecondLineTextStyle(line2);

@@ -42,7 +42,6 @@ public class DistanceByTapFragment extends BaseFullScreenFragment {
 
 	private Toolbar toolbar;
 	private View toolbarSwitchContainer;
-	private ImageView navigationIcon;
 
 	private ApplicationMode selectedAppMode;
 	private LinearLayout buttonsCard;
@@ -62,8 +61,7 @@ public class DistanceByTapFragment extends BaseFullScreenFragment {
 		AndroidUtils.addStatusBarPadding21v(requireMyActivity(), view);
 
 		toolbar = view.findViewById(R.id.toolbar);
-		navigationIcon = toolbar.findViewById(R.id.close_button);
-		toolbarSwitchContainer = toolbar.findViewById(R.id.toolbar_switch_container);
+		toolbarSwitchContainer = view.findViewById(R.id.toolbar_switch_container);
 		buttonsCard = view.findViewById(R.id.items_container);
 
 		ImageView imageView = view.findViewById(R.id.descriptionImage);
@@ -80,32 +78,20 @@ public class DistanceByTapFragment extends BaseFullScreenFragment {
 	}
 
 	private void setupToolbar() {
-		TextView tvTitle = toolbar.findViewById(R.id.toolbar_title);
-		tvTitle.setText(R.string.map_widget_distance_by_tap);
-
-		updateToolbarNavigationIcon();
-		updateToolbarActionButton();
-		updateToolbarSwitch();
-
-		AndroidUiHelper.updateVisibility(toolbar.findViewById(R.id.toolbar_subtitle), false);
-	}
-
-	private void updateToolbarNavigationIcon() {
-		navigationIcon.setOnClickListener(view -> {
+		setupToolbar(toolbar, getString(R.string.map_widget_distance_by_tap), view -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-	}
-
-	private void updateToolbarActionButton() {
-		toolbar.findViewById(R.id.action_button).setOnClickListener(view -> {
-			Activity activity = getActivity();
-			if (activity != null) {
-				AndroidUtils.openUrl(activity, R.string.docs_widget_distance_by_tap, nightMode);
-			}
-		});
+		addToolbarAction(toolbar, R.string.shared_string_help,
+				getContentIcon(R.drawable.ic_action_help_online), () -> {
+					Activity activity = getActivity();
+					if (activity != null) {
+						AndroidUtils.openUrl(activity, R.string.docs_widget_distance_by_tap, nightMode);
+					}
+				});
+		updateToolbarSwitch();
 	}
 
 	private void updateToolbarSwitch() {

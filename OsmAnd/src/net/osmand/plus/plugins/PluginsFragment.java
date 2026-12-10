@@ -7,10 +7,8 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -34,7 +32,6 @@ import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.fragments.SettingsScreenType;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
-import net.osmand.plus.utils.UiUtilities;
 
 import org.apache.commons.logging.Log;
 
@@ -77,17 +74,12 @@ public class PluginsFragment extends BaseFullScreenFragment implements PluginSta
 		AndroidUtils.addStatusBarPadding21v(requireMyActivity(), view);
 		progressBar = view.findViewById(R.id.progress_bar);
 
-		TextView toolbarTitle = view.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(R.string.plugins_screen);
-
-		ImageView closeButton = view.findViewById(R.id.close_button);
-		closeButton.setOnClickListener(v -> {
+		setupToolbar(view.findViewById(R.id.toolbar), getString(R.string.plugins_screen), v -> {
 			Activity activity = getMyActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-		UiUtilities.rotateImageByLayoutDirection(closeButton);
 
 		adapter = new PluginsListAdapter(this, requireContext());
 

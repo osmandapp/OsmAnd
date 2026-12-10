@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.ColorInt;
@@ -17,6 +16,7 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -125,8 +125,11 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			replaceButton.setVisibility(View.VISIBLE);
 			replaceButton.setOnClickListener(v -> replacePressed());
 			if (editor != null && editor.isNew()) {
-				ImageView toolbarAction = view.findViewById(R.id.toolbar_action);
-				toolbarAction.setOnClickListener(v -> replacePressed());
+				Toolbar toolbar = view.findViewById(R.id.toolbar);
+				toolbar.getMenu().findItem(R.id.toolbar_action).setOnMenuItemClickListener(item -> {
+					replacePressed();
+					return true;
+				});
 			}
 		}
 		return view;

@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 
 import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
@@ -63,18 +62,12 @@ public class BackupAuthorizationFragment extends BaseFullScreenFragment implemen
 	}
 
 	private void setupToolbar(@NonNull View view) {
-		View subtitle = view.findViewById(R.id.toolbar_subtitle);
-		AndroidUiHelper.updateVisibility(subtitle, false);
-
-		ImageView closeButton = view.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(view.getContext())));
-		closeButton.setOnClickListener(v -> {
+		setupToolbar(view.findViewById(R.id.toolbar), null, v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				activity.onBackPressed();
 			}
 		});
-		AndroidUiHelper.updateVisibility(view.findViewById(R.id.profile_button), false);
 	}
 
 	private void updateButtons() {

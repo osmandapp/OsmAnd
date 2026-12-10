@@ -7,9 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
@@ -94,13 +92,8 @@ public class ChangeAppearanceFragment extends BaseFullScreenDialogFragment imple
 		String appearance = getString(R.string.change_appearance);
 		String count = "(" + controller.getEditedItemsCount() + ")";
 
-		TextView toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(getString(R.string.ltr_or_rtl_combine_via_space, appearance, count));
-		toolbarTitle.setTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
-
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(view.getContext())));
-		closeButton.setOnClickListener(v -> dismiss());
+		setupToolbar(toolbar, getString(R.string.ltr_or_rtl_combine_via_space, appearance, count), v -> dismiss());
+		toolbar.setTitleTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 	}
 

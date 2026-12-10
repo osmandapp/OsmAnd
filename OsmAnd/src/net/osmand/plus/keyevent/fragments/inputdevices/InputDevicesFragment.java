@@ -5,8 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -64,20 +62,12 @@ public class InputDevicesFragment extends BaseFullScreenFragment implements Inpu
 	private void setupToolbar(@NonNull View view) {
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 
-		ImageView closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageResource(R.drawable.ic_action_close);
-		closeButton.setOnClickListener(v -> dismiss());
+		toolbar.setNavigationIcon(R.drawable.ic_action_close);
+		toolbar.setNavigationOnClickListener(v -> dismiss());
+		toolbar.setTitle(getString(R.string.shared_string_type));
 
-		TextView title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(getString(R.string.shared_string_type));
-		toolbar.findViewById(R.id.toolbar_subtitle).setVisibility(View.GONE);
-
-		View actionButton = toolbar.findViewById(R.id.action_button);
-		ImageView actionButtonImage = toolbar.findViewById(R.id.action_button_icon);
-		actionButtonImage.setImageDrawable(getContentIcon(R.drawable.ic_action_add_no_bg));
-		actionButton.setOnClickListener(v -> {
-			controller.askAddNewCustomDevice();
-		});
+		addToolbarAction(toolbar, R.string.shared_string_add,
+				getContentIcon(R.drawable.ic_action_add_no_bg), () -> controller.askAddNewCustomDevice());
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 	}
 

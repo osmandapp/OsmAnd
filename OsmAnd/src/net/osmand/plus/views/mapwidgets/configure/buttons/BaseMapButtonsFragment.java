@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -68,10 +67,7 @@ public abstract class BaseMapButtonsFragment extends BaseFullScreenFragment impl
 
 	protected void setupToolbar(@NonNull View view) {
 		toolbar = view.findViewById(R.id.toolbar);
-
-		ImageView backButton = toolbar.findViewById(R.id.back_button);
-		backButton.setOnClickListener(v -> dismiss());
-		backButton.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(app)));
+		setupToolbar(toolbar, null, v -> dismiss());
 	}
 
 	protected void setupContent(@NonNull View view) {

@@ -137,7 +137,6 @@ public abstract class WikiArticleBaseDialogFragment extends WikiBaseDialogFragme
 
 	protected WebView contentWebView;
 	protected TextView selectedLangTv;
-	protected TextView articleToolbarText;
 
 	private final CopyOnWriteArrayList<Call> imageLoadingCalls = new CopyOnWriteArrayList<>();
 	private final AtomicInteger imageLoadingGeneration = new AtomicInteger();

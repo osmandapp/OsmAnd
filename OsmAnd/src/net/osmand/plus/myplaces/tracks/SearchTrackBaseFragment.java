@@ -8,12 +8,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.EditText;
-import android.widget.ImageButton;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
@@ -192,9 +192,9 @@ public abstract class SearchTrackBaseFragment extends BaseFullScreenDialogFragme
 		View searchContainer = view.findViewById(R.id.search_container);
 		clearSearchQuery = searchContainer.findViewById(R.id.clearButton);
 		clearSearchQuery.setVisibility(View.GONE);
-		ImageButton backButton = view.findViewById(R.id.back_button);
-		backButton.setVisibility(View.VISIBLE);
-		backButton.setOnClickListener((v) -> dismiss());
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(app));
+		toolbar.setNavigationOnClickListener((v) -> dismiss());
 		searchEditText = searchContainer.findViewById(R.id.searchEditText);
 		searchEditText.setHint(R.string.search_track_by_name);
 		searchEditText.setTextColor(ContextCompat.getColor(app, R.color.card_and_list_background_light));

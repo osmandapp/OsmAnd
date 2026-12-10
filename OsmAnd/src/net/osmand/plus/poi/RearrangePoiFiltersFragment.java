@@ -13,17 +13,18 @@ import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.DialogFragment;
@@ -79,6 +80,7 @@ public class RearrangePoiFiltersFragment extends BaseFullScreenDialogFragment im
 	private boolean filterDeleted;
 	private ApplicationMode appMode;
 	private LinearLayout buttonsContainer;
+	private MenuItem profileMenuItem;
 
 	private final HashMap<String, Integer> poiFiltersOrders = new HashMap<>();
 	private final List<String> availableFiltersKeys = new ArrayList<>();
@@ -258,31 +260,29 @@ public class RearrangePoiFiltersFragment extends BaseFullScreenDialogFragment im
 
 	private void createToolbar(View mainView) {
 		AppBarLayout appbar = mainView.findViewById(R.id.appbar);
-		View toolbar = inflate(R.layout.profile_preference_toolbar_with_icon, appbar, false);
+		Toolbar toolbar = (Toolbar) inflate(R.layout.global_preference_toolbar, appbar, false);
 
-		ImageButton closeButton = toolbar.findViewById(R.id.close_button);
-		closeButton.setImageResource(R.drawable.ic_action_remove_dark);
-		closeButton.setOnClickListener(v -> dismiss());
+		toolbar.setNavigationIcon(R.drawable.ic_action_remove_dark);
+		toolbar.setNavigationOnClickListener(v -> dismiss());
+		toolbar.setTitle(R.string.rearrange_categories);
 
-		TextView toolbarTitle = toolbar.findViewById(R.id.toolbar_title);
-		toolbarTitle.setText(R.string.rearrange_categories);
-
-		View switchProfile = toolbar.findViewById(R.id.profile_button);
-		if (switchProfile != null) {
-			switchProfile.setContentDescription(getString(R.string.switch_profile));
-			switchProfile.setOnClickListener(v -> {
-				FragmentManager fragmentManager = getFragmentManager();
-				if (fragmentManager != null) {
-					SelectAppModesBottomSheetDialogFragment.showInstance(fragmentManager,
-							RearrangePoiFiltersFragment.this, false, getSelectedAppMode(), false);
-				}
-			});
-		}
+		profileMenuItem = toolbar.getMenu().add(R.string.switch_profile);
+		profileMenuItem.setActionView(R.layout.toolbar_profile_button);
+		profileMenuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+		View switchProfile = profileMenuItem.getActionView().findViewById(R.id.profile_button);
+		switchProfile.setContentDescription(getString(R.string.switch_profile));
+		switchProfile.setOnClickListener(v -> {
+			FragmentManager fragmentManager = getFragmentManager();
+			if (fragmentManager != null) {
+				SelectAppModesBottomSheetDialogFragment.showInstance(fragmentManager,
+						RearrangePoiFiltersFragment.this, false, getSelectedAppMode(), false);
+			}
+		});
 		appbar.addView(toolbar);
 	}
 
 	protected void updateProfileButton() {
-		View view = getView();
+		View view = profileMenuItem != null ? profileMenuItem.getActionView() : null;
 		if (view == null) {
 			return;
 		}

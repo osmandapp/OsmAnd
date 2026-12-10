@@ -6,6 +6,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -84,14 +85,13 @@ public class SearchHistorySettingsFragment extends HistoryItemsFragment {
 	protected void setupToolbar(@NonNull View view) {
 		super.setupToolbar(view);
 
-		View toolbarContainer = view.findViewById(R.id.toolbar);
-		TextView title = toolbarContainer.findViewById(R.id.toolbar_title);
-		title.setText(R.string.shared_string_search_history);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setTitle(R.string.shared_string_search_history);
 
-		toolbarContainer.findViewById(R.id.toolbar_switch_container).setOnClickListener(view1 -> {
+		view.findViewById(R.id.toolbar_switch_container).setOnClickListener(view1 -> {
 			boolean checked = !settings.SEARCH_HISTORY.get();
 			settings.SEARCH_HISTORY.set(checked);
-			updateToolbarSwitch(toolbarContainer);
+			updateToolbarSwitch(view);
 			updateDisabledItems();
 			Fragment target = getTargetFragment();
 			if (target instanceof OnPreferenceChanged) {
