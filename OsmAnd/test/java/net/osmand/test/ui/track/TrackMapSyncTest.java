@@ -443,6 +443,7 @@ public class TrackMapSyncTest extends AndroidTest {
 		openedClients.add(fakeClient);
 		mapSync.open(fakeClient, TrackMapSyncStart.FIT_ONCE, null);
 		mapSync.setShown(fakeClient, true);
+		mapSync.onTargetChanged(fakeClient);
 	}
 
 	private void openStacked() {

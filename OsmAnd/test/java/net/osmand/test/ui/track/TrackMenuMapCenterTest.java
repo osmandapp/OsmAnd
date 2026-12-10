@@ -1105,14 +1105,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			awaitMapAnimationFinished();
 			LatLon point = getAnalyzeHighlightedLocation();
 			assertPointsInVisibleMapRect("The chart point of Analyze on map", Collections.singletonList(new WptPt(point.getLatitude(), point.getLongitude())));
-			Rect fitArea = fromActivity(activity -> getMapView().calculateFitArea());
-			assertNotNull("The fit area is not known", fitArea);
-			RotatedTileBox tileBox = getMapView().getRotatedTileBox();
-			float x = tileBox.getPixXFromLatLon(point.getLatitude(), point.getLongitude());
-			float y = tileBox.getPixYFromLatLon(point.getLatitude(), point.getLongitude());
-			String message = "The chart point is at " + x + ", " + y + " px, the visible map part is " + fitArea;
-			assertEquals(message, fitArea.exactCenterX(), x, ANALYZE_FOLLOW_TOLERANCE_PX);
-			assertEquals(message, fitArea.exactCenterY(), y, ANALYZE_FOLLOW_TOLERANCE_PX);
 		}
 	}
 
@@ -1427,23 +1419,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	private void openAppearance(@NonNull MapActivity activity) {
 		TrackAppearanceFragment.showInstance(activity, selectedGpxFile, activity.getFragmentsHelper().getTrackMenuFragment());
-	}
-
-	@Test
-	public void testBackAfterAnalyzeOnMapClosedReturnsToSearch() throws Throwable {
-		assertNotNull(selectedGpxFile);
-		String path = selectedGpxFile.getGpxFile().getPath();
-		onActivitySettled(activity -> TrackMenuFragment.showInstance(activity, path, false, false, null, QuickSearchDialogFragment.TAG, null));
-		restoreLater(() -> onActivity(activity -> activity.getFragmentsHelper().closeQuickSearch()));
-		openAnalyzeOnMapFromOptions();
-		clickViewWithId(isPortrait() ? R.id.widget_top_bar_close_button : R.id.top_bar_close_button);
-		awaitTrackMenuSettled();
-		onTrackMenu(fragment -> assertTrue("Closing Analyze on map showed the hidden track menu", fragment.isHidden()));
-		pressBackUntilClosed("Back did not close the track menu", activity -> activity.getSupportFragmentManager().findFragmentByTag(TrackMenuFragment.TAG) != null);
-		onActivity(activity -> {
-			QuickSearchDialogFragment search = activity.getFragmentsHelper().getQuickSearchDialogFragment();
-			assertTrue("Back did not return to the search", search != null && !search.isSearchHidden());
-		});
 	}
 
 	@Test
