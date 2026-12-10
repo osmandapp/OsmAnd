@@ -1344,7 +1344,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 				QuadRect rect = displayHelper.getRect();
 				NewGpxPoint newGpxPoint = new NewGpxPoint(gpxFile, pointDescription, rect);
 
-				app.getMapViewTrackingUtilities().getTrackMapSync().onExplicitMapMove();
+				mapSync.onExplicitMapMove();
 				mapActivity.getMapView().fitRectToMap(rect.left, rect.right, rect.top, rect.bottom,
 						(int) rect.width(), (int) rect.height(), 0);
 				mapActivity.getMapLayers().getContextMenuLayer().enterAddGpxPointMode(newGpxPoint);
@@ -1363,7 +1363,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 				if (pointsCard != null) {
 					LatLon latLon = pointsCard.getSelectedWptLatLon();
 					if (latLon != null) {
-						app.getMapViewTrackingUtilities().getTrackMapSync().onExplicitMapMove();
+						mapSync.onExplicitMapMove();
 						OsmandMapTileView mapView = requireMapActivity().getMapView();
 						mapDisplayPositionManager.updateMapDisplayPosition();
 						mapView.getAnimatedDraggingThread().startMoving(latLon.getLatitude(),

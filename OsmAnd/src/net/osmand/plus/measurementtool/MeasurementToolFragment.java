@@ -506,6 +506,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			collapseInfoViewIfExpanded();
 			switchMovePointMode(true);
 		});
+		measurementLayer.setOnExplicitMapMoveListener(mapSync::onExplicitMapMove);
 
 		if (!editingCtx.getCommandManager().canUndo()) {
 			updateUndoRedoButton(false, undoBtn);
@@ -853,6 +854,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		MeasurementToolLayer layer = getMeasurementLayer();
 		layer.setOnSingleTapListener(null);
 		layer.setOnEnterMovePointModeListener(null);
+		layer.setOnExplicitMapMoveListener(null);
 		mainContentView = null;
 	}
 

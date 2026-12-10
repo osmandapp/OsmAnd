@@ -112,6 +112,10 @@ class TrackScreenMapSync private constructor(
 		sync.onTrackOpened(this)
 	}
 
+	fun onExplicitMapMove() {
+		sync.onExplicitMapMove()
+	}
+
 	fun setButton(button: TrackMapSyncButton?, available: BooleanSupplier?) {
 		unbindButton()
 		buttonGiven = button != null
