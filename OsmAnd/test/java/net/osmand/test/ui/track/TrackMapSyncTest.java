@@ -167,6 +167,16 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
+	public void targetChangeWithoutSyncKeepsMap() {
+		settle(() -> {
+			openClient(far, TrackMapSyncStart.OFF);
+			mapSync.onTargetChanged(far);
+		});
+		assertFalse(mapSync.isInSync());
+		assertAtStart();
+	}
+
+	@Test
 	public void pendingPositionOfHiddenTopScreenFitsOnce() {
 		settle(() -> {
 			openPending(far);
@@ -441,9 +451,9 @@ public class TrackMapSyncTest extends AndroidTest {
 
 	private void openPending(@NonNull FakeClient fakeClient) {
 		openedClients.add(fakeClient);
-		mapSync.open(fakeClient, TrackMapSyncStart.FIT_ONCE, null);
+		mapSync.open(fakeClient, TrackMapSyncStart.OFF, null);
 		mapSync.setShown(fakeClient, true);
-		mapSync.onTargetChanged(fakeClient);
+		mapSync.onTrackOpened(fakeClient);
 	}
 
 	private void openStacked() {
