@@ -17,6 +17,7 @@ public class MeasurementCommandManager {
 	private final Deque<MeasurementModeCommand> redoCommands = new LinkedList<>();
 
 	private int changesCounter;
+	@Nullable
 	private Runnable changeListener;
 
 	public boolean hasChanges() {

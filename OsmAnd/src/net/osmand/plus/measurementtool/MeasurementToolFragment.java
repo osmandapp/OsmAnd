@@ -349,7 +349,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			public void refresh() {
 				measurementLayer.refreshMap();
 				updateDistancePointsText();
-				mapSync.onTargetChanged();
+				if (!progressBarVisible) {
+					mapSync.onTargetChanged();
+				}
 			}
 		});
 		editingCtx.getCommandManager().setChangeListener(mapSync::onTargetChanged);
@@ -1652,8 +1654,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		WptPt newPoint = measurementLayer.getMovedPointToApply();
 		if (oldPoint != null && newPoint != null) {
 			int position = editingCtx.getSelectedPointPosition();
-			editingCtx.getCommandManager().execute(new MovePointCommand(measurementLayer, oldPoint, newPoint, position));
 			editingCtx.addPoint(newPoint);
+			editingCtx.getCommandManager().execute(new MovePointCommand(measurementLayer, oldPoint, newPoint, position));
 		}
 		exitMovePointMode(false);
 		doAddOrMovePointCommonStuff();

@@ -239,13 +239,22 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
-	public void targetGoneTurnsSyncOff() {
+	public void targetGoneTurnsSyncOffAndHidesButton() {
 		FakeClient emptied = createClient(-SHIFT_PART);
+		KQuadRect target = emptied.target;
 		openInSync(emptied);
+		assertTrue(hasTarget(emptied));
 		settle(() -> {
 			emptied.target = null;
 			mapSync.onTargetChanged(emptied);
 		});
+		assertFalse(mapSync.isInSync());
+		assertFalse(hasTarget(emptied));
+		settle(() -> {
+			emptied.target = target;
+			mapSync.onTargetChanged(emptied);
+		});
+		assertTrue(hasTarget(emptied));
 		assertFalse(mapSync.isInSync());
 	}
 
@@ -370,6 +379,12 @@ public class TrackMapSyncTest extends AndroidTest {
 	private void assertAtStart() {
 		assertEquals(latitudeBefore, mapView.getLatitude(), 1e-6);
 		assertEquals(longitudeBefore, mapView.getLongitude(), 1e-6);
+	}
+
+	private boolean hasTarget(@NonNull FakeClient fakeClient) {
+		boolean[] result = new boolean[1];
+		runOnMain(() -> result[0] = mapSync.hasTarget(fakeClient));
+		return result[0];
 	}
 
 	private boolean canFollowChart(@NonNull FakeClient fakeClient) {

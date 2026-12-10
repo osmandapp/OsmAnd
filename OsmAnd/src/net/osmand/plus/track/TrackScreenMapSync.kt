@@ -115,10 +115,12 @@ class TrackScreenMapSync private constructor(
 
 	fun onTargetChanged() {
 		sync.onTargetChanged(this)
+		updateButtonVisibility()
 	}
 
 	fun onTrackOpened() {
 		sync.onTrackOpened(this)
+		updateButtonVisibility()
 	}
 
 	fun onExplicitMapMove() {
@@ -302,8 +304,8 @@ class TrackScreenMapSync private constructor(
 		if (attached.isResumed) {
 			setShown(!attached.isHidden)
 		}
-		updateButtonVisibility()
 		sync.captureMissingTarget(this)
+		updateButtonVisibility()
 		val rects = getCoveredScreenRects()
 		if (!isReported(rects)) {
 			rememberReported(rects)

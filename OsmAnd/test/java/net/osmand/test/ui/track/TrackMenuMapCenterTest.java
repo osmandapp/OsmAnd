@@ -141,6 +141,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 
 	private static final String SELECTED_GPX_NAME = "gpx_recalc_test.gpx";
 	private static final String TALL_GPX_NAME = "track_menu_chart_point_test.gpx";
+	private static final String WAYPOINTS_GPX_NAME = "track_sync_waypoints_only_test.gpx";
 	// the start of gpx_recalc_test.gpx, as in RouteRecalculationFromBeginningTest
 	private static final LatLon TRACK_START = new LatLon(50.17356, 18.51406);
 	private static final long ROUTE_TIMEOUT_MS = 30_000;
@@ -761,7 +762,11 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertTrackInsideMapPart(@NonNull Rect part, @NonNull String panels, int slack) {
-		RectF track = getRectPx(selectedGpxFile.getGpxFile().getRect());
+		assertRectInsideMapPart(selectedGpxFile.getGpxFile().getRect(), part, panels, slack);
+	}
+
+	private void assertRectInsideMapPart(@NonNull KQuadRect rect, @NonNull Rect part, @NonNull String panels, int slack) {
+		RectF track = getRectPx(rect);
 		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
 		String message = "The track at " + track + " px is not inside or centered in the map beside " + panels + " " + part.toShortString();
 		assertTrue(message, track.left >= part.left - slack && track.right <= part.right + slack && track.top >= part.top - slack && track.bottom <= part.bottom + slack);
@@ -873,6 +878,43 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	@Test
+	public void testAppearanceFromTrackMenuSyncButton() throws Throwable {
+		assertSyncButtonOnScreen(this::openAppearance);
+	}
+
+	@Test
+	public void testPlanRouteSyncButtonShownOnlyWithTarget() throws Throwable {
+		onActivitySettled(activity -> MeasurementToolFragment.showInstance(activity.getSupportFragmentManager()));
+		assertFalse("Plan route without points has nothing to fit", isSyncButtonShown());
+		LatLon point = getMapTarget();
+		onActivitySettled(activity -> activity.getFragmentsHelper().getMeasurementToolFragment().addPoint(point));
+		assertTrue("Plan route with a point has to show the sync button", isSyncButtonShown());
+	}
+
+	@Test
+	public void testPlanRouteWithWaypointsOnlyFitsThem() throws Throwable {
+		GpxFile gpxFile = new GpxFile((String) null);
+		gpxFile.addPoint(new WptPt(50.1855, 18.437));
+		gpxFile.addPoint(new WptPt(50.1945, 18.443));
+		File file = new File(ImportHelper.getGpxDestinationDir(app, true), WAYPOINTS_GPX_NAME);
+		assertNull(SharedUtil.writeGpxFile(file, gpxFile));
+		restoreLater(file::delete);
+		KQuadRect rect = gpxFile.getRect();
+		onActivity(activity -> {
+			OsmandMapTileView mapView = activity.getMapView();
+			mapView.setIntZoom(ZOOM_INTO_TRACK);
+			mapView.setLatLon(rect.getTop() + 0.05, rect.getRight() + 0.05);
+			mapView.refreshMap();
+		});
+		onActivitySettled(activity -> MeasurementToolFragment.showInstance(activity.getSupportFragmentManager(), file.getAbsolutePath()));
+		assertTrue("Plan route did not load the waypoints", waitUntil(() -> !fromActivity(activity -> activity.getFragmentsHelper().getMeasurementToolFragment().getEditingCtx().isNewData()), 10_000));
+		awaitTrackMenuSettled();
+		assertTrue("Plan route with waypoints has to show the sync button", isSyncButtonShown());
+		assertFalse("Plan route has to start out of sync", isTopSyncButtonSelected());
+		assertRectInsideMapPart(rect, getPlanRouteMapPart(false), "the Plan route panels", 2);
+	}
+
+	@Test
 	public void testPlanRouteSyncButton() throws Throwable {
 		openTrackMenu();
 		zoomIntoTrack();
@@ -934,6 +976,11 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		pressBackUntilPlanRouteClosed("Back did not close Plan route");
 		assertTrue("Back from Plan route without changes has to keep the track menu in sync", isTrackMenuInSync());
 		assertTrue("The sync button has to be on", isTopSyncButtonSelected());
+		openPlanRouteFromTrackMenu();
+		dragVisibleMapUntilMoved(getMapView().getRotatedTileBox().getPixHeight() * 0.15f);
+		pressBackUntilPlanRouteClosed("Back did not close Plan route");
+		assertFalse("A map drag in Plan route has to turn the track menu sync off", isTrackMenuInSync());
+		assertFalse("The sync button has to be off", isTopSyncButtonSelected());
 	}
 
 	@Test
@@ -1009,7 +1056,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assumeTrue("The menu has its full screen state only in portrait", isPortrait());
 		GpxFile gpxFile = selectTallTrackAsCurrent();
 		TrkSegment segment = gpxFile.getTracks().get(0).getSegments().get(0);
-		WptPt end = segment.getPoints().get(segment.getPoints().size() - 1);
 		openTrackTab();
 		onMenuSettled(fragment -> getTrackMapSync().turnOn());
 		zoomIntoTrack();
@@ -1017,11 +1063,15 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		onTrackMenu(fragment -> assertEquals("Menu state", MenuState.FULL_SCREEN, fragment.getCurrentMenuState()));
 		assertTrue("The track menu has to be in sync", isTrackMenuInSync());
 		assertTrue("The fit area has to be empty under the full screen menu", fromActivity(activity -> getMapView().calculateFitArea() == null));
-		onTrackMenu(fragment -> fragment.onChartPointSelected(segment, end.getLat(), end.getLon()));
+		RotatedTileBox before = getMapView().getRotatedTileBox();
+		float pointX = before.getCenterPixelX() + before.getPixWidth() / 4f;
+		float pointY = before.getCenterPixelY() + before.getPixHeight() / 4f;
+		LatLon point = new LatLon(before.getLatFromPixel(pointX, pointY), before.getLonFromPixel(pointX, pointY));
+		onTrackMenu(fragment -> fragment.onChartPointSelected(segment, point.getLatitude(), point.getLongitude()));
 		awaitMapAnimationFinished();
 		RotatedTileBox tileBox = getMapView().getRotatedTileBox();
-		float x = tileBox.getPixXFromLatLon(end.getLat(), end.getLon());
-		float y = tileBox.getPixYFromLatLon(end.getLat(), end.getLon());
+		float x = tileBox.getPixXFromLatLon(point.getLatitude(), point.getLongitude());
+		float y = tileBox.getPixYFromLatLon(point.getLatitude(), point.getLongitude());
 		String message = "The chart point is at " + x + ", " + y + " px, the map center at " + tileBox.getCenterPixelX() + ", " + tileBox.getCenterPixelY() + " px";
 		assertEquals(message, tileBox.getCenterPixelX(), x, ANALYZE_FOLLOW_TOLERANCE_PX);
 		assertEquals(message, tileBox.getCenterPixelY(), y, ANALYZE_FOLLOW_TOLERANCE_PX);
@@ -1333,7 +1383,11 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void assertPlanRouteTrackInsideMapPart(boolean panelOpen) {
-		Rect part = fromActivity(activity -> {
+		assertTrackInsideMapPart(getPlanRouteMapPart(panelOpen), "the Plan route panels", 2);
+	}
+
+	private Rect getPlanRouteMapPart(boolean panelOpen) {
+		return fromActivity(activity -> {
 			View fragmentView = activity.getFragmentsHelper().getMeasurementToolFragment().requireView();
 			boolean portrait = AndroidUiHelper.isOrientationPortrait(activity);
 			View panel = portrait ? fragmentView.findViewById(R.id.cards_container) : activity.findViewById(R.id.left_side_menu);
@@ -1342,7 +1396,6 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			}
 			return getMapPartBeside(fragmentView.findViewById(R.id.main_content), panelOpen && !portrait ? panel : null, activity.findViewById(R.id.widget_top_bar));
 		});
-		assertTrackInsideMapPart(part, "the Plan route panels", 2);
 	}
 
 	private void openGpsFilter(@NonNull MapActivity activity) {
@@ -1431,7 +1484,20 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		return fromActivity(activity -> getTopSyncButton(activity).isSelected());
 	}
 
+	private boolean isSyncButtonShown() {
+		return fromActivity(activity -> findTopSyncButton(activity) != null);
+	}
+
 	private static View getTopSyncButton(@NonNull MapActivity activity) {
+		View button = findTopSyncButton(activity);
+		if (button == null) {
+			throw new AssertionError("No sync button on screen");
+		}
+		return button;
+	}
+
+	@Nullable
+	private static View findTopSyncButton(@NonNull MapActivity activity) {
 		List<Fragment> fragments = activity.getSupportFragmentManager().getFragments();
 		for (int i = fragments.size() - 1; i >= 0; i--) {
 			View root = fragments.get(i).getView();
@@ -1447,7 +1513,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 				return button;
 			}
 		}
-		throw new AssertionError("No sync button on screen");
+		return null;
 	}
 
 	private int getTopPanelWidth() {
