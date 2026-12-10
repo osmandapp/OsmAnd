@@ -120,6 +120,55 @@ public class SavingTrackDbRaceTest {
 		}
 	}
 
+	/**
+	 * OsmAnd-Issues#3475 TC-08, a regression of #27433: the points recorded while a save holds the lock are written to
+	 * the next recording, after the save has cleared this one. Their distance and time must count there too. They used
+	 * to be counted at once and reset by the clear, so the Distance widget lost what was driven during the save.
+	 */
+	@Test
+	public void pointsRecordedDuringSaveCountInNextRecording() throws Exception {
+		OsmandApplication app = getAppWithoutRecording();
+		SavingTrackHelper helper = app.getSavingTrackHelper();
+		ExecutorService writer = getTrackWriter(helper);
+		CountDownLatch release = new CountDownLatch(1);
+		try {
+			startTestRecording(app, helper);
+			long start = System.currentTimeMillis() - TIMEOUT_MS;
+			record(helper, start, 0);
+			Thread writerThread = writer.submit(Thread::currentThread).get();
+
+			CountDownLatch held = new CountDownLatch(1);
+			// stands for a save: it holds the lock and clears the recording at its end, like saveRecordedData()
+			Thread save = new Thread(() -> {
+				synchronized (helper) {
+					held.countDown();
+					awaitQuietly(release);
+					helper.clearRecordedData(true);
+				}
+			});
+			save.start();
+			assertTrue("save holds the lock", held.await(TIMEOUT_MS, MILLISECONDS));
+			record(helper, start, 1);
+			record(helper, start, 2);
+			waitUntil("writer waiting for the lock", () -> writerThread.getState() == Thread.State.BLOCKED);
+			release.countDown();
+			save.join(TIMEOUT_MS);
+			assertFalse("save did not finish", save.isAlive());
+			writer.submit(() -> {}).get();
+
+			float[] step1 = new float[1];
+			float[] step2 = new float[1];
+			Location.distanceBetween(LAT, LON, LAT + STEP_DEG, LON, step1);
+			Location.distanceBetween(LAT + STEP_DEG, LON, LAT + 2 * STEP_DEG, LON, step2);
+			assertEquals("points of the new recording", 2, countDbRows(helper));
+			assertEquals("distance of the new recording", step1[0] + step2[0], helper.getDistance(), 0.01f);
+			assertEquals("duration of the new recording", 2 * STEP_MS, helper.getDuration());
+		} finally {
+			release.countDown();
+			stopTestRecording(app, helper, writer);
+		}
+	}
+
 	@Test
 	public void concurrentCollectDoesNotLoseRecordedPoints() throws Exception {
 		OsmandApplication app = (OsmandApplication) InstrumentationRegistry.getInstrumentation()
