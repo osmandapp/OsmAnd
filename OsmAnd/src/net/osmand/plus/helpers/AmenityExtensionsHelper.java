@@ -32,6 +32,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 public class AmenityExtensionsHelper {
 	public static final double MIN_UPHILL_DOWNHILL_FIXED_TO_SHOW = 10.0;
@@ -104,7 +105,13 @@ public class AmenityExtensionsHelper {
 	}
 
 	@NonNull
-	public static Map<String, String> getImagesParams(@NonNull Map<String, String> extensions) {
+	public static Map<String, String> getImagesParams(@NonNull OsmandApplication app, @NonNull Map<String, String> extensions) {
+		List<String> langs = Arrays.asList(app.getSettings().MAP_PREFERRED_LOCALE.get(), app.getLanguage());
+		return getImagesParams(extensions, langs);
+	}
+
+	@NonNull
+	public static Map<String, String> getImagesParams(@NonNull Map<String, String> extensions, @NonNull List<String> preferredLangs) {
 		Map<String, String> params = new HashMap<>();
 		List<String> imageTags = Arrays.asList("image", MAPILLARY, PANORAMAX, WIKIDATA, WIKIPEDIA, WIKIMEDIA_COMMONS);
 		for (String imageTag : imageTags) {
@@ -117,7 +124,46 @@ public class AmenityExtensionsHelper {
 				}
 			}
 		}
+		if (!params.containsKey(WIKIPEDIA)) {
+			String wikipedia = getLocalizedWikipedia(extensions, preferredLangs);
+			if (wikipedia != null) {
+				params.put(WIKIPEDIA, getDecodedAdditionalInfo(wikipedia));
+			}
+		}
 		return params;
+	}
+
+	@Nullable
+	private static String getLocalizedWikipedia(@NonNull Map<String, String> extensions, @NonNull List<String> preferredLangs) {
+		String prefix = WIKIPEDIA + ":";
+		Map<String, String> titles = new TreeMap<>();
+		for (Map.Entry<String, String> entry : extensions.entrySet()) {
+			String key = entry.getKey();
+			if (key.startsWith(prefix) && key.length() > prefix.length() && !Algorithms.isEmpty(entry.getValue())) {
+				titles.put(key.substring(prefix.length()).toLowerCase(), entry.getValue());
+			}
+		}
+		if (titles.isEmpty()) {
+			return null;
+		}
+		List<String> langs = new ArrayList<>();
+		for (String lang : preferredLangs) {
+			if (!Algorithms.isEmpty(lang)) {
+				String normalized = lang.replace('_', '-').toLowerCase();
+				langs.add(normalized);
+				langs.add(normalized.split("-")[0]);
+			}
+		}
+		langs.add("en");
+		langs.add(titles.keySet().iterator().next());
+		for (String lang : langs) {
+			String title = titles.get(lang);
+			if (title != null) {
+				boolean prefixed = title.regionMatches(true, 0, lang + ":", 0, lang.length() + 1);
+				return prefixed || title.contains(".wikipedia.org/wiki/") ? title : lang + ":" + title;
+			}
+		}
+		return null;
 	}
 
 	private static String getDecodedAdditionalInfo(@NonNull String value) {
