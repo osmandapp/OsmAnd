@@ -4,8 +4,6 @@ import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.compose.ui.AndroidComposeUiFlags
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -14,7 +12,6 @@ import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.search.dialogs.SearchScopeChip
 import net.osmand.test.common.AndroidTest
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,36 +39,14 @@ class ComposeChipDetachFromWindowTest : AndroidTest() {
 	@get:Rule
 	val scenarioRule = ActivityScenarioRule(MapActivity::class.java)
 
-	/** The workaround applied in [net.osmand.plus.OsmandApplication] must keep the list alive. */
+	/**
+	 * The workaround applied in [net.osmand.plus.OsmandApplication] must keep the list alive.
+	 * [net.osmand.test.junit.LibraryBugCanaryTest] shows that Compose still crashes without it.
+	 */
 	@Test
 	fun searchListItemSurvivesDetachOfRecycledItem() {
 		val error = runRecycledItemDetachScenario()
 		assertNull("Detaching a recycled search list item crashed: $error", error)
-	}
-
-	/**
-	 * Guards the test above from silently becoming vacuous, and doubles as a reminder: as soon as
-	 * this one starts failing, the upstream bug is fixed and
-	 * `OsmandApplication.applyComposeWorkarounds()` can be dropped together with this test.
-	 *
-	 * TODO(#25667): on BOM bump, if compose-ui >= 1.13.0 (b/486235925 fixed), delete this test
-	 * and `OsmandApplication.applyComposeWorkarounds()`.
-	 */
-	@OptIn(ExperimentalComposeUiApi::class)
-	@Test
-	fun composeStillCrashesWithoutTheWorkaround() {
-		val enabled = AndroidComposeUiFlags.isViewBasedSemanticsHandlerEnabled
-		AndroidComposeUiFlags.isViewBasedSemanticsHandlerEnabled = true
-		val error = try {
-			runRecycledItemDetachScenario()
-		} finally {
-			AndroidComposeUiFlags.isViewBasedSemanticsHandlerEnabled = enabled
-		}
-		assertTrue(
-			"Expected the upstream Compose NPE, got $error. If Compose has fixed b/486235925, "
-					+ "remove OsmandApplication.applyComposeWorkarounds() and this test.",
-			error is NullPointerException
-		)
 	}
 
 	private fun runRecycledItemDetachScenario(): Throwable? {

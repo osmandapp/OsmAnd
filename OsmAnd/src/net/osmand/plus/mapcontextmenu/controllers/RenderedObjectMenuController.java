@@ -94,7 +94,8 @@ public class RenderedObjectMenuController extends MenuController {
 	@Override
 	public String getNameStr() {
 		String type = getTypeStr();
-		String name = getNameOnlyStr();
+		String name = AmenityMenuController.getNameOrOperator(
+				getNameOnlyStr(), renderedObject.getTagValue("amenity"), renderedObject.getTagValue(Amenity.OPERATOR));
 		return Algorithms.isEmpty(name) ? type : name;
 	}
 

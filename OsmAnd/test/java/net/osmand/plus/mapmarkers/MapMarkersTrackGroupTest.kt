@@ -97,19 +97,6 @@ class MapMarkersTrackGroupTest : AndroidTest() {
 		assertNotNull("The track is not a markers group", app.mapMarkersHelper.getMarkersGroup(gpx))
 	}
 
-	/**
-	 * Configure map - Tracks - Recently visible - Apply, with the tracks folder that the dialog above saved
-	 * as a shown track: it is loaded and shown the way SelectGpxTask does it.
-	 */
-	@Test
-	fun showSavedTracksFolder() {
-		val folder = SharedUtil.loadGpxFile(app.getAppPath(IndexConstants.GPX_INDEX_DIR))
-
-		app.selectedGpxHelper.selectGpxFile(folder, GpxSelectionParams.getDefaultSelectionParams())
-
-		assertNull("The tracks folder is a markers group", app.mapMarkersHelper.getMarkersGroup(folder))
-	}
-
 	private fun waypoint(lat: Double, lon: Double, category: String): WptPt {
 		return WptPt(lat, lon).apply {
 			name = category

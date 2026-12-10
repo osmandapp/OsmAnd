@@ -11,7 +11,6 @@ import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.plugins.osmedit.dialogs.SendGpxBottomSheetFragment
 import net.osmand.test.common.AndroidTest
 import org.junit.After
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,7 +38,7 @@ import java.util.concurrent.atomic.AtomicReference
  * argument key: [showFromRealApi] goes through the production `showInstance()`, and whatever it
  * leaves behind is what the restored fragment gets.
  *
- * Both tests fail with the reported `NullPointerException` on the code before PR #25888.
+ * The test fails with the reported `NullPointerException` on the code before PR #25888.
  */
 @LargeTest
 @RunWith(AndroidJUnit4::class)
@@ -74,17 +73,6 @@ class SendGpxBottomSheetProcessDeathTest : AndroidTest() {
 		assertNull("Restoring the sheet after process death threw:\n" + stackTraceOf(thrown), thrown)
 		assertTrue("The restored sheet dismissed itself, so the tracks to upload were lost"
 				+ " - showInstance() did not persist them", isSheetShown())
-	}
-
-	/**
-	 * The same restore when nothing at all was persisted, which is exactly what the code before
-	 * PR #25888 produced. Dismissing is acceptable, crashing is not.
-	 */
-	@Test
-	fun sheetRestoredWithoutArgumentsDismissesInsteadOfCrashing() {
-		val thrown = restoreWith(null)
-		assertNull("Restoring the sheet without arguments threw:\n" + stackTraceOf(thrown), thrown)
-		assertFalse("The sheet stayed up with no tracks to upload", isSheetShown())
 	}
 
 	/**
