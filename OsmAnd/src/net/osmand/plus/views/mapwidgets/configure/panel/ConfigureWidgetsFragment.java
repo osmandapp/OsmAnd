@@ -348,6 +348,7 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 		backButton.setContentDescription(app.getString(isEditMode ? R.string.shared_string_close : R.string.access_shared_string_navigate_up));
 		AppCompatImageButton infoButton = toolbar.findViewById(R.id.info_button);
 		infoButton.setImageDrawable(getContentIcon(isEditMode ? R.drawable.ic_action_reset : R.drawable.ic_action_edit_outlined));
+		infoButton.setContentDescription(getString(isEditMode ? R.string.shared_string_undo_all : R.string.shared_string_edit));
 
 		AppCompatImageButton actionButton = view.findViewById(R.id.actions_button);
 		actionButton.setImageDrawable(getContentIcon(isEditMode ? R.drawable.ic_action_copy : R.drawable.ic_overflow_menu_white));
