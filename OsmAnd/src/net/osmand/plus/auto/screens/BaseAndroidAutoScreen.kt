@@ -73,6 +73,12 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 
 	protected open fun shouldRestoreMapState(): Boolean = false
 
+	open fun onCarNavigationStarted() {
+	}
+
+	open fun onCarNavigationStopped() {
+	}
+
 	protected open fun getConstraintLimitType(): Int {
 		return ConstraintManager.CONTENT_LIMIT_TYPE_LIST
 	}
