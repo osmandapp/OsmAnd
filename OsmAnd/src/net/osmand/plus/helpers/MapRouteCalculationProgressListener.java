@@ -3,11 +3,11 @@ package net.osmand.plus.helpers;
 import android.widget.ProgressBar;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.routepreparationmenu.PrivateAccessBottomSheet;
 import net.osmand.plus.routing.RouteCalculationProgressListener;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -64,14 +64,7 @@ public class MapRouteCalculationProgressListener implements RouteCalculationProg
 				settings.setPrivateAccessRoutingAsked();
 				OsmandPreference<Boolean> allowPrivate = settings.getAllowPrivatePreference(routingProfile);
 				if (!allowPrivate.getModeValue(routingProfile)) {
-					AlertDialog.Builder dlg = new AlertDialog.Builder(activity);
-					dlg.setMessage(R.string.private_access_routing_req);
-					dlg.setPositiveButton(R.string.shared_string_yes, (dialog, which) -> {
-						settings.setAllowPrivateAccessAllModes(true);
-						routingHelper.onSettingsChanged(null, true);
-					});
-					dlg.setNegativeButton(R.string.shared_string_no, null);
-					dlg.show();
+					PrivateAccessBottomSheet.showInstance(activity.getSupportFragmentManager(), routingProfile);
 				}
 			}
 		});

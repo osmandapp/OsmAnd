@@ -11,6 +11,11 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="private_access_sheet_title">Destination in a private area</string>
+	<string name="private_access_sheet_description">Your destination can only be reached over roads with private access. Find a detour to stop at the nearest public point.</string>
+	<string name="allow_for_this_trip">Allow for this trip</string>
+	<string name="shared_string_always_allow">Always allow</string>
+	<string name="find_detour">Find detour</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>
 	<string name="vessel_parameters">Vessel parameters</string>
 	<string name="storage_unavailable_title">Data folder unavailable</string>
