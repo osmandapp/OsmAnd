@@ -10,7 +10,6 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 
@@ -27,7 +26,6 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
 import net.osmand.plus.routing.RoutingHelper;
@@ -48,8 +46,6 @@ import java.util.Set;
 
 public class MapControlsLayer extends OsmandMapLayer {
 
-	private static final int TIMEOUT_TO_SHOW_BUTTONS = 7000;
-
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
 	private final OsmandMapTileView mapView;
@@ -61,8 +57,6 @@ public class MapControlsLayer extends OsmandMapLayer {
 	private List<MapButton> customMapButtons = new ArrayList<>();
 
 	private MapRouteInfoMenu mapRouteInfoMenu;
-	private long touchEvent;
-	private boolean touchPrevFolowingMode;
 	private final Set<String> themeInfoProviderTags = new HashSet<>();
 	private WidgetsVisibilityHelper visibilityHelper;
 
@@ -380,18 +374,10 @@ public class MapControlsLayer extends OsmandMapLayer {
 
 		boolean isRoutePlanningMode = isInRoutePlanningMode();
 		boolean isRouteFollowingMode = !isRoutePlanningMode && app.getRoutingHelper().isFollowingMode();
-		if (!touchPrevFolowingMode && isRouteFollowingMode) {
-			touchEvent = 0;
-		}
-		boolean isTimeToShowButtons = System.currentTimeMillis() - touchEvent < TIMEOUT_TO_SHOW_BUTTONS;
 
-		boolean shouldShowRouteCalculationControls = isRoutePlanningMode || ((app.accessibilityEnabled() || isTimeToShowButtons) && isRouteFollowingMode);
+		boolean shouldShowRouteCalculationControls = isRoutePlanningMode || isRouteFollowingMode;
 		boolean isRouteDialogOpened = mapRouteInfoMenu.isVisible() || (shouldShowRouteCalculationControls && mapRouteInfoMenu.needShowMenu());
-		touchPrevFolowingMode = isRouteFollowingMode;
-		NavigationSession carNavigationSession = app.getCarNavigationSession();
-		boolean androidAutoAttached = carNavigationSession != null && carNavigationSession.hasStarted();
-		boolean showBottomMenuButtons = visibilityHelper.shouldShowBottomMenuButtons()
-				&& (shouldShowRouteCalculationControls || !isRouteFollowingMode || androidAutoAttached);
+		boolean showBottomMenuButtons = visibilityHelper.shouldShowBottomMenuButtons();
 
 		mapTransparencyHelper.updateTransparencySliderUi();
 
@@ -403,17 +389,6 @@ public class MapControlsLayer extends OsmandMapLayer {
 			mapButton.setShowBottomButtons(showBottomMenuButtons);
 			mapButton.update();
 		}
-	}
-
-	@Override
-	public boolean onTouchEvent(@NonNull MotionEvent event, @NonNull RotatedTileBox tileBox) {
-		touchEvent = System.currentTimeMillis();
-
-		RoutingHelper routingHelper = app.getRoutingHelper();
-		if (routingHelper.isFollowingMode()) {
-			mapView.refreshMap();
-		}
-		return false;
 	}
 
 	private boolean isInRoutePlanningMode() {
