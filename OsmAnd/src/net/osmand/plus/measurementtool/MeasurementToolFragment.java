@@ -365,7 +365,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		mainView = view.findViewById(R.id.main_view);
 		mainContentView = view.findViewById(R.id.main_content);
 		detailsMenu = new GraphDetailsMenu(mainView);
-		detailsMenu.setChartMapFollower(mapSync.chartMapFollower(this::isFollowTrackMode));
+		mapSync.followChart(detailsMenu, this::isFollowTrackMode);
 		LinearLayout infoButtonsContainer = mainView.findViewById(R.id.custom_radio_buttons);
 		if (portrait) {
 			cardsContainer = mainView.findViewById(R.id.cards_container);

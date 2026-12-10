@@ -16,7 +16,10 @@ import net.osmand.plus.R
 import net.osmand.plus.base.BaseOsmAndFragment
 import net.osmand.plus.helpers.AndroidUiHelper
 import net.osmand.plus.mapcontextmenu.other.ChartMapFollower
+import net.osmand.plus.mapcontextmenu.other.TrackDetailsMenu
 import net.osmand.plus.settings.enums.ThemeUsageContext
+import net.osmand.plus.utils.UiUtilities
+import net.osmand.plus.views.controls.MapHudLayout
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
 import net.osmand.shared.data.KQuadRect
 import java.util.function.BooleanSupplier
@@ -42,6 +45,12 @@ class TrackScreenMapSync private constructor(
 	private var button: TrackMapSyncButton? = null
 	private var buttonAvailable: BooleanSupplier? = null
 	private var buttonGiven = false
+	private var buttonOnMapHud = false
+	private var hudLayout: MapHudLayout? = null
+	private var hudButtonContainer: View? = null
+
+	private var chartMenu: TrackDetailsMenu? = null
+	private var chartFollower: ChartMapFollower? = null
 
 	private val viewOwnerObserver = Observer<LifecycleOwner?> { owner ->
 		if (owner != null) {
@@ -124,7 +133,29 @@ class TrackScreenMapSync private constructor(
 		}
 	}
 
-	fun chartMapFollower(alwaysMove: BooleanSupplier?): ChartMapFollower {
+	fun showButtonOnMapHud() {
+		buttonOnMapHud = true
+	}
+
+	fun followChart(menu: TrackDetailsMenu, alwaysMove: BooleanSupplier?) {
+		stopFollowingChart()
+		val follower = createChartFollower(alwaysMove)
+		menu.setChartMapFollower(follower)
+		chartMenu = menu
+		chartFollower = follower
+	}
+
+	private fun stopFollowingChart() {
+		val menu = chartMenu
+		val follower = chartFollower
+		if (menu != null && follower != null) {
+			menu.removeChartMapFollower(follower)
+		}
+		chartMenu = null
+		chartFollower = null
+	}
+
+	private fun createChartFollower(alwaysMove: BooleanSupplier?): ChartMapFollower {
 		return object : ChartMapFollower {
 			override fun followPoint(location: LatLon, dragging: Boolean) {
 				sync.followChartPoint(this@TrackScreenMapSync, location.latitude, location.longitude,
@@ -162,6 +193,7 @@ class TrackScreenMapSync private constructor(
 		open = false
 		detach()
 		unbindButton()
+		stopFollowingChart()
 		positionManager.unregisterCoveredScreenRectProvider(this)
 		sync.close(this)
 	}
@@ -199,7 +231,42 @@ class TrackScreenMapSync private constructor(
 			val found = fragmentView.findViewById<View>(R.id.map_center_on_track)
 			if (found is TrackMapSyncButton) {
 				bindButton(found, null)
+			} else if (buttonOnMapHud) {
+				addMapHudButton()
 			}
+		}
+	}
+
+	private fun addMapHudButton() {
+		val hud = fragment?.activity?.findViewById<MapHudLayout>(R.id.map_hud_layout) ?: return
+		val inflater = UiUtilities.getInflater(hud.context, isNightMode())
+		val container = inflater.inflate(R.layout.track_map_sync_button, hud, false)
+		val hudButton = container.findViewById<TrackMapSyncButton>(R.id.map_center_on_track) ?: return
+		hudLayout = hud
+		hudButtonContainer = container
+		bindButton(hudButton, null)
+		if (shown) {
+			hud.addWidget(container)
+		}
+	}
+
+	private fun removeMapHudButton() {
+		val hud = hudLayout
+		val container = hudButtonContainer
+		if (hud != null && container != null) {
+			hud.removeWidget(container)
+		}
+		hudLayout = null
+		hudButtonContainer = null
+	}
+
+	private fun updateMapHudButton() {
+		val hud = hudLayout ?: return
+		val container = hudButtonContainer ?: return
+		if (shown) {
+			hud.addWidget(container)
+		} else {
+			hud.removeWidget(container)
 		}
 	}
 
@@ -210,6 +277,7 @@ class TrackScreenMapSync private constructor(
 		view = null
 		rectsReported = false
 		unbindButton()
+		removeMapHudButton()
 		buttonGiven = false
 		sync.onVisibleAreaLost(this)
 	}
@@ -284,6 +352,7 @@ class TrackScreenMapSync private constructor(
 		}
 		positionManager.updateMapDisplayPosition(true)
 		sync.setShown(this, shown)
+		updateMapHudButton()
 		updateButtonVisibility()
 	}
 

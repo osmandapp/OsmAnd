@@ -34,8 +34,6 @@ import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
-import net.osmand.plus.views.controls.MapHudLayout;
-import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
 import net.osmand.plus.views.layers.MapControlsLayer.MapControlsThemeProvider;
 import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
@@ -56,12 +54,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	private View view;
 	private View mainView;
 	private TrackScreenMapSync mapSync;
-	private ChartMapFollower chartMapFollower;
-	private final int[] coveredLocation = new int[2];
-	private final Rect coveredRect = new Rect();
-	private final List<Rect> coveredRects = Collections.singletonList(coveredRect);
-	private MapHudLayout mapHudLayout;
-	private View syncButtonContainer;
 	private BoundsChangeListener boundsChangeListener;
 
 	private boolean locationUpdateStarted;
@@ -77,8 +69,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		MapActivity mapActivity = requireMapActivity();
 		menu = mapActivity.getTrackDetailsMenu();
 		mapSync = TrackScreenMapSync.attach(this, getMapSyncStart(), this::getMapSyncTarget, this::getMapSyncCoveredRects);
-		chartMapFollower = mapSync.chartMapFollower(null);
-		menu.setChartMapFollower(chartMapFollower);
+		mapSync.followChart(menu, null);
+		mapSync.showButtonOnMapHud();
 		displayPositionManager = mapActivity.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 		boundsChangeListener = new BoundsChangeListener(displayPositionManager, false);
 
@@ -142,12 +134,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 			closeButton.setOnClickListener(v -> menu.hide(false));
 		}
 
-		if (view.findViewById(R.id.map_center_on_track) == null) {
-			mapHudLayout = mapActivity.findViewById(R.id.map_hud_layout);
-			syncButtonContainer = inflate(R.layout.track_map_sync_button, mapHudLayout, false);
-			TrackMapSyncButton syncButton = syncButtonContainer.findViewById(R.id.map_center_on_track);
-			mapSync.setButton(syncButton, null);
-		}
 		updateInfo(false);
 
 		ViewTreeObserver vto = mainView.getViewTreeObserver();
@@ -186,9 +172,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		}
 		startLocationUpdate();
 		updateBoundsChangeListener(true);
-		if (mapHudLayout != null && syncButtonContainer != null) {
-			mapHudLayout.addWidget(syncButtonContainer);
-		}
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			mapActivity.getMapLayers().getMapControlsLayer().addThemeInfoProviderTag(TAG);
@@ -200,9 +183,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		super.onPause();
 		stopLocationUpdate();
 		updateBoundsChangeListener(false);
-		if (mapHudLayout != null && syncButtonContainer != null) {
-			mapHudLayout.removeWidget(syncButtonContainer);
-		}
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			mapActivity.getMapLayers().getMapControlsLayer().removeThemeInfoProviderTag(TAG);
@@ -234,17 +214,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	@NonNull
 	private List<Rect> getMapSyncCoveredRects() {
 		View view = getView();
-		if (view == null) {
-			return Collections.emptyList();
-		}
-		if (view.getVisibility() == View.GONE) {
-			coveredRect.setEmpty();
-		} else {
-			view.getLocationOnScreen(coveredLocation);
-			coveredRect.set(coveredLocation[0], coveredLocation[1],
-					coveredLocation[0] + view.getWidth(), coveredLocation[1] + view.getHeight());
-		}
-		return coveredRects;
+		Rect rect = view == null ? null : AndroidUtils.getViewBoundOnScreen(view);
+		return rect != null ? Collections.singletonList(rect) : Collections.emptyList();
 	}
 
 	private void updateBoundsChangeListener(boolean listen) {
@@ -283,18 +254,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	}
 
 	@Override
-	public void onDestroy() {
-		super.onDestroy();
-		if (menu != null) {
-			menu.removeChartMapFollower(chartMapFollower);
-		}
-	}
-
-	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
-		mapHudLayout = null;
-		syncButtonContainer = null;
 		if (menu != null) {
 			menu.onDismiss();
 		}
