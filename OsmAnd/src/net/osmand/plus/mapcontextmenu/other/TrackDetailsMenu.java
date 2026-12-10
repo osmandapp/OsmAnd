@@ -181,18 +181,7 @@ public class TrackDetailsMenu {
 			if (getMapSync() == null) {
 				mapSync = new TrackScreenMapSync(mapActivity.getApp(), start, this::getMapSyncTarget,
 						this::getMapSyncCoveredRects);
-				setChartMapFollower(new ChartMapFollower() {
-					@Override
-					public boolean canMoveMap() {
-						TrackScreenMapSync sync = getMapSync();
-						return sync != null && sync.canFollowChart();
-					}
-
-					@Override
-					public boolean usesVisibleMap() {
-						return true;
-					}
-				});
+				setChartMapFollower(mapSync.chartMapFollower(null));
 			}
 			visible = true;
 			TrackDetailsMenuFragment.showInstance(mapActivity);

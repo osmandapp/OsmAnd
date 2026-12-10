@@ -47,8 +47,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	private View mainView;
 	@Nullable
 	private TrackScreenMapSync mapSync;
-	@Nullable
-	private TrackMapSyncButton syncButton;
 	private MapHudLayout mapHudLayout;
 	private View syncButtonContainer;
 	private BoundsChangeListener boundsChangeListener;
@@ -132,14 +130,13 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 			closeButton.setOnClickListener(v -> menu.hide(false));
 		}
 
-		syncButton = view.findViewById(R.id.map_center_on_track);
-		if (syncButton == null) {
+		if (view.findViewById(R.id.map_center_on_track) == null) {
 			mapHudLayout = mapActivity.findViewById(R.id.map_hud_layout);
 			syncButtonContainer = inflate(R.layout.track_map_sync_button, mapHudLayout, false);
-			syncButton = syncButtonContainer.findViewById(R.id.map_center_on_track);
-		}
-		if (mapSync != null) {
-			mapSync.bindButton(syncButton, nightMode);
+			if (mapSync != null) {
+				TrackMapSyncButton syncButton = syncButtonContainer.findViewById(R.id.map_center_on_track);
+				mapSync.setButton(syncButton, null);
+			}
 		}
 		updateInfo(false);
 
@@ -152,9 +149,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 				obs.removeOnGlobalLayoutListener(this);
 				if (getMapActivity() != null) {
 					updateInfo(false);
-					if (mapSync != null) {
-						mapSync.onVisibleAreaChanged();
-					}
 				}
 			}
 		});
@@ -221,14 +215,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		displayPositionManager.updateMapDisplayPosition();
 	}
 
-	@Override
-	public void onHiddenChanged(boolean hidden) {
-		super.onHiddenChanged(hidden);
-		if (mapSync != null) {
-			mapSync.onHiddenChanged(hidden);
-		}
-	}
-
 	private void startLocationUpdate() {
 		if (!locationUpdateStarted) {
 			locationUpdateStarted = true;
@@ -258,10 +244,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		super.onDestroyView();
 		mapHudLayout = null;
 		syncButtonContainer = null;
-		if (mapSync != null) {
-			mapSync.unbindButton();
-		}
-		syncButton = null;
 		if (menu != null) {
 			menu.onDismiss();
 		}

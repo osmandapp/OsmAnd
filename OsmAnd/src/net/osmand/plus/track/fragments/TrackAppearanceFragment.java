@@ -64,7 +64,8 @@ import net.osmand.plus.track.GpxSplitType;
 import net.osmand.plus.track.SplitTrackAsyncTask.SplitTrackListener;
 import net.osmand.plus.track.TrackDrawInfo;
 import net.osmand.plus.track.TrackMapSyncStart;
-import net.osmand.plus.track.TrackPanelMapSync;
+import net.osmand.plus.track.TrackMenuRects;
+import net.osmand.plus.track.TrackScreenMapSync;
 import net.osmand.plus.track.cards.ActionsCard;
 import net.osmand.plus.track.cards.DirectionArrowsCard;
 import net.osmand.plus.track.cards.ShowStartFinishCard;
@@ -112,7 +113,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	private GpxDataItem gpxDataItem;
 	private TrackDrawInfo trackDrawInfo;
 	private SelectedGpxFile selectedGpxFile;
-	private TrackPanelMapSync trackPanelMapSync;
 	private List<GpxDisplayGroup> displayGroups;
 
 	private int menuTitleHeight;
@@ -225,15 +225,8 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 				trackDrawInfo = new TrackDrawInfo(app, gpxFile, gpxDataItem);
 			}
 		}
-		TrackMapSyncStart start;
-		if (savedInstanceState != null || getTargetFragment() instanceof TrackMenuFragment) {
-			start = TrackMapSyncStart.CONTINUE;
-		} else if (getTrackRect() != null) {
-			start = TrackMapSyncStart.SYNC;
-		} else {
-			start = TrackMapSyncStart.OFF;
-		}
-		trackPanelMapSync = new TrackPanelMapSync(this, start, this::getTrackRect, this::getAppearanceCoveredRects);
+		TrackMapSyncStart start = getTrackRect() != null ? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF;
+		TrackScreenMapSync.attach(this, start, this::getTrackRect, this::getAppearanceCoveredRects);
 	}
 
 	@Nullable
@@ -244,26 +237,8 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 
 	@NonNull
 	private List<Rect> getAppearanceCoveredRects() {
-		Rect menuRect = trackPanelMapSync.getMenuRect();
+		Rect menuRect = TrackMenuRects.getSettledMenuRect(this);
 		return menuRect != null ? Collections.singletonList(menuRect) : Collections.emptyList();
-	}
-
-	@Override
-	protected void setupControlButtons(@NonNull View view) {
-		super.setupControlButtons(view);
-		trackPanelMapSync.bindButton(view, isNightMode());
-	}
-
-	@Override
-	public void onContextMenuStateChanged(@NonNull ContextMenuFragment fragment, int menuState, int previousMenuState) {
-		super.onContextMenuStateChanged(fragment, menuState, previousMenuState);
-		trackPanelMapSync.onMenuPositionChanged(getMenuStatePosY(menuState));
-	}
-
-	@Override
-	public void onHiddenChanged(boolean hidden) {
-		super.onHiddenChanged(hidden);
-		trackPanelMapSync.onHiddenChanged(hidden);
 	}
 
 	private void restoreSelectedGpxFile(String gpxFilePath, boolean isCurrentRecording) {
@@ -334,9 +309,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	protected void updateMainViewLayout(int posY) {
 		super.updateMainViewLayout(posY);
 		updateStatusBarColor();
-		if (posY == getViewY()) {
-			trackPanelMapSync.onMenuPositionChanged(posY);
-		}
 	}
 
 	@Override
@@ -376,7 +348,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
-		trackPanelMapSync.unbindButton();
 		exitTrackAppearanceMode();
 	}
 

@@ -105,7 +105,7 @@ import net.osmand.plus.search.dialogs.QuickSearchDialogFragment;
 import net.osmand.plus.simulation.SimulateLocationFragment;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.TrackMapSyncStart;
-import net.osmand.plus.track.TrackPanelMapSync;
+import net.osmand.plus.track.TrackScreenMapSync;
 import net.osmand.plus.track.cards.AuthorCard;
 import net.osmand.plus.track.cards.CopyrightCard;
 import net.osmand.plus.track.cards.DescriptionCard;
@@ -184,7 +184,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public static final String TEMPORARY_SELECTED = "temporary_selected";
 	public static final String RETURN_SCREEN_NAME = "return_screen_name";
 	public static final String CALLING_FRAGMENT_TAG = "calling_fragment_tag";
-	private static final String MAP_IN_SYNC = "map_in_sync";
 	public static final String ADJUST_MAP_POSITION = "adjust_map_position";
 
 	private TrackDisplayHelper displayHelper;
@@ -239,7 +238,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private int toolbarHeightPx;
 	private boolean adjustMapPosition = true;
 	private MapDisplayPositionManager mapDisplayPositionManager;
-	private TrackPanelMapSync trackPanelMapSync;
+	private TrackScreenMapSync mapSync;
 	private boolean overviewInitialHeight = true;
 	private int overviewInitialPosY;
 	private View mainContentView;
@@ -344,8 +343,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			loadSelectedGpxFile(mapActivity, path, showCurrentTrack, result -> {
 				setSelectedGpxFile(result);
 				onSelectedGpxFileAvailable();
-				if (trackPanelMapSync != null) {
-					trackPanelMapSync.onTargetChanged();
+				if (mapSync != null) {
+					mapSync.onTargetChanged();
 				}
 				if (getView() != null) {
 					initContent(getView());
@@ -360,11 +359,10 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		} else if (selectedGpxFile != null) {
 			onSelectedGpxFileAvailable();
 		}
-		boolean savedInSync = savedInstanceState == null || savedInstanceState.getBoolean(MAP_IN_SYNC, true);
 		boolean trackLoaded = displayHelper.getGpxFileToDisplay() != null;
 		boolean syncOnStart = adjustMapPosition && (!trackLoaded || hasTrackToFit());
-		TrackMapSyncStart start = savedInSync && syncOnStart ? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF;
-		trackPanelMapSync = new TrackPanelMapSync(this, start, this::getMapSyncTarget, this::getTrackMenuCoveredRects);
+		TrackMapSyncStart start = syncOnStart ? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF;
+		mapSync = TrackScreenMapSync.attach(this, start, this::getMapSyncTarget, this::getTrackMenuCoveredRects);
 	}
 
 	private void onSelectedGpxFileAvailable() {
@@ -957,19 +955,12 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		updateToolbar(posY, true);
 		if (posY == getViewY()) {
 			mapDisplayPositionManager.updateMapDisplayPosition(true);
-			trackPanelMapSync.onMenuPositionChanged(posY);
 		}
 	}
 
 	@Override
 	public boolean shouldShowMapControls(int menuState) {
 		return menuState == MenuState.HEADER_ONLY || menuState == MenuState.HALF_SCREEN || !isPortrait();
-	}
-
-	@Override
-	protected void setupControlButtons(@NonNull View view) {
-		super.setupControlButtons(view);
-		trackPanelMapSync.bindButton(view, isNightMode());
 	}
 
 	@Nullable
@@ -997,7 +988,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		if (menuStateChanged) {
 			updateControlsVisibility(true);
 		}
-		trackPanelMapSync.onMenuPositionChanged(getMenuPosY());
 	}
 
 	@Override
@@ -1013,7 +1003,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
-		trackPanelMapSync.unbindButton();
 		updateStatusBarColor();
 		mainContentView = null;
 		overviewInitialPosY = 0;
@@ -1035,7 +1024,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	@Override
 	public void onHiddenChanged(boolean hidden) {
 		super.onHiddenChanged(hidden);
-		trackPanelMapSync.onHiddenChanged(hidden);
 		if (isResumed()) {
 			updateTrackMenuVisibilityState(hidden);
 		}
@@ -1205,7 +1193,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			outState.putString(TRACK_FILE_NAME, selectedGpxFile.getGpxFile().getPath());
 			outState.putBoolean(CURRENT_RECORDING, selectedGpxFile.isShowCurrentTrack());
 		}
-		outState.putBoolean(MAP_IN_SYNC, trackPanelMapSync.getSyncToSave());
 		if (latLon != null) {
 			outState.putDouble(KEY_LATITUDE, latLon.getLatitude());
 			outState.putDouble(KEY_LONGITUDE, latLon.getLongitude());
@@ -1398,7 +1385,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			GpxDisplayGroup group = groupsCard.getSelectedGroup();
 			if (pointsCard != null) {
 				pointsCard.setSelectedGroup(group);
-				trackPanelMapSync.onTargetChanged();
+				mapSync.onTargetChanged();
 			}
 		}
 	}
@@ -1481,7 +1468,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 					TrackMenuTab prevMenuType = menuType;
 					menuType = type;
 					setupCards(true);
-					trackPanelMapSync.onTargetChanged();
+					mapSync.onTargetChanged();
 					updateHeader();
 					updateHeadersBottomShadow();
 					updateControlsVisibility(isVisible());
@@ -1619,7 +1606,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	@Override
 	public void onChartPointSelected(TrkSegment segment, double lat, double lon) {
 		onPointSelected(segment, lat, lon);
-		trackPanelMapSync.followChartPoint(lat, lon);
+		mapSync.followChartPoint(lat, lon);
 	}
 
 	@Override
