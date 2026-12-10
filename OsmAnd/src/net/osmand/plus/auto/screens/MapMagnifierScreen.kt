@@ -88,19 +88,12 @@ class MapMagnifierScreen(
 		for (value in magnifierValues) {
 			listBuilder.addItem(
 				Row.Builder()
-					.setTitle(String.format(Locale.getDefault(), "%d%%", value))
+					.setTitle(formatPercent(value))
 					.build()
 			)
 		}
 
-		listBuilder.setOnSelectedListener { index ->
-			if (index >= 0 && index < magnifierValues.size) {
-				val value = magnifierValues[index].toFloat() / 100
-				app.settings.AA_MAP_DENSITY.set(value)
-				app.osmandMap.mapView.applyDisplayScaleSettings()
-				selectedIndex = index
-			}
-		}
+		listBuilder.setOnSelectedListener { index -> onValueSelected(index) }
 		listBuilder.setSelectedIndex(selectedIndex)
 
 		val header = Header.Builder()
@@ -113,25 +106,53 @@ class MapMagnifierScreen(
 			.setSingleList(listBuilder.build())
 			.build()
 
-		val actionStrip = ActionStrip.Builder()
+		// The host hides the action strip while navigating and shows it again once navigation ends
+		return MapWithContentTemplate.Builder()
+			.setContentTemplate(listTemplate)
+			.setActionStrip(createApplyActionStrip())
+			.build()
+	}
+
+	private fun createApplyActionStrip(): ActionStrip {
+		return ActionStrip.Builder()
 			.addAction(
 				Action.Builder()
 					.setTitle(app.getString(R.string.shared_string_apply))
-					.setOnClickListener {
-						isApplied = true
-						finish()
-					}
+					.setOnClickListener { applyAndClose() }
 					.build()
 			)
 			.build()
+	}
 
-		return MapWithContentTemplate.Builder()
-			.setContentTemplate(listTemplate)
-			.setActionStrip(actionStrip)
-			.build()
+	private fun onValueSelected(index: Int) {
+		val value = magnifierValues.getOrNull(index)
+		if (value == null || isApplied) {
+			return
+		}
+		app.settings.AA_MAP_DENSITY.set(value.toFloat() / 100)
+		app.osmandMap.mapView.applyDisplayScaleSettings()
+		selectedIndex = index
+		// While navigating, the host replaces the action strip with the turn card, so Apply is never shown
+		if (isNavigationActive()) {
+			applyAndClose()
+		}
+	}
+
+	private fun applyAndClose() {
+		isApplied = true
+		finish()
+	}
+
+	private fun isNavigationActive(): Boolean {
+		return app.routingHelper.isFollowingMode
 	}
 
 	companion object {
 		private val DEFAULT_VALUES = listOf(50, 75, 100, 125, 150, 200)
+
+		@JvmStatic
+		fun formatPercent(percent: Int): String {
+			return String.format(Locale.US, "%d %%", percent)
+		}
 	}
 }

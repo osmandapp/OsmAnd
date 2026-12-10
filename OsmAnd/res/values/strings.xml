@@ -13,10 +13,35 @@
 -->
 	<string name="avoid_toll_roads_by_country">Avoid toll roads by country</string>
 	<string name="avoid_toll_roads_by_country_descr">Only countries with downloaded maps are shown. Avoid toll roads in the countries enabled below. No toll roads above still applies to all countries. Routes affected by country-specific avoidance may take longer to calculate.</string>
+	<string name="gps_status_reset_app_choice">Reset remembered app</string>
+	<string name="vessel_parameters">Vessel parameters</string>
+	<string name="storage_unavailable_title">Data folder unavailable</string>
+	<string name="storage_unavailable_description">OsmAnd could not access %1$s at startup and is using internal storage temporarily. Cloud sync is paused. Restore access to the folder and restart OsmAnd.</string>
+	<string name="storage_unavailable_cloud_description">Cloud sync is paused because your data folder was unavailable at startup. Restore access and restart OsmAnd.</string>
+	<string name="tiles_failed">Failed</string>
+	<string name="download_complete_with_errors">Download complete with errors</string>
+	<string name="tiles_server_not_responding">Server is not responding, retrying…</string>
+	<string name="route_calculation_fast_mixed_maps_warning">Maps have different dates: %1$s. The fast route may be incomplete, update the maps.</string>
+	<string name="shadows_hillshade_description">Shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.</string>
+	<string name="sun_light_manual">Manual</string>
+	<string name="fullscreen_mode_also_hide">Also hide</string>
+	<string name="fullscreen_mode_status_bar">Status bar</string>
+	<string name="fullscreen_mode_status_bar_descr">Clock, notifications, battery</string>
+	<string name="fullscreen_mode_navigation_bar">Navigation bar</string>
+	<string name="fullscreen_mode_navigation_bar_descr">Back, Home, Recents</string>
+	<string name="fullscreen_mode_bars_footer">Swipe from the edge of the screen to show hidden bars for a moment. A tap on the map brings everything back.</string>
+	<string name="free_region_maps_deactivated">Maps of %2$s are kept deactivated. %1$s was not downloaded.</string>
+	<string name="free_region_activate_title">Change your free region?</string>
+	<string name="free_region_activate_descr">The free version includes maps of one region. %1$s will become your free region, and maps of %2$s will be deactivated.</string>
+	<string name="terrain_shadows_hillshade_footer">Terrain shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.</string>
+	<string name="shadows_on_description">Shadows on: buildings cast shadows from the sun.</string>
+	<string name="shadows_off_description">Shadows off: buildings are drawn without shadows.</string>
+	<string name="shared_string_new">New</string>
+	<string name="sun_light_live">Live</string>
+	<string name="gpx_line_style_desc_unavailable_for_3d">Dashed and dotted line styles are not available for a 3D track.</string>
+	<string name="attach_to_track">Attach to track</string>
 	<string name="visualization">Visualization</string>
 	<string name="terrain_shadows">Terrain shadows</string>
-	<string name="terrain_shadows_description">Real-time dynamic shading for 3D terrain. Highlights landscape geometry with minimal performance impact.</string>
-	<string name="terrain_shadows_relief_3d_footer">3D Relief is automatically enabled, as it is required to render Terrain shadows.</string>
 	<string name="update_maps_to_use_new_search">Update maps to use the new search (%1$s)</string>
 	<string name="free_region_not_chosen_descr">The region of your first downloaded map becomes your free region.</string>
 	<string name="free_region_banner_descr">All maps of %1$s are free.</string>
@@ -224,15 +249,13 @@
 	<string name="share_favorites_share_failed">Could not share the file.</string>
 	<string name="share_favorites_missing_media_warning">Some attached media could not be included.</string>
     <string name="release_5_5">
-        • Spatial Search on by default: search around a place, better ranking, synonyms, typo-tolerant\n\n
-        • 3D buildings cast shadows, with an adjustable sun direction\n\n
-        • Panoramax plugin: street-level imagery on the map\n\n
-        • Media library: all photos, videos and audio notes in one place\n\n
-        • Dashed and dotted track lines, default look per track folder\n\n
-        • Travel speed settings for routing and arrival time\n\n
-        • Android Auto: recent destinations, auto Free ride, Google Assistant and Gemini\n\n
-        • Quick action to show or hide tracks\n\n
-        • Contour line labels face uphill\n\n
+        • 🗺️ Free version: all maps of one region (a country or a state)\n\n
+        • 🚗 Android Auto is now free; recent destinations, Google Assistant and Gemini\n\n
+        • 🔍 Search around a place, better ranking, synonyms, typo tolerance\n\n
+        • 🏙️ 3D buildings cast shadows, adjustable sun direction\n\n
+        • 📷 Panoramax: street-level photos on the map\n\n
+        • 🖼️ Media library: photos, videos and audio notes in one place\n\n
+        • 🛤️ Dashed and dotted track lines; travel speed settings for routing\n\n
     </string>
     <string name="release_5_4">
         • Refreshed search UI: sorting, category filters, cleaner look\n\n

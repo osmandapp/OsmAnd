@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Versiunea gratuită: toate hărțile unei regiuni (o țară sau un stat)\n\n • Android Auto este gratuit; destinații recente, Google Assistant și Gemini\n\n • Căutare în jurul unui loc, ordonare mai bună, sinonime, toleranță la greșeli\n\n • Clădirile 3D au umbre, direcția soarelui este reglabilă\n\n • Panoramax: fotografii la nivelul străzii pe hartă\n\n • Bibliotecă media: fotografii, clipuri video și note audio într-un singur loc\n\n • Linii de traseu întrerupte și punctate; viteză de deplasare pentru rutare</string>
     <string name="close_changeset">Închide setul de modificări</string>
     <string name="rendering_attr_roadColors_description">Selectați o schemă de culori pentru drumuri:</string>
     <string name="rendering_attr_roadColors_name">Schemă de culori pentru drumuri</string>

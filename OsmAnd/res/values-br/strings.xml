@@ -141,4 +141,20 @@
     <string name="delete_folder_description">Dilemel heforzhiad \"%1$s\" ?</string>
     <string name="ascent">Pignat</string>
     <string name="descent">Diskenn</string>
+    <string name="shared_string_done">Mat e</string>
+    <string name="obd_fuel_type_electric">Tredan</string>
+    <string name="lang_pnb">Panjabeg</string>
+    <string name="shared_string_replace">Erlec\'hiañ</string>
+    <string name="rendering_attr_horse_scale_impossible_name">Dibosupl</string>
+    <string name="shared_string_two">Daou</string>
+    <string name="rpm_unit">Tro/mun</string>
+    <string name="activity_type_riding_name">Marc\'hegañ</string>
+    <string name="shared_string_allow">Aotren</string>
+    <string name="north">Norzh</string>
+    <string name="rendering_attr_horse_scale_common_name">Boas</string>
+    <string name="lang_tr">Turkeg</string>
+    <string name="info_button">Titouroù</string>
+    <string name="shared_string_about">Diwar-benn</string>
+    <string name="prefer_in_routing_title">Kavout gwelloc\'h…</string>
+    <string name="lang_os">Osetieg</string>
 </resources>

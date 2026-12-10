@@ -267,6 +267,12 @@ public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFr
 			contentAdapter.notifyDataSetChanged();
 		}
 
+		public void removeOpeningHoursRule(int position) {
+			openingHours.getRules().remove(position);
+			updateViews();
+			updateHoursData();
+		}
+
 		public void replaceOpeningHours(OpeningHoursParser.OpeningHours openingHours) {
 			this.openingHours = openingHours;
 		}

@@ -36,13 +36,13 @@
     <string name="poi_military">Sõjaväe objekt</string>
     <string name="poi_palaeontological_site">Paleontoloogiline leiukoht</string>
     <string name="poi_bakery">Pagariäri;pagar</string>
-    <string name="poi_alcohol">Viinapood</string>
-    <string name="poi_cheese">Juustupood</string>
+    <string name="poi_alcohol">Viinapood;alkoholipood;napsupood</string>
+    <string name="poi_cheese">Juustupood;juustud</string>
     <string name="poi_chocolate">Šokolaadipood</string>
     <string name="poi_coffee">Kohvipood</string>
-    <string name="poi_mall">Kaubanduskeskus</string>
+    <string name="poi_mall">Kaubanduskeskus;ostukeskus</string>
     <string name="poi_beverages">Joogipood</string>
-    <string name="poi_butcher">Lihaturg</string>
+    <string name="poi_butcher">Lihaturg;lihunik</string>
     <string name="poi_deli">Delikatesstoitude pood</string>
     <string name="poi_farm">Talupood;talutoitude pood</string>
     <string name="poi_greengrocer">Puu- ja köögiviljapood</string>
@@ -53,7 +53,7 @@
     <string name="poi_craft">Ametioskus</string>
     <string name="poi_natural">Loodusobjekt</string>
     <string name="poi_user_defined_other">Kasutaja määratud</string>
-    <string name="poi_convenience">Lähikauplus</string>
+    <string name="poi_convenience">Lähikauplus;kodupood</string>
     <string name="poi_ice_cream">Jäätisekohvik</string>
     <string name="poi_supermarket">Supermarket</string>
     <string name="poi_tea">Teepood</string>
@@ -3314,8 +3314,8 @@
     <string name="poi_scooter_yes">Tõukeratas: jah</string>
     <string name="poi_scooter_no">Tõukeratas: ei</string>
     <string name="poi_truck_no">Veouauto: ei</string>
-    <string name="poi_parking_fee_yes">Jah</string>
-    <string name="poi_parking_fee_no">Ei</string>
+    <string name="poi_parking_fee_yes">Parkimistasu: jah</string>
+    <string name="poi_parking_fee_no">Parkimistasu: ei</string>
     <string name="poi_parking_fee">Parkimistasu</string>
     <string name="poi_amperage">Voolutugevus</string>
     <string name="poi_charging_station_output">Laadimisjaama väljund</string>
@@ -4523,7 +4523,7 @@
     <string name="poi_from">Sihtpunkt</string>
     <string name="poi_ascent">Tõus</string>
     <string name="poi_not_pt_shelter_yes">Varjualune (muu, kui ühistranspordi jaoks)</string>
-    <string name="poi_climbing_bolts_no">Ei</string>
+    <string name="poi_climbing_bolts_no">Ronimispoldid: ei</string>
     <string name="poi_roundtrip_no">Edasi-tagasi reis: ei</string>
     <string name="poi_roundtrip_yes">Edasi-tagasi reis: jah</string>
     <string name="poi_direction">Suund</string>
@@ -4551,7 +4551,7 @@
     <string name="poi_recycling_polystyrene_foam">Vahtpolüstüreen</string>
     <string name="poi_recycling_pmd">Isiklik liikumisvahend</string>
     <string name="poi_socket_typee_yes">Tüüp E</string>
-    <string name="poi_climbing_bolts_yes">Jah</string>
+    <string name="poi_climbing_bolts_yes">Ronimispoldid: jah</string>
     <string name="poi_climbing_quality_medium">Keskmine</string>
     <string name="poi_reservation">Broneerimine</string>
     <string name="poi_us_maps_recreation_area_facility">Puhkeala teenus</string>
@@ -5170,4 +5170,6 @@
     <string name="poi_air_conditioning_yes">Kliimaseade: jah</string>
     <string name="poi_air_conditioning_no">Kliimaseade: ei</string>
     <string name="poi_disc_golf_course">Kettagolfi väljak</string>
+    <string name="poi_internet_access_fee">Internetiühenduse tasu</string>
+    <string name="poi_theme_filter">Kujundus</string>
 </resources>

@@ -308,10 +308,12 @@ public class RoutingContext {
 							if (config.ambiguousConditionalTags != null) {
 								conditionalHelper.resolveAmbiguousConditionalTags(ro, config.ambiguousConditionalTags);
 							}
+							boolean closed = false;
 							if (config.routeCalculationTime != 0) {
 								conditionalHelper.processConditionalTags(ro, config.routeCalculationTime);
+								closed = conditionalHelper.isClosedByOpeningHours(ro, config.routeCalculationTime);
 							}
-							if (config.router.acceptLine(ro)) {
+							if (!closed && config.router.acceptLine(ro)) {
 								if (excludeNotAllowed != null && !excludeNotAllowed.contains(ro.getId())) {
 									// don't attach point for route precalculation
 									if (!config.router.attributes.containsKey(GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED)) {

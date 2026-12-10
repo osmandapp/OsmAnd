@@ -255,6 +255,10 @@ public class WikipediaDialogFragment extends WikiArticleBaseDialogFragment {
 	@Override
 	public void onActivityResult(int requestCode, int resultCode, Intent data) {
 		super.onActivityResult(requestCode, resultCode, data);
+		if (contentWebView == null) {
+			// A sheet shown by the article can outlive it, e.g. when the map context menu below closes after a restore
+			return;
+		}
 		if (requestCode == WikipediaOptionsBottomSheetDialogFragment.REQUEST_CODE
 				&& resultCode == SHOW_PICTURES_CHANGED_REQUEST_CODE) {
 			updateWebSettings();

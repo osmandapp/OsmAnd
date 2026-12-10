@@ -135,6 +135,9 @@ public class LiveUpdatesSettingsBottomSheet extends MenuBottomSheetDialogFragmen
 					item.setChecked(!checked);
 					if (onLiveUpdatesForLocalChange != null
 							&& onLiveUpdatesForLocalChange.onUpdateLocalIndex(fileName, !checked, () -> {
+								if (!isAdded()) {
+									return;
+								}
 								refreshUpdateTimeInfo();
 								refreshUpdateFrequencyMessage();
 								updateFileSize();
