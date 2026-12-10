@@ -97,6 +97,7 @@ public class RulerWidget extends FrameLayoutEx implements ViewChangeProvider {
 			String distance = OsmAndFormatter.getFormattedDistance((float) roundedDist, app, NO_TRAILING_ZEROS);
 			text.setText(distance);
 			textShadow.setText(distance);
+			text.setContentDescription(app.getString(R.string.ltr_or_rtl_combine_via_colon, app.getString(R.string.shared_string_scale), distance));
 
 			ViewGroup.LayoutParams params = layout.getLayoutParams();
 			params.width = cacheRulerDistPix;
