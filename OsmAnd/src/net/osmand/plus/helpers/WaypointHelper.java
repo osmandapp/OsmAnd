@@ -491,7 +491,6 @@ public class WaypointHelper {
 									}
 								}
 								if (proceed) {
-									locationPointsStates.put(point, ANNOUNCED_ONCE);
 									approachPoints.add(lwp);
 								}
 							}
@@ -523,6 +522,7 @@ public class WaypointHelper {
 						} else if (type == ALARMS) {
 							for (LocationPointWrapper pw : approachPoints) {
 								AlarmInfo alarm = (AlarmInfo) pw.point;
+								locationPointsStates.put(alarm, ANNOUNCED_ONCE);
 								voiceRouter.announceAlarm(new AlarmInfo(alarm.getType(), -1), lastKnownLocation.getSpeed());
 								lastAnnouncedAlarms.put(alarm.getType(), alarm);
 								lastAnnouncedAlarmsTime.put(alarm.getType(), System.currentTimeMillis());
