@@ -289,7 +289,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		if (editingCtx == null) {
 			editingCtx = new MeasurementEditingContext(app);
 		}
-		mapSync = TrackScreenMapSync.attach(this, TrackMapSyncStart.FIT_ONCE, this::getMapSyncTarget,
+		mapSync = TrackScreenMapSync.attach(this, TrackMapSyncStart.OFF, this::getMapSyncTarget,
 				this::getMapSyncCoveredRects);
 		onBackPressedCallback = new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
@@ -579,7 +579,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		GpxData gpxData = editingCtx.getGpxData();
 		initMeasurementMode(gpxData, savedInstanceState == null);
 		if (savedInstanceState == null && gpxData != null) {
-			mapSync.onTargetChanged();
+			mapSync.onTrackOpened();
 		}
 		if (savedInstanceState == null) {
 			if (filePath != null) {
@@ -1452,7 +1452,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		GpxData gpxData = setupGpxData(gpxFile);
 		initMeasurementMode(gpxData, true);
 		if (gpxData != null) {
-			mapSync.onTargetChanged();
+			mapSync.onTrackOpened();
 		}
 	}
 

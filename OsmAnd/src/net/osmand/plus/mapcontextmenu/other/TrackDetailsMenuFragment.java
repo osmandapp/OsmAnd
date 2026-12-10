@@ -56,6 +56,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	private View view;
 	private View mainView;
 	private TrackScreenMapSync mapSync;
+	private ChartMapFollower chartMapFollower;
 	private final int[] coveredLocation = new int[2];
 	private final Rect coveredRect = new Rect();
 	private final List<Rect> coveredRects = Collections.singletonList(coveredRect);
@@ -76,7 +77,8 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		MapActivity mapActivity = requireMapActivity();
 		menu = mapActivity.getTrackDetailsMenu();
 		mapSync = TrackScreenMapSync.attach(this, getMapSyncStart(), this::getMapSyncTarget, this::getMapSyncCoveredRects);
-		menu.setChartMapFollower(mapSync.chartMapFollower(null));
+		chartMapFollower = mapSync.chartMapFollower(null);
+		menu.setChartMapFollower(chartMapFollower);
 		displayPositionManager = mapActivity.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 		boundsChangeListener = new BoundsChangeListener(displayPositionManager, false);
 
@@ -277,6 +279,14 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 			if (mapActivity != null && mapActivity.getMapViewTrackingUtilities().isMapLinkedToLocation()) {
 				mapActivity.getApp().runInUIThread(() -> menu.updateMyLocation(mainView, location));
 			}
+		}
+	}
+
+	@Override
+	public void onDestroy() {
+		super.onDestroy();
+		if (menu != null) {
+			menu.removeChartMapFollower(chartMapFollower);
 		}
 	}
 

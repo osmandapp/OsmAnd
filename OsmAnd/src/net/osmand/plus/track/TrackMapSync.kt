@@ -13,7 +13,7 @@ import net.osmand.shared.data.KQuadRect
 class TrackMapSync(private val app: OsmandApplication) :
 	OsmandMapTileView.ManualMapMoveListener, OsmandMapTileView.ViewportListener {
 
-	private class Screen(val client: TrackMapSyncClient, var savedSync: Boolean?, val fitOnce: Boolean) {
+	private class Screen(val client: TrackMapSyncClient, var savedSync: Boolean?) {
 		var shown = false
 		var areaKnown = false
 		var positionPending = false
@@ -62,7 +62,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 		val continueSync = restoredSync == null
 				&& (start == TrackMapSyncStart.CONTINUE || (start == TrackMapSyncStart.SYNC && screens.isNotEmpty()))
 		val savedSync = if (continueSync) null else isInSync
-		val screen = Screen(client, savedSync, start == TrackMapSyncStart.FIT_ONCE)
+		val screen = Screen(client, savedSync)
 		screen.target = readTarget(client)
 		screens.add(screen)
 		val linkedToLocation = app.mapViewTrackingUtilities.isMapLinkedToLocation
@@ -161,11 +161,16 @@ class TrackMapSync(private val app: OsmandApplication) :
 			} else if (isInSync && getActiveScreen() === screen) {
 				forceFit = true
 			}
-			if (screen.fitOnce) {
-				screen.positionPending = true
-			}
 		}
 		requestUpdate()
+	}
+
+	fun onTrackOpened(client: TrackMapSyncClient) {
+		onTargetChanged(client)
+		val screen = findScreen(client)
+		if (screen?.target != null) {
+			screen.positionPending = true
+		}
 	}
 
 	fun captureMissingTarget(client: TrackMapSyncClient) {
@@ -233,7 +238,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 				}
 			}
 		}
-		return isInSync
+		return isInSync || findScreen(client)?.syncPending == true
 	}
 
 	fun isContinued(client: TrackMapSyncClient): Boolean {

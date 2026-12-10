@@ -148,6 +148,12 @@ public class TrackDetailsMenu {
 		this.chartMapFollower = chartMapFollower;
 	}
 
+	public void removeChartMapFollower(@NonNull ChartMapFollower chartMapFollower) {
+		if (this.chartMapFollower == chartMapFollower) {
+			this.chartMapFollower = new DefaultChartMapFollower();
+		}
+	}
+
 	public void show() {
 		show(TrackMapSyncStart.CONTINUE);
 	}
