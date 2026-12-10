@@ -20,6 +20,7 @@ import net.osmand.plus.utils.OsmAndFormatterParams;
 import net.osmand.plus.wikivoyage.data.TravelGpx;
 import net.osmand.search.AmenitySearcher;
 import net.osmand.shared.gpx.primitives.TrkSegment;
+import net.osmand.shared.wiki.WikiHelper;
 import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
@@ -32,7 +33,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 public class AmenityExtensionsHelper {
 	public static final double MIN_UPHILL_DOWNHILL_FIXED_TO_SHOW = 10.0;
@@ -125,45 +125,12 @@ public class AmenityExtensionsHelper {
 			}
 		}
 		if (!params.containsKey(WIKIPEDIA)) {
-			String wikipedia = getLocalizedWikipedia(extensions, preferredLangs);
+			String wikipedia = WikiHelper.INSTANCE.getLocalizedWikipediaTitle(extensions, preferredLangs);
 			if (wikipedia != null) {
 				params.put(WIKIPEDIA, getDecodedAdditionalInfo(wikipedia));
 			}
 		}
 		return params;
-	}
-
-	@Nullable
-	private static String getLocalizedWikipedia(@NonNull Map<String, String> extensions, @NonNull List<String> preferredLangs) {
-		String prefix = WIKIPEDIA + ":";
-		Map<String, String> titles = new TreeMap<>();
-		for (Map.Entry<String, String> entry : extensions.entrySet()) {
-			String key = entry.getKey();
-			if (key.startsWith(prefix) && key.length() > prefix.length() && !Algorithms.isEmpty(entry.getValue())) {
-				titles.put(key.substring(prefix.length()).toLowerCase(), entry.getValue());
-			}
-		}
-		if (titles.isEmpty()) {
-			return null;
-		}
-		List<String> langs = new ArrayList<>();
-		for (String lang : preferredLangs) {
-			if (!Algorithms.isEmpty(lang)) {
-				String normalized = lang.replace('_', '-').toLowerCase();
-				langs.add(normalized);
-				langs.add(normalized.split("-")[0]);
-			}
-		}
-		langs.add("en");
-		langs.add(titles.keySet().iterator().next());
-		for (String lang : langs) {
-			String title = titles.get(lang);
-			if (title != null) {
-				boolean prefixed = title.regionMatches(true, 0, lang + ":", 0, lang.length() + 1);
-				return prefixed || title.contains(".wikipedia.org/wiki/") ? title : lang + ":" + title;
-			}
-		}
-		return null;
 	}
 
 	private static String getDecodedAdditionalInfo(@NonNull String value) {
