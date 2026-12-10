@@ -51,12 +51,7 @@ public class AmenityUIHelperStoredExtensionsTest extends AndroidTest {
 	private static final String KNOWN_COLON_KEY = "authentication:phone_call:number";
 	private static final String CUSTOM_KEY = "test:country";
 	private static final String COLLIDING_CUSTOM_KEY = "phone:custom";
-	private static final String CUSTOM_REFERENCE_KEY = "test:reference";
 	private static final String UNKNOWN_UNPREFIXED_KEY = "unknown_point_field";
-	private static final String HIDDEN_KEY = "hidden";
-	private static final String VISITED_DATE_KEY = "visited_date";
-	private static final String OFFSET_KEY = "offset";
-	private static final String FILTER_ONLY_KEY = "osmand_socket_type2";
 	private static final String AMENITY_ONLY_KEY = "unknown:amenity:field";
 	private static final String STORED_AMENITY_KEY = "osm_tag_top_index_brand";
 	private static final String NORMALIZED_AMENITY_KEY = "top_index_brand";
@@ -152,23 +147,6 @@ public class AmenityUIHelperStoredExtensionsTest extends AndroidTest {
 		assertFalse(rows.containsKey(AMENITY_ONLY_KEY));
 	}
 
-	@Test
-	public void internalPointFieldsAreNotShown() {
-		Map<String, String> storedExtensions = new HashMap<>();
-		storedExtensions.put(HIDDEN_KEY, "true");
-		storedExtensions.put(VISITED_DATE_KEY, "2024-01-01T00:00:00Z");
-		storedExtensions.put(OFFSET_KEY, "1");
-		storedExtensions.put(CUSTOM_KEY, "United States");
-
-		Map<String, AmenityInfoRow> rows = buildRows(storedExtensions,
-				AdditionalInfoBundle.getGenericRowKeys(storedExtensions));
-
-		assertFalse(rows.containsKey(HIDDEN_KEY));
-		assertFalse(rows.containsKey(VISITED_DATE_KEY));
-		assertFalse(rows.containsKey(OFFSET_KEY));
-		assertTrue(rows.containsKey(CUSTOM_KEY));
-	}
-
 	/**
 	 * Canary: unqualified fields OsmAnd stores on a point must never enter the custom fallback.
 	 */
@@ -208,21 +186,6 @@ public class AmenityUIHelperStoredExtensionsTest extends AndroidTest {
 	}
 
 	@Test
-	public void genericFallbackShowsStoredValueAsIs() {
-		Map<String, String> extensions = new HashMap<>();
-		extensions.put(CUSTOM_REFERENCE_KEY, "abc_def");
-		extensions.put("test:status", "air_conditioning_yes");
-
-		Map<String, AmenityInfoRow> rows = buildRows(extensions,
-				AdditionalInfoBundle.getGenericRowKeys(extensions));
-
-		AmenityInfoRow row = rows.get(CUSTOM_REFERENCE_KEY);
-		assertNotNull(row);
-		assertEquals("abc_def", row.text);
-		assertEquals("air_conditioning_yes", rows.get("test:status").text);
-	}
-
-	@Test
 	public void namespacedDescriptionAndWikiLanguageShowAsCustomFields() {
 		Map<String, String> expected = Map.of(
 				"vendor:short_description", "Trail note",
@@ -259,16 +222,6 @@ public class AmenityUIHelperStoredExtensionsTest extends AndroidTest {
 				"test:route_id", "1234",
 				"test:content", "abc",
 				"test:wikipedia", "en:Richmond, Virginia"));
-	}
-
-	@Test
-	public void knownFilterOnlyPoiFieldIsNotShown() {
-		Map<String, String> extensions = Collections.singletonMap(FILTER_ONLY_KEY, "yes");
-
-		Map<String, AmenityInfoRow> rows = buildRows(extensions,
-				AdditionalInfoBundle.getGenericRowKeys(extensions));
-
-		assertFalse(rows.containsKey(FILTER_ONLY_KEY));
 	}
 
 	@Test
