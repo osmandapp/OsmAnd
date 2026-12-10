@@ -64,7 +64,6 @@ import net.osmand.plus.track.GpxSplitType;
 import net.osmand.plus.track.SplitTrackAsyncTask.SplitTrackListener;
 import net.osmand.plus.track.TrackDrawInfo;
 import net.osmand.plus.track.TrackMapSyncStart;
-import net.osmand.plus.track.TrackMenuRects;
 import net.osmand.plus.track.TrackScreenMapSync;
 import net.osmand.plus.track.cards.ActionsCard;
 import net.osmand.plus.track.cards.DirectionArrowsCard;
@@ -112,6 +111,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Nullable
 	private GpxDataItem gpxDataItem;
 	private TrackDrawInfo trackDrawInfo;
+	private TrackScreenMapSync mapSync;
 	private SelectedGpxFile selectedGpxFile;
 	private List<GpxDisplayGroup> displayGroups;
 
@@ -225,8 +225,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 				trackDrawInfo = new TrackDrawInfo(app, gpxFile, gpxDataItem);
 			}
 		}
-		TrackMapSyncStart start = getTrackRect() != null ? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF;
-		TrackScreenMapSync.attach(this, start, this::getTrackRect, this::getAppearanceCoveredRects);
+		mapSync = TrackScreenMapSync.attach(this, TrackMapSyncStart.SYNC, this::getTrackRect, this::getAppearanceCoveredRects);
 	}
 
 	@Nullable
@@ -237,13 +236,16 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 
 	@NonNull
 	private List<Rect> getAppearanceCoveredRects() {
-		Rect menuRect = TrackMenuRects.getSettledMenuRect(this);
+		Rect menuRect = getSettledMenuRect();
 		return menuRect != null ? Collections.singletonList(menuRect) : Collections.emptyList();
 	}
 
 	private void restoreSelectedGpxFile(String gpxFilePath, boolean isCurrentRecording) {
 		TrackMenuFragment.loadSelectedGpxFile(requireMapActivity(), gpxFilePath, isCurrentRecording, (gpxFile) -> {
 			setSelectedGpxFile(gpxFile);
+			if (mapSync != null) {
+				mapSync.onTargetChanged();
+			}
 			if (view != null) {
 				initContent();
 			}

@@ -31,7 +31,6 @@ import net.osmand.plus.measurementtool.SavedTrackBottomSheetDialogFragment;
 import net.osmand.plus.track.GpsFilterScreensAdapter;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.TrackMapSyncStart;
-import net.osmand.plus.track.TrackMenuRects;
 import net.osmand.plus.track.TrackScreenMapSync;
 import net.osmand.plus.track.cards.GpsFilterBaseCard.SaveIntoFileListener;
 import net.osmand.plus.track.helpers.FilteredSelectedGpxFile;
@@ -70,6 +69,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	private GpsFilterHelper gpsFilterHelper;
 	private GpxSelectionHelper gpxSelectionHelper;
 	private SelectedGpxFile selectedGpxFile;
+	private TrackScreenMapSync mapSync;
 
 	private int toolbarHeight;
 	private int menuTitleHeight;
@@ -140,7 +140,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 				savedGpxFilePath = savedInstanceState.getString(KEY_SAVED_GPX_FILE_PATH);
 			}
 		}
-		TrackScreenMapSync.attach(this, TrackMapSyncStart.CONTINUE, this::getTrackRect, this::getGpsFilterCoveredRects);
+		mapSync = TrackScreenMapSync.attach(this, TrackMapSyncStart.CONTINUE, this::getTrackRect, this::getGpsFilterCoveredRects);
 	}
 
 	@Nullable
@@ -154,6 +154,9 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 			TrackMenuFragment.loadSelectedGpxFile(requireMapActivity(), gpxFilePath, false, (gpxFile) -> {
 				selectedGpxFile = gpxFile;
 				FilteredSelectedGpxFile filteredSelectedGpxFile = setFileToFilter(selectedGpxFile);
+				if (mapSync != null) {
+					mapSync.onTargetChanged();
+				}
 				if (view != null) {
 					initContent(filteredSelectedGpxFile);
 				}
@@ -276,7 +279,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	@NonNull
 	private List<Rect> getGpsFilterCoveredRects() {
 		List<Rect> rects = new ArrayList<>();
-		Rect menuRect = TrackMenuRects.getSettledMenuRect(this);
+		Rect menuRect = getSettledMenuRect();
 		if (menuRect != null) {
 			rects.add(menuRect);
 		}
@@ -443,6 +446,9 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	public void onFinishFiltering(@NonNull GpxFile filteredGpxFile) {
 		app.runInUIThreadAndCancelPrevious(REFRESH_UI_MESSAGE_ID, () -> {
 			gpsFilterScreensAdapter.onFinishFiltering();
+			if (mapSync != null) {
+				mapSync.onTargetChanged();
+			}
 			Fragment target = getTargetFragment();
 			if (target instanceof GpsFilterFragmentLister) {
 				((GpsFilterFragmentLister) target).onFinishFiltering(filteredGpxFile);

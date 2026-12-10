@@ -209,6 +209,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 	 * Stop dragging sync
 	 */
 	public void stopAnimatingSync() {
+		// wait until current thread != null
 		MapRendererView renderer = getMapRenderer();
 		if (renderer != null) {
 			renderer.pauseMapAnimation();
@@ -532,6 +533,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 		float[] mSt = new float[2];
 		int moveZoom = calculateMoveZoom(rb, finalLat, finalLon, mSt);
 		boolean skipAnimation = moveZoom == 0;
+		// check if animation needed
 		skipAnimation = skipAnimation || (Math.abs(moveZoom - startZoom) >= ZOOM_DIFF_SKIP_ANIMATION || Math.abs(endZoom - moveZoom) > ZOOM_DIFF_SKIP_ANIMATION);
 		boolean joinAnimation = allowAnimationJoin && interpolation >= MIN_INTERPOLATION_TO_JOIN_ANIMATION;
 		if (skipAnimation || wasAnimating && !joinAnimation) {
@@ -907,6 +909,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 
 			if (zoomingLatLon != null) {
 				if (!targetChanged) {
+					// Remember last target position before it is changed with animation
 					PointI targetPixelPosition = mapRenderer.getTargetScreenPosition();
 					targetPixelX = targetPixelPosition.getX();
 					targetPixelY = targetPixelPosition.getY();

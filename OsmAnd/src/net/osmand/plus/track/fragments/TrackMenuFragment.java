@@ -241,7 +241,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private TrackScreenMapSync mapSync;
 	private boolean overviewInitialHeight = true;
 	private int overviewInitialPosY;
-	private View mainContentView;
 
 	public enum TrackMenuTab {
 		OVERVIEW(R.id.action_overview, R.string.shared_string_overview),
@@ -359,9 +358,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		} else if (selectedGpxFile != null) {
 			onSelectedGpxFileAvailable();
 		}
-		boolean trackLoaded = displayHelper.getGpxFileToDisplay() != null;
-		boolean syncOnStart = adjustMapPosition && (!trackLoaded || hasTrackToFit());
-		TrackMapSyncStart start = syncOnStart ? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF;
+		TrackMapSyncStart start = adjustMapPosition ? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF;
 		mapSync = TrackScreenMapSync.attach(this, start, this::getMapSyncTarget, this::getTrackMenuCoveredRects);
 	}
 
@@ -514,7 +511,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			searchContainer = view.findViewById(R.id.search_container);
 			backButtonContainer = view.findViewById(R.id.back_button_container);
 			displayGroupsWidget = view.findViewById(R.id.display_groups_button_container);
-			mainContentView = view.findViewById(R.id.main_view);
 
 			if (isPortrait()) {
 				AndroidUiHelper.updateVisibility(getTopShadow(), true);
@@ -1004,7 +1000,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public void onDestroyView() {
 		super.onDestroyView();
 		updateStatusBarColor();
-		mainContentView = null;
 		overviewInitialPosY = 0;
 		overviewInitialHeight = true;
 	}
@@ -1390,11 +1385,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		}
 	}
 
-	private boolean hasTrackToFit() {
-		GpxFile gpxFile = displayHelper.getGpxFileToDisplay();
-		return gpxFile != null && !gpxFile.isEmpty();
-	}
-
 	@Nullable
 	private KQuadRect getPointsGroupRect(@NonNull GpxDisplayGroup group) {
 		DisplayGroupsHolder groupsHolder = getDisplayGroupsHolder();
@@ -1452,7 +1442,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		}
 	}
 
-	private int getMenuPosY() {
+	@Override
+	protected int getSettledMenuPosY() {
 		return isOverviewAtInitialHeight() ? getOverviewInitialPosY() : getMenuStatePosY(getCurrentMenuState());
 	}
 
@@ -1984,18 +1975,13 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 	@NonNull
 	private List<Rect> getTrackMenuCoveredRects() {
-		if (isHidden() || mainContentView == null) {
+		Rect rect = getSettledMenuRect();
+		if (rect == null) {
 			return Collections.emptyList();
 		}
-		Rect rect = AndroidUtils.getViewBoundOnScreen(mainContentView);
-		if (!isPortrait()) {
-			return Collections.singletonList(rect);
+		if (isPortrait() && getCurrentMenuState() == MenuState.FULL_SCREEN) {
+			rect.top = 0;
 		}
-		if (getCurrentMenuState() != MenuState.FULL_SCREEN) {
-			rect.offset(0, getMenuPosY() - getViewY());
-			return Collections.singletonList(rect);
-		}
-		rect.top = 0;
 		return Collections.singletonList(rect);
 	}
 

@@ -1,8 +1,11 @@
 package net.osmand.plus.mapcontextmenu.other
 
+import net.osmand.data.LatLon
+import net.osmand.data.QuadRect
+
 interface ChartMapFollower {
 
-	fun canMoveMap(): Boolean
+	fun followPoint(location: LatLon, dragging: Boolean)
 
-	fun usesVisibleMap(): Boolean
+	fun fitRange(range: QuadRect)
 }

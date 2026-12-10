@@ -389,6 +389,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 			@Override
 			public void onTwoFingerTap() {
+				//afterTwoFingersTap = true;
 				if (blockTwoFingersTap) {
 					return;
 				}
@@ -1904,44 +1905,6 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		return box;
 	}
 
-	@NonNull
-	public RotatedTileBox getVisibleMapTileBox() {
-		RotatedTileBox tb = currentViewport.copy();
-		Rect box = calculateFitArea();
-		if (box != null && !box.isEmpty()) {
-			double lat = tb.getLatFromPixel(box.centerX(), box.centerY());
-			double lon = tb.getLonFromPixel(box.centerX(), box.centerY());
-			tb.setPixelDimensions(box.width(), box.height());
-			tb.setLatLonCenter(lat, lon);
-		}
-		return tb;
-	}
-
-	public void fitLocationToVisibleMap(double lat, double lon, int zoom, boolean animated) {
-		if (view == null) {
-			return;
-		}
-		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
-		displayPositionManager.updateMapDisplayPosition(true);
-		Rect box = calculateFitArea();
-		if (box == null || box.isEmpty()) {
-			return;
-		}
-		PointF ratio = displayPositionManager.getMapRatio();
-		int dx = box.centerX() - (int) (ratio.x * view.getWidth());
-		int dy = box.centerY() - (int) (ratio.y * view.getHeight());
-		RotatedTileBox tb = currentViewport.copy();
-		tb.setLatLonCenter(lat, lon);
-		tb.setZoom(zoom);
-		double clat = tb.getLatFromPixel(tb.getCenterPixelX() - dx, tb.getCenterPixelY() - dy);
-		double clon = tb.getLonFromPixel(tb.getCenterPixelX() - dx, tb.getCenterPixelY() - dy);
-		if (animated) {
-			animatedDraggingThread.startMoving(clat, clon, tb.getZoom());
-		} else {
-			setLatLon(clat, clon);
-		}
-	}
-
 	private void cutTopToolbar(@NonNull Rect box) {
 		View topToolbar = mapActivity != null ? mapActivity.findViewById(R.id.widget_top_bar) : null;
 		if (view != null && topToolbar != null && topToolbar.getVisibility() == View.VISIBLE) {
@@ -1974,6 +1937,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 		MapRendererView renderer = getMapRenderer();
 		if (!rotate && renderer != null && elevationAngle < DEFAULT_ELEVATION_ANGLE) {
+			// The map is drawn under the status bar, but the route is not to be fitted there
 			int statusBarPx = routeMenu && tileBoxHeightPx > 0 ? getStatusBarInsetPx() : 0;
 			float centerX = tb.getCenterPixelX() + dx;
 			float areaTop = tb.getCenterPixelY() + dy - tbh / 2f + statusBarPx;
@@ -2736,11 +2700,13 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 						setZoomAndAnimationImpl(initialViewport.getZoom(), 0, initialViewport.getZoomFloatPart(), multiTouchFirstX, multiTouchFirstY);
 						initialFirstLocation = new PointI(firstTouchLocationX, firstTouchLocationY);
 					}
+					// Scale and shift around the pinch center
 					double scale = limitMagnificationScale(relativeToStart);
 					if (mapRenderer.setViewportScale(scale, false)) {
 						appliedMagnificationScale = scale;
 					}
 					mapRenderer.setViewportShift(multiTouchFirstX, getViewHeight() - multiTouchFirstY,  false);
+					// Re-center so the same initial tile stays under the finger
 					mapRenderer.setMapTarget(new PointI(multiTouchFirstX, multiTouchFirstY), initialFirstLocation);
 					float calcRotate = initialViewport.getRotate() + relAngle;
 					rotateToAnimate(calcRotate, multiTouchCenterX, multiTouchCenterY);

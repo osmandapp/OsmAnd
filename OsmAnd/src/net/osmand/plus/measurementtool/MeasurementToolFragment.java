@@ -578,6 +578,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		);
 		GpxData gpxData = editingCtx.getGpxData();
 		initMeasurementMode(gpxData, savedInstanceState == null);
+		if (savedInstanceState == null && gpxData != null) {
+			mapSync.onTargetChanged();
+		}
 		if (savedInstanceState == null) {
 			if (filePath != null) {
 				getGpxFile(filePath, gpxFile -> {
@@ -2305,6 +2308,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		if (!approximationMode || !editingCtx.getCommandManager().update(command)) {
 			editingCtx.getCommandManager().execute(command);
 		}
+		mapSync.onTargetChanged();
 		collapseInfoViewIfExpanded();
 		updateSnapToRoadControls();
 	}

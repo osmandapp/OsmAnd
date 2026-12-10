@@ -9,6 +9,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.savedstate.SavedStateRegistry
+import net.osmand.data.LatLon
+import net.osmand.data.QuadRect
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.base.BaseOsmAndFragment
@@ -22,22 +24,20 @@ import java.util.function.Supplier
 
 class TrackScreenMapSync private constructor(
 	private val app: OsmandApplication,
-	private val start: TrackMapSyncStart,
 	private val target: Supplier<KQuadRect?>,
-	private val coveredRects: Supplier<List<Rect>>,
-	openNow: Boolean
+	private val coveredRects: Supplier<List<Rect>>
 ) : TrackMapSyncClient, DefaultLifecycleObserver {
 
 	private val sync = app.mapViewTrackingUtilities.trackMapSync
 	private val positionManager = app.mapViewTrackingUtilities.mapDisplayPositionManager
-	private var opened = false
+	private var open = false
 	private var fragment: Fragment? = null
-	private var closeOnDestroy: BooleanSupplier? = null
 	private var shown = false
 
 	private var view: View? = null
 	private var treeObserver: ViewTreeObserver? = null
-	private var reportedRects: List<Rect>? = null
+	private val reportedRects = mutableListOf<Rect>()
+	private var rectsReported = false
 
 	private var button: TrackMapSyncButton? = null
 	private var buttonAvailable: BooleanSupplier? = null
@@ -68,36 +68,25 @@ class TrackScreenMapSync private constructor(
 
 	private val savedStateProvider = SavedStateRegistry.SavedStateProvider {
 		Bundle().apply {
-			putBoolean(SAVED_STATE_KEY, sync.getSyncToSave(this@TrackScreenMapSync))
+			putBoolean(SYNC_KEY, sync.getSyncToSave(this@TrackScreenMapSync))
+			putBoolean(CONTINUED_KEY, sync.isContinued(this@TrackScreenMapSync))
 		}
 	}
 
-	var isOpen = true
-		private set
-
-	constructor(
-		app: OsmandApplication,
-		start: TrackMapSyncStart,
-		target: Supplier<KQuadRect?>,
-		coveredRects: Supplier<List<Rect>>
-	) : this(app, start, target, coveredRects, true)
-
-	init {
-		if (openNow) {
-			open(null)
-		}
-	}
-
-	fun attach(fragment: Fragment, closeOnDestroy: BooleanSupplier) {
-		if (!isOpen) {
-			return
-		}
-		detach()
-		if (!opened) {
-			open(consumeRestoredSync(fragment))
-		}
+	private fun attach(fragment: Fragment, start: TrackMapSyncStart) {
+		val restored = consumeRestoredState(fragment)
+		open = true
 		this.fragment = fragment
-		this.closeOnDestroy = closeOnDestroy
+		if (restored != null && restored.getBoolean(CONTINUED_KEY)) {
+			sync.open(this, TrackMapSyncStart.CONTINUE, null)
+		} else {
+			val restoredSync = if (restored != null && restored.containsKey(SYNC_KEY)) {
+				restored.getBoolean(SYNC_KEY)
+			} else {
+				null
+			}
+			sync.open(this, start, restoredSync)
+		}
 		fragment.lifecycle.addObserver(this)
 		fragment.savedStateRegistry.registerSavedStateProvider(SAVED_STATE_KEY, savedStateProvider)
 		fragment.viewLifecycleOwnerLiveData.observeForever(viewOwnerObserver)
@@ -112,11 +101,7 @@ class TrackScreenMapSync private constructor(
 	}
 
 	override fun onDestroy(owner: LifecycleOwner) {
-		val closing = closeOnDestroy?.asBoolean ?: true
-		detach()
-		if (closing) {
-			close()
-		}
+		close()
 	}
 
 	fun onTargetChanged() {
@@ -126,40 +111,27 @@ class TrackScreenMapSync private constructor(
 	fun setButton(button: TrackMapSyncButton?, available: BooleanSupplier?) {
 		unbindButton()
 		buttonGiven = button != null
-		if (button != null && isOpen) {
+		if (button != null && open) {
 			bindButton(button, available)
 		}
 	}
 
 	fun chartMapFollower(alwaysMove: BooleanSupplier?): ChartMapFollower {
 		return object : ChartMapFollower {
-			override fun canMoveMap(): Boolean {
-				return alwaysMove?.asBoolean == true || canFollowChart()
+			override fun followPoint(location: LatLon, dragging: Boolean) {
+				sync.followChartPoint(this@TrackScreenMapSync, location.latitude, location.longitude,
+					alwaysMove?.asBoolean == true)
 			}
 
-			override fun usesVisibleMap(): Boolean {
-				return true
+			override fun fitRange(range: QuadRect) {
+				sync.fitChartRange(this@TrackScreenMapSync,
+					KQuadRect(range.left, range.top, range.right, range.bottom), alwaysMove?.asBoolean == true)
 			}
 		}
-	}
-
-	fun canFollowChart(): Boolean {
-		return sync.canFollowChart(this)
 	}
 
 	fun followChartPoint(lat: Double, lon: Double) {
 		sync.followChartPoint(this, lat, lon)
-	}
-
-	fun close() {
-		if (!isOpen) {
-			return
-		}
-		isOpen = false
-		detach()
-		unbindButton()
-		positionManager.unregisterCoveredScreenRectProvider(this)
-		sync.close(this)
 	}
 
 	override fun getMapSyncTarget(): KQuadRect? {
@@ -175,18 +147,20 @@ class TrackScreenMapSync private constructor(
 		}
 	}
 
-	private fun open(restoredSync: Boolean?) {
-		opened = true
-		sync.open(this, start, restoredSync)
+	private fun close() {
+		if (!open) {
+			return
+		}
+		open = false
+		detach()
+		unbindButton()
+		positionManager.unregisterCoveredScreenRectProvider(this)
+		sync.close(this)
 	}
 
-	private fun consumeRestoredSync(fragment: Fragment): Boolean? {
-		if (!fragment.isAdded) {
-			return null
-		}
-		val state = fragment.savedStateRegistry.consumeRestoredStateForKey(SAVED_STATE_KEY)
-		return if (state != null && state.containsKey(SAVED_STATE_KEY)) {
-			state.getBoolean(SAVED_STATE_KEY)
+	private fun consumeRestoredState(fragment: Fragment): Bundle? {
+		return if (fragment.isAdded) {
+			fragment.savedStateRegistry.consumeRestoredStateForKey(SAVED_STATE_KEY)
 		} else {
 			null
 		}
@@ -199,7 +173,6 @@ class TrackScreenMapSync private constructor(
 		attached.savedStateRegistry.unregisterSavedStateProvider(SAVED_STATE_KEY)
 		attached.lifecycle.removeObserver(this)
 		fragment = null
-		closeOnDestroy = null
 	}
 
 	private fun onViewCreated() {
@@ -209,7 +182,7 @@ class TrackScreenMapSync private constructor(
 		}
 		onViewDestroyed()
 		view = fragmentView
-		reportedRects = null
+		rectsReported = false
 		fragmentView.addOnAttachStateChangeListener(attachStateListener)
 		if (fragmentView.isAttachedToWindow) {
 			addPreDrawListener(fragmentView)
@@ -227,9 +200,10 @@ class TrackScreenMapSync private constructor(
 		removePreDrawListener()
 		destroyed.removeOnAttachStateChangeListener(attachStateListener)
 		view = null
-		reportedRects = null
+		rectsReported = false
 		unbindButton()
 		buttonGiven = false
+		sync.onVisibleAreaLost(this)
 	}
 
 	private fun addPreDrawListener(view: View) {
@@ -253,14 +227,41 @@ class TrackScreenMapSync private constructor(
 			setShown(!attached.isHidden)
 		}
 		updateButtonVisibility()
+		sync.captureMissingTarget(this)
 		val rects = getCoveredScreenRects()
-		if (rects != reportedRects) {
-			reportedRects = rects.map { Rect(it) }
+		if (!isReported(rects)) {
+			rememberReported(rects)
 			if (shown) {
 				positionManager.updateMapDisplayPosition(true)
 			}
 			sync.onVisibleAreaChanged(this)
 		}
+	}
+
+	private fun isReported(rects: List<Rect>): Boolean {
+		if (!rectsReported || rects.size != reportedRects.size) {
+			return false
+		}
+		for (i in rects.indices) {
+			if (rects[i] != reportedRects[i]) {
+				return false
+			}
+		}
+		return true
+	}
+
+	private fun rememberReported(rects: List<Rect>) {
+		for (i in rects.indices) {
+			if (i < reportedRects.size) {
+				reportedRects[i].set(rects[i])
+			} else {
+				reportedRects.add(Rect(rects[i]))
+			}
+		}
+		while (reportedRects.size > rects.size) {
+			reportedRects.removeAt(reportedRects.size - 1)
+		}
+		rectsReported = true
 	}
 
 	private fun setShown(shown: Boolean) {
@@ -305,6 +306,8 @@ class TrackScreenMapSync private constructor(
 	companion object {
 
 		private const val SAVED_STATE_KEY = "track_map_sync"
+		private const val SYNC_KEY = "sync"
+		private const val CONTINUED_KEY = "continued"
 
 		@JvmStatic
 		fun attach(
@@ -314,8 +317,8 @@ class TrackScreenMapSync private constructor(
 			coveredRects: Supplier<List<Rect>>
 		): TrackScreenMapSync {
 			val app = fragment.requireActivity().application as OsmandApplication
-			val mapSync = TrackScreenMapSync(app, start, target, coveredRects, false)
-			mapSync.attach(fragment) { true }
+			val mapSync = TrackScreenMapSync(app, target, coveredRects)
+			mapSync.attach(fragment, start)
 			return mapSync
 		}
 	}
