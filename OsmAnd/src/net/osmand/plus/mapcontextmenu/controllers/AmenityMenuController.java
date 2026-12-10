@@ -226,6 +226,7 @@ public class AmenityMenuController extends MenuController {
 			return Algorithms.isBlank(name) ? ref : name + " (" + ref + ")";
 		}
 		if (Algorithms.isEmpty(name) && amenity.getSubType().equalsIgnoreCase("atm")) {
+			// Could also be used in QuickSearchListItem and RenderedObjectMenuController
 			String operator = amenity.getAdditionalInfo("operator");
 			if (!Algorithms.isEmpty(operator)) {
 				name = operator;
