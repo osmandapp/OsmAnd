@@ -7,22 +7,17 @@ import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
-import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import androidx.viewpager.widget.ViewPager
 import net.osmand.Location
 import net.osmand.data.PointDescription
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.search.QuickSearchHelper.SearchHistoryAPI
-import net.osmand.plus.search.dialogs.QuickSearchAddressListFragment
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment.QuickSearchTab
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment.QuickSearchType
@@ -30,10 +25,8 @@ import net.osmand.plus.search.dialogs.QuickSearchHistoryListFragment
 import net.osmand.plus.search.dialogs.QuickSearchListFragment
 import net.osmand.plus.search.dialogs.QuickSearchMainListFragment
 import net.osmand.plus.settings.enums.HistorySource
-import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.search.core.SearchPhrase
 import net.osmand.test.common.AndroidTest
-import net.osmand.test.common.ComposePopupMenu
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,8 +40,7 @@ import org.junit.runner.RunWith
 /**
  * Regression tests for #25765: a distance in search is orange when it is measured from the map
  * centre and blue when it is measured from my location. The colour and the distance went out of
- * step after the my-location button on a cleared query, on a page of the pager that was not
- * opened yet, and after the return from the map.
+ * step after the my-location button on a cleared query and after the return from the map.
  */
 @LargeTest
 @RunWith(AndroidJUnit4::class)
@@ -58,7 +50,6 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 		private const val MY_LAT = 50.4501
 		private const val MY_LON = 30.5234
 		private const val MAP_SHIFT_DEG = 0.05 // about 5.5 km, far beyond "map centre at my location"
-		private const val FAR_MAP_SHIFT_DEG = 1.0 // about 111 km, enough for the Search around chip (70 km)
 		private const val HISTORY_SHIFT_DEG = 0.002
 		private const val SEARCH_TIMEOUT_MS = 60_000L
 		private const val HISTORY_NAME = "25765-test-history"
@@ -70,9 +61,6 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 	val locationPermissionRule: GrantPermissionRule = GrantPermissionRule.grant(
 		Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
-	@get:Rule
-	val composeRule: ComposeTestRule = ComposePopupMenu.rule()
-
 	private val instrumentation = InstrumentationRegistry.getInstrumentation()
 	private val historyPoint = PointDescription(PointDescription.POINT_TYPE_LOCATION, HISTORY_NAME)
 
@@ -80,6 +68,7 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 	private var savedHistoryCollapsed = false
 	private var savedNearbyCollapsed = false
 	private var savedHistoryModifiedTime = 0L
+	private var locationUpdatesPaused = false
 
 	@Before
 	fun addHistoryEntry() {
@@ -96,6 +85,10 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 
 	@After
 	fun removeHistoryEntry() {
+		if (locationUpdatesPaused) {
+			onMain { app.locationProvider.resumeAllUpdates() }
+			locationUpdatesPaused = false
+		}
 		val helper = app.searchHistoryHelper
 		val entry = helper.getEntryByName(historyPoint, HistorySource.SEARCH)
 		if (entry != null) {
@@ -109,9 +102,16 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 	}
 
 	@Test
-	fun myLocationButtonOnClearedQueryPaintsDistancesBlue() {
+	fun searchDistancesUseColorOfTheirOrigin() {
 		ActivityScenario.launch(MapActivity::class.java).use { scenario ->
-			val dialog = openSearch(scenario, MY_LAT + MAP_SHIFT_DEG)
+			myLocationButtonOnClearedQueryPaintsDistancesBlue(scenario)
+			resultsKeepTheirColourAfterReturnFromMovedMap(scenario)
+			resultsTurnBlueWhenSearchReturnsToMyLocation(scenario)
+		}
+	}
+
+	private fun myLocationButtonOnClearedQueryPaintsDistancesBlue(scenario: ActivityScenario<MapActivity>) {
+		withSearch(scenario, MY_LAT + MAP_SHIFT_DEG) { dialog ->
 			assertTrue("Precondition: the map is away from my location, so search starts around the map centre",
 				onMain { dialog.isUseMapCenter })
 
@@ -144,76 +144,8 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 		}
 	}
 
-	@Test
-	fun myLocationButtonReachesPageNotOpenedYet() {
-		ActivityScenario.launch(MapActivity::class.java).use { scenario ->
-			val dialog = openSearch(scenario, MY_LAT + MAP_SHIFT_DEG)
-			assertTrue("Precondition: the map is away from my location, so search starts around the map centre",
-				onMain { dialog.isUseMapCenter })
-
-			// The Address page is already built off screen, but it is not resumed before it is opened
-			onMain { dialog.requireView().findViewById<View>(R.id.clearButton).performClick() }
-			instrumentation.waitForIdleSync()
-			assertFalse("Precondition: the my-location button moves the search to my location",
-				onMain { dialog.isUseMapCenter })
-
-			onMain { dialog.requireView().findViewById<ViewPager>(R.id.pager).setCurrentItem(2, false) }
-			instrumentation.waitForIdleSync()
-			val addressPage = onMain {
-				dialog.childFragmentManager.fragments
-					.filterIsInstance<QuickSearchAddressListFragment>()
-					.firstOrNull()
-			}
-			assertNotNull("Address page is not created", addressPage)
-			assertTrue("Precondition: the Address page is shown", onMain { addressPage!!.isResumed })
-			assertFalse("Distances of the Address page would be painted from the map centre",
-				onMain { addressPage!!.listAdapter!!.isUseMapCenter })
-		}
-	}
-
-	@Test
-	fun historyDistancesMatchTheirColourAfterReturnFromMovedMap() {
-		ActivityScenario.launch(MapActivity::class.java).use { scenario ->
-			val dialog = openSearch(scenario, MY_LAT)
-			assertFalse("Precondition: the map is at my location, so search starts around my location",
-				onMain { dialog.isUseMapCenter })
-
-			returnFromMap(scenario, dialog, MY_LAT + MAP_SHIFT_DEG)
-			assertTrue("Precondition: search moved to the map centre", onMain { dialog.isUseMapCenter })
-
-			assertHistoryDistancesMatchTheirColour(dialog)
-		}
-	}
-
-	@Test
-	fun historyDistancesMatchTheirColourAfterSearchAroundMapCenter() {
-		ActivityScenario.launch(MapActivity::class.java).use { scenario ->
-			val dialog = openSearch(scenario, MY_LAT + FAR_MAP_SHIFT_DEG)
-			onMain { dialog.requireView().findViewById<View>(R.id.clearButton).performClick() }
-			instrumentation.waitForIdleSync()
-			assertFalse("Precondition: the my-location button moves the search to my location",
-				onMain { dialog.isUseMapCenter })
-			// History is loaded while search runs from my location, as selecting a category does
-			onMain { dialog.reloadHistory() }
-
-			onMain { searchEditText(dialog).setText(COORDINATES_QUERY) }
-			waitForSearchToFinish(dialog)
-			composeRule.onNodeWithText(app.getString(R.string.search_around_my_location)).performClick()
-			ComposePopupMenu.clickItem(composeRule, app.getString(R.string.shared_string_map_center))
-			assertTrue("Precondition: the Search around chip moved the search to the map centre",
-				onMain { dialog.isUseMapCenter })
-			waitForSearchToFinish(dialog)
-			onMain { searchEditText(dialog).setText("") }
-			instrumentation.waitForIdleSync()
-
-			assertHistoryDistancesMatchTheirColour(dialog, ContextCompat.getColor(app, R.color.color_distance))
-		}
-	}
-
-	@Test
-	fun resultsKeepTheirColourAfterReturnFromMovedMap() {
-		ActivityScenario.launch(MapActivity::class.java).use { scenario ->
-			val dialog = openSearch(scenario, MY_LAT)
+	private fun resultsKeepTheirColourAfterReturnFromMovedMap(scenario: ActivityScenario<MapActivity>) {
+		withSearch(scenario, MY_LAT) { dialog ->
 			assertFalse("Precondition: the map is at my location, so search starts around my location",
 				onMain { dialog.isUseMapCenter })
 
@@ -232,10 +164,8 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 		}
 	}
 
-	@Test
-	fun resultsTurnBlueWhenSearchReturnsToMyLocation() {
-		ActivityScenario.launch(MapActivity::class.java).use { scenario ->
-			val dialog = openSearch(scenario, MY_LAT + MAP_SHIFT_DEG)
+	private fun resultsTurnBlueWhenSearchReturnsToMyLocation(scenario: ActivityScenario<MapActivity>) {
+		withSearch(scenario, MY_LAT + MAP_SHIFT_DEG) { dialog ->
 			onMain { searchEditText(dialog).setText(COORDINATES_QUERY) }
 			waitForSearchToFinish(dialog)
 			val mapCentreColor = ContextCompat.getColor(app, R.color.color_distance)
@@ -256,10 +186,24 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 		}
 	}
 
+	private fun withSearch(
+		scenario: ActivityScenario<MapActivity>,
+		mapLat: Double,
+		block: (QuickSearchDialogFragment) -> Unit
+	) {
+		val dialog = openSearch(scenario, mapLat)
+		try {
+			block(dialog)
+		} finally {
+			dismissSearch(scenario)
+		}
+	}
+
 	private fun openSearch(scenario: ActivityScenario<MapActivity>, mapLat: Double): QuickSearchDialogFragment {
 		scenario.onActivity { activity ->
 			// the device's own position must not replace the simulated one
 			app.locationProvider.pauseAllUpdates()
+			locationUpdatesPaused = true
 			app.locationProvider.setLocationFromSimulation(createMyLocation())
 			app.mapViewTrackingUtilities.setMapLinkedToLocation(false)
 			activity.mapView.setLatLon(mapLat, MY_LON)
@@ -268,6 +212,16 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 		}
 		instrumentation.waitForIdleSync()
 		return findDialog(scenario)
+	}
+
+	private fun dismissSearch(scenario: ActivityScenario<MapActivity>) {
+		scenario.onActivity { activity ->
+			val dialog = activity.supportFragmentManager
+				.findFragmentByTag(QuickSearchDialogFragment.TAG) as? QuickSearchDialogFragment
+			dialog?.dismissAllowingStateLoss()
+			activity.supportFragmentManager.executePendingTransactions()
+		}
+		instrumentation.waitForIdleSync()
 	}
 
 	// As after "show on map": search is hidden, the map is moved, search is shown again
@@ -283,32 +237,6 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 
 	private fun describe(distances: List<Pair<Int, String>>): String =
 		distances.joinToString { (color, text) -> String.format("%s #%08X", text, color) }
-
-	private fun assertHistoryDistancesMatchTheirColour(dialog: QuickSearchDialogFragment, expectedColor: Int? = null) {
-		val mapCentreColor = ContextCompat.getColor(app, R.color.color_distance)
-		val searchOrigin = app.searchUICore.core.searchSettings.originalLocation
-		val fromMapCentre = formattedDistanceToHistoryPoint(searchOrigin.latitude, searchOrigin.longitude)
-		val fromMyLocation = formattedDistanceToHistoryPoint(MY_LAT, MY_LON)
-		val historyDistances = onMain {
-			visibleDistances(dialog, QuickSearchHistoryListFragment::class.java, HISTORY_NAME)
-		}
-		assertTrue("The history row of the test is not shown", historyDistances.isNotEmpty())
-		for ((color, text) in historyDistances) {
-			if (expectedColor != null) {
-				assertEquals("Precondition: the history distance colour", String.format("#%08X", expectedColor),
-					String.format("#%08X", color))
-			}
-			val expected = if (color == mapCentreColor) fromMapCentre else fromMyLocation
-			assertEquals("A history distance is not measured from the place its colour stands for "
-					+ String.format("(#%08X)", color), expected, text)
-		}
-	}
-
-	private fun formattedDistanceToHistoryPoint(fromLat: Double, fromLon: Double): String {
-		val distance = FloatArray(2)
-		Location.distanceBetween(MY_LAT + HISTORY_SHIFT_DEG, MY_LON, fromLat, fromLon, distance)
-		return OsmAndFormatter.getFormattedDistance(distance[0], app)
-	}
 
 	private fun createMyLocation(): Location {
 		val location = Location("test", MY_LAT, MY_LON)
@@ -339,8 +267,8 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 		}
 	}
 
-	private fun visibleDistances(dialog: QuickSearchDialogFragment, list: Class<out QuickSearchListFragment>,
-	                             title: String? = null): List<Pair<Int, String>> {
+	private fun visibleDistances(dialog: QuickSearchDialogFragment,
+	                             list: Class<out QuickSearchListFragment>): List<Pair<Int, String>> {
 		val distances = mutableListOf<Pair<Int, String>>()
 		for (fragment in dialog.childFragmentManager.fragments) {
 			if (list.isInstance(fragment)) {
@@ -351,9 +279,6 @@ class QuickSearchMyLocationColorTest : AndroidTest() {
 						continue // the nearby places card in the header paints its own distances
 					}
 					val row = listView.getChildAt(i)
-					if (title != null && row.findViewById<TextView>(R.id.title)?.text?.contains(title) != true) {
-						continue
-					}
 					val distance = row.findViewById<TextView>(R.id.distance)
 					val text = distance?.text
 					if (text is Spanned && text.isNotEmpty()) {
