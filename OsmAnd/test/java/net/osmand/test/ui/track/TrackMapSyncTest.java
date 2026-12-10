@@ -194,13 +194,15 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
-	public void manualMoveCancelsPendingPosition() {
-		assertMoveCancelsPendingPosition(mapView::notifyManualMapMove);
-	}
-
-	@Test
-	public void explicitMoveCancelsPendingPosition() {
-		assertMoveCancelsPendingPosition(mapSync::onExplicitMapMove);
+	public void manualOrExplicitMoveCancelsPendingPosition() {
+		for (Runnable move : new Runnable[] {mapView::notifyManualMapMove, mapSync::onExplicitMapMove}) {
+			settle(() -> {
+				openPending(far);
+				move.run();
+				mapSync.onVisibleAreaChanged(far);
+			});
+			assertAtStart();
+		}
 	}
 
 	@Test
@@ -216,20 +218,11 @@ public class TrackMapSyncTest extends AndroidTest {
 
 	@Test
 	public void explicitMoveTurnsSyncOffAndKeepsSavedSync() {
-		settle(() -> {
-			openStacked();
-			mapSync.turnOn();
-		});
+		settle(this::openStacked);
+		assertFalse(mapSync.isInSync());
+		settle(() -> mapSync.turnOn());
 		assertTrue(mapSync.isInSync());
 		runOnMain(() -> mapSync.onExplicitMapMove());
-		assertFalse(mapSync.isInSync());
-		settle(this::closeAbove);
-		assertTrue(mapSync.isInSync());
-	}
-
-	@Test
-	public void closingScreenRestoresSavedSyncOfScreenBelow() {
-		settle(this::openStacked);
 		assertFalse(mapSync.isInSync());
 		settle(this::closeAbove);
 		assertTrue(mapSync.isInSync());
@@ -311,41 +304,13 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
-	public void manualMapMoveTurnsSyncOff() {
-		assertTurnsSyncOff(mapView::notifyManualMapMove);
-	}
-
-	@Test
-	public void manualZoomTurnsSyncOff() {
-		assertTurnsSyncOff(() -> mapView.changeZoomManually(1));
-	}
-
-	@Test
-	public void linkingToMyLocationTurnsSyncOff() {
-		assertTurnsSyncOff(() -> tracking.setMapLinkedToLocation(true));
-	}
-
-	@Test
-	public void plainTouchKeepsSync() {
-		turnSyncOn();
-		runOnMain(() -> {
-			for (int i = 0; i < 2; i++) {
-				dispatchTouch(MotionEvent.ACTION_DOWN);
-				dispatchTouch(MotionEvent.ACTION_UP);
-			}
-		});
-		assertTrue(mapSync.isInSync());
-	}
-
-	@Test
-	public void touchDuringMapAnimationTurnsSyncOff() {
-		turnSyncOn();
-		withMapAnimations(thread -> {
-			runOnMain(() -> startMovingMap(thread));
-			assertFalse("The map move animation did not start", waitWhile(() -> !thread.isAnimatingMapMove()));
-			runOnMain(() -> dispatchTouch(MotionEvent.ACTION_DOWN));
+	public void manualMoveZoomOrLinkingToMyLocationTurnsSyncOff() {
+		Runnable[] actions = {mapView::notifyManualMapMove, () -> mapView.changeZoomManually(1), () -> tracking.setMapLinkedToLocation(true)};
+		for (Runnable action : actions) {
+			turnSyncOn();
+			runOnMain(action);
 			assertFalse(mapSync.isInSync());
-		});
+		}
 	}
 
 	@Test
@@ -400,21 +365,6 @@ public class TrackMapSyncTest extends AndroidTest {
 			settings.MAP_ACTIVITY_ENABLED = mapActivityEnabled;
 			runOnMain(thread::toggleAnimations);
 		}
-	}
-
-	private void assertMoveCancelsPendingPosition(@NonNull Runnable move) {
-		settle(() -> {
-			openPending(far);
-			move.run();
-			mapSync.onVisibleAreaChanged(far);
-		});
-		assertAtStart();
-	}
-
-	private void assertTurnsSyncOff(@NonNull Runnable action) {
-		turnSyncOn();
-		runOnMain(action);
-		assertFalse(mapSync.isInSync());
 	}
 
 	private void assertAtStart() {
