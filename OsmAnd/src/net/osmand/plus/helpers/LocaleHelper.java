@@ -43,8 +43,8 @@ public class LocaleHelper {
 	private final StateChangedListener<String> localeListener;
 
 	private Locale preferredLocale;
-	private Resources localizedResources;
-	private Configuration localizedConf;
+	private volatile Resources localizedResources;
+	private volatile Configuration localizedConf;
 
 	public LocaleHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -155,10 +155,7 @@ public class LocaleHelper {
 			Resources resources = app.getBaseContext().getResources();
 			resources.updateConfiguration(newConfig, resources.getDisplayMetrics());
 
-			localizedConf = new Configuration(newConfig);
-			if (localizedResources != null) {
-				localizedResources = app.getBaseContext().createConfigurationContext(localizedConf).getResources();
-			}
+			setLocalizedConfiguration(newConfig);
 		}
 	}
 
@@ -183,13 +180,31 @@ public class LocaleHelper {
 		updateTimeFormatting(newLocale != null ? newLocale : Locale.getDefault());
 	}
 
+	private void setLocalizedConfiguration(@NonNull Configuration config) {
+		Configuration conf = new Configuration(config);
+		localizedConf = conf;
+		if (localizedResources != null) {
+			localizedResources = app.getBaseContext().createConfigurationContext(conf).getResources();
+		}
+	}
+
+	// Resources made by createConfigurationContext() share their implementation with every context made for the same
+	// configuration, resolveSystemLocale() included: updated in place, they would change those as well
+	public void updateLocalizedResources(@NonNull Configuration config) {
+		if (localizedConf != null) {
+			setLocalizedConfiguration(config);
+		}
+	}
+
 	@Nullable
 	public Resources getLocalizedResources(Context ctx, Resources ctxRes) {
-		if (localizedResources == null && localizedConf != null
-				|| (localizedResources != null && localizedResources.getDisplayMetrics().density != ctxRes.getDisplayMetrics().density)) {
-			localizedResources = ctx.createConfigurationContext(localizedConf).getResources();
+		Resources res = localizedResources;
+		Configuration conf = localizedConf;
+		if (conf != null && (res == null || res.getDisplayMetrics().density != ctxRes.getDisplayMetrics().density)) {
+			res = ctx.createConfigurationContext(conf).getResources();
+			localizedResources = res;
 		}
-		return localizedResources;
+		return res;
 	}
 
 	@Nullable

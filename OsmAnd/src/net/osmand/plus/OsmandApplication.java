@@ -617,11 +617,9 @@ public class OsmandApplication extends MultiDexApplication {
 			config = new Configuration(newConfig);
 			config.setLocale(preferredLocale);
 		}
-		Resources resources = getResources();
-		resources.updateConfiguration(config, resources.getDisplayMetrics());
-
-		resources = getBaseContext().getResources();
+		Resources resources = getBaseContext().getResources();
 		resources.updateConfiguration(newConfig, resources.getDisplayMetrics());
+		localeHelper.updateLocalizedResources(config);
 
 		DisplayMetrics displayMetrics = resources.getDisplayMetrics();
 		if (density != displayMetrics.density) {
