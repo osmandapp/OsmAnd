@@ -68,6 +68,7 @@ public class DownloadIndexesThread {
 	private DownloadEvents uiActivity;
 	private IndexItem currentDownloadingItem;
 	private float currentDownloadProgress;
+	private int notifiedDownloadProgress;
 	private DownloadResources indexes;
 	private static final int RELOAD_INDEXES_THREAD_ID = 10103;
 	private static final int DOWNLOAD_INDEXES_THREAD_ID = 10107;
@@ -382,6 +383,7 @@ public class DownloadIndexesThread {
 	}
 
 	private void updateNotification() {
+		notifiedDownloadProgress = (int) currentDownloadProgress;
 		app.getNotificationHelper().refreshNotification(NotificationType.DOWNLOAD);
 	}
 
@@ -730,7 +732,14 @@ public class DownloadIndexesThread {
 		@Override
 		protected void updateProgress(boolean updateOnlyProgress, IndexItem tag) {
 			currentDownloadProgress = getDownloadProgress();
-			downloadInProgress();
+			if (updateOnlyProgress && (int) currentDownloadProgress == notifiedDownloadProgress) {
+				// the notification shows whole percents: do not post it again with the same content
+				if (uiActivity != null) {
+					uiActivity.downloadInProgress();
+				}
+			} else {
+				downloadInProgress();
+			}
 		}
 
 		private void resetDownloadProgress() {
