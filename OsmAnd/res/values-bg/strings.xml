@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Безплатна версия: всички карти на един регион (държава или щат)\n\n • Android Auto е безплатен; скорошни дестинации, Google Assistant и Gemini\n\n • Търсене около място, по-добро подреждане, синоними, толерантност към грешки\n\n • 3D сградите хвърлят сенки, посоката на слънцето се настройва\n\n • Panoramax: улични снимки на картата\n\n • Медийна библиотека: снимки, видео и аудио бележки на едно място\n\n • Пунктирани и точкови линии на следите; настройки на скоростта за маршрути</string>
     <string name="clear_intermediate_points">Изчистване на междинните точки</string>
     <string name="keep_intermediate_points">Оставяне на междинните точки</string>
     <string name="new_directions_point_dialog">Вече имате настроени междинни точки.</string>

@@ -137,6 +137,10 @@ public class QuickSearchListItem {
 				return ctx.getString(R.string.city_type_district);
 			case NEIGHBOURHOOD:
 				return ctx.getString(R.string.city_type_neighbourhood);
+			case BOROUGH:
+				return ctx.getString(R.string.poi_borough);
+			case BOUNDARY:
+				return ctx.getString(R.string.city_type_boundary);
 			default:
 				return ctx.getString(R.string.city_type_city);
 		}
@@ -555,7 +559,9 @@ public class QuickSearchListItem {
 			case FAVORITE_GROUP:
 				FavoriteGroup group = (FavoriteGroup) searchResult.object;
 				color = group.getColor() == 0 ? ContextCompat.getColor(app, R.color.color_favorite) : group.getColor();
-				return app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_favorite, color | 0xff000000);
+				// a folder, as in My Places, not a favorite point
+				int folderIconId = group.isPinned() ? R.drawable.ic_action_folder_pin : R.drawable.ic_action_folder;
+				return app.getUIUtilities().getPaintedIcon(folderIconId, color | 0xff000000);
 			case REGION:
 				return getIcon(app, R.drawable.ic_world_globe_dark);
 			case RECENT_OBJ:

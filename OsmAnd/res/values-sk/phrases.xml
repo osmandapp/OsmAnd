@@ -1642,7 +1642,7 @@
     <string name="poi_boxing">Box</string>
     <string name="poi_official_name">Oficiálny názov</string>
     <string name="poi_dolphin">Delfín</string>
-    <string name="poi_artist_name">Umelec</string>
+    <string name="poi_artist_name">Interpret</string>
     <string name="poi_sculptor">Sochár</string>
     <string name="poi_cross">Kríž</string>
     <string name="poi_summit_cross">Kríž na vrchole: áno</string>
@@ -4761,4 +4761,5 @@
     <string name="poi_water_type_filter">Typ vody</string>
     <string name="poi_surface_laterite">Povrch: laterit</string>
     <string name="poi_luggage_locker">Skrinka na batožinu</string>
+    <string name="poi_internet_access_fee">Poplatok za prístup k internetu</string>
 </resources>

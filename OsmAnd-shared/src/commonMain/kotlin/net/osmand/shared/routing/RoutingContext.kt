@@ -277,10 +277,12 @@ class RoutingContext : RoutingRequest {
 					if (ambiguousConditionalTags != null) {
 						conditionalHelper.resolveAmbiguousConditionalTags(ro, ambiguousConditionalTags)
 					}
+					var closed = false
 					if (conditionalTime != null) {
 						conditionalHelper.processConditionalTags(ro, conditionalTime)
+						closed = conditionalHelper.isClosedByOpeningHours(ro, conditionalTime)
 					}
-					if (config.router.acceptLine(ro)) {
+					if (!closed && config.router.acceptLine(ro)) {
 						if (excludeNotAllowed != null && !excludeNotAllowed.contains(ro.getId())) {
 							// don't attach point for route precalculation
 							if (!config.router.attributes.containsKey(GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED)) {

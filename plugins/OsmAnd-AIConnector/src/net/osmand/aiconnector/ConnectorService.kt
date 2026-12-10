@@ -59,7 +59,14 @@ class ConnectorService : Service() {
 	override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
 		val foreground = intent?.getBooleanExtra(EXTRA_FOREGROUND, true) ?: true
 		if (foreground) {
-			startForegroundCompat()
+			try {
+				startForegroundCompat()
+			} catch (e: IllegalStateException) {
+				// ForegroundServiceStartNotAllowedException: a sticky restart in the background, the app starts it again when opened
+				Log.w(TAG, "Cannot start in the foreground", e)
+				stopSelf(startId)
+				return START_NOT_STICKY
+			}
 		} else {
 			stopForeground(STOP_FOREGROUND_REMOVE)
 		}
@@ -83,7 +90,7 @@ class ConnectorService : Service() {
 			runningUrl = ConnectorSettings.url(this)
 			Log.i(TAG, "MCP server on $runningUrl")
 			if (ConnectorSettings.access(this) == ConnectorSettings.Access.WIFI) {
-				discovery = ConnectorDiscovery(this).also { it.register(ConnectorSettings.PORT) }
+				discovery = ConnectorDiscovery(this).also { it.register(ConnectorSettings.PORT, ConnectorSettings.token(this)) }
 			}
 		} catch (e: Exception) {
 			runningUrl = null
@@ -136,7 +143,9 @@ class ConnectorService : Service() {
 	}
 
 	private fun buildNotification(): Notification {
-		val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
+		val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_COMPUTER, true)
+			// the open screen switches to the computer connection instead of a second screen on top of it
+			.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
 			PendingIntent.FLAG_IMMUTABLE)
 		val address = runningUrl?.removePrefix("http://")?.removeSuffix("/mcp")
 		return Notification.Builder(this, CHANNEL)

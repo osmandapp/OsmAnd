@@ -90,6 +90,12 @@ public class TileSourceManager {
 	public static final String PARAM_BING_QUAD_KEY = "{q}";
 	private static final String PARAM_RND = "{rnd}";
 	private static final String PARAM_BOUNDING_BOX = "{bbox}";
+	// ArcGIS exploded cache layout: L{zz}/R{yhex}/C{xhex}.png
+	private static final String PARAM_ZOOM_2_DIGITS = "{zz}";
+	private static final String PARAM_X_HEX = "{xhex}";
+	private static final String PARAM_Y_HEX = "{yhex}";
+	private static final String PARAM_BOUNDING_BOX_3857 = "{bbox_3857}";
+	private static final double WEB_MERCATOR_HALF_SIZE = 20037508.342789244;
 	public static final String PARAMETER_NAME = "{PARAM}";
 
 	public static class TileSourceTemplate implements ITileSource, Cloneable {
@@ -450,6 +456,16 @@ public class TileSourceManager {
 			return String.format(Locale.US, "%.8f,%.8f,%.8f,%.8f", xmin, ymin, xmax, ymax);
 		}
 
+		// Tile bounds in EPSG:3857 meters: square, so WMS servers do not have to stretch the image
+		private static String calcBoundingBox3857ForTile(int zoom, int x, int y) {
+			double tileSize = 2 * WEB_MERCATOR_HALF_SIZE / (1L << zoom);
+			double xmin = -WEB_MERCATOR_HALF_SIZE + x * tileSize;
+			double xmax = -WEB_MERCATOR_HALF_SIZE + (x + 1) * tileSize;
+			double ymin = WEB_MERCATOR_HALF_SIZE - (y + 1) * tileSize;
+			double ymax = WEB_MERCATOR_HALF_SIZE - y * tileSize;
+			return String.format(Locale.US, "%.4f,%.4f,%.4f,%.4f", xmin, ymin, xmax, ymax);
+		}
+
 		public static String buildUrlToLoad(String urlTemplate, String[] randomsArray, int x, int y, int zoom, Map<String, String> params) {
 			try {
 				if (randomsArray != null && randomsArray.length > 0) {
@@ -474,6 +490,14 @@ public class TileSourceManager {
 				if (bbKeyParamIndex != -1) {
 					return urlTemplate.replace(PARAM_BOUNDING_BOX, calcBoundingBoxForTile(zoom, x, y));
 				}
+
+				if (urlTemplate.contains(PARAM_BOUNDING_BOX_3857)) {
+					return urlTemplate.replace(PARAM_BOUNDING_BOX_3857, calcBoundingBox3857ForTile(zoom, x, y));
+				}
+
+				urlTemplate = urlTemplate.replace(PARAM_ZOOM_2_DIGITS, String.format(Locale.US, "%02d", zoom))
+						.replace(PARAM_X_HEX, String.format(Locale.US, "%08x", x))
+						.replace(PARAM_Y_HEX, String.format(Locale.US, "%08x", y));
 
 				if (!Algorithms.isEmpty(params)) {
 					for (Entry<String, String> pv : params.entrySet()) {

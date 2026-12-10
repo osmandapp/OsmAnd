@@ -2,6 +2,7 @@ package net.osmand.core.android;
 
 import static net.osmand.IndexConstants.GEOTIFF_DIR;
 import static net.osmand.IndexConstants.GEOTIFF_SQLITE_CACHE_DIR;
+import static net.osmand.IndexConstants.OBF_RASTER_CACHE_FILE;
 import static net.osmand.IndexConstants.OPENGL_SHADERS_CACHE_DIR;
 import static net.osmand.plus.settings.backend.OsmandSettings.BUILDINGS_3D_DEFAULT_COLOR;
 import static net.osmand.plus.views.OsmandMapTileView.FOG_DEFAULT_COLOR;
@@ -17,7 +18,6 @@ import androidx.annotation.Nullable;
 
 import net.osmand.NativeLibrary.RenderedObject;
 import net.osmand.core.jni.*;
-import net.osmand.core.jni.ElevationConfiguration.SlopeAlgorithm;
 import net.osmand.core.jni.ElevationConfiguration.VisualizationStyle;
 import net.osmand.core.jni.IGeoTiffCollection.RasterType;
 import net.osmand.core.jni.MapPresentationEnvironment.LanguagePreference;
@@ -31,6 +31,8 @@ import net.osmand.plus.R;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.srtm.building.Buildings3DColorType;
 import net.osmand.plus.plugins.srtm.SRTMPlugin;
+import net.osmand.plus.plugins.srtm.building.SunLight;
+import net.osmand.plus.plugins.srtm.building.SunLightMode;
 import net.osmand.plus.render.MapRenderRepositories;
 import net.osmand.plus.render.RendererRegistry;
 import net.osmand.plus.settings.backend.OsmandSettings;
@@ -427,6 +429,17 @@ public class MapRendererContext {
 		}
 	}
 
+	/**
+	 * Empties the OBF raster cache through its open provider, so the file is not deleted under SQLite.
+	 * Returns false when no provider holds the cache.
+	 */
+	public boolean clearObfRasterCache() {
+		if (obfMapRasterLayerProvider instanceof MapRasterLayerProvider_Software provider) {
+			return provider.clearLocalCache();
+		}
+		return false;
+	}
+
 	public void resetRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
 		MapRendererView mapRendererView = this.mapRendererView;
 		ProviderType currentProviderType = this.providerType;
@@ -484,7 +497,13 @@ public class MapRendererContext {
 		if (showDebugPrimivitisationTiles) {
 			obfMapRasterLayerProvider = new MapPrimitivesMetricsLayerProvider(mapPrimitivesProvider);
 		} else {
-			obfMapRasterLayerProvider = new MapRasterLayerProvider_Software(mapPrimitivesProvider, providerType.fillBackground, false, true);
+			MapRasterLayerProvider_Software rasterLayerProvider = new MapRasterLayerProvider_Software(
+					mapPrimitivesProvider, providerType.fillBackground, false, true);
+			if (providerType == ProviderType.MAIN) {
+				File cacheFile = new File(app.getCacheDir(), OBF_RASTER_CACHE_FILE);
+				rasterLayerProvider.setLocalCache(cacheFile.getAbsolutePath());
+			}
+			obfMapRasterLayerProvider = rasterLayerProvider;
 		}
 		// In case there's bound view and configured layer, perform setup
 		MapRendererView mapRendererView = this.mapRendererView;
@@ -524,7 +543,7 @@ public class MapRendererContext {
 	}
 
 	public void presetMapRendererOptions(@NonNull MapRendererView mapRendererView, boolean MSAAEnabled) {
-		File shadersCache = new File(app.getCacheDir(), OPENGL_SHADERS_CACHE_DIR);
+		File shadersCache = new File(app.getNoBackupFilesDir(), OPENGL_SHADERS_CACHE_DIR);
 		if (!shadersCache.exists()) {
 			shadersCache.mkdir();
 		}
@@ -543,6 +562,7 @@ public class MapRendererContext {
 			((AtlasMapRendererView) mapRendererView).setReferenceTileSizeOnScreenInPixels(cachedReferenceTileSize);
 		}
 		updateElevationConfiguration();
+		updateSunPosition();
 		updateShadows();
 
 		if (obfMapRasterLayerProvider != null) {
@@ -630,7 +650,34 @@ public class MapRendererContext {
 	public void updateShadows() {
 		MapRendererView mapRendererView = this.mapRendererView;
 		if (mapRendererView != null) {
-			mapRendererView.castShadows(app.getSettings().CAST_SHADOWS.get());
+			// as Terrain shadows, sun shadows are off while the Hillshade layer shades the relief
+			SRTMPlugin plugin = PluginsHelper.getPlugin(SRTMPlugin.class);
+			boolean shadedByHillshade = plugin != null && plugin.isReliefShadedByHillshade();
+			mapRendererView.castShadows(app.getSettings().CAST_SHADOWS.get() && !shadedByHillshade);
+		}
+	}
+
+	/**
+	 * The sun of the hillshade, the Terrain shadows and the sun shadows. In Live and Date the renderer
+	 * computes it for a moment and follows the map; Manual gives it the angles.
+	 */
+	public void updateSunPosition() {
+		MapRendererView mapRendererView = this.mapRendererView;
+		SRTMPlugin plugin = PluginsHelper.getPlugin(SRTMPlugin.class);
+		if (mapRendererView == null || plugin == null) {
+			return;
+		}
+		SunLight sunLight = plugin.getSunLight();
+		if (plugin.SUN_LIGHT_MODE.get() != SunLightMode.MANUAL) {
+			mapRendererView.setSunTime(sunLight.getSunTime());
+		} else {
+			SunLight.Angles angles = sunLight.getAngles();
+			if (angles != null) {
+				// a negative time keeps the angles set below
+				mapRendererView.setSunTime(-1);
+				mapRendererView.setSunAngle((float) angles.getAltitude());
+				mapRendererView.setSunAzimuth((float) angles.getAzimuth());
+			}
 		}
 	}
 
@@ -641,17 +688,14 @@ public class MapRendererContext {
 		}
 		ElevationConfiguration elevationConfiguration = new ElevationConfiguration();
 		SRTMPlugin plugin = PluginsHelper.getPlugin(SRTMPlugin.class);
-		// The vertex hillshade is drawn only as Terrain shadows, as on iOS
+		// Terrain shadows are the vertex hillshade of the 3D relief
 		if (plugin != null && plugin.isTerrainShadowsEnabled()) {
-			elevationConfiguration.setVisualizationAlpha(plugin.getTerrainTransparency() / 255f);
+			elevationConfiguration.setVisualizationAlpha(plugin.getTerrainShadowsIntensity() / 100f);
 		} else {
-			elevationConfiguration.setSlopeAlgorithm(SlopeAlgorithm.None);
 			elevationConfiguration.setVisualizationStyle(VisualizationStyle.None);
 		}
 		if (plugin != null) {
 			elevationConfiguration.setZScaleFactor(plugin.getVerticalExaggerationScale());
-			elevationConfiguration.setHillshadeSunAngle(plugin.HILLSHADE_SUN_ANGLE.get());
-			elevationConfiguration.setHillshadeSunAzimuth(plugin.HILLSHADE_SUN_AZIMUTH.get());
 		}
 		mapRendererView.setElevationConfiguration(elevationConfiguration);
 	}

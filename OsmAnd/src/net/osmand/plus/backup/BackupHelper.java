@@ -103,6 +103,8 @@ public class BackupHelper {
 	public static final int SERVER_ERROR_CODE_SUBSCRIPTION_WAS_EXPIRED_OR_NOT_PRESENT = 110;
 	public static final int SERVER_ERROR_CODE_USER_IS_ALREADY_REGISTERED = 111;
 
+	private static final long FREE_ACCOUNT_RECHECK_INTERVAL = 24 * 60 * 60 * 1000L;
+
 	private static final Map<String, String> UPLOAD_HEADERS = Collections.singletonMap("Accept-Encoding", "deflate, gzip");
 
 	private final OsmandApplication app;
@@ -178,6 +180,11 @@ public class BackupHelper {
 
 	public long getMaximumAccountSize() {
 		return maximumAccountSize;
+	}
+
+	public boolean isFreeAccountOnServer() {
+		long time = settings.BACKUP_FREE_ACCOUNT_TIME.get();
+		return time > 0 && System.currentTimeMillis() - time < FREE_ACCOUNT_RECHECK_INTERVAL;
 	}
 
 	public boolean isBackupSubscriptionsExpired() {
@@ -268,6 +275,7 @@ public class BackupHelper {
 	}
 
 	public void resetBackupPurchase() {
+		settings.BACKUP_FREE_ACCOUNT_TIME.resetToDefault();
 		settings.BACKUP_PROMOCODE.resetToDefault();
 		settings.BACKUP_PURCHASE_ACTIVE.resetToDefault();
 		settings.BACKUP_SUBSCRIPTION_SKU.resetToDefault();
@@ -514,6 +522,9 @@ public class BackupHelper {
 			}
 		}
 		String error = networkResult.getError();
+		if (error != null && new BackupError(error).getCode() == SERVER_ERROR_CODE_NO_VALID_SUBSCRIPTION) {
+			settings.BACKUP_FREE_ACCOUNT_TIME.set(System.currentTimeMillis());
+		}
 		if (error == null && status.equals("ok")) {
 			updateFileUploadTime(type, fileName, uploadTime);
 			if (autoSync) {
@@ -572,9 +583,13 @@ public class BackupHelper {
 					int status;
 					String message;
 					List<RemoteFile> remoteFiles = new ArrayList<>();
+					if (resultCode != null && RegisterDeviceCommand.isTemporallyUnavailableErrorCode(resultCode)) {
+						error = "{\"error\":{\"errorCode\":" + STATUS_SERVER_TEMPORALLY_UNAVAILABLE_ERROR
+								+ ",\"message\":\"Download file list error code: " + resultCode + "\"}}";
+					}
 					if (!Algorithms.isEmpty(error)) {
 						status = STATUS_SERVER_ERROR;
-						message = "Download file list error: " + new BackupError(error);
+						message = error;
 					} else if (!Algorithms.isEmpty(resultJson)) {
 						try {
 							JSONObject res = new JSONObject(resultJson);

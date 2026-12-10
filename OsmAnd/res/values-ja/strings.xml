@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• 無料版：1 つの地域（国または州）のすべての地図\n\n • Android Auto が無料に。最近の目的地、Google アシスタント、Gemini に対応\n\n • 場所の周辺検索、ランキング改善、類義語、入力ミスに対応\n\n • 3D 建物に影を表示、太陽の方向を調整可能\n\n • Panoramax：地図上にストリートレベルの写真\n\n • メディアライブラリ：写真・動画・音声メモを 1 か所に\n\n • 破線・点線のトラック表示、ルート計算用の移動速度設定</string>
     <string name="installing_new_resources">新しいデータを展開中…</string>
     <string name="internet_connection_required_for_online_route">オンラインナビゲーションはオフラインでは機能しません。</string>
     <string name="gpx_option_reverse_route">経路を反転</string>

@@ -192,7 +192,7 @@ public class TravelObfHelper implements TravelHelper {
 		Set<String> routeIds = new HashSet<>();
 
 		SearchRequest<BinaryMapDataObject> mapRequest = BinaryMapIndexReader.buildSearchRequest(0, 0, 0, 0,
-				ROUTES_ON_LINE_ZOOM, getRoutesSearchFilter(filter), getRoutesResultMatcher(routeIds, ll));
+				ROUTES_ON_LINE_ZOOM, getRoutesSearchFilter(filter), getRoutesResultMatcher(routeIds, ll, filter));
 		mapRequest.setBBoxRadius(ll.getLatitude(), ll.getLongitude(), ROUTES_ON_LINE_RADIUS);
 
 		if (!Algorithms.isEmpty(filter.typeFilter)) {
@@ -243,14 +243,16 @@ public class TravelObfHelper implements TravelHelper {
 
 	@NonNull
 	private ResultMatcher<BinaryMapDataObject> getRoutesResultMatcher(@NonNull Set<String> routeIds,
-	                                                                  @NonNull LatLon pointLatLon) {
+	                                                                  @NonNull LatLon pointLatLon,
+	                                                                  @NonNull NetworkRouteSelectorFilter filter) {
 		return new ResultMatcher<>() {
 			@Override
 			public boolean publish(BinaryMapDataObject object) {
 				if (object.getPointsLength() > 1 && !TravelObfGpxFileReader.isDeletedBinaryMapDataObject(object)) {
 					String routeIdPrefixed = object.getTagValue(ROUTE_ID);
 					if (ObfConstants.getOsmIdFromPrefixedRouteId(routeIdPrefixed) > 0
-							&& matchByDistance(object, pointLatLon)) {
+							&& matchByDistance(object, pointLatLon)
+							&& (filter.objectFilter == null || filter.objectFilter.test(object))) {
 						routeIds.add(routeIdPrefixed);
 					}
 				}
@@ -716,10 +718,11 @@ public class TravelObfHelper implements TravelHelper {
 			String parentLang = header.startsWith("en:") ? "en" : lang;
 			header = WikivoyageUtils.getTitleWithoutPrefix(header);
 			TravelArticle parentArticle = getParentArticleByTitle(header, parentLang);
+			navMap.put(header, new ArrayList<>());
 			if (parentArticle == null) {
+				// the level is in a travel guide that is not downloaded: keep it, without children
 				continue;
 			}
-			navMap.put(header, new ArrayList<>());
 			String[] isParentOf = parentArticle.isParentOf.split(";");
 			for (String childTitle : isParentOf) {
 				if (!childTitle.isEmpty()) {

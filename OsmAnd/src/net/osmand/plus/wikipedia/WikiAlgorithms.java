@@ -60,13 +60,18 @@ public class WikiAlgorithms {
 			if (value.contains(":")) {
 				// If value contains a sign ":" it means that "lang_code" is also present in value.
 				String[] valueParts = value.split(":");
-				langCode = valueParts[0];
-				title = valueParts[1];
+				// "en:" or ":" has no title: split() drops the empty parts
+				if (valueParts.length > 0) {
+					langCode = valueParts[0];
+				}
+				if (valueParts.length > 1) {
+					title = valueParts[1];
+				}
 			} else {
 				title = value;
 			}
 			// Full article URL has a pattern: "http://lang_code.wikipedia.org/wiki/article_name"
-			String formattedTitle = title.replaceAll(" ", "_");
+			String formattedTitle = title != null ? title.replaceAll(" ", "_") : "";
 			url = "http://" + langCode + WIKI_LINK + formattedTitle;
 		}
 		String text = title != null ? title : value;

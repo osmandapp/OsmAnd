@@ -39,7 +39,9 @@ public class SelectedPointBottomSheetDialogFragment extends MenuBottomSheetDialo
 	@Nullable
 	@Override
 	public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle savedInstanceState) {
-		if (requireMapActivity().getMapLayers().getMeasurementToolLayer().getEditingCtx().getPoints().isEmpty()) {
+		MeasurementEditingContext ctx = requireMapActivity().getMapLayers().getMeasurementToolLayer().getEditingCtx();
+		int position = ctx.getSelectedPointPosition();
+		if (position < 0 || position >= ctx.getPoints().size()) {
 			dismiss();
 			return null;
 		}

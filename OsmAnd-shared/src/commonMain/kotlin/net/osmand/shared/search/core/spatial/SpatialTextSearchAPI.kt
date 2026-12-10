@@ -10,6 +10,7 @@ import net.osmand.shared.data.KLatLon
 import net.osmand.shared.data.KQuadRect
 import net.osmand.shared.data.MapObject
 import net.osmand.shared.data.Street
+import net.osmand.shared.map.OsmandRegions
 import net.osmand.shared.osm.MapPoiTypes
 import net.osmand.shared.osm.PoiAdditionalLabels
 import net.osmand.shared.search.SearchUICore.SearchResultMatcher
@@ -53,6 +54,7 @@ open class SpatialTextSearchAPI(
 
 	private val spatialTextSearch = SpatialTextSearch(searchRulesDir)
 	internal val poiSearch = SpatialPoiSearch(poiTypes)
+	private var regionsReader: BinaryMapIndexReader? = null
 
 	override fun isSearchAvailable(p: SearchPhrase): Boolean {
 		return super.isSearchAvailable(p) && !p.hasCustomSearchType(ObjectType.ONLINE_SEARCH)
@@ -69,6 +71,10 @@ open class SpatialTextSearchAPI(
 		}
 		val settings = createSpatialSettings(phrase)
 		val files = getSpatialSearchFiles(phrase, settings)
+		if (regionsReader == null) {
+			regionsReader = openRegionsReader(searchSettings.getRegions())
+		}
+		addFile(files, regionsReader)
 		if (KAlgorithms.isEmpty(files)) {
 			return false
 		}
@@ -179,10 +185,9 @@ open class SpatialTextSearchAPI(
 		return getSpatialSearchFiles(phrase, createSpatialSettings(phrase))
 	}
 
-	private fun getSpatialSearchFiles(phrase: SearchPhrase, settings: SpatialTextSearchSettings): List<BinaryMapIndexReader> {
+	private fun getSpatialSearchFiles(phrase: SearchPhrase, settings: SpatialTextSearchSettings): MutableList<BinaryMapIndexReader> {
 		val files = ArrayList<BinaryMapIndexReader>()
 		addFiles(files, getSpatialSearchOfflineIndexes(phrase, settings))
-		addRegionsFile(files, phrase)
 		return files
 	}
 
@@ -192,13 +197,6 @@ open class SpatialTextSearchAPI(
 		val latLon = phrase.getLastTokenLocation()!!
 		val rect = KMapUtils.calculate31Bbox(latLon.latitude, latLon.longitude, settings.SUGGESTED_SEARCH_RADIUS_KM * 1000)
 		return phrase.getOfflineIndexes(rect, SearchPhraseDataType.MAP)
-	}
-
-	private fun addRegionsFile(files: MutableList<BinaryMapIndexReader>, phrase: SearchPhrase) {
-		val regions = phrase.getSettings()!!.getRegions()
-		if (regions != null) {
-			addFile(files, regions.getReader())
-		}
 	}
 
 	private fun addFiles(files: MutableList<BinaryMapIndexReader>, iterator: Iterator<BinaryMapIndexReader>) {
@@ -271,7 +269,7 @@ open class SpatialTextSearchAPI(
 		val lang = searchSettings.getLang()
 		val transliterate = searchSettings.isTransliterate()
 
-		if (convertSpatialSearchResult(ssr, result, context.poiSearch, location, lang, transliterate) == null) {
+		if (convertSpatialSearchResult(ssr, result, context, location, lang, transliterate) == null) {
 			return null
 		}
 
@@ -281,7 +279,7 @@ open class SpatialTextSearchAPI(
 
 	fun convertSpatialSearchResult(
 		ssr: SpatialSearchResult, result: SearchResult,
-		poiTypeSearch: SpatialPoiSearch, location: KLatLon?,
+		context: SpatialSearchContext, location: KLatLon?,
 		lang: String?, transliterate: Boolean
 	): SearchResult? {
 		val objs = ssr.getObjects()
@@ -291,7 +289,7 @@ open class SpatialTextSearchAPI(
 		result.spatialSearchVisibleLevel = ssr.visibleLevel()
 
 		if (ssr.isPoiCategory()) {
-			return convertPoiType(ssr, result, poiTypeSearch)
+			return convertPoiType(ssr, result, context)
 		} else if (objs.isNotEmpty()) {
 			return convertMapObjects(ssr, objs, result, lang, transliterate)
 		}
@@ -370,8 +368,8 @@ open class SpatialTextSearchAPI(
 		return result
 	}
 
-	private fun convertPoiType(ssr: SpatialSearchResult, result: SearchResult, poiTypeSearch: SpatialPoiSearch): SearchResult? {
-		val spatialPoiType = ssr.getPoiCategory(poiTypeSearch) ?: return null
+	private fun convertPoiType(ssr: SpatialSearchResult, result: SearchResult, context: SpatialSearchContext): SearchResult? {
+		val spatialPoiType = ssr.getPoiCategory(context.poiSearch) ?: return null
 		val obj: Any
 		val localeName: String
 		val poiType = spatialPoiType.singleType
@@ -380,8 +378,12 @@ open class SpatialTextSearchAPI(
 			obj = poiType
 			localeName = PoiAdditionalLabels.getSearchName(poiType)
 		} else if (poiSubType != null) {
-			obj = TopIndexFilter(poiSubType, poiTypes, spatialPoiType.poiAdditional!!)
-			localeName = spatialPoiType.poiAdditional!!
+			val local = spatialPoiType.getLocalType(context)
+			obj = TopIndexFilter(local.poiSubType!!, poiTypes, local.poiAdditional!!)
+			localeName = local.poiAdditional!!
+			val settings = result.requiredSearchPhrase.getSettings()
+			val lang = settings?.getLang().takeUnless { it.isNullOrEmpty() } ?: settings?.getAppLang()
+			result.alternateName = spatialPoiType.getAltName(context, lang)
 		} else {
 			return null
 		}
@@ -419,6 +421,17 @@ open class SpatialTextSearchAPI(
 
 	companion object {
 		private val LOG = LoggerFactory.getLogger("SpatialTextSearch")
+
+		// own file handle: OsmandRegions reads its reader under a lock the search does not take
+		fun openRegionsReader(regions: OsmandRegions?): BinaryMapIndexReader? {
+			val reader = regions?.getReader() ?: return null
+			return try {
+				BinaryMapIndexReader(reader)
+			} catch (e: Exception) {
+				LOG.error(e.message, e)
+				null
+			}
+		}
 
 		private val INCREASED_SEARCH_RADIUS_KM = intArrayOf(500, 700)
 
