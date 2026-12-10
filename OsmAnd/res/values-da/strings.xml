@@ -5546,4 +5546,6 @@
     <string name="tiles_failed">Mislykkedes</string>
     <string name="download_complete_with_errors">Download fuldført med fejl</string>
     <string name="tiles_server_not_responding">Serveren svarer ikke, prøver igen…</string>
+    <string name="gps_status_reset_app_choice">Nulstil husket app</string>
+    <string name="vessel_parameters">Fartøjsparametre</string>
 </resources>

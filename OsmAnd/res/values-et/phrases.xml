@@ -36,13 +36,13 @@
     <string name="poi_military">Sõjaväe objekt</string>
     <string name="poi_palaeontological_site">Paleontoloogiline leiukoht</string>
     <string name="poi_bakery">Pagariäri;pagar</string>
-    <string name="poi_alcohol">Viinapood</string>
-    <string name="poi_cheese">Juustupood</string>
+    <string name="poi_alcohol">Viinapood;alkoholipood;napsupood</string>
+    <string name="poi_cheese">Juustupood;juustud</string>
     <string name="poi_chocolate">Šokolaadipood</string>
     <string name="poi_coffee">Kohvipood</string>
-    <string name="poi_mall">Kaubanduskeskus</string>
+    <string name="poi_mall">Kaubanduskeskus;ostukeskus</string>
     <string name="poi_beverages">Joogipood</string>
-    <string name="poi_butcher">Lihaturg</string>
+    <string name="poi_butcher">Lihaturg;lihunik</string>
     <string name="poi_deli">Delikatesstoitude pood</string>
     <string name="poi_farm">Talupood;talutoitude pood</string>
     <string name="poi_greengrocer">Puu- ja köögiviljapood</string>
@@ -53,7 +53,7 @@
     <string name="poi_craft">Ametioskus</string>
     <string name="poi_natural">Loodusobjekt</string>
     <string name="poi_user_defined_other">Kasutaja määratud</string>
-    <string name="poi_convenience">Lähikauplus</string>
+    <string name="poi_convenience">Lähikauplus;kodupood</string>
     <string name="poi_ice_cream">Jäätisekohvik</string>
     <string name="poi_supermarket">Supermarket</string>
     <string name="poi_tea">Teepood</string>
@@ -5170,4 +5170,6 @@
     <string name="poi_air_conditioning_yes">Kliimaseade: jah</string>
     <string name="poi_air_conditioning_no">Kliimaseade: ei</string>
     <string name="poi_disc_golf_course">Kettagolfi väljak</string>
+    <string name="poi_internet_access_fee">Internetiühenduse tasu</string>
+    <string name="poi_theme_filter">Kujundus</string>
 </resources>

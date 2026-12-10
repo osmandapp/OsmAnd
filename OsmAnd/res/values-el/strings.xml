@@ -5356,4 +5356,6 @@
     <string name="download_complete_with_errors">Η λήψη ολοκληρώθηκε χωρίς σφάλματα</string>
     <string name="tiles_server_not_responding">Ο διακομιστής δεν αποκρίνεται, γίνεται προσπάθεια ξανά…</string>
     <string name="storage_unavailable_title">Φάκελος δεδομένων μη διαθέσιμος</string>
+    <string name="gps_status_reset_app_choice">Επαναφορά απομνημονευμένης εφαρμογής</string>
+    <string name="vessel_parameters">Παράμετροι σκάφους</string>
 </resources>
