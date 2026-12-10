@@ -4,6 +4,7 @@ import static net.osmand.plus.routing.AlarmInfoType.PEDESTRIAN;
 import static net.osmand.plus.routing.AlarmInfoType.RAILWAY;
 import static net.osmand.plus.routing.AlarmInfoType.RED_LIGHT_CAMERA;
 import static net.osmand.plus.routing.AlarmInfoType.SPEED_CAMERA;
+import static net.osmand.plus.routing.AlarmInfoType.TRAM;
 import static net.osmand.plus.routing.AlarmInfoType.TUNNEL;
 import static net.osmand.plus.routing.data.AnnounceTimeDistances.STATE_LONG_ALARM_ANNOUNCE;
 import static net.osmand.plus.routing.data.AnnounceTimeDistances.STATE_LONG_PNT_APPROACH;
@@ -360,14 +361,19 @@ public class WaypointHelper {
 			getVoiceRouter().announceSpeedAlarm(speedAlarm.getIntValue(), loc.getSpeed());
 			return speedAlarm;
 		}
+		float speed = loc.hasSpeed() ? loc.getSpeed() : 0;
 		for (int i = 0; i < ro.getPointsLength(); i++) {
 			int[] pointTypes = ro.getPointTypes(i);
 			RouteRegion reg = ro.region;
 			if (pointTypes != null) {
+				// the way can be long: show only the points that route mode would show at this distance
+				float distance = (float) MapUtils.getDistance(loc.getLatitude(), loc.getLongitude(),
+						MapUtils.get31LatitudeY(ro.getPoint31YTile(i)), MapUtils.get31LongitudeX(ro.getPoint31XTile(i)));
+				float time = speed > 0 ? distance / speed : Integer.MAX_VALUE;
 				for (int pointType : pointTypes) {
 					RouteTypeRule typeRule = reg.quickGetEncodingRule(pointType);
 					AlarmInfo info = AlarmInfo.createAlarmInfo(typeRule, 0, loc);
-					if (info != null) {
+					if (info != null && info.updateDistanceAndGetPriority(time, distance) != Integer.MAX_VALUE) {
 						if ((info.getType() != SPEED_CAMERA && info.getType() != RED_LIGHT_CAMERA) || showCameras) {
 							return info;
 						}
@@ -728,6 +734,7 @@ public class WaypointHelper {
 		}
 		AlarmInfo prevSpeedCam = null;
 		AlarmInfo prevRailway = null;
+		AlarmInfo prevTram = null;
 		for (AlarmInfo alarmInfo : route.getAlarmInfo()) {
 			AlarmInfoType type = alarmInfo.getType();
 			if (type == SPEED_CAMERA || type == RED_LIGHT_CAMERA) {
@@ -752,6 +759,13 @@ public class WaypointHelper {
 						alarmInfo.getLatitude(), alarmInfo.getLongitude()) >= DISTANCE_IGNORE_DOUBLE_RAILWAYS) {
 					addPointWrapper(alarmInfo, array, settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode));
 					prevRailway = alarmInfo;
+				}
+			} else if (type == TRAM) {
+				// one junction often has several tram tracks
+				if (prevTram == null || MapUtils.getDistance(prevTram.getLatitude(), prevTram.getLongitude(),
+						alarmInfo.getLatitude(), alarmInfo.getLongitude()) >= DISTANCE_IGNORE_DOUBLE_RAILWAYS) {
+					addPointWrapper(alarmInfo, array, settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode));
+					prevTram = alarmInfo;
 				}
 			} else if (settings.SHOW_TRAFFIC_WARNINGS.getModeValue(mode) || settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode)) {
 				addPointWrapper(alarmInfo, array, settings.SPEAK_TRAFFIC_WARNINGS.getModeValue(mode));
