@@ -140,7 +140,17 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 				SurfaceRenderer.this.surfaceContainer = surfaceContainer;
 				surface = surfaceContainer.getSurface();
+				boolean resized = offscreenMapRendererView != null
+						&& (offscreenMapRendererView.getWindowWidth() != surfaceContainer.getWidth()
+						|| offscreenMapRendererView.getWindowHeight() != surfaceContainer.getHeight()
+						|| surfaceView.getDpi() != surfaceContainer.getDpi());
 				setupSurfaceView(surfaceContainer);
+				if (resized) {
+					// The pixel buffer of the offscreen renderer gets its size once, in setupRenderer(): a surface
+					// of another size or dpi needs a new view, which takes the native renderer over
+					stopOffscreenRenderer();
+					setupOffscreenRenderer();
+				}
 
 				if (cachedVisibleArea != null) {
 					changeVisibleArea(cachedVisibleArea);

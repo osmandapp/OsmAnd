@@ -26,6 +26,7 @@ import net.osmand.plus.views.corenative.NativeCoreContext
 import net.osmand.util.MapUtils
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -38,6 +39,8 @@ import java.util.concurrent.TimeUnit
  * #26589: in 3D the road straight ahead must leave the position arrow vertically in every car layout, also when
  * the arrow is far off the screen center (secondary card). Drives the visible area of [SurfaceRenderer] the way
  * the car host does.
+ *
+ * #27260: a new surface of another size must resize the map, not keep the first surface's size.
  *
  * Writes PNGs and a summary to files/car_perspective/ of the external storage.
  */
@@ -207,6 +210,37 @@ class CarPerspectiveCenterTest {
 		assertTrue("left card differs from the shifted full frame by $diffLeft", diffLeft < MAX_SHIFTED_DIFF)
 	}
 
+	@Test
+	fun newSurfaceOfAnotherSizeResizesMap() {
+		// larger than the first surface, as when a host opens the map card full screen
+		val width = 1600
+		val height = 700
+		val renderer = CarTestUtils.onMain {
+			val surface = session.navigationCarSurface
+			val callback = surface.mSurfaceCallback
+			val old = imageReader!!
+			callback.onSurfaceDestroyed(SurfaceContainer(old.surface, W, H, DPI))
+			lastFrame = null
+			callback.onSurfaceAvailable(SurfaceContainer(newReader(width, height).surface, width, height, DPI))
+			callback.onVisibleAreaChanged(Rect(0, 0, width, height))
+			app.osmandMap.mapView.mapRenderer!!
+		}
+		Thread.sleep(SETTLE_MS)
+		CarTestUtils.onMain { app.osmandMap.mapView.refreshMap() }
+		Thread.sleep(1000)
+		assertEquals(width, CarTestUtils.onMain { renderer.getWindowWidth() })
+		assertEquals(height, CarTestUtils.onMain { renderer.getWindowHeight() })
+		val frame = lastFrame
+		assertNotNull("no frame on the new surface", frame)
+		val resizeDir = File(app.getExternalFilesDir(null), "car_resize").also { it.mkdirs() }
+		File(resizeDir, "resized.png").outputStream().use { frame!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
+		// SurfaceRenderer clears the surface with light gray: a renderer of the old size leaves the part of the new
+		// surface beyond the old W x H in that color
+		val beyondOld = grayShare(frame!!, Rect(W, 0, width, height)) to grayShare(frame, Rect(0, H, width, height))
+		assertTrue("map does not cover the new surface: background share $beyondOld",
+			beyondOld.first < 0.5 && beyondOld.second < 0.5)
+	}
+
 	private fun shoot(name: String, area: Rect): Shot {
 		CarTestUtils.onMain {
 			session.navigationCarSurface.mSurfaceCallback.onVisibleAreaChanged(area)
@@ -238,6 +272,20 @@ class CarPerspectiveCenterTest {
 		assertEquals(W, renderer.getWindowWidth())
 		val angle = Math.toDegrees(Math.atan2((p1.x - p0.x).toDouble(), (p0.y - p1.y).toDouble()))
 		return Pair(angle, p0.x)
+	}
+
+	private fun grayShare(frame: Bitmap, area: Rect): Double {
+		var gray = 0
+		var total = 0
+		for (y in area.top until area.bottom step 4) {
+			for (x in area.left until area.right step 4) {
+				if (frame.getPixel(x, y) == android.graphics.Color.LTGRAY) {
+					gray++
+				}
+				total++
+			}
+		}
+		return gray.toDouble() / total
 	}
 
 	/** Share of differing pixels between a[x] and b[x + s] over the common columns, map part only (y < 90% H). */
