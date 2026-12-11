@@ -21,10 +21,11 @@ import androidx.fragment.app.FragmentManager;
 import net.osmand.CallbackWithObject;
 import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
+import net.osmand.data.LatLon;
 import net.osmand.data.QuadRect;
-import net.osmand.data.RotatedTileBox;
 import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
+import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuScrollFragment;
@@ -53,6 +54,7 @@ import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
+import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.widgets.dialogbutton.DialogButtonType;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
 import net.osmand.plus.widgets.popup.PopUpMenu;
@@ -262,15 +264,25 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 		return y;
 	}
 
-	private void adjustMapPosition(int y) {
+	public boolean fitRouteToMap() {
+		return adjustMapPosition(getMenuStatePosY(getCurrentMenuState()));
+	}
+
+	private boolean adjustMapPosition(int y) {
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity == null) {
-			return;
+			return false;
 		}
 
 		RoutingHelper rh = app.getRoutingHelper();
 		if (rh.isRoutePlanningMode()) {
-			QuadRect rect = mapActivity.getMapRouteInfoMenu().getRouteRect(mapActivity);
+			MapRouteInfoMenu menu = mapActivity.getMapRouteInfoMenu();
+			QuadRect rect = menu.getRouteRect(mapActivity);
+			boolean tiltedMap = mapActivity.getMapView().getElevationAngle() < OsmandMapTileView.DEFAULT_ELEVATION_ANGLE;
+			List<LatLon> points = new ArrayList<>();
+			if (tiltedMap) {
+				points.addAll(menu.getRoutePoints(mapActivity));
+			}
 
 			if (gpxFile != null) {
 				KQuadRect gpxRect = gpxFile.getRect();
@@ -279,23 +291,20 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 				rect.right = Math.max(rect.right, gpxRect.getRight());
 				rect.top = Math.max(rect.top, gpxRect.getTop());
 				rect.bottom = Math.min(rect.bottom, gpxRect.getBottom());
-			}
-
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			int tileBoxWidthPx = 0;
-			int tileBoxHeightPx = 0;
-
-			if (!isPortrait()) {
-				tileBoxWidthPx = tb.getPixWidth() - getWidth();
-			} else {
-				int fHeight = getViewHeight() - y - AndroidUtils.getStatusBarHeight(app);
-				tileBoxHeightPx = tb.getPixHeight() - fHeight;
+				if (tiltedMap) {
+					List<WptPt> gpxPoints = new ArrayList<>(gpxFile.getAllSegmentsPoints());
+					gpxPoints.addAll(gpxFile.getPointsList());
+					gpxPoints.addAll(gpxFile.getRoutePoints());
+					for (WptPt point : gpxPoints) {
+						points.add(new LatLon(point.getLat(), point.getLon()));
+					}
+				}
 			}
 			if (rect.left != 0 && rect.right != 0) {
-				mapActivity.getMapView().fitRectToMap(rect.left, rect.right, rect.top, rect.bottom,
-						tileBoxWidthPx, tileBoxHeightPx, 0);
+				return fitRectAboveMenu(rect, points, y);
 			}
 		}
+		return false;
 	}
 
 	@Override

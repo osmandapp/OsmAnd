@@ -95,7 +95,6 @@ import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.accessibility.MapAccessibilityActions;
 import net.osmand.plus.plugins.audionotes.AudioVideoNoteRecordingMenu;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
-import net.osmand.plus.routepreparationmenu.MapRouteInfoMenuFragment;
 import net.osmand.plus.routing.IRouteInformationListener;
 import net.osmand.plus.routing.RouteCalculationProgressListener;
 import net.osmand.plus.routing.RouteService;
@@ -1791,14 +1790,12 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 	private void fitCurrentRouteToMap() {
 		boolean portrait = true;
 		int leftBottomPaddingPx = 0;
-		WeakReference<MapRouteInfoMenuFragment> menuFragmentRef = mapRouteInfoMenu.findMenuFragment();
-		MapRouteInfoMenuFragment menuFragment = menuFragmentRef != null ? menuFragmentRef.get() : null;
 		// The menu fits the route itself when it moves: fit it the same way, or the two fits
 		// that run after a route calculation leave the route where the later one puts it
-		if (menuFragment != null && menuFragment.fitRouteToMap()) {
+		if (mapRouteInfoMenu.fitRouteAboveMenu()) {
 			return;
 		}
-		WeakReference<?> fragmentRef = menuFragmentRef;
+		WeakReference<?> fragmentRef = mapRouteInfoMenu.findMenuFragment();
 		if (fragmentRef == null) {
 			fragmentRef = mapRouteInfoMenu.findFollowTrackFragment();
 		}
