@@ -52,13 +52,13 @@ import java.util.Objects;
 public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 
 	public static final String TAG = FavoriteAppearanceFragment.class.getName();
+	private static final String GROUP_NAME_KEY = "group_name_key";
 
 	private FavouritesHelper favouritesHelper;
 	private DialogManager dialogManager;
 	private FavoriteAppearanceController controller;
 
 	protected View view;
-	protected PointsGroup pointsGroup;
 	protected String groupName;
 	private FavoriteGroup favoriteGroup;
 
@@ -72,17 +72,20 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 		favouritesHelper = app.getFavoritesHelper();
 		dialogManager = app.getDialogManager();
 
-		groupName = pointsGroup.getName();
-		setBackgroundType(BackgroundType.getByTypeName(pointsGroup.getBackgroundType(), DEFAULT_BACKGROUND_TYPE));
-
+		groupName = requireArguments().getString(GROUP_NAME_KEY);
 		favoriteGroup = favouritesHelper.getGroup(groupName);
 		if (favoriteGroup == null) {
 			dismiss();
+			return;
 		}
+		setBackgroundType(favoriteGroup.getBackgroundType());
 		setColor(favoriteGroup.getColor());
 		setIconName(favoriteGroup.getIconName());
 
-		registerFavoriteAppearanceController();
+		controller = savedInstanceState != null ? (FavoriteAppearanceController) dialogManager.findController(PROCESS_ID) : null;
+		if (controller == null) {
+			registerFavoriteAppearanceController();
+		}
 	}
 
 	@Override
@@ -222,7 +225,7 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 		FragmentActivity activity = getActivity();
 		if (activity != null) {
 			FragmentManager manager = activity.getSupportFragmentManager();
-			DefaultFavoriteAppearanceSaveBottomSheet.showInstance(manager, this, pointsGroup.getPoints().size());
+			DefaultFavoriteAppearanceSaveBottomSheet.showInstance(manager, this, favoriteGroup.getPoints().size());
 		}
 	}
 
@@ -283,6 +286,13 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 	}
 
 	@Override
+	public void onDestroyView() {
+		super.onDestroyView();
+		// the controller and its listener outlive this fragment on rotation, do not keep the old activity's views
+		view = null;
+	}
+
+	@Override
 	public void onDestroy() {
 		FragmentActivity activity = getActivity();
 		if (activity != null && !activity.isChangingConfigurations()) {
@@ -296,8 +306,10 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 	                                @NonNull PointsGroup pointsGroup,
 	                                @NonNull Fragment treeFragment) {
 		if (AndroidUtils.isFragmentCanBeAdded(manager, TAG)) {
+			Bundle args = new Bundle();
+			args.putString(GROUP_NAME_KEY, pointsGroup.getName());
 			FavoriteAppearanceFragment fragment = new FavoriteAppearanceFragment();
-			fragment.pointsGroup = pointsGroup;
+			fragment.setArguments(args);
 			fragment.setTargetFragment(treeFragment, 0);
 			fragment.show(manager, TAG);
 		}
