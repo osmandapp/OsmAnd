@@ -239,7 +239,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
-	public void targetGoneTurnsSyncOffAndHidesButton() {
+	public void targetGoneTurnsSyncOff() {
 		FakeClient emptied = createClient(-SHIFT_PART);
 		KQuadRect target = emptied.target;
 		openInSync(emptied);

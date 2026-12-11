@@ -338,20 +338,21 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 			@Override
 			public void hideProgressBar() {
+				boolean wasVisible = progressBarVisible;
 				mainView.findViewById(R.id.snap_to_road_progress_bar).setVisibility(View.INVISIBLE);
 				progressBarVisible = false;
 				updateInfoView();
 				updateInfoViewAppearance();
 				recalculateHeightmapIfNeeded();
+				if (wasVisible) {
+					mapSync.onTargetChanged();
+				}
 			}
 
 			@Override
 			public void refresh() {
 				measurementLayer.refreshMap();
 				updateDistancePointsText();
-				if (!progressBarVisible) {
-					mapSync.onTargetChanged();
-				}
 			}
 		});
 		editingCtx.getCommandManager().setChangeListener(mapSync::onTargetChanged);
