@@ -150,6 +150,15 @@ public class BinaryMapRouteReaderAdapter {
 			return forward;
 		}
 
+		public String getNonDirectionalTag() {
+			if (forward > 0) {
+				return t.substring(0, t.length() - ":forward".length());
+			} else if (forward < 0) {
+				return t.substring(0, t.length() - ":backward".length());
+			}
+			return t;
+		}
+
 		public String getTag() {
 			return t;
 		}

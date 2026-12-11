@@ -468,8 +468,7 @@ class GeneralRouter : VehicleRouter {
 	override fun defineRoutingSpeed(road: RouteDataObject, dir: Boolean): Float {
 		var definedSpd = getCache(RouteDataObjectAttribute.ROAD_SPEED, road, dir)
 		if (definedSpd == null) {
-			// not implemented direction usage
-			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, defaultSpeed)
+			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region!!, road.types!!, dir, defaultSpeed)
 			definedSpd = max(min(spd, maxSpeed), minSpeed)
 			putCache(RouteDataObjectAttribute.ROAD_SPEED, road, definedSpd, dir)
 		}
@@ -479,14 +478,12 @@ class GeneralRouter : VehicleRouter {
 	override fun defineVehicleSpeed(road: RouteDataObject, dir: Boolean): Float {
 		// don't use cache cause max/min is different for routing speed
 		if (maxVehicleSpeed != maxSpeed) {
-			// not implemented direction usage
-			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, defaultSpeed)
+			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region!!, road.types!!, dir, defaultSpeed)
 			return max(min(spd, maxVehicleSpeed), minSpeed)
 		}
 		var sp = getCache(RouteDataObjectAttribute.ROAD_SPEED, road, dir)
 		if (sp == null) {
-			// not implemented direction usage
-			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, defaultSpeed)
+			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region!!, road.types!!, dir, defaultSpeed)
 			sp = max(min(spd, maxVehicleSpeed), minSpeed)
 			putCache(RouteDataObjectAttribute.ROAD_SPEED, road, sp, dir)
 		}
@@ -496,8 +493,7 @@ class GeneralRouter : VehicleRouter {
 	override fun defineSpeedPriority(road: RouteDataObject, dir: Boolean): Float {
 		var sp = getCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, dir)
 		if (sp == null) {
-			// not implemented direction usage
-			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road, 1f)
+			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road.region!!, road.types!!, dir, 1f)
 			putCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, sp, dir)
 		}
 		return sp
@@ -804,12 +800,52 @@ class GeneralRouter : VehicleRouter {
 			return o.toFloat()
 		}
 
+		fun evaluateFloat(region: RouteRegion, types: IntArray, dir: Boolean, defValue: Float): Float {
+			val o = evaluate(convert(region, types, dir))
+			if (o !is Number) {
+				return defValue
+			}
+			return o.toFloat()
+		}
+
 		fun evaluateFloat(rawTypes: KBitSet, defValue: Float): Float {
 			val o = evaluate(rawTypes)
 			if (o !is Number) {
 				return defValue
 			}
 			return o.toFloat()
+		}
+
+		/** Like [convert], but for direction [dir] evaluates `X:forward=v` (or `X:backward=v`) as `X=v` in place of a general `X`. */
+		private fun convert(reg: RouteRegion, types: IntArray, dir: Boolean): KBitSet {
+			val b = convert(reg, types)
+			var dirRules: MutableList<RouteTypeRule>? = null
+			for (type in types) {
+				val r = reg.quickGetEncodingRule(type)!!
+				if (r.isForward() != 0 && (r.isForward() > 0) == dir) {
+					if (dirRules == null) {
+						dirRules = ArrayList()
+					}
+					dirRules.add(r)
+				}
+			}
+			if (dirRules == null) {
+				return b
+			}
+			for (type in types) {
+				val r = reg.quickGetEncodingRule(type)!!
+				if (r.isForward() == 0) {
+					for (d in dirRules) {
+						if (r.getTag() == d.getNonDirectionalTag()) {
+							b.clear(registerTagValueAttribute(r.getTag(), r.getValue()))
+						}
+					}
+				}
+			}
+			for (d in dirRules) {
+				b.set(registerTagValueAttribute(d.getNonDirectionalTag(), d.getValue()))
+			}
+			return b
 		}
 
 		/** Translates the tag ids of one region into the router's own universal rule ids. */

@@ -277,7 +277,7 @@ class BinaryRoutePlanner {
 			return null
 		}
 		seg!!.setParentRoute(RouteSegment.NULL)
-		val dist = -calculatePreciseStartTime(ctx, pnt.preciseX, pnt.preciseY, seg)
+		val dist = -calculatePreciseStartTime(ctx, pnt.preciseX, pnt.preciseY, seg, reverseSearchWay)
 		// full segment length will be added on first visit
 		seg.distanceFromStart = dist
 
@@ -302,9 +302,9 @@ class BinaryRoutePlanner {
 		return null
 	}
 
-	fun calculatePreciseStartTime(ctx: RoutingContext, projX: Int, projY: Int, seg: RouteSegment): Float {
+	fun calculatePreciseStartTime(ctx: RoutingContext, projX: Int, projY: Int, seg: RouteSegment, reverseWaySearch: Boolean = false): Float {
 		// compensate first segment difference to mid point (length) https://github.com/osmandapp/OsmAnd/issues/14148
-		val fullTime = calcRoutingSegmentTimeOnlyDist(ctx.getRouter(), seg).toDouble()
+		val fullTime = calcRoutingSegmentTimeOnlyDist(ctx.getRouter(), seg, reverseWaySearch).toDouble()
 		val full = squareRootDist(seg.getStartPointX(), seg.getStartPointY(), seg.getEndPointX(), seg.getEndPointY()) + 0.01 // avoid div 0
 		val fromStart = squareRootDist(projX, projY, seg.getStartPointX(), seg.getStartPointY())
 		return (fromStart / full * fullTime).toFloat()
@@ -387,7 +387,7 @@ class BinaryRoutePlanner {
 		val segmentInd = if (reverseWaySearch) segment.getSegmentStart() else segment.getSegmentEnd()
 		val prevSegmentInd = if (!reverseWaySearch) segment.getSegmentStart() else segment.getSegmentEnd()
 
-		val distTimeOnRoadToPass = calcRoutingSegmentTimeOnlyDist(ctx.getRouter(), segment).toDouble()
+		val distTimeOnRoadToPass = calcRoutingSegmentTimeOnlyDist(ctx.getRouter(), segment, reverseWaySearch).toDouble()
 		// calculate possible obstacle plus time
 		var obstacle = 0.0
 		if (segment.distanceFromStart >= 0 || !reverseWaySearch) { // ignore last point for reverse
@@ -403,14 +403,16 @@ class BinaryRoutePlanner {
 		return obstacle + heightObstacle + distTimeOnRoadToPass
 	}
 
-	fun calcRoutingSegmentTimeOnlyDist(router: VehicleRouter, segment: RouteSegment): Float {
+	fun calcRoutingSegmentTimeOnlyDist(router: VehicleRouter, segment: RouteSegment, reverseWaySearch: Boolean = false): Float {
 		val road = segment.getRoad()
 		val prevX = road.getPoint31XTile(segment.getSegmentStart().toInt())
 		val prevY = road.getPoint31YTile(segment.getSegmentStart().toInt())
 		val x = road.getPoint31XTile(segment.getSegmentEnd().toInt())
 		val y = road.getPoint31YTile(segment.getSegmentEnd().toInt())
-		val priority = router.defineSpeedPriority(road, segment.isPositive())
-		var speed = router.defineRoutingSpeed(road, segment.isPositive()) * priority
+		// reverse search walks segments against the direction of travel
+		val forward = segment.isPositive() != reverseWaySearch
+		val priority = router.defineSpeedPriority(road, forward)
+		var speed = router.defineRoutingSpeed(road, forward) * priority
 		if (speed == 0f) {
 			speed = router.getDefaultSpeed() * priority
 		}
