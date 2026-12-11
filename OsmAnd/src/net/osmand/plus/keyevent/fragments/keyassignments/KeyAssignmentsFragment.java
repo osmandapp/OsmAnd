@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.transition.Hold;
 
+import net.osmand.StateChangedListener;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenFragment;
@@ -42,6 +43,8 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 	private KeyAssignmentsAdapter adapter;
 	private KeyAssignmentsController controller;
 	private InputDevicesHelper deviceHelper;
+	private final StateChangedListener<String> selectedDeviceListener =
+			deviceId -> app.runInUIThread(this::askUpdateScreen);
 
 	@Override
 	public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -85,24 +88,15 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 		});
 		toolbar.findViewById(R.id.toolbar_subtitle).setVisibility(View.GONE);
 
-		View actionButton = toolbar.findViewById(R.id.action_button);
-		if (controller.isDeviceTypeEditable()) {
-			actionButton.setOnClickListener(v -> {
-				if (controller.isInEditMode()) {
-					controller.askRemoveAllAssignments();
-				} else {
-					controller.enterEditMode();
-				}
-			});
-		} else {
-			actionButton.setVisibility(View.GONE);
-		}
 		ViewCompat.setElevation(view.findViewById(R.id.appbar), 5.0f);
 	}
 
 	@Override
 	public void processInputDevicesEvent(@NonNull ApplicationMode appMode, @NonNull EventType event) {
-		if (event.isAssignmentRelated()) {
+		if (event == EventType.CUSTOM_DEVICES_CHANGED && controller.isInEditMode()
+				&& controller.getDeviceOpenedForEditing() == null) {
+			controller.exitEditMode();
+		} else if (event.isAssignmentRelated()) {
 			askUpdateScreen();
 		}
 	}
@@ -138,6 +132,18 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 		title.setText(editMode ? R.string.shared_string_edit : R.string.key_assignments);
 
 		View actionButton = toolbar.findViewById(R.id.action_button);
+		if (controller.isDeviceTypeEditable()) {
+			actionButton.setVisibility(View.VISIBLE);
+			actionButton.setOnClickListener(v -> {
+				if (controller.isInEditMode()) {
+					controller.askRemoveAllAssignments();
+				} else {
+					controller.enterEditMode();
+				}
+			});
+		} else {
+			actionButton.setVisibility(View.GONE);
+		}
 		ImageButton ivActionButton = actionButton.findViewById(R.id.action_button_icon);
 
 		boolean enabled = controller.hasAssignments() || editMode;
@@ -174,6 +180,12 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 			controller.setActivity(mapActivity);
 		}
 		deviceHelper.addListener(this);
+		settings.EXTERNAL_INPUT_DEVICE.addListener(selectedDeviceListener);
+		if (controller.isInEditMode() && controller.getDeviceOpenedForEditing() == null) {
+			controller.exitEditMode();
+		} else {
+			askUpdateScreen();
+		}
 	}
 
 	@Override
@@ -185,6 +197,7 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 		}
 		controller.setActivity(null);
 		deviceHelper.removeListener(this);
+		settings.EXTERNAL_INPUT_DEVICE.removeListener(selectedDeviceListener);
 	}
 
 	@Override
