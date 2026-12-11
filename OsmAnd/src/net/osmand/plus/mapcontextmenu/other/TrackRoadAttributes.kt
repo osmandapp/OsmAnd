@@ -28,6 +28,7 @@ import com.github.mikephil.charting.utils.MPPointD
 import net.osmand.PlatformUtil
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.inapp.InAppPurchaseUtils
 import net.osmand.plus.routepreparationmenu.RouteDetailsFragment
 import net.osmand.plus.shared.SharedUtil
 import net.osmand.plus.track.TrackDrawInfo
@@ -129,10 +130,17 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 			title = app.getString(R.string.shared_string_none)
 			contentDescription = title
 		})
+		// Coloring the track on the map by road attributes is a Pro feature; the chart works for everyone.
+		val proIcon = if (isMapColoringAvailable()) null else app.uiUtilities.getIcon(R.drawable.ic_action_osmand_pro_logo_colored)
 		statistics.mapTo(items) { s ->
 			ChipItem(s.name).apply {
 				title = AndroidUtils.getStringRouteInfoPropertyValue(app, s.name)
 				contentDescription = title
+				if (proIcon != null) {
+					icon = proIcon
+					iconColor = Color.TRANSPARENT
+					iconSelectedColor = Color.TRANSPARENT
+				}
 			}
 		}
 		chips.setItems(items)
@@ -285,7 +293,7 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	fun applyMapColoring(gpxFile: GpxFile?) {
 		val stat = selectedStatistics()
 		val path = gpxFile?.path
-		if (stat == null) {
+		if (stat == null || !isMapColoringAvailable()) {
 			restoreMapColoring()
 			return
 		}
@@ -304,6 +312,8 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		app.osmandMap.mapLayers.gpxLayer.setTrackDrawInfo(info)
 		app.osmandMap.refreshMap()
 	}
+
+	private fun isMapColoringAvailable(): Boolean = InAppPurchaseUtils.isColoringTypeAvailable(app)
 
 	fun restoreMapColoring() {
 		if (drawInfo != null) {
