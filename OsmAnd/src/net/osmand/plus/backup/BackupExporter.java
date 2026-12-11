@@ -173,7 +173,9 @@ public class BackupExporter extends Exporter {
 					}
 				}
 				if (!Algorithms.isEmpty(remoteFiles)) {
-					backupHelper.deleteFilesSync(remoteFiles, false, AsyncTask.THREAD_POOL_EXECUTOR, listener);
+					// the server deletes every name form, so one request per name is enough
+					List<RemoteFile> newestForms = new ArrayList<>(backupHelper.getFileNameNormalizer().normalizeRemoteFiles(remoteFiles).values());
+					backupHelper.deleteFilesSync(newestForms, false, AsyncTask.THREAD_POOL_EXECUTOR, listener);
 				}
 			}
 		} catch (UserNotRegisteredException e) {

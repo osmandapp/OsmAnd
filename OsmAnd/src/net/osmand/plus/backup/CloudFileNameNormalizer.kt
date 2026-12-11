@@ -26,17 +26,20 @@ class CloudFileNameNormalizer {
 		return values.entries.firstOrNull { normalize(it.key) == normalizedName }?.value
 	}
 
-	fun <T> removeByNormalizedName(values: MutableMap<String, T>, normalizedNames: Map<String, String>,
-	                               normalizedName: String): T? {
+	// the item file and the files in its folder: by the exact name, or with normalizedNames in every name form
+	fun <T> removeItemFiles(values: MutableMap<String, T>, normalizedNames: Map<String, String>?,
+	                        itemName: String): List<T> {
+		val result = ArrayList<T>()
 		val iterator = values.entries.iterator()
 		while (iterator.hasNext()) {
 			val entry = iterator.next()
-			if (normalizedNames[entry.key] == normalizedName) {
+			val name = normalizedNames?.getValue(entry.key) ?: entry.key
+			if (name == itemName || name.startsWith("$itemName/")) {
+				result.add(entry.value)
 				iterator.remove()
-				return entry.value
 			}
 		}
-		return null
+		return result
 	}
 
 	fun normalizeRemoteFiles(files: Collection<RemoteFile>): Map<String, RemoteFile> {

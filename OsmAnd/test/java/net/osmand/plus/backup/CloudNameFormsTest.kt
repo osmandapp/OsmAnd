@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.settings.backend.backup.items.GpxSettingsItem
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -27,6 +28,40 @@ class CloudNameFormsTest {
 	}
 
 	@Test
+	fun itemTakesEveryNameFormOfItsFile() {
+		val trackForms = listOf("$TYPE/$NFC_FOLDER/$NFC_TRACK", "$TYPE/$NFD_FOLDER/$NFD_TRACK", "$TYPE/$NFD_FOLDER/$NFC_TRACK")
+		val otherTrack = "$TYPE/$NFC_FOLDER/Other.gpx"
+
+		val (itemFiles, otherFiles) = removeItemFiles(trackForms + otherTrack, "$TYPE/$NFC_FOLDER/$NFC_TRACK")
+
+		assertEquals(trackForms, itemFiles)
+		assertEquals(listOf(otherTrack), otherFiles)
+	}
+
+	@Test
+	fun itemTakesItsOwnNameFormFirst() {
+		val normalizer = CloudFileNameNormalizer()
+		val nfcTrack = "$TYPE/$NFC_FOLDER/$NFC_TRACK"
+		val nfdTrack = "$TYPE/$NFD_FOLDER/$NFD_TRACK"
+		val files = listOf(nfcTrack, nfdTrack).associateWith { it }.toMutableMap()
+		val normalizedNames = normalizer.normalizeNames(files.keys)
+
+		assertEquals(listOf(nfdTrack), normalizer.removeItemFiles(files, null, nfdTrack))
+		assertEquals(listOf(nfcTrack), normalizer.removeItemFiles(files, normalizedNames, normalizer.normalize(nfdTrack)))
+	}
+
+	@Test
+	fun folderItemTakesFilesOfEveryFolderForm() {
+		val folderFiles = listOf("$TYPE/$NFC_FOLDER/a.gpx", "$TYPE/$NFD_FOLDER/b.gpx")
+		val otherFolderFile = "$TYPE/${NFC_FOLDER}2/a.gpx"
+
+		val (itemFiles, otherFiles) = removeItemFiles(folderFiles + otherFolderFile, "$TYPE/$NFD_FOLDER")
+
+		assertEquals(folderFiles, itemFiles)
+		assertEquals(listOf(otherFolderFile), otherFiles)
+	}
+
+	@Test
 	fun removeUploadedFileInfoRemovesEverySpelling() {
 		val dbHelper = BackupDbHelper(app, CloudFileNameNormalizer())
 		val nfcName = "$NFC_FOLDER/$NFC_TRACK"
@@ -39,6 +74,13 @@ class CloudNameFormsTest {
 		names.forEach { assertNull(it, dbHelper.getUploadedFileInfo(TYPE, it)) }
 		assertNotNull(dbHelper.getUploadedFileInfo(TYPE, otherName))
 		dbHelper.removeUploadedFileInfo(UploadedFileInfo(TYPE, otherName))
+	}
+
+	private fun removeItemFiles(names: List<String>, itemName: String): Pair<List<String>, List<String>> {
+		val normalizer = CloudFileNameNormalizer()
+		val files = names.associateWith { it }.toMutableMap()
+		val itemFiles = normalizer.removeItemFiles(files, normalizer.normalizeNames(names), normalizer.normalize(itemName))
+		return itemFiles to files.keys.toList()
 	}
 
 	companion object {

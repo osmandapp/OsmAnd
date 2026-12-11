@@ -409,7 +409,7 @@ class BackupImporter {
 
 	@NonNull
 	private List<RemoteFile> getItemRemoteFiles(@NonNull SettingsItem item, @NonNull Map<String, RemoteFile> remoteFiles,
-	                                            @NonNull Map<String, String> nfcFileNames) {
+	                                            @Nullable Map<String, String> nfcFileNames) {
 		List<RemoteFile> res = new ArrayList<>();
 		String fileName = item.getFileName();
 		if (!Algorithms.isEmpty(fileName)) {
@@ -426,25 +426,8 @@ class BackupImporter {
 				}
 			}
 			String typeFileName = item.getType().name() + fileName;
-			String nfcTypeFileName = normalizer.normalize(typeFileName);
-			RemoteFile remoteFile = remoteFiles.remove(typeFileName);
-			if (remoteFile == null) {
-				remoteFile = normalizer.removeByNormalizedName(remoteFiles, nfcFileNames, nfcTypeFileName);
-			}
-			if (remoteFile != null) {
-				res.add(remoteFile);
-			}
-			Iterator<Entry<String, RemoteFile>> it = remoteFiles.entrySet().iterator();
-			while (it.hasNext()) {
-				Entry<String, RemoteFile> fileEntry = it.next();
-				String remoteFileName = nfcFileNames.get(fileEntry.getKey());
-				if (remoteFileName.length() > nfcTypeFileName.length()
-						&& remoteFileName.startsWith(nfcTypeFileName)
-						&& remoteFileName.charAt(nfcTypeFileName.length()) == '/') {
-					res.add(fileEntry.getValue());
-					it.remove();
-				}
-			}
+			String itemName = nfcFileNames != null ? normalizer.normalize(typeFileName) : typeFileName;
+			res.addAll(normalizer.removeItemFiles(remoteFiles, nfcFileNames, itemName));
 		}
 		return res;
 	}
@@ -610,13 +593,21 @@ class BackupImporter {
 	                             @NonNull List<SettingsItem> settingsItemList,
 	                             boolean restoreDeleted) {
 		Map<String, RemoteFile> remoteFilesMap = new HashMap<>(remoteFiles);
-		Map<String, String> nfcFileNames = normalizer.normalizeNames(remoteFiles.keySet());
+		List<List<RemoteFile>> itemsRemoteFiles = new ArrayList<>();
 		for (SettingsItem settingsItem : settingsItemList) {
-			List<RemoteFile> foundRemoteFiles = getItemRemoteFiles(settingsItem, remoteFilesMap, nfcFileNames);
+			itemsRemoteFiles.add(getItemRemoteFiles(settingsItem, remoteFilesMap, null));
+		}
+		Map<String, String> nfcFileNames = normalizer.normalizeNames(remoteFiles.keySet());
+		for (int i = 0; i < settingsItemList.size(); i++) {
+			SettingsItem settingsItem = settingsItemList.get(i);
+			List<RemoteFile> foundRemoteFiles = itemsRemoteFiles.get(i);
+			// a name form without an item of its own goes to the item of the other form
+			foundRemoteFiles.addAll(getItemRemoteFiles(settingsItem, remoteFilesMap, nfcFileNames));
+			Collection<RemoteFile> newestForms = normalizer.normalizeRemoteFiles(foundRemoteFiles).values();
 			for (RemoteFile remoteFile : foundRemoteFiles) {
 				remoteFile.item = settingsItem;
 
-				if (!remoteFile.isDeleted()) {
+				if (!remoteFile.isDeleted() && newestForms.contains(remoteFile)) {
 					if (!restoreDeleted) {
 						settingsItem.setLastModifiedTime(remoteFile.getClienttimems());
 					}
