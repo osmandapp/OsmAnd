@@ -370,8 +370,8 @@ public class SpatialPipelineObjectRes {
 //			combinedPoi = 1; // forbid category on all intersections
 		}
 		result |= (combinedPoi << 2) + combinedAtomic;
-		mask1 >>= 4;
-		mask2 >>= 4;
+		mask1 >>>= 4;
+		mask2 >>>= 4;
 		int shift = 4;
 		while (mask1 != 0 || mask2 != 0) {
 			long state1 = mask1 & 3L;
@@ -385,8 +385,8 @@ public class SpatialPipelineObjectRes {
 				finalState = STATE_NO_MATCH;
 			}
 			result |= (finalState << shift);
-			mask1 >>= 2;
-			mask2 >>= 2;
+			mask1 >>>= 2;
+			mask2 >>>= 2;
 			shift += 2;
 		}
 		return result;

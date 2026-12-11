@@ -335,8 +335,8 @@ class SpatialPipelineObjectRes {
 				if (p1 == 3 && p2 == 3) 3 else 1
 			}
 			result = result or ((combinedPoi shl 2) + combinedAtomic).toLong()
-			mask1 = mask1 shr 4
-			mask2 = mask2 shr 4
+			mask1 = mask1 ushr 4
+			mask2 = mask2 ushr 4
 			var shift = 4
 			while (mask1 != 0L || mask2 != 0L) {
 				val state1 = mask1 and 3L
@@ -349,8 +349,8 @@ class SpatialPipelineObjectRes {
 					STATE_NO_MATCH
 				}
 				result = result or (finalState shl shift)
-				mask1 = mask1 shr 2
-				mask2 = mask2 shr 2
+				mask1 = mask1 ushr 2
+				mask2 = mask2 ushr 2
 				shift += 2
 			}
 			return result
