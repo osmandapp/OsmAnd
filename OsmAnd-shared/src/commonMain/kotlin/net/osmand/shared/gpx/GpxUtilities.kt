@@ -57,6 +57,7 @@ object GpxUtilities {
 	const val LINE_WIDTH_EXTENSION = "width"
 	const val PROFILE_TYPE_EXTENSION = "profile"
 	const val ADDRESS_EXTENSION = "address"
+	const val CREATED_ON_EXTENSION = "created_on"
 	const val HIDDEN_EXTENSION = "hidden"
 	const val PINNED_EXTENSION = "pinned"
 	const val POINT_TYPE_EXTENSION = "point_type"
