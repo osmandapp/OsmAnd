@@ -97,6 +97,8 @@ public class Renderable {
         protected ColoringType coloringType = ColoringType.TRACK_SOLID;
         protected String gradientColorPalette = PaletteConstants.DEFAULT_NAME;
         protected String routeInfoAttribute;
+        @Nullable
+        protected String highlightedRouteInfoValue;
 
         protected GpxGeometryWay geometryWay;
         protected boolean drawArrows;
@@ -161,6 +163,12 @@ public class Renderable {
             this.coloringType = coloringType;
             this.routeInfoAttribute = routeInfoAttribute;
             this.gradientColorPalette = gradientColorPalette;
+            return changed;
+        }
+
+        public boolean setHighlightedRouteInfoValue(@Nullable String value) {
+            boolean changed = !Algorithms.stringsEqual(highlightedRouteInfoValue, value);
+            highlightedRouteInfoValue = value;
             return changed;
         }
 
@@ -252,6 +260,7 @@ public class Renderable {
                 if (!Algorithms.isEmpty(points)) {
                     geometryWay.setTrackStyleParams(trackColor, trackWidth, dashPattern, drawArrows,
                             track3DStyle, coloringType, routeInfoAttribute, gradientColorPalette);
+                    geometryWay.setHighlightedRouteInfoValue(highlightedRouteInfoValue);
                     geometryWay.updateSegment(tileBox, points, routeSegments, recreateSegments);
                     geometryWay.drawSegments(tileBox, canvas, quadRect.top, quadRect.left,
                             quadRect.bottom, quadRect.right, null, 0);
@@ -333,6 +342,7 @@ public class Renderable {
             if (geometryWay != null) {
                 geometryWay.setTrackStyleParams(trackColor, trackWidth, null, true, null,
                         coloringType, routeInfoAttribute, gradientColorPalette);
+                geometryWay.setHighlightedRouteInfoValue(highlightedRouteInfoValue);
                 // The arrows along the track use the way once the line is no longer dashed, so it is kept up to date
                 geometryWay.updateSegment(tileBox, getPointsForDrawing(), routeSegments, recreateSegments);
                 geometryWay.getDrawer().drawArrowsOnDashes(canvas, tileBox, dashedPaths.paths, dashedPaths.intervals,

@@ -53,9 +53,12 @@ public abstract class MultiColoringGeometryWay<C extends MultiColoringGeometryWa
 	@NonNull
 	protected ColoringType coloringType;
 	protected String routeInfoAttribute;
+	@Nullable
+	protected String highlightedRouteInfoValue;
 	protected String gradientPalette;
 
 	protected boolean coloringChanged;
+	private static final int DIMMED_ROUTE_INFO_COLOR = 0x6EA0A0A8;
 
 	@Nullable
 	private Track3DStyle track3DStyle;
@@ -236,6 +239,9 @@ public abstract class MultiColoringGeometryWay<C extends MultiColoringGeometryWa
 					statisticComputer.classifySegment(routeInfoAttribute, -1, segment.getObject());
 			int color = attribute.getColor();
 			color = color == 0 ? ColorPalette.Companion.getLIGHT_GREY() : color;
+			if (highlightedRouteInfoValue != null && !highlightedRouteInfoValue.equals(attribute.getPropertyName())) {
+				color = DIMMED_ROUTE_INFO_COLOR;
+			}
 
 			if (i == 0) {
 				for (int j = 0; j < firstSegmentLocationIdx; j++) {
