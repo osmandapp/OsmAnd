@@ -15,6 +15,8 @@ import static net.osmand.shared.gpx.GpxParameter.LINE_STYLE;
 import static net.osmand.shared.gpx.GpxParameter.SHOW_ARROWS;
 import static net.osmand.shared.gpx.GpxParameter.SHOW_START_FINISH;
 import static net.osmand.shared.gpx.GpxParameter.SPLIT_INTERVAL;
+import static net.osmand.shared.gpx.GpxParameter.SPLIT_LABELS;
+import static net.osmand.shared.gpx.GpxParameter.SPLIT_LABEL_MAIN;
 import static net.osmand.shared.gpx.GpxParameter.SPLIT_TYPE;
 import static net.osmand.shared.gpx.GpxParameter.TRACK_3D_LINE_POSITION_TYPE;
 import static net.osmand.shared.gpx.GpxParameter.TRACK_3D_WALL_COLORING_TYPE;
@@ -405,7 +407,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 		if (activity != null) {
 			if (card instanceof SplitIntervalCard) {
 				FragmentManager manager = activity.getSupportFragmentManager();
-				SplitIntervalBottomSheet.showInstance(manager, this);
+				TrackLabelsFragment.showInstance(manager, this);
 			} else if (card instanceof DirectionArrowsCard) {
 				refreshMap();
 				updateAppearanceIcon();
@@ -710,6 +712,8 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 			gpxDataItem.setParameter(SHOW_START_FINISH, trackDrawInfo.isShowStartFinish());
 			gpxDataItem.setParameter(SPLIT_TYPE, GpxSplitType.getSplitTypeByTypeId(trackDrawInfo.getSplitType()).getType());
 			gpxDataItem.setParameter(SPLIT_INTERVAL, trackDrawInfo.getSplitInterval());
+			gpxDataItem.setParameter(SPLIT_LABELS, trackDrawInfo.getSplitLabels());
+			gpxDataItem.setParameter(SPLIT_LABEL_MAIN, trackDrawInfo.getSplitLabelMain());
 			gpxDataItem.setParameter(COLORING_TYPE, trackDrawInfo.getColoringTypeName());
 			gpxDataItem.setParameter(TRACK_VISUALIZATION_TYPE, trackDrawInfo.getTrackVisualizationType().getTypeName());
 			gpxDataItem.setParameter(TRACK_3D_WALL_COLORING_TYPE, trackDrawInfo.getTrackWallColorType().getTypeName());

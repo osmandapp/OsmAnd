@@ -67,13 +67,15 @@ public class GpxDisplayItem {
 	}
 
 	@ColorInt
-	public int getLabelColor(int trackColor, int ascColor, int descColor) {
+	public int getLabelColor(int trackColor, int ascColor, int descColor, int flatColor) {
 		if (analysis != null) {
 			SegmentSlopeType type = analysis.getSegmentSlopeType();
 			if (SegmentSlopeType.UPHILL == type) {
 				return ascColor;
 			} else if (SegmentSlopeType.DOWNHILL == type) {
 				return descColor;
+			} else if (SegmentSlopeType.FLAT == type) {
+				return flatColor;
 			}
 		}
 		return trackColor;

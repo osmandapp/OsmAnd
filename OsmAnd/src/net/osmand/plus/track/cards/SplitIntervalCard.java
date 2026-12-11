@@ -39,7 +39,7 @@ public class SplitIntervalCard extends BaseCard {
 		AndroidUiHelper.updateVisibility(view.findViewById(R.id.icon), false);
 
 		TextView titleView = view.findViewById(R.id.title);
-		titleView.setText(R.string.gpx_split_interval);
+		titleView.setText(R.string.track_interval_labels);
 
 		int secondaryTextColor = AndroidUtils.getColorFromAttr(view.getContext(), R.attr.active_color_basic);
 

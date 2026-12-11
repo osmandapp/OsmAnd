@@ -51,6 +51,9 @@ import net.osmand.plus.track.Gpx3DLinePositionType;
 import net.osmand.plus.track.Gpx3DVisualizationType;
 import net.osmand.plus.track.Track3DStyle;
 import net.osmand.plus.track.TrackDrawInfo;
+import net.osmand.plus.track.TrackLabelType;
+import net.osmand.plus.track.TrackLabelValues;
+import net.osmand.plus.track.TrackMainLabel;
 import net.osmand.plus.track.fragments.GpsFilterFragment;
 import net.osmand.plus.track.fragments.TrackAppearanceFragment;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
@@ -177,6 +180,11 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private Paint paintInnerRect;
 
 	private Paint paintTextIcon;
+	private Paint paintBubble;
+	private Paint paintBubbleStroke;
+	private Paint paintBubbleText;
+	private Paint paintBubbleDivider;
+	private final Map<Integer, Bitmap> bubbleIcons = new HashMap<>();
 
 	private GpxGeometryWayContext wayContext;
 
@@ -194,6 +202,9 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private WptPtTileProvider pointsTileProvider;
 	private LocationPointsTileProvider trackChartPointsProvider;
 	private MapMarkersCollection highlightedPointCollection;
+	@Nullable
+	private MapMarkersCollection labelBubblesCollection;
+	private String labelBubblesKeyCached;
 	private net.osmand.core.jni.MapMarker highlightedPointMarker;
 	private LatLon highlightedPointLocationCached;
 	private long trackMarkersChangedTime;
@@ -211,6 +222,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private int disabledColor;
 	@ColorInt
 	private int altitudeAscColor;
+	private int altitudeFlatColor;
 	@ColorInt
 	private int altitudeDescColor;
 
@@ -280,6 +292,19 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 
 		textLayer = view.getLayerByClass(MapTextLayer.class);
 
+		paintBubble = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paintBubble.setStyle(Style.FILL);
+		paintBubble.setColor(0xFFFFFFFF);
+		paintBubbleStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paintBubbleStroke.setStyle(Style.STROKE);
+		paintBubbleStroke.setStrokeWidth(1.5f * view.getDensity());
+		paintBubbleText = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paintBubbleText.setColor(0xFF212121);
+		paintBubbleText.setFakeBoldText(true);
+		paintBubbleDivider = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paintBubbleDivider.setColor(0x33000000);
+		paintBubbleDivider.setStrokeWidth(view.getDensity());
+
 		paintInnerRect = new Paint();
 		paintInnerRect.setStyle(Style.FILL);
 		paintInnerRect.setAntiAlias(true);
@@ -302,6 +327,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 		disabledColor = ContextCompat.getColor(app, R.color.gpx_disabled_color);
 		altitudeAscColor = ContextCompat.getColor(app, R.color.gpx_altitude_asc);
 		altitudeDescColor = ContextCompat.getColor(app, R.color.gpx_altitude_desc);
+		altitudeFlatColor = ContextCompat.getColor(app, R.color.gpx_altitude_flat);
 
 		wayContext = new GpxGeometryWayContext(getContext(), view.getDensity());
 
@@ -588,7 +614,11 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 					paintOuterRect.setColor(contrastColor);
 
 					List<GpxDisplayItem> items = groups.get(0).getDisplayItems();
-					drawSplitItems(canvas, tileBox, items);
+					List<TrackLabelType> labelTypes = getPurchasedLabelTypes(gpxFile, gpxItem, dirItem);
+					TrackLabelValues labelValues = createLabelValues(selectedGpxFile, items);
+					TrackMainLabel mainLabel = TrackMainLabel.resolve(
+							appearanceHelper.getSplitLabelMainForTrack(gpxFile, gpxItem, dirItem), labelValues.getSplitType());
+					drawSplitItems(canvas, tileBox, items, labelTypes, labelValues, mainLabel, color);
 				}
 			}
 		}
@@ -652,6 +682,9 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 			}
 			changed |= startFinishPointsCount != startFinishPointsCountCached;
 			changed |= splitLabelsCount != splitLabelsCountCached;
+			String bubblesKey = getLabelBubblesKey(selectedGPXFiles, tileBox);
+			changed |= !Algorithms.objectEquals(bubblesKey, labelBubblesKeyCached);
+			labelBubblesKeyCached = bubblesKey;
 			if (!changed && !mapActivityInvalidated && !invalidated) {
 				return;
 			}
@@ -696,10 +729,14 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 				if (!Algorithms.isEmpty(groups)) {
 					int trackColor = appearanceHelper.getTrackColor(gpxFile, cachedColor, gpxItem, dirItem, selected);
 					List<GpxDisplayItem> items = groups.get(0).getDisplayItems();
-					for (GpxDisplayItem item : items) {
+					TrackLabelValues labelValues = createLabelValues(selectedGpxFile, items);
+					TrackMainLabel mainLabel = TrackMainLabel.resolve(
+							appearanceHelper.getSplitLabelMainForTrack(gpxFile, gpxItem, dirItem), labelValues.getSplitType());
+					for (int index = 0; index < items.size(); index++) {
+						GpxDisplayItem item = items.get(index);
 						WptPt point = item.getLabelPoint();
-						String name = item.getLabelName(app);
-						int color = item.getLabelColor(trackColor, altitudeAscColor, altitudeDescColor);
+						String name = labelValues.getMainText(mainLabel, index);
+						int color = item.getLabelColor(trackColor, altitudeAscColor, altitudeDescColor, altitudeFlatColor);
 
 						if (name != null) {
 							SplitLabel splitLabel;
@@ -714,6 +751,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 							splitLabels.add(splitLabel);
 						}
 					}
+					addLabelBubbles(mapRenderer, tileBox, items, labelValues, mainLabel, gpxFile, gpxItem, dirItem, trackColor);
 				}
 				if (!startFinishPoints.isEmpty() || !splitLabels.isEmpty()) {
 					GpxAdditionalIconsProvider additionalIconsProvider = new GpxAdditionalIconsProvider(getPointsOrder() - selectedGPXFiles.size() - 800, tileBox.getDensity(),
@@ -736,6 +774,11 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 
 	@Nullable
 	private List<GpxDisplayGroup> getSplitGroups(@NonNull SelectedGpxFile selectedGpxFile) {
+		TrackDrawInfo drawInfo = appearanceHelper.getTrackDrawInfoForTrack(selectedGpxFile.getGpxFile());
+		if (drawInfo != null) {
+			// appearance preview: the split being edited is not saved yet
+			return drawInfo.getSplitType() != NO_SPLIT.getType() ? selectedGpxFile.getSplitGroups(app) : null;
+		}
 		GpxDataItem gpxItem = getTrackDbItems(selectedGpxFile.getGpxFile()).gpxItem();
 		GpxSplitParams params = gpxItem != null ? gpxDisplayHelper.getGpxSplitParams(gpxItem) : null;
 		return params != null && params.splitType() != NO_SPLIT ? selectedGpxFile.getSplitGroups(app) : null;
@@ -772,6 +815,10 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 		nextSplitLabelExtraId = SPLIT_LABEL_EXTRA_ID_START;
 
 		MapRendererView mapRenderer = getMapRenderer();
+		if (mapRenderer != null && labelBubblesCollection != null) {
+			mapRenderer.removeSymbolsProvider(labelBubblesCollection);
+			labelBubblesCollection = null;
+		}
 		if (mapRenderer != null && !Algorithms.isEmpty(additionalIconsProviders)) {
 			List<GpxAdditionalIconsProvider> oldProviders = additionalIconsProviders;
 			additionalIconsProviders = new ArrayList<>();
@@ -824,10 +871,21 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 		return app.getUIUtilities().getScaledBitmap(getMapActivity(), drawableId, textScale);
 	}
 
+	@NonNull
+	private List<TrackLabelType> getPurchasedLabelTypes(@NonNull GpxFile gpxFile, @Nullable GpxDataItem gpxItem,
+	                                                    @Nullable GpxDirItem dirItem) {
+		List<TrackLabelType> types = TrackLabelType.parse(appearanceHelper.getSplitLabelsForTrack(gpxFile, gpxItem, dirItem));
+		types.removeIf(type -> !TrackLabelValues.isPurchased(app, type));
+		return types;
+	}
+
 	private void drawSplitItems(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox,
-	                            @NonNull List<GpxDisplayItem> items) {
+	                            @NonNull List<GpxDisplayItem> items, @NonNull List<TrackLabelType> labelTypes,
+	                            @NonNull TrackLabelValues labelValues, @NonNull TrackMainLabel mainLabel, int trackColor) {
+		List<RectF> bubbles = new ArrayList<>();
 		QuadRect latLonBounds = tileBox.getLatLonBounds();
-		int r = (int) (12 * tileBox.getDensity());
+		float density = tileBox.getDensity();
+		int r = (int) (12 * density);
 		paintTextIcon.setTextSize(r);
 		int dr = r * 3 / 2;
 		float px = -1;
@@ -846,25 +904,220 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 				}
 				px = x;
 				py = y;
-				String name = i.getLabelName(app);
+				int color = i.getLabelColor(trackColor, altitudeAscColor, altitudeDescColor, altitudeFlatColor);
+				String name = labelValues.getMainText(mainLabel, k);
 				if (name != null) {
+					paintInnerRect.setColor(color);
+					paintInnerRect.setAlpha(179);
+					int contrastColor = ColorUtilities.getContrastColor(app, color, false);
+					paintTextIcon.setColor(contrastColor);
+					paintOuterRect.setColor(contrastColor);
+
 					Rect bounds = new Rect();
 					paintTextIcon.getTextBounds(name, 0, name.length(), bounds);
-
 					float nameHalfWidth = bounds.width() / 2f;
 					float nameHalfHeight = bounds.height() / 2f;
-					float density = (float) Math.ceil(tileBox.getDensity());
-					RectF rect = new RectF(x - nameHalfWidth - 2 * density,
-							y + nameHalfHeight + 3 * density,
-							x + nameHalfWidth + 3 * density,
-							y - nameHalfHeight - 2 * density);
-
+					float d = (float) Math.ceil(density);
+					RectF rect = new RectF(x - nameHalfWidth - 2 * d, y - nameHalfHeight - 2 * d,
+							x + nameHalfWidth + 3 * d, y + nameHalfHeight + 3 * d);
 					canvas.drawRoundRect(rect, 0, 0, paintInnerRect);
 					canvas.drawRoundRect(rect, 0, 0, paintOuterRect);
 					canvas.drawText(name, x, y + nameHalfHeight, paintTextIcon);
+					drawLabelBubble(canvas, tileBox, x, rect.top, k, labelTypes, labelValues, color, bubbles);
 				}
 			}
 		}
+	}
+
+	/**
+	 * Draws the data bubble of #24997 above a split label (v1). A bubble that would cover an already drawn one
+	 * is skipped; the split label itself stays.
+	 */
+	private void drawLabelBubble(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox, float x, float anchorY,
+	                             int index, @NonNull List<TrackLabelType> types, @NonNull TrackLabelValues values,
+	                             int color, @NonNull List<RectF> bubbles) {
+		Bitmap bitmap = createLabelBubble(tileBox.getDensity(), index, types, values, color);
+		if (bitmap == null) {
+			return;
+		}
+		float density = tileBox.getDensity();
+		float bottom = anchorY - density;
+		RectF bubble = new RectF(x - bitmap.getWidth() / 2f, bottom - bitmap.getHeight(), x + bitmap.getWidth() / 2f, bottom);
+		for (RectF drawn : bubbles) {
+			if (RectF.intersects(drawn, bubble)) {
+				return;
+			}
+		}
+		bubbles.add(bubble);
+		canvas.drawBitmap(bitmap, bubble.left, bubble.top, null);
+	}
+
+	/** The bubble as a picture: a white pill with an icon and a value per data type; null when no value is known. */
+	@Nullable
+	private Bitmap createLabelBubble(float density, int index, @NonNull List<TrackLabelType> types,
+	                                 @NonNull TrackLabelValues values, int trackColor) {
+		List<TrackLabelType> shown = new ArrayList<>();
+		List<String> texts = new ArrayList<>();
+		for (TrackLabelType type : types) {
+			String value = values.getValue(type, index);
+			if (value != null) {
+				shown.add(type);
+				texts.add(value);
+			}
+		}
+		if (shown.isEmpty()) {
+			return null;
+		}
+		paintBubbleText.setTextSize(12 * density);
+		paintBubbleStroke.setColor(trackColor | 0xFF000000);
+		float iconSize = 14 * density;
+		float iconGap = 3 * density;
+		float divider = 6 * density;
+		float padding = 7 * density;
+		float stroke = paintBubbleStroke.getStrokeWidth();
+		float height = 22 * density;
+		float width = 2 * padding;
+		for (int i = 0; i < shown.size(); i++) {
+			width += iconSize + iconGap + paintBubbleText.measureText(texts.get(i));
+			if (i > 0) {
+				width += 2 * divider;
+			}
+		}
+		float tail = 6 * density;
+		Bitmap bitmap = Bitmap.createBitmap((int) Math.ceil(width + stroke), (int) Math.ceil(height + tail + stroke), Bitmap.Config.ARGB_8888);
+		Canvas canvas = new Canvas(bitmap);
+		RectF bubble = new RectF(stroke / 2, stroke / 2, stroke / 2 + width, stroke / 2 + height);
+		float radius = height / 2;
+		Path shape = new Path();
+		shape.addRoundRect(bubble, radius, radius, Path.Direction.CW);
+		Path tailPath = new Path();
+		tailPath.moveTo(bubble.centerX() - tail, bubble.bottom - stroke);
+		tailPath.lineTo(bubble.centerX(), bubble.bottom + tail);
+		tailPath.lineTo(bubble.centerX() + tail, bubble.bottom - stroke);
+		tailPath.close();
+		shape.op(tailPath, Path.Op.UNION);
+		canvas.drawPath(shape, paintBubble);
+		canvas.drawPath(shape, paintBubbleStroke);
+
+		float left = bubble.left + padding;
+		float centerY = bubble.centerY();
+		Rect textBounds = new Rect();
+		for (int i = 0; i < shown.size(); i++) {
+			if (i > 0) {
+				left += divider;
+				canvas.drawLine(left, centerY - iconSize / 2, left, centerY + iconSize / 2, paintBubbleDivider);
+				left += divider;
+			}
+			Bitmap icon = getBubbleIcon(shown.get(i).iconId, trackColor, (int) iconSize);
+			if (icon != null) {
+				canvas.drawBitmap(icon, left, centerY - iconSize / 2, null);
+			}
+			left += iconSize + iconGap;
+			String text = texts.get(i);
+			paintBubbleText.getTextBounds(text, 0, text.length(), textBounds);
+			canvas.drawText(text, left, centerY - textBounds.exactCenterY(), paintBubbleText);
+			left += paintBubbleText.measureText(text);
+		}
+		return bitmap;
+	}
+
+	/** Bubbles are placed per zoom, so a change of zoom or of the chosen data rebuilds them. */
+	@NonNull
+	private String getLabelBubblesKey(@NonNull List<SelectedGpxFile> files, @NonNull RotatedTileBox tileBox) {
+		StringBuilder key = new StringBuilder();
+		for (SelectedGpxFile file : files) {
+			GpxFile gpxFile = file.getGpxFile();
+			TrackDbItems trackItems = getTrackDbItems(gpxFile);
+			List<TrackLabelType> types = getPurchasedLabelTypes(gpxFile, trackItems.gpxItem(), trackItems.dirItem());
+			if (!types.isEmpty()) {
+				key.append(gpxFile.getPath()).append(':').append(TrackLabelType.format(types))
+						.append(':').append(appearanceHelper.getSplitLabelMainForTrack(gpxFile, trackItems.gpxItem(), trackItems.dirItem()))
+						.append(':').append(file.getAvailableFullTrackAnalysisToDisplay(app) != null).append(';');
+			}
+		}
+		return key.length() > 0 ? key.append(tileBox.getZoom()).toString() : "";
+	}
+
+	/**
+	 * v2 draws split labels in the core, so the data bubble is a map marker whose picture sits above the label.
+	 * Bubbles are thinned at the current zoom the same way as on the canvas.
+	 */
+	private void addLabelBubbles(@NonNull MapRendererView mapRenderer, @NonNull RotatedTileBox tileBox,
+	                             @NonNull List<GpxDisplayItem> items, @NonNull TrackLabelValues values,
+	                             @NonNull TrackMainLabel mainLabel, @NonNull GpxFile gpxFile, @Nullable GpxDataItem gpxItem,
+	                             @Nullable GpxDirItem dirItem, int trackColor) {
+		List<TrackLabelType> types = getPurchasedLabelTypes(gpxFile, gpxItem, dirItem);
+		if (types.isEmpty()) {
+			return;
+		}
+		if (labelBubblesCollection == null) {
+			labelBubblesCollection = new MapMarkersCollection();
+			mapRenderer.addSymbolsProvider(labelBubblesCollection);
+		}
+		float density = tileBox.getDensity();
+		List<RectF> placed = new ArrayList<>();
+		RotatedTileBox box = tileBox.copy();
+		for (int i = 0; i < items.size(); i++) {
+			GpxDisplayItem item = items.get(i);
+			int color = item.getLabelColor(trackColor, altitudeAscColor, altitudeDescColor, altitudeFlatColor);
+			Bitmap bitmap = createLabelBubble(density, i, types, values, color);
+			if (bitmap == null) {
+				continue;
+			}
+			int offset = (int) (13 * density); // the tail touches the top of the core split label
+			WptPt point = item.getLabelPoint();
+			float x = box.getPixXFromLatLon(point.getLat(), point.getLon());
+			float y = box.getPixYFromLatLon(point.getLat(), point.getLon());
+			RectF rect = new RectF(x - bitmap.getWidth() / 2f, y - offset - bitmap.getHeight(),
+					x + bitmap.getWidth() / 2f, y - offset);
+			boolean overlaps = false;
+			for (RectF other : placed) {
+				if (RectF.intersects(other, rect)) {
+					overlaps = true;
+					break;
+				}
+			}
+			if (overlaps) {
+				continue;
+			}
+			placed.add(rect);
+			MapMarkerBuilder builder = new MapMarkerBuilder();
+			builder.setBaseOrder(getPointsOrder() - 900);
+			builder.setIsAccuracyCircleSupported(false);
+			builder.setPinIcon(NativeUtilities.createSkImageFromBitmap(bitmap));
+			builder.setPinIconVerticalAlignment(net.osmand.core.jni.MapMarker.PinIconVerticalAlignment.Top);
+			builder.setPinIconHorisontalAlignment(net.osmand.core.jni.MapMarker.PinIconHorisontalAlignment.CenterHorizontal);
+			builder.setPinIconOffset(new PointI(0, -offset));
+			builder.setPosition(new PointI(Utilities.get31TileNumberX(point.getLon()), Utilities.get31TileNumberY(point.getLat())));
+			builder.buildAndAddToCollection(labelBubblesCollection);
+		}
+	}
+
+	@NonNull
+	private TrackLabelValues createLabelValues(@NonNull SelectedGpxFile selectedGpxFile, @NonNull List<GpxDisplayItem> items) {
+		GpxTrackAnalysis fullAnalysis = selectedGpxFile.getAvailableFullTrackAnalysisToDisplay(app);
+		if (fullAnalysis == null) {
+			selectedGpxFile.requestFullTrackAnalysisToDisplay(app);
+		}
+		return new TrackLabelValues(app, items, fullAnalysis);
+	}
+
+	@Nullable
+	private Bitmap getBubbleIcon(int iconId, int color, int size) {
+		int key = iconId * 31 + color;
+		Bitmap bitmap = bubbleIcons.get(key);
+		if (bitmap == null || bitmap.getWidth() != size) {
+			Drawable drawable = app.getUIUtilities().getPaintedIcon(iconId, color | 0xFF000000);
+			if (drawable == null) {
+				return null;
+			}
+			bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+			Canvas iconCanvas = new Canvas(bitmap);
+			drawable.setBounds(0, 0, size, size);
+			drawable.draw(iconCanvas);
+			bubbleIcons.put(key, bitmap);
+		}
+		return bitmap;
 	}
 
 	private void drawDirectionArrows(Canvas canvas, RotatedTileBox tileBox, List<SelectedGpxFile> selectedGPXFiles,
