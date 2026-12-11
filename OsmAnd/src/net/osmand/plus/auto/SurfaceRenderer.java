@@ -81,12 +81,6 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	private SurfaceRendererCallback callback;
 
-	private static final float surfaceWidthMultiply = 0.5f;
-	private int surfaceAdditionalWidth = 0;
-	// Ratios are calculated dynamically using surfaceWidthMultiply
-	private float minRatio = 0.5f;
-	private float maxRatio = 0.5f;
-
 	public void setCallback(@Nullable SurfaceRendererCallback callback) {
 		this.callback = callback;
 	}
@@ -97,15 +91,8 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 	}
 
 	private void setupSurfaceView(@NonNull SurfaceContainer surfaceContainer) {
-		if (getApp().useOpenGlRenderer()) {
-			surfaceAdditionalWidth = (int) ((float) surfaceContainer.getWidth() * surfaceWidthMultiply);
-		}
-
-		surfaceView.setSurfaceParams(surfaceContainer.getWidth() + surfaceAdditionalWidth,
-				surfaceContainer.getHeight(), surfaceContainer.getDpi());
-
-		minRatio = (1f - surfaceWidthMultiply) / 2.0f;
-		maxRatio = 1f - (1f - surfaceWidthMultiply) / 2.0f;
+		surfaceView.setSurfaceParams(surfaceContainer.getWidth(), surfaceContainer.getHeight(),
+				surfaceContainer.getDpi());
 	}
 
 	private void changeVisibleArea(@NonNull Rect visibleArea) {
@@ -122,20 +109,11 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 			int centerX = visibleArea.centerX();
 			cachedRatioX = (float) centerX / containerWidth;
-
-			float cameraCenterShiftX = 0.5f;
 			if (offscreenMapRendererView != null) {
-				float dRatio = 0.5f + (1.0f - surfaceWidthMultiply) * (((1.0f - maxRatio) + minRatio) * 0.5f);
-
-				if (cachedRatioX < minRatio) {
-					cameraCenterShiftX = 0.5f - (minRatio - cachedRatioX) * dRatio;
-					cachedRatioX = minRatio;
-				} else if (cachedRatioX > maxRatio) {
-					cameraCenterShiftX = 0.5f + (cachedRatioX - maxRatio) * dRatio;
-					cachedRatioX = maxRatio;
-				}
-			} else {
-				cameraCenterShiftX = cachedRatioX;
+				// Put the vanishing point of the 3D view above the position arrow, so that the road straight
+				// ahead goes straight up from it. Set before the arrow moves, so no frame has the new arrow
+				// position with the old perspective
+				offscreenMapRendererView.setProjectionCenterShift(centerX - containerWidth / 2f);
 			}
 
 			float ratioY = cachedRatioY;
@@ -146,7 +124,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 				cachedRatioY = ratioY;
 				cachedDefaultRatioY = defaultRatioY;
 			}
-			displayPositionManager.setCustomMapRatio(cameraCenterShiftX, ratioY);
+			displayPositionManager.setCustomMapRatio(cachedRatioX, ratioY);
 		}
 		renderFrame();
 	}
@@ -162,7 +140,17 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 				SurfaceRenderer.this.surfaceContainer = surfaceContainer;
 				surface = surfaceContainer.getSurface();
+				boolean resized = offscreenMapRendererView != null
+						&& (offscreenMapRendererView.getWindowWidth() != surfaceContainer.getWidth()
+						|| offscreenMapRendererView.getWindowHeight() != surfaceContainer.getHeight()
+						|| surfaceView.getDpi() != surfaceContainer.getDpi());
 				setupSurfaceView(surfaceContainer);
+				if (resized) {
+					// The pixel buffer of the offscreen renderer gets its size once, in setupRenderer(): a surface
+					// of another size or dpi needs a new view, which takes the native renderer over
+					stopOffscreenRenderer();
+					setupOffscreenRenderer();
+				}
 
 				if (cachedVisibleArea != null) {
 					changeVisibleArea(cachedVisibleArea);
@@ -544,11 +532,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 			darkMode = newDarkMode;
 			drawSettings = new DrawSettings(newDarkMode, updateVectorRendering);
 			if (offscreenMapRendererView != null) {
-				float leftOffset = 0.0f;
-				if (surfaceAdditionalWidth != 0) {
-					leftOffset = -surfaceAdditionalWidth * ((maxRatio - cachedRatioX) / (maxRatio - minRatio));
-				}
-				canvas.drawBitmap(offscreenMapRendererView.getBitmap(), leftOffset, 0, null);
+				canvas.drawBitmap(offscreenMapRendererView.getBitmap(), 0, 0, null);
 			}
 			mapView.drawOverMap(canvas, tileBox, drawSettings);
 			SurfaceRendererCallback callback = this.callback;
@@ -572,10 +556,6 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	public double getVisibleAreaWidth() {
 		return visibleArea != null ? visibleArea.width() : 0f;
-	}
-
-	public int getSurfaceAdditionalWidth() {
-		return surfaceAdditionalWidth;
 	}
 
 	private boolean isNightMode() {

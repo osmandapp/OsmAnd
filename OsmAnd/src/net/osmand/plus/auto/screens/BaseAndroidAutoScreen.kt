@@ -130,9 +130,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 			if (!mapRect.hasInitialState()) {
 				val mapView = app.osmandMap.mapView
 				val tb = RotatedTileBox(mapView.rotatedTileBox)
-				val surfaceAdditionalWidth = surfaceRenderer.surfaceAdditionalWidth
-				val adjustedPixWidth = tb.pixWidth - surfaceAdditionalWidth
-				tb.setPixelDimensions(adjustedPixWidth, tb.pixHeight, surfaceRenderer.cachedRatioX, surfaceRenderer.cachedRatioY)
+				tb.setPixelDimensions(tb.pixWidth, tb.pixHeight, surfaceRenderer.cachedRatioX, surfaceRenderer.cachedRatioY)
 				tb.rotate = 0f;
 				tb.setZoomAndAnimation(tb.zoom, 0.0, 0.0);
 //				tb.mapDensity = surfaceRenderer.density.toDouble() * app.settings.MAP_DENSITY.get();
