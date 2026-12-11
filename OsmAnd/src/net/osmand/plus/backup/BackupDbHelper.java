@@ -136,7 +136,7 @@ public class BackupDbHelper {
 		SQLiteConnection db = openConnection(false);
 		if (db != null) {
 			try {
-				for (String name : normalizer.getNameForms(info.getName())) {
+				for (String name : getStoredNames(db, info.getType(), info.getName())) {
 					db.execSQL("DELETE FROM " + UPLOADED_FILES_TABLE_NAME + " WHERE " +
 									UPLOADED_FILE_COL_TYPE + " = ? AND " + UPLOADED_FILE_COL_NAME + " = ?",
 							new Object[] {info.getType(), name});
@@ -147,6 +147,34 @@ public class BackupDbHelper {
 			return true;
 		}
 		return false;
+	}
+
+	// every row with the same normalized name, as sync matches them
+	@NonNull
+	private List<String> getStoredNames(@NonNull SQLiteConnection db, @NonNull String type, @NonNull String name) {
+		List<String> forms = normalizer.getNameForms(name);
+		if (forms.size() == 1) {
+			return forms;
+		}
+		String normalizedName = normalizer.normalize(name);
+		List<String> names = new ArrayList<>();
+		SQLiteCursor query = db.rawQuery(
+				"SELECT " + UPLOADED_FILE_COL_NAME +
+						" FROM " + UPLOADED_FILES_TABLE_NAME +
+						" WHERE " + UPLOADED_FILE_COL_TYPE + " = ?",
+				new String[] {type});
+		if (query != null && query.moveToFirst()) {
+			do {
+				String storedName = query.getString(0);
+				if (normalizedName.equals(normalizer.normalize(storedName))) {
+					names.add(storedName);
+				}
+			} while (query.moveToNext());
+		}
+		if (query != null) {
+			query.close();
+		}
+		return names;
 	}
 
 	public boolean removeUploadedFileInfos() {
