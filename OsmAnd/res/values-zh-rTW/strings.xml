@@ -5375,4 +5375,12 @@
     <string name="fullscreen_mode_navigation_bar">導覽列</string>
     <string name="fullscreen_mode_navigation_bar_descr">返回、首頁、近期</string>
     <string name="fullscreen_mode_bars_footer">從螢幕邊緣向內滑動，即可暫時顯示隱藏的工具列。輕點地圖即可恢復原狀。</string>
+    <string name="gps_status_reset_app_choice">重設記取的 app</string>
+    <string name="vessel_parameters">油箱數據</string>
+    <string name="storage_unavailable_title">無法開啟資料資料夾</string>
+    <string name="storage_unavailable_description">OsmAnd 開始時無法接線 %1$s，暫時使用內部儲存空間。雲端同步已經暫停，恢復連線到資料夾的連結與重開 OsmAnd。</string>
+    <string name="storage_unavailable_cloud_description">由於 app 啟動時無法連接資料資料夾，雲端同步已經暫停。恢復連線與重開 OsmAnd。</string>
+    <string name="tiles_failed">失敗</string>
+    <string name="download_complete_with_errors">下載完成但有錯誤發生</string>
+    <string name="tiles_server_not_responding">伺服器無回應，重試中…</string>
 </resources>
