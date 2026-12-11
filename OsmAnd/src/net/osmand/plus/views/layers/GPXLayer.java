@@ -1434,6 +1434,8 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 					|| mapActivityInvalidated || invalidated || newTsRenderer || !renderedSegments.contains(ts);
 			if (ts.getRenderer() instanceof RenderableSegment renderableSegment) {
 				updated |= renderableSegment.setTrackParams(color, width, coloringType, routeIndoAttribute, colorPalette);
+				TrackDrawInfo drawInfo = appearanceHelper.getTrackDrawInfoForTrack(gpxFile);
+				updated |= renderableSegment.setHighlightedRouteInfoValue(drawInfo != null ? drawInfo.getHighlightedRouteInfoValue() : null);
 				boolean lineStyleAvailable = selected && coloringType.isTrackSolid()
 						&& !track3DStyle.getVisualizationType().is3dType();
 				GpxLineStyleType lineStyleType = lineStyleAvailable

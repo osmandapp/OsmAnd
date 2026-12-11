@@ -37,6 +37,14 @@ public class GpxGeometryWay extends MultiColoringGeometryWay<GpxGeometryWayConte
 		super(context, new GpxGeometryWayDrawer(context));
 	}
 
+	public void setHighlightedRouteInfoValue(@Nullable String value) {
+		if (!Algorithms.objectEquals(highlightedRouteInfoValue, value)) {
+			highlightedRouteInfoValue = value;
+			coloringChanged = true;
+			resetSymbolProviders();
+		}
+	}
+
 	public void setTrackStyleParams(int trackColor,
 	                                float trackWidth,
 	                                @Nullable float[] dashPattern,

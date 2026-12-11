@@ -104,6 +104,8 @@ public class TrackDetailsMenu {
 	private Location myLocation;
 
 	private boolean fitTrackOnMapForbidden;
+	@Nullable
+	private TrackRoadAttributes roadAttributes;
 
 	@Nullable
 	public MapActivity getMapActivity() {
@@ -307,6 +309,11 @@ public class TrackDetailsMenu {
 			TrackDetailsToolbarController toolbarController = this.toolbarController;
 			if (toolbarController != null) {
 				mapActivity.hideTopToolbar(toolbarController);
+			}
+			if (roadAttributes != null) {
+				roadAttributes.removeViews();
+				roadAttributes.restoreMapColoring();
+				roadAttributes = null;
 			}
 			mapActivity.getMapLayers().getContextMenuLayer().exitGpxDetailsMode();
 			mapActivity.getMapLayers().getGpxLayer().setTrackChartPoints(null);
@@ -532,6 +539,9 @@ public class TrackDetailsMenu {
 
 		Highlight[] highlights = chart.getHighlighted();
 		LatLon location = null;
+		if (roadAttributes != null) {
+			roadAttributes.onChartHighlight(chart, highlights != null && highlights.length > 0 ? highlights[0].getX() : null);
+		}
 
 		TrackChartPoints trackChartPoints = this.trackChartPoints;
 		if (trackChartPoints == null) {
@@ -648,7 +658,9 @@ public class TrackDetailsMenu {
 
 			@Override
 			public void onNothingSelected() {
-
+				if (roadAttributes != null) {
+					roadAttributes.onChartHighlight(chart, null);
+				}
 			}
 		});
 
@@ -750,6 +762,7 @@ public class TrackDetailsMenu {
 			return Float.compare(dataSet2.getPriority(), dataSet1.getPriority());
 		});
 		chart.setData(new LineData(dataSets));
+		updateRoadAttributes(app, chart, gpxItem, nightMode);
 		updateChart(chart);
 
 		View yAxis = parentView.findViewById(R.id.y_axis);
@@ -793,6 +806,25 @@ public class TrackDetailsMenu {
 		}
 
 		refreshChart(chart, forceFitTrackOnMap, true);
+	}
+
+	private void updateRoadAttributes(@NonNull OsmandApplication app, @NonNull ElevationChart chart,
+	                                  @NonNull GpxDisplayItem gpxItem, boolean nightMode) {
+		if (roadAttributes == null) {
+			roadAttributes = new TrackRoadAttributes(app);
+		}
+		TrackRoadAttributes attributes = roadAttributes;
+		attributes.setOnChanged(() -> {
+			update();
+			return kotlin.Unit.INSTANCE;
+		});
+		attributes.load(getTrackSegment(chart), nightMode);
+		attributes.bindViews(chart, nightMode);
+		attributes.applyFill(chart, gpxItem.chartAxisType == GPXDataSetAxisType.DISTANCE);
+		if (attributes.hasData()) {
+			GpxFile gpxFile = gpxItem.group != null ? gpxItem.group.getGpxFile() : null;
+			attributes.applyMapColoring(gpxFile);
+		}
 	}
 
 	private GraphModeListener getGraphModeListener(@NonNull GpxTrackAnalysis analysis, @NonNull GpxDisplayItem item){
