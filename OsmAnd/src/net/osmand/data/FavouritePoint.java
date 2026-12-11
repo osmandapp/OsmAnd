@@ -189,6 +189,10 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		this.color = color;
 	}
 
+	/**
+	 * Whether the favorite is shown on the map: its folder and all parent folders are shown. Favorites files keep the
+	 * folder's own flag instead ({@link net.osmand.plus.myplaces.favorites.FavoriteGroup#toWpt}).
+	 */
 	public boolean isVisible() {
 		return visible;
 	}
