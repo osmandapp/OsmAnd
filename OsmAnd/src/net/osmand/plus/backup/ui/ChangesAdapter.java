@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.backup.CloudFileNameNormalizer;
 import net.osmand.plus.backup.SyncBackupTask.OnBackupSyncListener;
 import net.osmand.plus.backup.ui.ChangesFragment.RecentChangesType;
 import net.osmand.plus.backup.ui.ChangesTabFragment.CloudChangeItem;
@@ -164,8 +165,9 @@ public class ChangesAdapter extends RecyclerView.Adapter<ViewHolder> implements 
 
 	@Nullable
 	private CloudChangeItem getChangeItem(@NonNull String type, @NonNull String fileName) {
+		CloudFileNameNormalizer normalizer = app.getBackupHelper().getFileNameNormalizer();
 		for (CloudChangeItem item : cloudChangeItems) {
-			if (Algorithms.stringsEqual(item.fileName, fileName)
+			if (normalizer.isSameName(item.fileName, fileName)
 					&& item.settingsItem.getType() == SettingsItemType.fromName(type)) {
 				return item;
 			}

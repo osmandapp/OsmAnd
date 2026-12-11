@@ -66,6 +66,8 @@ public abstract class BaseDeleteFilesCommand extends BackupCommand {
 			parameters.put("type", remoteFile.getType());
 			if (byVersion) {
 				parameters.put("updatetime", String.valueOf(remoteFile.getUpdatetimems()));
+			} else {
+				parameters.put("normalizeName", "true");
 			}
 			Request r = new Request(byVersion ? DELETE_FILE_VERSION_URL : DELETE_FILE_URL, parameters, null, false, true);
 			tasks.add(new DeleteRemoteFileTask(getApp(), r, remoteFile, byVersion));

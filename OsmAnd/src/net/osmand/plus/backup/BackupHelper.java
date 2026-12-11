@@ -110,11 +110,12 @@ public class BackupHelper {
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
 	private final BackupDbHelper dbHelper;
+	private final CloudFileNameNormalizer fileNameNormalizer = new CloudFileNameNormalizer();
 	private final BackupExecutor executor;
 	private List<OnPrepareBackupListener> prepareBackupListeners = new ArrayList<>();
 
 	private PrepareBackupTask prepareBackupTask;
-	private PrepareBackupResult backup = new PrepareBackupResult(false);
+	private PrepareBackupResult backup = new PrepareBackupResult(false, fileNameNormalizer);
 	private long maximumAccountSize;
 
 	private final BackupListeners backupListeners = new BackupListeners();
@@ -123,7 +124,7 @@ public class BackupHelper {
 		this.app = app;
 		this.executor = new BackupExecutor(app);
 		this.settings = app.getSettings();
-		this.dbHelper = new BackupDbHelper(app);
+		this.dbHelper = new BackupDbHelper(app, fileNameNormalizer);
 	}
 
 	@NonNull
@@ -139,6 +140,11 @@ public class BackupHelper {
 	@NonNull
 	public BackupDbHelper getDbHelper() {
 		return dbHelper;
+	}
+
+	@NonNull
+	public CloudFileNameNormalizer getFileNameNormalizer() {
+		return fileNameNormalizer;
 	}
 
 	@NonNull
@@ -466,6 +472,7 @@ public class BackupHelper {
 		params.put("deviceid", getDeviceId());
 		params.put("accessToken", getAccessToken());
 		params.put("name", fileName);
+		params.put("normalizeName", "true");
 		params.put("type", type);
 		params.put("clienttime", String.valueOf(clienttime));
 		params.put("autoSync", String.valueOf(autoSync));
@@ -751,10 +758,8 @@ public class BackupHelper {
 	}
 
 	@SuppressLint("StaticFieldLeak")
-	void generateBackupInfo(@NonNull Map<String, LocalFile> localFiles,
-			@NonNull Map<String, RemoteFile> uniqueRemoteFiles,
-			@NonNull Map<String, RemoteFile> deletedRemoteFiles,
+	void generateBackupInfo(@NonNull PrepareBackupResult backup,
 			boolean autoSync, @Nullable OnGenerateBackupInfoListener listener) {
-		OsmAndTaskManager.executeTask(new GenerateBackupInfoTask(app, localFiles, uniqueRemoteFiles, deletedRemoteFiles, autoSync, listener), executor);
+		OsmAndTaskManager.executeTask(new GenerateBackupInfoTask(app, backup, autoSync, listener), executor);
 	}
 }

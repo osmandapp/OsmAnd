@@ -173,7 +173,9 @@ public class BackupExporter extends Exporter {
 					}
 				}
 				if (!Algorithms.isEmpty(remoteFiles)) {
-					backupHelper.deleteFilesSync(remoteFiles, false, AsyncTask.THREAD_POOL_EXECUTOR, listener);
+					// the server deletes every name form, so one request per name is enough
+					List<RemoteFile> newestForms = new ArrayList<>(backupHelper.getFileNameNormalizer().normalizeRemoteFiles(remoteFiles).values());
+					backupHelper.deleteFilesSync(newestForms, false, AsyncTask.THREAD_POOL_EXECUTOR, listener);
 				}
 			}
 		} catch (UserNotRegisteredException e) {
@@ -280,7 +282,11 @@ public class BackupExporter extends Exporter {
 		String type = item.getType().name();
 		ExportType exportType = ExportType.findBy(item);
 		if (exportType != null && !backupHelper.getVersionHistoryTypePref(exportType).get()) {
-			RemoteFile remoteFile = backupHelper.getBackup().getRemoteFile(type, fileName);
+			PrepareBackupResult backup = backupHelper.getBackup();
+			RemoteFile remoteFile = backup.getRemoteFile(type, fileName);
+			if (remoteFile == null) {
+				remoteFile = backup.getNormalizedRemoteFile(type, fileName);
+			}
 			if (remoteFile != null) {
 				oldFilesToDelete = CollectionUtils.addToList(oldFilesToDelete, remoteFile);
 			}

@@ -15,6 +15,7 @@ import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.settings.backend.backup.SettingsItemWriter;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.shared.gpx.GpxFile;
+import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 
 import org.json.JSONException;
@@ -121,11 +122,15 @@ public abstract class SettingsItem {
 		// Case: this.fileName could be a folder so all remote files will be collected for it ?
 		// + Subfolder check correct
 		// - Where is type prefix ? filename same for different types
-		fileName = BackupUtils.removeLeadingSlash(fileName);
+		fileName = KUnicode.INSTANCE.normalizeNFC(BackupUtils.removeLeadingSlash(fileName));
 		String name = BackupUtils.removeLeadingSlash(getFileName());
-		return name != null && (name.endsWith(fileName)
+		if (name == null) {
+			return false;
+		}
+		name = KUnicode.INSTANCE.normalizeNFC(name);
+		return name.endsWith(fileName)
 				|| (fileName.length() > name.length() && fileName.startsWith(name)
-				&& fileName.charAt(name.length()) == File.separatorChar));
+				&& fileName.charAt(name.length()) == File.separatorChar);
 	}
 
 	public boolean shouldReadOnCollecting() {

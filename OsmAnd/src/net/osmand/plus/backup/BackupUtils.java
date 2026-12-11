@@ -66,10 +66,11 @@ public class BackupUtils {
 	}
 
 	@NonNull
-	public static List<SettingsItem> getItemsForRestore(@Nullable BackupInfo info, @NonNull List<SettingsItem> settingsItems) {
+	public static List<SettingsItem> getItemsForRestore(@NonNull CloudFileNameNormalizer normalizer,
+			@Nullable BackupInfo info, @NonNull List<SettingsItem> settingsItems) {
 		List<SettingsItem> items = new ArrayList<>();
 		if (info != null) {
-			Map<RemoteFile, SettingsItem> restoreItems = getRemoteFilesSettingsItems(settingsItems, info.filteredFilesToDownload, false);
+			Map<RemoteFile, SettingsItem> restoreItems = getRemoteFilesSettingsItems(normalizer, settingsItems, info.filteredFilesToDownload, false);
 			for (SettingsItem restoreItem : restoreItems.values()) {
 				if (restoreItem instanceof CollectionSettingsItem) {
 					CollectionSettingsItem<?> settingsItem = (CollectionSettingsItem<?>) restoreItem;
@@ -85,24 +86,28 @@ public class BackupUtils {
 	}
 
 	@NonNull
-	public static Map<RemoteFile, SettingsItem> getItemsMapForRestore(@Nullable BackupInfo info, @NonNull List<SettingsItem> settingsItems) {
+	public static Map<RemoteFile, SettingsItem> getItemsMapForRestore(@NonNull CloudFileNameNormalizer normalizer,
+			@Nullable BackupInfo info, @NonNull List<SettingsItem> settingsItems) {
 		Map<RemoteFile, SettingsItem> itemsForRestore = new HashMap<>();
 		if (info != null) {
-			itemsForRestore.putAll(getRemoteFilesSettingsItems(settingsItems, info.filteredFilesToDownload, false));
+			itemsForRestore.putAll(getRemoteFilesSettingsItems(normalizer, settingsItems, info.filteredFilesToDownload, false));
 		}
 		return itemsForRestore;
 	}
 
 	@NonNull
-	public static Map<RemoteFile, SettingsItem> getRemoteFilesSettingsItems(@NonNull List<SettingsItem> items,
-			@NonNull List<RemoteFile> remoteFiles, boolean infoFiles) {
+	public static Map<RemoteFile, SettingsItem> getRemoteFilesSettingsItems(@NonNull CloudFileNameNormalizer normalizer,
+			@NonNull List<SettingsItem> items, @NonNull List<RemoteFile> remoteFiles, boolean infoFiles) {
 		Map<RemoteFile, SettingsItem> res = new LinkedHashMap<>();
 		Map<String, SettingsItem> settingsItemMap = new HashMap<>();
+		Map<String, SettingsItem> normalizedSettingsItemMap = new HashMap<>();
 		List<FileSettingsItem> subtypeFolders = new ArrayList<>();
 		String DELIMETER = "___";
 		for (SettingsItem item : items) {
 			String itemFileName = getItemFileName(item);
-			settingsItemMap.put(item.getType().name() + DELIMETER + itemFileName, item);
+			String itemKey = item.getType().name() + DELIMETER + itemFileName;
+			settingsItemMap.put(itemKey, item);
+			normalizedSettingsItemMap.putIfAbsent(normalizer.normalize(itemKey), item);
 			// Commits FileSettingsItem introduced likely are related to TTS / Voice configuration (folders)
 			// https://github.com/osmandapp/OsmAnd/commit/ba750f9df87057da268b36e0d32b8c1996f4023a
 			// https://github.com/osmandapp/OsmAnd/commit/bf93162bd13ef7ab16622bb662c953e931c34a21
@@ -119,7 +124,11 @@ public class BackupUtils {
 			if (infoFiles && name.endsWith(BackupHelper.INFO_EXT)) {
 				name = name.substring(0, name.length() - BackupHelper.INFO_EXT.length());
 			}
-			SettingsItem item = settingsItemMap.get(type + DELIMETER + name);
+			String fileKey = type + DELIMETER + name;
+			SettingsItem item = settingsItemMap.get(fileKey);
+			if (item == null) {
+				item = normalizedSettingsItemMap.get(normalizer.normalize(fileKey));
+			}
 			if (item != null) {
 				res.put(file, item);
 			} else {

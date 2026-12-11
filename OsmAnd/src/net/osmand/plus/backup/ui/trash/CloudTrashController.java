@@ -17,6 +17,7 @@ import net.osmand.plus.backup.BackupError;
 import net.osmand.plus.backup.BackupHelper;
 import net.osmand.plus.backup.BackupInfo;
 import net.osmand.plus.backup.BackupListeners.OnDeleteFilesListener;
+import net.osmand.plus.backup.CloudFileNameNormalizer;
 import net.osmand.plus.backup.LocalFile;
 import net.osmand.plus.backup.NetworkSettingsHelper;
 import net.osmand.plus.backup.PrepareBackupResult;
@@ -35,6 +36,7 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -85,19 +87,31 @@ public class CloudTrashController {
 
 	@NonNull
 	public List<TrashItem> collectTrashItems() {
-		List<TrashItem> items = new ArrayList<>();
+		Map<String, TrashItem> items = new HashMap<>();
 		PrepareBackupResult backup = backupHelper.getBackup();
+		CloudFileNameNormalizer normalizer = backupHelper.getFileNameNormalizer();
 		Map<String, RemoteFile> oldFiles = backup.getRemoteFiles(OLD);
 		Map<String, RemoteFile> deletedFiles = backup.getRemoteFiles(DELETED);
 		if (deletedFiles != null && oldFiles != null) {
 			for (Map.Entry<String, RemoteFile> entry : deletedFiles.entrySet()) {
 				RemoteFile oldFile = oldFiles.get(entry.getKey());
 				if (oldFile != null) {
-					items.add(new TrashItem(oldFile, entry.getValue()));
+					RemoteFile deletedFile = entry.getValue();
+					String key = normalizer.getNormalizedPath(deletedFile);
+					TrashItem existing = items.get(key);
+					if (normalizer.isPreferred(deletedFile, existing != null ? existing.deletedFile : null)) {
+						TrashItem item = new TrashItem(oldFile, deletedFile);
+						if (existing != null) {
+							item.deletedFiles.addAll(existing.deletedFiles);
+						}
+						items.put(key, item);
+					} else {
+						existing.deletedFiles.add(deletedFile);
+					}
 				}
 			}
 		}
-		return items;
+		return new ArrayList<>(items.values());
 	}
 
 	public void showClearConfirmationDialog() {
@@ -123,7 +137,7 @@ public class CloudTrashController {
 		}
 		try {
 			String message = app.getString(R.string.shared_string_is_deleted, item.getName(app));
-			backupHelper.emptyTrash(Collections.singletonList(item.deletedFile), new TrashDeletionListener(message));
+			backupHelper.emptyTrash(item.deletedFiles, new TrashDeletionListener(message));
 		} catch (UserNotRegisteredException e) {
 			log.error(e);
 		}
@@ -135,7 +149,8 @@ public class CloudTrashController {
 			log.error("Failed to download item: " + item.oldFile.getName() + ", SettingsItem is null");
 			return;
 		}
-		LocalFile localFile = backupHelper.getBackup().getLocalFiles().get(item.oldFile.getTypeNamePath());
+		Map<String, LocalFile> localFiles = backupHelper.getBackup().getNormalizedLocalFiles();
+		LocalFile localFile = localFiles.get(backupHelper.getFileNameNormalizer().getNormalizedPath(item.oldFile));
 		if (localFile != null) {
 			FragmentManager manager = fragment.getFragmentManager();
 			if (manager != null) {
@@ -159,9 +174,8 @@ public class CloudTrashController {
 			return;
 		}
 		try {
-			List<RemoteFile> files = Collections.singletonList(item.deletedFile);
 			String message = app.getString(R.string.cloud_item_restored, item.getName(app));
-			backupHelper.deleteFiles(files, true, new TrashDeletionListener(message));
+			backupHelper.deleteFiles(item.deletedFiles, true, new TrashDeletionListener(message));
 		} catch (UserNotRegisteredException e) {
 			log.error(e);
 		}
@@ -170,9 +184,7 @@ public class CloudTrashController {
 	public void clearTrash() {
 		List<RemoteFile> files = new ArrayList<>();
 		for (TrashItem item : collectTrashItems()) {
-			if (item.deletedFile != null) {
-				files.add(item.deletedFile);
-			}
+			files.addAll(item.deletedFiles);
 		}
 		try {
 			String message = app.getString(R.string.trash_is_empty);

@@ -176,7 +176,9 @@ final class FavoritesBackupMerger {
 		if (!new File(fileName).getName().equals(fileName)) {
 			return null;
 		}
-		return new File(new File(app.getNoBackupFilesDir(), SNAPSHOT_DIR), fileName);
+		CloudFileNameNormalizer normalizer = app.getBackupHelper().getFileNameNormalizer();
+		File snapshotDir = new File(app.getNoBackupFilesDir(), SNAPSHOT_DIR);
+		return normalizer.createExistingLocalNames().fileToWrite(new File(snapshotDir, normalizer.normalize(fileName)));
 	}
 
 	@Nullable
