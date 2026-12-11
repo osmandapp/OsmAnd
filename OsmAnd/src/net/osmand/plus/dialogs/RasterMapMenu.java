@@ -73,7 +73,9 @@ public class RasterMapMenu {
 
 		String mapSourceTitle = mapTypePreference.get();
 		if (mapSourceTitle != null) {
-			mapSourceTitle = settings.getTileSourceTitle(mapSourceTitle);
+			mapSourceTitle = type == RasterMapType.OVERLAY
+					? plugin.getSelectedOverlaysTitle()
+					: settings.getTileSourceTitle(mapSourceTitle);
 		}
 
 		boolean mapSelected = mapSourceTitle != null;
