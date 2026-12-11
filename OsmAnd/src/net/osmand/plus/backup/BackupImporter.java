@@ -125,13 +125,18 @@ class BackupImporter {
 		operationLog.startOperation();
 		List<ItemFileImportTask> tasks = new ArrayList<>();
 		Map<RemoteFile, SettingsItem> remoteFileItems = new LinkedHashMap<>();
+		Map<String, SettingsItem> itemsByFileName = new HashMap<>();
+		for (SettingsItem settingsItem : items) {
+			String fileName = BackupUtils.removeLeadingSlash(settingsItem.getFileName());
+			if (fileName != null) {
+				itemsByFileName.putIfAbsent(fileName, settingsItem);
+			}
+		}
 		for (RemoteFile remoteFile : remoteFiles) {
-			for (SettingsItem settingsItem : items) {
-				String fileName = remoteFile.item != null ? remoteFile.item.getFileName() : null;
-				if (fileName != null && settingsItem.applyFileName(fileName)) {
-					remoteFileItems.put(remoteFile, settingsItem);
-					break;
-				}
+			String fileName = remoteFile.item != null ? remoteFile.item.getFileName() : null;
+			SettingsItem item = fileName != null ? getImportItem(items, itemsByFileName, fileName) : null;
+			if (item != null) {
+				remoteFileItems.put(remoteFile, item);
 			}
 		}
 		Collection<RemoteFile> preferredForms = normalizer.normalizeRemoteFiles(remoteFileItems.keySet()).values();
@@ -157,6 +162,22 @@ class BackupImporter {
 			backupHelper.updateBackupDownloadTime();
 		}
 		operationLog.finishOperation();
+	}
+
+	// the item of the same name form first, so a track keeps the .info of its own form
+	@Nullable
+	private SettingsItem getImportItem(@NonNull List<SettingsItem> items, @NonNull Map<String, SettingsItem> itemsByFileName,
+	                                   @NonNull String fileName) {
+		SettingsItem item = itemsByFileName.get(BackupUtils.removeLeadingSlash(fileName));
+		if (item != null) {
+			return item;
+		}
+		for (SettingsItem settingsItem : items) {
+			if (settingsItem.applyFileName(fileName)) {
+				return settingsItem;
+			}
+		}
+		return null;
 	}
 
 	private void importItemFile(@NonNull RemoteFile remoteFile, @NonNull SettingsItem item, boolean forceReadData) {
@@ -376,11 +397,11 @@ class BackupImporter {
 		}
 	}
 
-	// the info is only read from its temp file, so a name too long for the device is replaced by its hash
+	// hashed if too long or written in two Unicode forms, which are one file on the device
 	@NonNull
 	private File getInfoTempFile(@NonNull File tempDir, @NonNull RemoteFile remoteFile) {
 		String fileName = remoteFile.getTypeNamePath();
-		if (BackupUtils.isFileNameTooLong(fileName)) {
+		if (BackupUtils.isFileNameTooLong(fileName) || normalizer.getNameForms(fileName).size() > 1) {
 			fileName = remoteFile.getType() + "/" + DigestUtils.md5Hex(fileName) + INFO_EXT;
 		}
 		return new File(tempDir, fileName);
