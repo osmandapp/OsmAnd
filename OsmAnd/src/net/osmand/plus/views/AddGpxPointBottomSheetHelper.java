@@ -66,11 +66,7 @@ public class AddGpxPointBottomSheetHelper implements OnDismissListener {
 				}
 			}
 		});
-		view.findViewById(R.id.cancel_button).setOnClickListener(v -> {
-			hide();
-			menuLayer.cancelAddGpxPoint();
-			onClose();
-		});
+		view.findViewById(R.id.cancel_button).setOnClickListener(v -> close());
 	}
 
 	public void onDraw(@NonNull RotatedTileBox tileBox) {
@@ -108,6 +104,12 @@ public class AddGpxPointBottomSheetHelper implements OnDismissListener {
 		exitApplyPositionMode();
 		view.setVisibility(View.GONE);
 		onVisibilityChange();
+	}
+
+	public void close() {
+		hide();
+		menuLayer.cancelAddGpxPoint();
+		onClose();
 	}
 
 	private void onVisibilityChange() {

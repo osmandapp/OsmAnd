@@ -28,7 +28,6 @@ import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.helpers.MapDisplayPositionManager.BoundsChangeListener;
 import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
-import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
@@ -66,20 +65,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		mapActivity.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				if (menu.isVisible()) {
-					menu.hide(true);
-
-					MapContextMenu contextMenu = mapActivity.getContextMenu();
-					if (contextMenu.isActive() && contextMenu.getPointDescription() != null
-							&& contextMenu.getPointDescription().isGpxPoint()) {
-						contextMenu.show();
-					} else {
-						TrackMenuFragment fragment = mapActivity.getFragmentsHelper().getTrackMenuFragment();
-						if (fragment != null) {
-							fragment.show();
-						} else {
-							mapActivity.launchPrevActivityIntent();
-						}
-					}
+					menu.close(true);
 				}
 			}
 		});
@@ -120,7 +106,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 			});
 		}
 		if (closeButton != null) {
-			closeButton.setOnClickListener(v -> menu.hide(false));
+			closeButton.setOnClickListener(v -> menu.close(false));
 		}
 
 		MapContextMenu contextMenu = mapActivity.getContextMenu();
@@ -162,7 +148,7 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	public void onResume() {
 		super.onResume();
 		if (menu == null || menu.getGpxItem() == null) {
-			dismiss(false);
+			dismiss(false, true);
 		} else {
 			menu.onShow();
 		}
@@ -259,9 +245,9 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		applyDayNightMode();
 	}
 
-	public void dismiss(boolean backPressed) {
+	public void dismiss(boolean backPressed, boolean clearPrevActivityIntent) {
 		callMapActivity(mapActivity -> {
-			if (!backPressed) {
+			if (clearPrevActivityIntent) {
 				MapActivity.clearPrevActivityIntent();
 			}
 			try {
