@@ -164,6 +164,14 @@ class GpxDataItem private constructor(
 				}
 			}
 
+			GpxParameter.SPLIT_LABELS -> {
+				setParameter(GpxParameter.SPLIT_LABELS, gpxFile.getSplitLabels())
+			}
+
+			GpxParameter.SPLIT_LABEL_MAIN -> {
+				setParameter(GpxParameter.SPLIT_LABEL_MAIN, gpxFile.getSplitLabelMain())
+			}
+
 			GpxParameter.COLORING_TYPE -> {
 				if (!gpxFile.getColoringType().isNullOrEmpty()) {
 					setParameter(GpxParameter.COLORING_TYPE, gpxFile.getColoringType())

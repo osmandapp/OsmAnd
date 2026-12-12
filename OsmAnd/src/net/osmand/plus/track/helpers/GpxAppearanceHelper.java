@@ -84,6 +84,35 @@ public class GpxAppearanceHelper {
 		return hasTrackDrawInfoForTrack(gpxFile) ? trackDrawInfo : null;
 	}
 
+	/** The data types drawn above each split label, as a comma-separated list; null or empty means the plain label. */
+	@Nullable
+	public String getSplitLabelsForTrack(@NonNull GpxFile gpxFile, @Nullable GpxDataItem gpxItem, @Nullable GpxDirItem dirItem) {
+		TrackDrawInfo drawInfo = getTrackDrawInfoForTrack(gpxFile);
+		if (drawInfo != null) {
+			return drawInfo.getSplitLabels();
+		} else if (gpxItem != null) {
+			String labels = getAppearanceParameter(gpxItem, dirItem, SPLIT_LABELS);
+			if (labels != null) {
+				return labels;
+			}
+		}
+		return gpxFile.getSplitLabels();
+	}
+
+	@Nullable
+	public String getSplitLabelMainForTrack(@NonNull GpxFile gpxFile, @Nullable GpxDataItem gpxItem, @Nullable GpxDirItem dirItem) {
+		TrackDrawInfo drawInfo = getTrackDrawInfoForTrack(gpxFile);
+		if (drawInfo != null) {
+			return drawInfo.getSplitLabelMain();
+		} else if (gpxItem != null) {
+			String labelMain = getAppearanceParameter(gpxItem, dirItem, SPLIT_LABEL_MAIN);
+			if (labelMain != null) {
+				return labelMain;
+			}
+		}
+		return gpxFile.getSplitLabelMain();
+	}
+
 	public boolean isShowArrowsForTrack(@NonNull GpxFile gpxFile, @Nullable GpxDataItem gpxItem, @Nullable GpxDirItem dirItem) {
 		TrackDrawInfo drawInfo = getTrackDrawInfoForTrack(gpxFile);
 		if (drawInfo != null) {

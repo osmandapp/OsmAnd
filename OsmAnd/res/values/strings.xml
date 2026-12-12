@@ -11,6 +11,14 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="track_interval_labels">Interval labels</string>
+	<string name="track_interval_labels_descr">Display data on your track at set time or distance intervals, or on each uphill and downhill.</string>
+	<string name="track_labels_data">Data</string>
+	<string name="track_labels_main">Label</string>
+	<string name="track_label_number">Number</string>
+	<string name="track_labels_data_descr">Select up to %1$d data types you want to view on the track.</string>
+	<string name="track_labels_available_main">Main</string>
+	<string name="track_labels_elevation_gain_loss">Elevation gain / loss</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>
 	<string name="vessel_parameters">Vessel parameters</string>
 	<string name="storage_unavailable_title">Data folder unavailable</string>
