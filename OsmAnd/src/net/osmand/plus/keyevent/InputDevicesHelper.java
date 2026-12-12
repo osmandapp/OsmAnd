@@ -58,23 +58,23 @@ public class InputDevicesHelper {
 
 	private final List<InputDevicesEventListener> listeners = new ArrayList<>();
 	private final Map<Integer, InputDevicesCollection> cachedDevicesCollections = new ConcurrentHashMap<>();
-	private boolean savingCustomDevices;
+	// Global writes and migration share the preference monitor, including its synchronous listeners.
+	private final CommonPreference<String> customDevices;
 	private final StateChangedListener<String> customDevicesChangedListener = this::onCustomDevicesChanged;
 	private final StateChangedListener<String> legacyDevicesChangedListener = this::onLegacyDevicesChanged;
 
 	public InputDevicesHelper(@NonNull OsmandApplication app) {
 		this.app = app;
 		settings = app.getSettings();
+		customDevices = settings.CUSTOM_EXTERNAL_INPUT_DEVICES;
 		DefaultInputDevices.initialize(app);
-		settings.CUSTOM_EXTERNAL_INPUT_DEVICES.addListener(customDevicesChangedListener);
+		customDevices.addListener(customDevicesChangedListener);
 		settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.addListener(legacyDevicesChangedListener);
 	}
 
 	private void onCustomDevicesChanged(@Nullable String value) {
-		if (!savingCustomDevices) {
-			recordKnownDevices(readCustomDevices(value));
-			reloadCachedDevices();
-		}
+		recordKnownDevices(readCustomDevices(value));
+		reloadCachedDevices();
 	}
 
 	private void onLegacyDevicesChanged(@Nullable String value) {
@@ -128,7 +128,7 @@ public class InputDevicesHelper {
 		InputDeviceProfile device = devicesCollection.getDeviceById(deviceId);
 		if (device instanceof CustomInputDeviceProfile) {
 			((CustomInputDeviceProfile) device).setCustomName(newName);
-			syncSettings(devicesCollection, EventType.RENAME_DEVICE);
+			saveCustomDevices(devicesCollection.getCustomDevices());
 		} else {
 			LOG.debug("Trying to rename non-custom input device profile: " + deviceId);
 		}
@@ -167,7 +167,7 @@ public class InputDevicesHelper {
 	private void saveCustomDevice(@NonNull InputDevicesCollection devicesCollection,
 	                              @NonNull InputDeviceProfile device) {
 		devicesCollection.addCustomDevice(device);
-		syncSettings(devicesCollection, EventType.ADD_NEW_DEVICE);
+		saveCustomDevices(devicesCollection.getCustomDevices());
 	}
 
 	public void removeCustomDevice(@NonNull ApplicationMode appMode, @NonNull String deviceId) {
@@ -178,7 +178,7 @@ public class InputDevicesHelper {
 				settings.EXTERNAL_INPUT_DEVICE.setModeValue(mode, KEYBOARD.getId());
 			}
 		}
-		syncSettings(devicesCollection, EventType.DELETE_DEVICE);
+		saveCustomDevices(devicesCollection.getCustomDevices());
 	}
 
 	public boolean hasDeviceNameDuplicate(@NonNull Context context,
@@ -248,7 +248,7 @@ public class InputDevicesHelper {
 		CustomInputDeviceProfile device = devicesCollection.getCustomDeviceById(deviceId);
 		if (device != null) {
 			device.renameAssignment(assignmentId, newName);
-			syncSettings(devicesCollection, EventType.RENAME_ASSIGNMENT);
+			saveCustomDevices(devicesCollection.getCustomDevices());
 		}
 	}
 
@@ -258,7 +258,7 @@ public class InputDevicesHelper {
 		CustomInputDeviceProfile device = devicesCollection.getCustomDeviceById(deviceId);
 		if (device != null) {
 			device.addAssignment(assignment);
-			syncSettings(devicesCollection, EventType.ADD_ASSIGNMENT);
+			saveCustomDevices(devicesCollection.getCustomDevices());
 		}
 	}
 
@@ -269,7 +269,7 @@ public class InputDevicesHelper {
 		CustomInputDeviceProfile device = devicesCollection.getCustomDeviceById(deviceId);
 		if (device != null) {
 			device.updateAssignment(assignmentId, action, keyCodes);
-			syncSettings(devicesCollection, EventType.UPDATE_ASSIGNMENT);
+			saveCustomDevices(devicesCollection.getCustomDevices());
 		}
 	}
 
@@ -279,7 +279,7 @@ public class InputDevicesHelper {
 		CustomInputDeviceProfile device = devicesCollection.getCustomDeviceById(deviceId);
 		if (device != null) {
 			device.removeKeyAssignmentCompletely(assignmentId);
-			syncSettings(devicesCollection, EventType.REMOVE_KEY_ASSIGNMENT_COMPLETELY);
+			saveCustomDevices(devicesCollection.getCustomDevices());
 		}
 	}
 
@@ -289,7 +289,7 @@ public class InputDevicesHelper {
 		CustomInputDeviceProfile device = devicesCollection.getCustomDeviceById(deviceId);
 		if (device != null) {
 			device.saveUpdatedAssignmentsList(assignments);
-			syncSettings(devicesCollection, EventType.SAVE_UPDATED_ASSIGNMENTS_LIST);
+			saveCustomDevices(devicesCollection.getCustomDevices());
 		}
 	}
 
@@ -298,7 +298,7 @@ public class InputDevicesHelper {
 		CustomInputDeviceProfile device = devicesCollection.getCustomDeviceById(deviceId);
 		if (device != null) {
 			device.clearAllAssignments();
-			syncSettings(devicesCollection, EventType.CLEAR_ALL_ASSIGNMENTS);
+			saveCustomDevices(devicesCollection.getCustomDevices());
 		}
 	}
 
@@ -317,12 +317,6 @@ public class InputDevicesHelper {
 		return device != null && device.hasAssignmentNameDuplicate(context, newName);
 	}
 
-	@Nullable
-	public ApplicationMode getFunctionalityAppMode() {
-		InputDevicesCollection collection = cachedDevicesCollections.get(FUNCTIONALITY_PURPOSE_ID);
-		return collection != null ? collection.getAppMode() : null;
-	}
-
 	@NonNull
 	private InputDevicesCollection getCustomizationCollection(@NonNull ApplicationMode appMode) {
 		return getInputDevicesCollection(CUSTOMIZATION_PURPOSE_ID, appMode);
@@ -332,19 +326,11 @@ public class InputDevicesHelper {
 	private InputDevicesCollection getInputDevicesCollection(int cacheId, @NonNull ApplicationMode appMode) {
 		InputDevicesCollection collection = cachedDevicesCollections.get(cacheId);
 		if (collection == null || !Objects.equals(appMode, collection.getAppMode())) {
-			collection = reloadInputDevicesCollection(cacheId, appMode);
+			synchronized (customDevices) {
+				collection = new InputDevicesCollection(appMode, loadCustomDevices());
+				cachedDevicesCollections.put(cacheId, collection);
+			}
 		}
-		return collection;
-	}
-
-	public void reloadFunctionalityCollection(@NonNull ApplicationMode appMode) {
-		reloadInputDevicesCollection(FUNCTIONALITY_PURPOSE_ID, appMode);
-	}
-
-	@NonNull
-	private InputDevicesCollection reloadInputDevicesCollection(int cacheId, @NonNull ApplicationMode appMode) {
-		InputDevicesCollection collection = new InputDevicesCollection(appMode, loadCustomDevices());
-		cachedDevicesCollections.put(cacheId, collection);
 		return collection;
 	}
 
@@ -352,92 +338,102 @@ public class InputDevicesHelper {
 		cachedDevicesCollections.remove(CUSTOMIZATION_PURPOSE_ID);
 	}
 
-	public synchronized boolean migrateLegacyDevicesIfNeeded() {
-		CommonPreference<String> legacyPreference = settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES;
-		for (ApplicationMode appMode : ApplicationMode.allPossibleValues()) {
-			if (legacyPreference.isSetForMode(appMode)) {
-				List<InputDeviceProfile> devices = readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get());
-				recordKnownDevices(devices);
-				return migratePendingLegacyDevices(devices);
+	public boolean migrateLegacyDevicesIfNeeded() {
+		synchronized (customDevices) {
+			CommonPreference<String> legacyPreference = settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES;
+			for (ApplicationMode appMode : ApplicationMode.allPossibleValues()) {
+				if (legacyPreference.isSetForMode(appMode)) {
+					List<InputDeviceProfile> devices = readCustomDevices(customDevices.get());
+					recordKnownDevices(devices);
+					return migratePendingLegacyDevices(devices);
+				}
 			}
+			return true;
 		}
-		return true;
 	}
 
-	public synchronized boolean importLegacyDevices(@NonNull ApplicationMode appMode,
-	                                                @NonNull String legacyJson,
-	                                                @Nullable String selectedId) {
-		List<InputDeviceProfile> devices = readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get());
-		recordKnownDevices(devices);
-		if (!migratePendingLegacyDevices(devices)) {
-			return false;
+	public boolean importLegacyDevices(@NonNull ApplicationMode appMode,
+	                                   @NonNull String legacyJson,
+	                                   @Nullable String selectedId) {
+		synchronized (customDevices) {
+			List<InputDeviceProfile> devices = readCustomDevices(customDevices.get());
+			recordKnownDevices(devices);
+			if (!migratePendingLegacyDevices(devices)) {
+				return false;
+			}
+			List<InputDeviceProfile> merged = new ArrayList<>(devices);
+			Set<String> globalIds = collectDeviceIds(merged);
+			Map<String, String> history = readMergedFingerprints();
+			Set<String> deletedIds = new HashSet<>(history.values());
+			deletedIds.removeAll(globalIds);
+			Map<String, String> historyUpdates = new LinkedHashMap<>();
+			String resolvedSelectedId = mergeProfileLegacyDevices(appMode, readCustomDevices(legacyJson),
+					selectedId, true, merged, globalIds, deletedIds, history, historyUpdates);
+			boolean changed = merged.size() > devices.size();
+			if (changed && !saveCustomDevices(merged)) {
+				LOG.error("Failed to save imported custom input devices for mode: " + appMode.getStringKey());
+				return false;
+			}
+			if (!saveMergedFingerprints(historyUpdates)) {
+				LOG.error("Failed to save imported custom input device fingerprints for mode: " + appMode.getStringKey());
+				return false;
+			}
+			String finalSelectedId = resolvedSelectedId != null ? resolvedSelectedId : selectedId;
+			if (finalSelectedId != null && !settings.EXTERNAL_INPUT_DEVICE.setModeValue(appMode, finalSelectedId)) {
+				LOG.error("Failed to save imported input device selection for mode: " + appMode.getStringKey());
+				return false;
+			}
+			settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.resetModeToDefault(appMode);
+			if (!changed) {
+				reloadCachedDevices();
+			}
+			return true;
 		}
-		List<InputDeviceProfile> merged = new ArrayList<>(devices);
-		Set<String> globalIds = collectDeviceIds(merged);
-		Map<String, String> history = readMergedFingerprints();
-		Set<String> deletedIds = new HashSet<>(history.values());
-		deletedIds.removeAll(globalIds);
-		Map<String, String> historyUpdates = new LinkedHashMap<>();
-		String resolvedSelectedId = mergeProfileLegacyDevices(appMode, readCustomDevices(legacyJson),
-				selectedId, true, merged, globalIds, deletedIds, history, historyUpdates);
-		boolean changed = merged.size() > devices.size();
-		if (changed && !saveCustomDevices(merged)) {
-			LOG.error("Failed to save imported custom input devices for mode: " + appMode.getStringKey());
-			return false;
-		}
-		if (!saveMergedFingerprints(historyUpdates)) {
-			LOG.error("Failed to save imported custom input device fingerprints for mode: " + appMode.getStringKey());
-			return false;
-		}
-		String finalSelectedId = resolvedSelectedId != null ? resolvedSelectedId : selectedId;
-		if (finalSelectedId != null && !settings.EXTERNAL_INPUT_DEVICE.setModeValue(appMode, finalSelectedId)) {
-			LOG.error("Failed to save imported input device selection for mode: " + appMode.getStringKey());
-			return false;
-		}
-		settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.resetModeToDefault(appMode);
-		reloadCachedDevices();
-		return true;
 	}
 
 	@Nullable
-	public synchronized String getSelectedCustomDeviceJson(@NonNull ApplicationMode appMode) {
-		InputDeviceProfile selected = getSelectedDevice(appMode);
-		if (selected instanceof CustomInputDeviceProfile) {
-			try {
-				JSONObject json = new JSONObject();
-				writeToJson(app, json, Collections.singletonList(selected));
-				return json.toString();
-			} catch (JSONException e) {
-				LOG.debug("Error while writing selected custom device to JSON ", e);
+	public String getSelectedCustomDeviceJson(@NonNull ApplicationMode appMode) {
+		synchronized (customDevices) {
+			InputDeviceProfile selected = getSelectedDevice(appMode);
+			if (selected instanceof CustomInputDeviceProfile) {
+				try {
+					JSONObject json = new JSONObject();
+					writeToJson(app, json, Collections.singletonList(selected));
+					return json.toString();
+				} catch (JSONException e) {
+					LOG.debug("Error while writing selected custom device to JSON ", e);
+				}
 			}
+			return null;
 		}
-		return null;
 	}
 
 	@NonNull
-	public synchronized String resolveExistingDeviceId(@NonNull ApplicationMode appMode, @Nullable String deviceId,
-	                                                   @Nullable String legacyJson) {
-		InputDevicesCollection collection = getCustomizationCollection(appMode);
-		if (Algorithms.isEmpty(deviceId)) {
-			return KEYBOARD.getId();
-		}
-		if (!Algorithms.isEmpty(legacyJson)) {
-			Map<String, String> history = readMergedFingerprints();
-			for (InputDeviceProfile legacyDevice : readCustomDevices(legacyJson)) {
-				if (Objects.equals(legacyDevice.getId(), deviceId)) {
-					String knownId = getKnownMergedId(history, legacyDevice);
-					if (knownId != null) {
-						return collection.getDeviceById(knownId) != null ? knownId : KEYBOARD.getId();
+	public String resolveExistingDeviceId(@NonNull ApplicationMode appMode, @Nullable String deviceId,
+	                                      @Nullable String legacyJson) {
+		synchronized (customDevices) {
+			InputDevicesCollection collection = getCustomizationCollection(appMode);
+			if (Algorithms.isEmpty(deviceId)) {
+				return KEYBOARD.getId();
+			}
+			if (!Algorithms.isEmpty(legacyJson)) {
+				Map<String, String> history = readMergedFingerprints();
+				for (InputDeviceProfile legacyDevice : readCustomDevices(legacyJson)) {
+					if (Objects.equals(legacyDevice.getId(), deviceId)) {
+						String knownId = getKnownMergedId(history, legacyDevice);
+						if (knownId != null) {
+							return collection.getDeviceById(knownId) != null ? knownId : KEYBOARD.getId();
+						}
 					}
 				}
 			}
+			return collection.getDeviceById(deviceId) != null ? deviceId : KEYBOARD.getId();
 		}
-		return collection.getDeviceById(deviceId) != null ? deviceId : KEYBOARD.getId();
 	}
 
 	@NonNull
-	private synchronized List<InputDeviceProfile> loadCustomDevices() {
-		List<InputDeviceProfile> devices = readCustomDevices(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.get());
+	private List<InputDeviceProfile> loadCustomDevices() {
+		List<InputDeviceProfile> devices = readCustomDevices(customDevices.get());
 		recordKnownDevices(devices);
 		migratePendingLegacyDevices(devices);
 		return devices;
@@ -460,7 +456,6 @@ public class InputDevicesHelper {
 		if (changed) {
 			devices.clear();
 			devices.addAll(merged);
-			cachedDevicesCollections.clear();
 		}
 		boolean allSaved = true;
 		for (ApplicationMode appMode : legacyClears) {
@@ -491,16 +486,9 @@ public class InputDevicesHelper {
 		JSONObject json = new JSONObject();
 		try {
 			writeToJson(app, json, devices);
-			savingCustomDevices = true;
-			boolean saved = settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(json.toString());
-			if (saved) {
-				recordKnownDevices(devices);
-			}
-			return saved;
+			return customDevices.set(json.toString());
 		} catch (JSONException e) {
 			LOG.debug("Error while writing custom devices to JSON ", e);
-		} finally {
-			savingCustomDevices = false;
 		}
 		return false;
 	}
@@ -600,7 +588,7 @@ public class InputDevicesHelper {
 		mergeTier(pending, recorder, device -> takeMatchingCandidate(mergeCandidates, device,
 				candidate -> candidate.getId().startsWith(device.getId() + "_")));
 		mergeTier(pending, recorder, device -> mergeLegacyDevice(appMode, devices, mergeCandidates,
-				globalIds, deletedIds, history, device));
+				deletedIds, history, device));
 		if (selectedRemoved && !selectedKept) {
 			return KEYBOARD.getId();
 		}
@@ -670,18 +658,18 @@ public class InputDevicesHelper {
 	private String mergeLegacyDevice(@NonNull ApplicationMode appMode,
 	                                 @NonNull List<InputDeviceProfile> devices,
 	                                 @NonNull List<InputDeviceProfile> mergeCandidates,
-	                                 @NonNull Set<String> globalIds,
 	                                 @NonNull Set<String> deletedIds,
 	                                 @NonNull Map<String, String> history,
 	                                 @NonNull InputDeviceProfile device) {
-		if (!globalIds.contains(device.getId())) {
+		boolean idExists = hasDeviceId(devices, device.getId());
+		if (!idExists) {
 			String matchedId = takeMatchingCandidate(mergeCandidates, device, candidate -> true);
 			if (matchedId != null) {
 				return matchedId;
 			}
 		}
 		String knownId = getKnownMergedId(history, device);
-		boolean idTaken = hasDeviceId(devices, device.getId())
+		boolean idTaken = idExists
 				|| (deletedIds.contains(device.getId()) && !Objects.equals(knownId, device.getId()));
 		String name = device.toHumanString(app);
 		boolean nameTaken = hasDeviceName(devices, name);
@@ -812,12 +800,6 @@ public class InputDevicesHelper {
 			}
 		}
 		return false;
-	}
-
-	private void syncSettings(@NonNull InputDevicesCollection devicesCollection,
-	                          @NonNull EventType eventType) {
-		saveCustomDevices(devicesCollection.getCustomDevices());
-		notifyListeners(devicesCollection.getAppMode(), eventType);
 	}
 
 	private static List<InputDeviceProfile> readFromJson(@NonNull OsmandApplication app,

@@ -92,11 +92,12 @@ public class KeyAssignmentsFragment extends BaseFullScreenFragment
 
 	@Override
 	public void processInputDevicesEvent(@NonNull ApplicationMode appMode, @NonNull EventType event) {
-		if (event == EventType.CUSTOM_DEVICES_CHANGED && controller.isInEditMode()
-				&& controller.getDeviceOpenedForEditing() == null) {
-			controller.exitEditMode();
-		} else if (event.isAssignmentRelated()) {
-			askUpdateScreen();
+		if (event == EventType.CUSTOM_DEVICES_CHANGED) {
+			if (controller.isInEditMode() && controller.getDeviceOpenedForEditing() == null) {
+				controller.exitEditMode();
+			} else {
+				askUpdateScreen();
+			}
 		}
 	}
 

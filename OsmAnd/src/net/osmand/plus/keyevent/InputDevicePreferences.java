@@ -67,6 +67,11 @@ public final class InputDevicePreferences {
 	public static CommonPreference<String> createGlobalDevicesPreference(@NonNull OsmandSettings settings) {
 		return new StringPreference(settings, "custom_external_input_devices_global", "") {
 			@Override
+			public synchronized boolean set(String value) {
+				return super.set(value);
+			}
+
+			@Override
 			public boolean writeToJson(@NonNull JSONObject json, @Nullable ApplicationMode appMode,
 			                           @NonNull SettingsContext settingsContext) throws JSONException {
 				InputDevicesHelper helper = getHelper(settings);

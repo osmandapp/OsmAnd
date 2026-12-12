@@ -3,6 +3,7 @@ package net.osmand.test.junit
 import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import net.osmand.StateChangedListener
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.keyevent.InputDevicesHelper
@@ -118,6 +119,88 @@ class CustomInputDevicesMergeTest {
 	}
 
 	@Test
+	fun batchMigrationKeepsConflictingDeviceSeparateFromAnotherDeviceWithSameKeys() {
+		setLegacyDevices(ApplicationMode.BICYCLE,
+			device("custom_1", "Pad 1", KeyEvent.KEYCODE_A),
+			device("custom_2", "Pad 2", KeyEvent.KEYCODE_B))
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Pad 1", KeyEvent.KEYCODE_B))
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(ApplicationMode.CAR, "custom_1")
+
+		assertEquals("custom_1_car", helper.getSelectedDevice(ApplicationMode.CAR).id)
+		assertEquals(setOf("custom_1", "custom_2", "custom_1_car"), customDeviceIds(ApplicationMode.CAR).toSet())
+	}
+
+	@Test
+	fun combinedArchiveAppliesSelectedGlobalSettingsBeforeProfile() {
+		val mode = createCustomMode("combined_${System.nanoTime()}")
+		val archived = device("custom_1", "Pad", KeyEvent.KEYCODE_A)
+		val local = device("custom_1", "Pad", KeyEvent.KEYCODE_B)
+		val devices = JSONObject().put("items", JSONArray().put(archived)).toString()
+		val global = JSONObject().put(settings.CUSTOM_EXTERNAL_INPUT_DEVICES.id, devices)
+		val profile = JSONObject().put(settings.EXTERNAL_INPUT_DEVICE.id, "custom_1")
+			.put(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id, devices)
+		val entries = listOf(ProfileSettingsItem(app, mode) to profile, GlobalSettingsItem(settings) to global)
+		val file = File(app.cacheDir, "${mode.stringKey}.osf")
+		createdFiles.add(file)
+		for (order in listOf(entries.reversed(), entries)) {
+			setGlobalDevices(local)
+			importOsfFile(writeArchive(file, order))
+			assertEquals(listOf("custom_1"), customDeviceIds(mode))
+			assertEquals("custom_1", helper.getSelectedDevice(mode).id)
+			assertEquals(listOf(KeyEvent.KEYCODE_A), selectedDeviceKeyCodes(customDevices(mode), mode))
+		}
+
+		setGlobalDevices(local)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(mode, KEYBOARD.id)
+		importOsfFile(file) { it is GlobalSettingsItem }
+		assertEquals(KEYBOARD.id, settings.EXTERNAL_INPUT_DEVICE.getModeValue(mode))
+		assertNotNull(helper.getDeviceById(mode, "custom_1")!!.findAction(KeyEvent.KEYCODE_A))
+
+		setGlobalDevices(local)
+		importOsfFile(file) { it is ProfileSettingsItem }
+		assertEquals(2, customDevices(mode).size)
+		assertEquals(listOf(KeyEvent.KEYCODE_A), selectedDeviceKeyCodes(customDevices(mode), mode))
+		assertNotNull(helper.getDeviceById(mode, "custom_1")!!.findAction(KeyEvent.KEYCODE_B))
+	}
+
+	@Test
+	fun externalWriteDuringMigrationRecordsDeviceAndNotifies() {
+		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Pad", KeyEvent.KEYCODE_A))
+		val history = settings.MERGED_LEGACY_INPUT_DEVICES
+		val external = JSONObject().put("items", JSONArray().put(device("external", "Other", KeyEvent.KEYCODE_B)))
+		val writer = Thread { settings.CUSTOM_EXTERNAL_INPUT_DEVICES.set(external.toString()) }
+		// Start the external write while migration is recording its first device.
+		val duringMigration = StateChangedListener<String> {
+			if (writer.state == Thread.State.NEW) {
+				writer.start()
+				val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+				while (writer.isAlive && writer.state != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+					writer.join(10)
+				}
+			}
+		}
+		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+		val notifications = CountDownLatch(2) // Migration and external write must both notify.
+		val listener = InputDevicesEventListener { _, event ->
+			if (event == EventType.CUSTOM_DEVICES_CHANGED) notifications.countDown()
+		}
+		history.addListener(duringMigration)
+		helper.addListener(listener)
+		try {
+			assertTrue(helper.migrateLegacyDevicesIfNeeded())
+			writer.join(5000)
+			assertEquals(Thread.State.TERMINATED, writer.state)
+			// Loading the collection would repair missing history and hide the bug.
+			assertTrue(history.get().contains("external"))
+			assertTrue(notifications.await(5, TimeUnit.SECONDS))
+			assertEquals(listOf("external"), customDeviceIds(ApplicationMode.CAR))
+		} finally {
+			history.removeListener(duringMigration)
+			helper.removeListener(listener)
+		}
+	}
+
+	@Test
 	fun duplicateIsKeptWhenAnotherProfileHasOneCopy() {
 		setLegacyDevices(ApplicationMode.CAR, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
 		setLegacyDevices(ApplicationMode.BICYCLE,
@@ -146,12 +229,18 @@ class CustomInputDevicesMergeTest {
 
 	@Test
 	fun mergeTriggeredByAnotherCollectionRefreshesCachedDevices() {
+		val mode = createCustomMode("functionality_${System.nanoTime()}")
+		settings.EXTERNAL_INPUT_DEVICE_ENABLED.setModeValue(mode, true)
+		settings.EXTERNAL_INPUT_DEVICE.setModeValue(mode, "custom_1")
 		assertEquals(emptyList<String>(), customDeviceIds(ApplicationMode.CAR))
 
-		setLegacyDevices(ApplicationMode.BICYCLE, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
-		helper.reloadFunctionalityCollection(ApplicationMode.CAR)
-
+		setLegacyDevices(mode, device("custom_1", "Keyboard X", KeyEvent.KEYCODE_A))
+		assertNotNull(helper.getFunctionalityDevice(mode)?.findAction(KeyEvent.KEYCODE_A))
 		assertEquals(listOf("custom_1"), customDeviceIds(ApplicationMode.CAR))
+
+		editDeviceKeyCode(mode, "custom_1", KeyEvent.KEYCODE_B)
+		assertNotNull(helper.getFunctionalityDevice(mode)?.findAction(KeyEvent.KEYCODE_B))
+		assertNull(helper.getFunctionalityDevice(mode)?.findAction(KeyEvent.KEYCODE_A))
 	}
 
 	@Test
@@ -541,7 +630,6 @@ class CustomInputDevicesMergeTest {
 	}
 
 	private fun writeProfileArchive(file: File, appMode: ApplicationMode, selectedId: String?, legacyDevice: JSONObject?): File {
-		val itemsJson = JSONObject().put("version", 3).put("items", JSONArray().put(JSONObject(ProfileSettingsItem(app, appMode).toJson())))
 		val profileJson = JSONObject()
 		if (selectedId != null) {
 			profileJson.put(settings.EXTERNAL_INPUT_DEVICE.id, selectedId)
@@ -550,25 +638,33 @@ class CustomInputDevicesMergeTest {
 			profileJson.put(settings.LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES.id,
 				JSONObject().put("items", JSONArray().put(legacyDevice)).toString())
 		}
+		return writeArchive(file, listOf(ProfileSettingsItem(app, appMode) to profileJson))
+	}
+
+	private fun writeArchive(file: File, entries: List<Pair<SettingsItem, JSONObject>>): File {
+		val items = JSONArray(entries.map { it.first.toJsonObj() })
+		val manifest = JSONObject().put("version", 3).put("items", items)
 		java.util.zip.ZipOutputStream(file.outputStream()).use { zos ->
-			zos.putNextEntry(java.util.zip.ZipEntry("items.json"))
-			zos.write(itemsJson.toString().toByteArray(StandardCharsets.UTF_8))
-			zos.closeEntry()
-			zos.putNextEntry(java.util.zip.ZipEntry(ProfileSettingsItem(app, appMode).defaultFileName))
-			zos.write(profileJson.toString().toByteArray(StandardCharsets.UTF_8))
-			zos.closeEntry()
+			fun write(name: String, json: JSONObject) {
+				zos.putNextEntry(java.util.zip.ZipEntry(name))
+				zos.write(json.toString().toByteArray(StandardCharsets.UTF_8))
+				zos.closeEntry()
+			}
+			write("items.json", manifest)
+			entries.forEach { (item, json) -> write(item.defaultFileName, json) }
 		}
 		return file
 	}
 
-	private fun importOsfFile(file: File) = awaitImport(file) { listener ->
+	private fun importOsfFile(file: File, select: (SettingsItem) -> Boolean = { true }) = awaitImport(file) { listener ->
 		app.fileSettingsHelper.collectSettings(file, "", 1) { succeed, _, items ->
 			if (!succeed) {
 				listener.onImportFinished(false, false, emptyList())
 				return@collectSettings
 			}
-			items.forEach { it.isShouldReplace = true }
-			app.fileSettingsHelper.importSettings(file, items, "", 1, listener)
+			val selected = items.filter(select)
+			selected.forEach { it.isShouldReplace = true }
+			app.fileSettingsHelper.importSettings(file, selected, "", 1, listener)
 		}
 	}
 
