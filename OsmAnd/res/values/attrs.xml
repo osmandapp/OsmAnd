@@ -407,4 +407,8 @@
 		<attr name="mainSwitchUseStateLabel" format="boolean" />
 		<attr name="mainSwitchChecked" format="boolean" />
 	</declare-styleable>
+
+	<declare-styleable name="TrackMapSyncButton">
+		<attr name="toolbarButton" format="boolean" />
+	</declare-styleable>
 </resources>

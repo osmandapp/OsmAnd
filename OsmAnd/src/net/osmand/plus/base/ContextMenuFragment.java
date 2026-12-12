@@ -7,6 +7,7 @@ import android.animation.Animator.AnimatorListener;
 import android.animation.AnimatorListenerAdapter;
 import android.annotation.TargetApi;
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -745,6 +746,22 @@ public abstract class ContextMenuFragment extends BaseFullScreenFragment impleme
 		} else {
 			return 0;
 		}
+	}
+
+	@Nullable
+	public Rect getSettledMenuRect() {
+		if (mainView == null) {
+			return null;
+		}
+		Rect rect = AndroidUtils.getViewBoundOnScreen(mainView);
+		if (portrait) {
+			rect.offset(0, getSettledMenuPosY() - getViewY());
+		}
+		return rect;
+	}
+
+	protected int getSettledMenuPosY() {
+		return getMenuStatePosY(getCurrentMenuState());
 	}
 
 	public int getMenuStatePosY(int menuState) {

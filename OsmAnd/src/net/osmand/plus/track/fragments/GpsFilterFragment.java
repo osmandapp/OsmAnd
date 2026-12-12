@@ -3,7 +3,7 @@ package net.osmand.plus.track.fragments;
 import static net.osmand.IndexConstants.GPX_FILE_EXT;
 
 import android.graphics.Color;
-import android.graphics.drawable.Drawable;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,7 +20,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
 import net.osmand.PlatformUtil;
-import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmAndConstants;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
@@ -31,6 +30,8 @@ import net.osmand.plus.measurementtool.SaveAsNewTrackBottomSheetDialogFragment.S
 import net.osmand.plus.measurementtool.SavedTrackBottomSheetDialogFragment;
 import net.osmand.plus.track.GpsFilterScreensAdapter;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.TrackMapSyncStart;
+import net.osmand.plus.track.TrackScreenMapSync;
 import net.osmand.plus.track.cards.GpsFilterBaseCard.SaveIntoFileListener;
 import net.osmand.plus.track.helpers.FilteredSelectedGpxFile;
 import net.osmand.plus.track.helpers.GpsFilterHelper;
@@ -49,6 +50,8 @@ import net.osmand.util.Algorithms;
 import org.apache.commons.logging.Log;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 public class GpsFilterFragment extends ContextMenuScrollFragment implements SaveAsNewTrackFragmentListener,
 		SaveIntoFileListener, GpsFilterListener {
@@ -66,6 +69,7 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	private GpsFilterHelper gpsFilterHelper;
 	private GpxSelectionHelper gpxSelectionHelper;
 	private SelectedGpxFile selectedGpxFile;
+	private TrackScreenMapSync mapSync;
 
 	private int toolbarHeight;
 	private int menuTitleHeight;
@@ -136,6 +140,13 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 				savedGpxFilePath = savedInstanceState.getString(KEY_SAVED_GPX_FILE_PATH);
 			}
 		}
+		mapSync = TrackScreenMapSync.attach(this, TrackMapSyncStart.CONTINUE, this::getTrackRect, this::getGpsFilterCoveredRects);
+	}
+
+	@Nullable
+	private KQuadRect getTrackRect() {
+		GpxFile gpxFile = selectedGpxFile != null ? selectedGpxFile.getGpxFileToDisplay() : null;
+		return gpxFile != null && !gpxFile.isEmpty() ? gpxFile.getRect() : null;
 	}
 
 	private void restoreSelectedGpxFile(String gpxFilePath) {
@@ -143,6 +154,9 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 			TrackMenuFragment.loadSelectedGpxFile(requireMapActivity(), gpxFilePath, false, (gpxFile) -> {
 				selectedGpxFile = gpxFile;
 				FilteredSelectedGpxFile filteredSelectedGpxFile = setFileToFilter(selectedGpxFile);
+				if (mapSync != null) {
+					mapSync.onTargetChanged();
+				}
 				if (view != null) {
 					initContent(filteredSelectedGpxFile);
 				}
@@ -235,25 +249,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	}
 
 	@Override
-	protected void setupControlButtons(@NonNull View view) {
-		super.setupControlButtons(view);
-		setupCenterOnTrackButton(view.findViewById(R.id.map_center_on_track));
-	}
-
-	private void setupCenterOnTrackButton(@NonNull ImageButton centerOnTrackButton) {
-		int backgroundId = isNightMode() ? R.drawable.btn_circle_night : R.drawable.btn_circle;
-		centerOnTrackButton.setBackgroundResource(backgroundId);
-
-		int iconColorId = ColorUtilities.getDefaultIconColorId(isNightMode());
-		Drawable centerOnTrackIcon = getIcon(R.drawable.ic_action_center_on_track, iconColorId);
-		Drawable directedIcon = AndroidUtils.getDrawableForDirection(requireContext(), centerOnTrackIcon);
-		centerOnTrackButton.setImageDrawable(directedIcon);
-
-		centerOnTrackButton.setOnClickListener(v -> adjustMapPosition(getViewY()));
-		AndroidUiHelper.updateVisibility(centerOnTrackButton, true);
-	}
-
-	@Override
 	public boolean shouldShowMapControls(int menuState) {
 		return menuState == MenuState.HEADER_ONLY
 				|| menuState == MenuState.HALF_SCREEN
@@ -268,7 +263,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	@Override
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-		adjustMapPosition(getHeight());
 		requireMyActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				dismiss(false);
@@ -280,6 +274,22 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	public void onResume() {
 		super.onResume();
 		app.getGpsFilterHelper().addListener(this);
+	}
+
+	@NonNull
+	private List<Rect> getGpsFilterCoveredRects() {
+		List<Rect> rects = new ArrayList<>();
+		Rect menuRect = getSettledMenuRect();
+		if (menuRect != null) {
+			rects.add(menuRect);
+		}
+		if (isPortrait() && view != null) {
+			View toolbar = view.findViewById(R.id.toolbar);
+			if (toolbar != null && toolbar.isShown()) {
+				rects.add(AndroidUtils.getViewBoundOnScreen(toolbar));
+			}
+		}
+		return rects;
 	}
 
 	@Override
@@ -341,44 +351,6 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			mapActivity.updateStatusBarColor();
-		}
-	}
-
-	@Override
-	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust,
-	                        int previousMenuState, int newMenuState, int dZoom, boolean animated) {
-		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
-		if (needMapAdjust) {
-			adjustMapPosition(y);
-		}
-		return y;
-	}
-
-	private void adjustMapPosition(int y) {
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null && selectedGpxFile != null) {
-			GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
-			KQuadRect r = gpxFile.getRect();
-
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			int tileBoxWidthPx = 0;
-			int tileBoxHeightPx = 0;
-			int marginStartPx = 0;
-			int marginTopPx = 0;
-
-			if (isPortrait()) {
-				int contextMenuHeight = getViewHeight() - y;
-				int invisibleMapHeight = contextMenuHeight + getToolbarHeight();
-				tileBoxHeightPx = tb.getPixHeight() - invisibleMapHeight;
-				marginTopPx = getToolbarHeight() + AndroidUtils.getStatusBarHeight(mapActivity);
-			} else {
-				tileBoxWidthPx = tb.getPixWidth() - getWidth();
-				marginStartPx = getWidth();
-			}
-			if (r.getLeft() != 0 && r.getRight() != 0) {
-				mapActivity.getMapView().fitRectToMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(),
-						tileBoxWidthPx, tileBoxHeightPx, marginTopPx, marginStartPx);
-			}
 		}
 	}
 
@@ -474,6 +446,9 @@ public class GpsFilterFragment extends ContextMenuScrollFragment implements Save
 	public void onFinishFiltering(@NonNull GpxFile filteredGpxFile) {
 		app.runInUIThreadAndCancelPrevious(REFRESH_UI_MESSAGE_ID, () -> {
 			gpsFilterScreensAdapter.onFinishFiltering();
+			if (mapSync != null) {
+				mapSync.onTargetChanged();
+			}
 			Fragment target = getTargetFragment();
 			if (target instanceof GpsFilterFragmentLister) {
 				((GpsFilterFragmentLister) target).onFinishFiltering(filteredGpxFile);

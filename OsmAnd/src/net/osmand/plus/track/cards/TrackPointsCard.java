@@ -148,6 +148,11 @@ public class TrackPointsCard extends MapBaseCard implements OnChildClickListener
 		expandAllGroups();
 	}
 
+	@Nullable
+	public GpxDisplayGroup getSelectedGroup() {
+		return selectedGroup;
+	}
+
 	public void setSelectedGroup(GpxDisplayGroup selectedGroup) {
 		this.selectedGroup = selectedGroup;
 		onSelectedGroupChanged();
