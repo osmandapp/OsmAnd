@@ -8,7 +8,6 @@ import net.osmand.plus.backup.BackupCommand;
 import net.osmand.plus.backup.BackupError;
 import net.osmand.plus.backup.BackupHelper;
 import net.osmand.plus.backup.BackupListeners.OnRegisterDeviceListener;
-import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.util.Algorithms;
 
 import org.json.JSONException;
@@ -78,16 +77,8 @@ public class RegisterDeviceCommand extends BackupCommand {
 				message = "Device registration error: " + backupError;
 				status = STATUS_SERVER_ERROR;
 			} else if (!Algorithms.isEmpty(resultJson)) {
-				OsmandSettings settings = getApp().getSettings();
 				try {
-					JSONObject result = new JSONObject(resultJson);
-					settings.BACKUP_DEVICE_ID.set(result.getString("id"));
-					settings.BACKUP_USER_ID.set(result.getString("userid"));
-					settings.BACKUP_NATIVE_DEVICE_ID.set(result.getString("deviceid"));
-					settings.BACKUP_ACCESS_TOKEN.set(result.getString("accesstoken"));
-					settings.BACKUP_ACCESS_TOKEN_UPDATE_TIME.set(result.getString("udpatetime"));
-
-					helper.resetBackupPurchase();
+					helper.saveDeviceRegistration(new JSONObject(resultJson));
 
 					message = "Device have been registered successfully";
 					status = STATUS_SUCCESS;
@@ -112,6 +103,7 @@ public class RegisterDeviceCommand extends BackupCommand {
 		BackupError backupError = (BackupError) values[2];
 		if (status == STATUS_SUCCESS) {
 			getApp().getInAppPurchaseHelper().requestInventory(false);
+			getHelper().getRestoreKey().create();
 		}
 		for (OnRegisterDeviceListener listener : getListeners()) {
 			listener.onRegisterDevice(status, message, backupError);
