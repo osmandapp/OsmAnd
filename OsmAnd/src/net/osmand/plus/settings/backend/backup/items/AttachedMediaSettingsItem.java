@@ -11,6 +11,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.audionotes.Recording;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsItemWriter;
 import net.osmand.plus.settings.mediastorage.MediaSource;
@@ -110,7 +111,7 @@ public class AttachedMediaSettingsItem extends FileSettingsItem {
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		return new SettingsItemWriter<>(this) {
 			@Override
 			public void writeToStream(@NonNull OutputStream outputStream, @Nullable IProgress progress) throws IOException {

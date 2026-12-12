@@ -31,9 +31,11 @@ import java.util.zip.ZipInputStream;
 class SettingsImporter {
 
 	private final OsmandApplication app;
+	private final SettingsContext settingsContext;
 
-	SettingsImporter(@NonNull OsmandApplication app) {
+	SettingsImporter(@NonNull OsmandApplication app, @NonNull SettingsContext settingsContext) {
 		this.app = app;
+		this.settingsContext = settingsContext;
 	}
 
 	List<SettingsItem> collectItems(@NonNull File file) throws IllegalArgumentException, IOException {
@@ -142,7 +144,7 @@ class SettingsImporter {
 				if (item != null && collecting && item.shouldReadOnCollecting()
 						|| item != null && !collecting && !item.shouldReadOnCollecting()) {
 					try {
-						SettingsItemReader<? extends SettingsItem> reader = item.getReader();
+						SettingsItemReader<? extends SettingsItem> reader = item.getReader(settingsContext);
 						if (reader != null) {
 							reader.readFromStream(ois, file, fileName);
 						}

@@ -17,6 +17,7 @@ import net.osmand.plus.utils.AndroidUtils;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,8 +41,6 @@ import java.util.Map;
 	items.add(new DataSettingsItem(new byte[] {'t', 'e', 's', 't', '2'}, "data2"));
 
 	helper.exportSettings(file, items);
-
-	helper.importSettings(file);
  */
 
 public class FileSettingsHelper extends SettingsHelper {
@@ -125,7 +124,8 @@ public class FileSettingsHelper extends SettingsHelper {
 
 	public void collectSettings(@NonNull File settingsFile, String latestChanges, int version,
 								@Nullable CollectListener listener) {
-		OsmAndTaskManager.executeTask(new ImportFileTask(this, settingsFile, latestChanges, version, listener));
+		SettingsImporter importer = new SettingsImporter(getApp(), SettingsContext.FILE);
+		OsmAndTaskManager.executeTask(new ImportFileTask(this, settingsFile, importer, listener));
 	}
 
 	public void checkDuplicates(@NonNull File settingsFile, @NonNull List<SettingsItem> items,
@@ -135,7 +135,22 @@ public class FileSettingsHelper extends SettingsHelper {
 
 	public void importSettings(@NonNull File settingsFile, @NonNull List<SettingsItem> items,
 							   String latestChanges, int version, @Nullable ImportListener listener) {
-		OsmAndTaskManager.executeTask(new ImportFileTask(this, settingsFile, items, latestChanges, version, listener));
+		SettingsImporter importer = new SettingsImporter(getApp(), SettingsContext.FILE);
+		OsmAndTaskManager.executeTask(new ImportFileTask(this, settingsFile, items, importer, listener));
+	}
+
+	public void restoreProfileSettings(@NonNull File settingsFile, @NonNull ImportListener listener) {
+		SettingsImporter importer = new SettingsImporter(getApp(), SettingsContext.RESET);
+		OsmAndTaskManager.executeTask(new ImportFileTask(this, settingsFile, importer, (succeed, empty, items) -> {
+			if (!succeed || items == null || items.isEmpty()) {
+				listener.onImportFinished(false, false, Collections.emptyList());
+				return;
+			}
+			for (SettingsItem item : items) {
+				item.setShouldReplace(true);
+			}
+			OsmAndTaskManager.executeTask(new ImportFileTask(this, settingsFile, items, importer, listener));
+		}));
 	}
 
 	public void exportSettings(@NonNull File fileDir, @NonNull String fileName,

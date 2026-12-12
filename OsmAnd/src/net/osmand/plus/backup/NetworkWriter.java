@@ -7,6 +7,7 @@ import net.osmand.StreamWriter;
 import net.osmand.plus.backup.BackupListeners.OnUploadFileListener;
 import net.osmand.plus.base.ProgressHelper;
 import net.osmand.plus.settings.backend.backup.AbstractWriter;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsItemWriter;
 import net.osmand.plus.settings.backend.backup.items.AttachedMediaSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
@@ -49,7 +50,7 @@ public class NetworkWriter extends AbstractWriter {
 	public void write(@NonNull SettingsItem item) throws IOException {
 		String error;
 		String fileName = BackupUtils.getItemFileName(item);
-		SettingsItemWriter<? extends SettingsItem> itemWriter = item.getWriter();
+		SettingsItemWriter<? extends SettingsItem> itemWriter = item.getWriter(SettingsContext.CLOUD);
 		if (itemWriter != null) {
 			try {
 				error = uploadEntry(itemWriter, fileName);

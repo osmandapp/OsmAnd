@@ -27,7 +27,7 @@ public class ZipWriter extends AbstractWriter {
 
 	@Override
 	public void write(@NonNull SettingsItem item) throws IOException {
-		SettingsItemWriter<? extends SettingsItem> itemWriter = item.getWriter();
+		SettingsItemWriter<? extends SettingsItem> itemWriter = item.getWriter(SettingsContext.FILE);
 		if (itemWriter != null) {
 			String fileName = item.getFileName();
 			if (Algorithms.isEmpty(fileName)) {

@@ -14,6 +14,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupListeners.OnDownloadFileListener;
 import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsItemReader;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.settings.backend.backup.SettingsItemsFactory;
@@ -157,7 +158,7 @@ class BackupImporter {
 		File tempDir = FileUtils.getTempDir(app);
 		FileInputStream is = null;
 		try {
-			SettingsItemReader<? extends SettingsItem> reader = item.getReader();
+			SettingsItemReader<? extends SettingsItem> reader = item.getReader(SettingsContext.CLOUD);
 			if (reader != null) {
 				if (BackupUtils.isFileNameTooLong(remoteFile.getName())) {
 					item.getWarnings().add(app.getString(R.string.cloud_file_name_too_long));
