@@ -60,6 +60,8 @@ public class RouteResultPreparation {
 	
 	protected static final Log LOG = PlatformUtil.getLog(RouteResultPreparation.class);
 	public static final String UNMATCHED_HIGHWAY_TYPE = "unmatched";
+	// multi-via restriction way copies
+	private static final String VIA_COPY_TAG = "osmand_via_copy";
 	
 	private static class CombineAreaRoutePoint {
 		int x31;
@@ -218,6 +220,7 @@ public class RouteResultPreparation {
 				road.region.findOrCreateRouteType(RoutingConfiguration.DirectionPoint.TAG, RoutingConfiguration.DirectionPoint.DELETE_TYPE);
 			}
 		}
+		straightenViaCopies(ctx, result);
 		combineWayPointsForAreaRouting(ctx, result);
 		validateAllPointsConnected(result);
 		splitRoadsAndAttachRoadSegments(ctx, result);
@@ -230,6 +233,86 @@ public class RouteResultPreparation {
 		return res;
 	}
 	
+	// replace via copies with real roads
+	private void straightenViaCopies(RoutingContext ctx, List<RouteSegmentResult> result) {
+		for (int i = 1; i < result.size(); i++) {
+			if (!isViaCopy(result.get(i).getObject())) {
+				continue;
+			}
+			int n = i + 1;
+			while (n < result.size() && isViaCopy(result.get(n).getObject())) {
+				n++;
+			}
+			List<RouteSegmentResult> real = realPath(ctx, result, i, n);
+			if (real != null) {
+				result.subList(i, n).clear();
+				result.addAll(i, real);
+				i += real.size() - 1;
+			}
+		}
+	}
+
+	// real roads for the copies [from, n), P is extended to j0
+	private List<RouteSegmentResult> realPath(RoutingContext ctx, List<RouteSegmentResult> result, int from, int n) {
+		RouteSegmentResult p = result.get(from - 1);
+		RouteDataObject pr = p.getObject();
+		int direction = p.isForwardDirection() ? 1 : -1;
+		int j0 = p.getEndPointIndex() + direction;
+		if (n == result.size() || isViaCopy(pr) || j0 < 0 || j0 >= pr.getPointsLength()) {
+			return null;
+		}
+		List<RouteSegmentResult> real = new ArrayList<>();
+		int x = pr.getPoint31XTile(j0);
+		int y = pr.getPoint31YTile(j0);
+		float time = 0;
+		for (int k = from; k < n; k++) {
+			time += result.get(k).getRoutingTime();
+			RouteDataObject c = result.get(k).getObject();
+			long end = getPoint(c, c.getPointsLength() - 1);
+			RouteSegmentResult next = result.get(k + 1);
+			long nextPoint = getPoint(next.getObject(), next.getStartPointIndex());
+			// skip lead to the next copy
+			if (isViaCopy(next.getObject()) && end == nextPoint) {
+				continue;
+			}
+			RouteSegmentResult v = findRealRoad(ctx, x, y, end);
+			if (v == null) {
+				return null;
+			}
+			real.add(v);
+			x = v.getEndPointX();
+			y = v.getEndPointY();
+		}
+		RouteSegmentResult after = result.get(n);
+		if (x != after.getStartPointX() || y != after.getStartPointY()) {
+			return null;
+		}
+		p.setEndPointIndex(j0);
+		real.get(0).setRoutingTime(time);
+		return real;
+	}
+
+	// real road from (x, y) to b
+	private RouteSegmentResult findRealRoad(RoutingContext ctx, int x, int y, long b) {
+		for (RouteSegment s = ctx.loadRouteSegment(x, y, ctx.config.memoryLimitation); s != null; s = s.getNext()) {
+			if (isViaCopy(s.road)) {
+				continue;
+			}
+			int oneWay = ctx.getRouter().isOneWay(s.road);
+			for (int k = 0; k < s.road.getPointsLength(); k++) {
+				boolean allowed = k > s.getSegmentStart() ? oneWay >= 0 : oneWay <= 0;
+				if (allowed && getPoint(s.road, k) == b) {
+					return new RouteSegmentResult(s.road, s.getSegmentStart(), k);
+				}
+			}
+		}
+		return null;
+	}
+
+	private static boolean isViaCopy(RouteDataObject road) {
+		return "yes".equals(road.getValue(VIA_COPY_TAG));
+	}
+
 	public RouteSegmentResult filterMinorStops(RouteSegmentResult seg) {
 		List<Integer> stops = null;
 		boolean plus = seg.getStartPointIndex() < seg.getEndPointIndex();
@@ -2282,7 +2365,8 @@ public class RouteResultPreparation {
 		// try to attach all segments except with current id
 		while (it != null && it.hasNext()) {
 			RouteSegment routeSegment = it.next();
-			if (routeSegment.road.getId() != road.getId() && routeSegment.road.getId() != previousRoadId) {
+			if (routeSegment.road.getId() != road.getId() && routeSegment.road.getId() != previousRoadId
+					&& !isViaCopy(routeSegment.road)) {
 				RouteDataObject addRoad = routeSegment.road;
 				checkAndInitRouteRegion(ctx, addRoad);
 				// Future: restrictions can be considered as well
