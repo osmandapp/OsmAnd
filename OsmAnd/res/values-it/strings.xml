@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Versione gratuita: tutte le mappe di una regione (un paese o uno stato)\n\n • Android Auto è gratuito; destinazioni recenti, Google Assistant e Gemini\n\n • Ricerca intorno a un luogo, ordinamento migliore, sinonimi, tolleranza ai refusi\n\n • Gli edifici 3D proiettano ombre, direzione del sole regolabile\n\n • Panoramax: foto a livello strada sulla mappa\n\n • Libreria multimediale: foto, video e note audio in un unico posto\n\n • Tracce tratteggiate e punteggiate; velocità di viaggio per il percorso</string>
     <string name="offline_edition">Modifiche offline</string>
     <string name="offline_edition_descr">Se è abilitata la modifica offline, le modifiche verranno prima salvate localmente e caricate su richiesta, altrimenti le modifiche verranno caricate immediatamente.</string>
     <string name="local_openstreetmap_uploading">Caricamento…</string>
@@ -5441,8 +5442,6 @@
     <string name="attach_to_track">Collega al percorso</string>
     <string name="visualization">Visualizzazione</string>
     <string name="terrain_shadows">Ombre del terreno</string>
-    <string name="terrain_shadows_description">Ombreggiatura dinamica in tempo reale per il terreno 3D. Evidenzia la geometria del paesaggio con un impatto minimo sulle prestazioni.</string>
-    <string name="terrain_shadows_relief_3d_footer">Il rilievo 3D è abilitato automaticamente, in quanto necessario per la resa delle ombre del terreno.</string>
     <string name="free_region_other_title">%1$s non è la tua regione gratuita</string>
     <string name="free_region_other_descr">La versione gratuita include le mappe di una sola regione. Scaricando %1$s, le mappe delle altre regioni verranno eliminate.</string>
 </resources>

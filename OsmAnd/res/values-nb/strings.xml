@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Gratisversjon: alle kart for én region (et land eller en delstat)\n\n • Android Auto er gratis; nylige destinasjoner, Google Assistant og Gemini\n\n • Søk rundt et sted, bedre rangering, synonymer, toleranse for skrivefeil\n\n • 3D-bygninger kaster skygger, solretningen kan justeres\n\n • Panoramax: gatebilder på kartet\n\n • Mediebibliotek: bilder, videoer og lydnotater på ett sted\n\n • Stiplede og prikkede sporlinjer; innstillinger for reisehastighet i ruteberegning</string>
     <string name="rendering_attr_roadColors_description">Velg fargeskjema for veier:</string>
     <string name="rendering_attr_roadColors_name">Veifargeskjema</string>
     <string name="gps_not_available">Aktiver GPS i innstillingene</string>
