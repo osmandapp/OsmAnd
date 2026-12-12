@@ -31,7 +31,7 @@ public enum AidlPermissionGroup {
 			"getAppInfo", "getMapWidgetValues"),
 	NAVIGATION("navigation", R.drawable.ic_action_gdirections_dark, R.string.shared_string_navigation, R.string.aidl_group_navigation_descr, false,
 			"navigate", "navigateGpx", "navigateSearch", "pauseNavigation", "resumeNavigation", "stopNavigation",
-			"muteNavigation", "unmuteNavigation", "addRoadBlock", "removeRoadBlock", "getBlockedRoads", "registerForNavUpdates",
+			"muteNavigation", "unmuteNavigation", "recalculateRoute", "addRoadBlock", "removeRoadBlock", "getBlockedRoads", "registerForNavUpdates",
 			"registerForVoiceRouterMessages"),
 	FAVORITES("favorites", R.drawable.ic_action_favorite, R.string.shared_string_favorites, R.string.aidl_group_favorites_descr, false,
 			"addFavorite", "updateFavorite", "removeFavorite", "addFavoriteGroup", "updateFavoriteGroup",

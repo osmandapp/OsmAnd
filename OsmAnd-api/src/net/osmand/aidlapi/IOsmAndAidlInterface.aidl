@@ -79,6 +79,7 @@ import net.osmand.aidlapi.navdrawer.NavDrawerFooterParams;
 import net.osmand.aidlapi.navdrawer.NavDrawerHeaderParams;
 
 import net.osmand.aidlapi.navigation.PauseNavigationParams;
+import net.osmand.aidlapi.navigation.RecalculateRouteParams;
 import net.osmand.aidlapi.navigation.ResumeNavigationParams;
 import net.osmand.aidlapi.navigation.StopNavigationParams;
 import net.osmand.aidlapi.navigation.MuteNavigationParams;
@@ -1049,4 +1050,14 @@ interface IOsmAndAidlInterface {
      * Replace the widgets of one panel: add, remove, reorder widgets and pages, as Configure screen does.
      */
     boolean setMapWidgetsPanel(in SetMapWidgetsPanelParams params);
+
+    /**
+     * Calculate the route being navigated again, from the current location to the same destination and
+     * intermediate points, for example when an online routing engine has fresher traffic. The current route
+     * stays on the screen until the new one is ready, and stays if the calculation fails.
+     *
+     * @param silent (boolean) - skip the voice prompt about the recalculated route.
+     * @return false if no route is being navigated or the app has no access
+     */
+    boolean recalculateRoute(in RecalculateRouteParams params);
 }

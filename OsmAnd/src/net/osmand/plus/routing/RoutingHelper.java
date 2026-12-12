@@ -964,6 +964,20 @@ public class RoutingHelper {
 		}
 	}
 
+	/**
+	 * Calculates the current route again from the last location, keeping the current route until the new
+	 * one is ready. Unlike a settings change, the route is not cleared, so it stays if the calculation fails.
+	 *
+	 * @param silent skip the voice prompt about the recalculated route
+	 */
+	public void recalculateRoute(boolean silent) {
+		if (isPublicTransportMode() || !isRouteCalculated()) {
+			return;
+		}
+		routeRecalculationHelper.recalculateRouteInBackground(lastFixedLocation, finalLocation,
+				intermediatePoints, currentGPXRoute, route, true, false, silent);
+	}
+
 	public void startRouteCalculationThread(RouteCalculationParams params) {
 		routeRecalculationHelper.startRouteCalculationThread(params, true, true);
 	}

@@ -30,6 +30,7 @@ public class RouteCalculationParams {
 	public boolean inPublicTransportMode;
 	public boolean extraIntermediates;
 	public boolean initialCalculation;
+	public boolean silent;
 	public GpxFile gpxFile;
 
 	public RouteCalculationProgress calculationProgress;
