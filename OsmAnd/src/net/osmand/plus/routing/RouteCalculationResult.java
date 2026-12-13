@@ -308,7 +308,7 @@ public class RouteCalculationResult {
 				Location loc = new Location("");
 				loc.setLatitude(MapUtils.get31LatitudeY(y31));
 				loc.setLongitude(MapUtils.get31LongitudeX(x31));
-				AlarmInfo info = AlarmInfo.createAlarmInfo(typeRule, locInd, loc);
+				AlarmInfo info = AlarmInfo.createAlarmInfo(typeRule, rdo, locInd, loc);
 				if (info != null) {
 					// For STOP and TRAFFIC_CALMING first check if it has directional info
 					boolean forward = res.isForwardDirection();

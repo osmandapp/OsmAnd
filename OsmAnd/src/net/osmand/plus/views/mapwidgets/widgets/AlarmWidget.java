@@ -1,6 +1,7 @@
 package net.osmand.plus.views.mapwidgets.widgets;
 
 import static android.util.TypedValue.COMPLEX_UNIT_PX;
+import static net.osmand.plus.routing.AlarmInfo.ANIMAL_CROSSING_SUBTYPE;
 import static net.osmand.plus.routing.AlarmInfoType.*;
 
 import android.content.res.Resources;
@@ -125,7 +126,7 @@ public class AlarmWidget {
 				if (info != null) {
 					visible = true;
 					if (layout != null) {
-						layout.setContentDescription(alarm.getType().getVisualName(app));
+						layout.setContentDescription(alarm.getVisualName(app));
 					}
 					if (info.locImgId != imgId) {
 						changed = true;
@@ -284,6 +285,8 @@ public class AlarmWidget {
 		} else if (alarm.getType() == HAZARD) {
 			if (americanType) {
 				locImgId = R.drawable.warnings_hazard_us;
+			} else if (region == DrivingRegion.EUROPE_ASIA && ANIMAL_CROSSING_SUBTYPE.equals(alarm.getSubType())) {
+				locImgId = R.drawable.warnings_animal_crossing;
 			} else {
 				locImgId = R.drawable.warnings_hazard;
 			}
