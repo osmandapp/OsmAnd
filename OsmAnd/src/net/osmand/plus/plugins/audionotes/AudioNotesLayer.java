@@ -23,6 +23,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.gallery.controller.GalleryPagerController;
 import net.osmand.plus.gallery.data.GalleryKey;
 import net.osmand.plus.gallery.library.MediaLibraryEntry;
+import net.osmand.plus.gallery.library.MediaMapPoint;
 import net.osmand.plus.gallery.library.MediaMapPoints;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.NativeUtilities;
@@ -42,7 +43,6 @@ import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 public class AudioNotesLayer extends OsmandMapLayer implements
@@ -52,7 +52,7 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 	private final Context ctx;
 	private final AudioVideoNotesPlugin plugin;
 	private ContextMenuLayer contextMenuLayer;
-	private MediaMapPoints mediaPoints;
+	private final MediaMapPoints mediaPoints;
 	private volatile boolean mediaPointsChanged;
 	private boolean changeMarkerPositionMode;
 	private WindowInsetsCompat windowInsets;
@@ -64,32 +64,24 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 		super(context);
 		this.ctx = context;
 		this.plugin = plugin;
+		this.mediaPoints = plugin.getMediaMapPoints();
 	}
 
 	@Override
 	public void initLayer(@NonNull OsmandMapTileView view) {
 		super.initLayer(view);
 		contextMenuLayer = view.getLayerByClass(ContextMenuLayer.class);
-		if (mediaPoints == null) {
-			mediaPoints = new MediaMapPoints(getApplication(), () -> {
-				mediaPointsChanged = true;
-				view.refreshMap();
-			});
-		}
-		mediaPoints.start();
 	}
 
-	@Override
-	public void destroyLayer() {
-		super.destroyLayer();
-		if (mediaPoints != null) {
-			mediaPoints.stop();
-		}
+	public void onMediaPointsChanged() {
+		mediaPointsChanged = true;
+		view.refreshMap();
 	}
 
-	@NonNull
-	private List<MediaLibraryEntry> getMediaEntries() {
-		return mediaPoints != null ? mediaPoints.getEntries() : Collections.emptyList();
+	private void requestMediaPoints(@NonNull RotatedTileBox tileBox) {
+		if (!mediaPoints.isStarted() && tileBox.getZoom() >= START_ZOOM) {
+			getApplication().runInUIThread(plugin::startMediaMapPoints);
+		}
 	}
 
 	public int getRadiusPoi(RotatedTileBox tb) {
@@ -118,6 +110,7 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 	@Override
 	public void onPrepareBufferImage(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
 		super.onPrepareBufferImage(canvas, tileBox, settings);
+		requestMediaPoints(tileBox);
 
 		OsmandApplication app = getApplication();
 		MapRendererView mapRenderer = getMapRenderer();
@@ -130,10 +123,10 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 
 			DataTileManager<Recording> recs = plugin.getRecordings();
 			List<Recording> objects =  recs.getAllObjects();
-			List<MediaLibraryEntry> mediaEntries = getMediaEntries();
+			List<MediaMapPoint> mediaMapPoints = mediaPoints.getPoints();
 			int movableObjectsCount = contextMenuLayer.isInChangeMarkerPositionMode()
 					&& contextMenuLayer.getMoveableObject() instanceof Recording ? 1 : 0;
-			int objectsCount = objects.size() - movableObjectsCount + mediaEntries.size();
+			int objectsCount = objects.size() - movableObjectsCount + mediaMapPoints.size();
 			if (audioNotesTileProvider != null && (mediaPointsChanged
 					|| objectsCount != audioNotesTileProvider.getPoints31().size())) {
 				clearAudioVideoNotes();
@@ -149,11 +142,9 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 						audioNotesTileProvider.addToData(o, textScale);
 					}
 				}
-				for (MediaLibraryEntry entry : mediaEntries) {
-					KLatLon location = entry.getLocation();
-					if (location != null) {
-						audioNotesTileProvider.addToData(location.getLatitude(), location.getLongitude(), entry.getType(), textScale);
-					}
+				for (MediaMapPoint point : mediaMapPoints) {
+					LatLon latLon = point.getLatLon();
+					audioNotesTileProvider.addToData(latLon.getLatitude(), latLon.getLongitude(), point.getEntry().getType(), textScale);
 				}
 				audioNotesTileProvider.drawSymbols(mapRenderer);
 			}
@@ -184,16 +175,11 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 						}
 					}
 				}
-				List<MediaLibraryEntry> fullMedia = new ArrayList<>();
-				for (MediaLibraryEntry entry : getMediaEntries()) {
-					KLatLon location = entry.getLocation();
-					if (location == null || !latlon.contains(location.getLongitude(), location.getLatitude(),
-							location.getLongitude(), location.getLatitude())) {
-						continue;
-					}
-					float x = tileBox.getPixXFromLatLon(location.getLatitude(), location.getLongitude());
-					float y = tileBox.getPixYFromLatLon(location.getLatitude(), location.getLongitude());
-					LatLon latLon = new LatLon(location.getLatitude(), location.getLongitude());
+				List<MediaMapPoint> fullMedia = new ArrayList<>();
+				for (MediaMapPoint point : mediaPoints.findPoints(latlon.top, latlon.left, latlon.bottom, latlon.right)) {
+					LatLon latLon = point.getLatLon();
+					float x = tileBox.getPixXFromLatLon(latLon.getLatitude(), latLon.getLongitude());
+					float y = tileBox.getPixYFromLatLon(latLon.getLatitude(), latLon.getLongitude());
 					if (intersects(boundIntersections, x, y, iconSize, iconSize)) {
 						PointImageDrawable pointImageDrawable = PointImageUtils.getOrCreate(ctx,
 								ContextCompat.getColor(ctx, R.color.audio_video_icon_color), true);
@@ -201,7 +187,7 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 						pointImageDrawable.drawSmallPoint(canvas, x, y, textScale);
 						smallObjectsLatLon.add(latLon);
 					} else {
-						fullMedia.add(entry);
+						fullMedia.add(point);
 						fullObjectsLatLon.add(latLon);
 					}
 				}
@@ -210,11 +196,11 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 					float y = tileBox.getPixYFromLatLon(o.getLatitude(), o.getLongitude());
 					drawRecording(canvas, o, x, y, textScale);
 				}
-				for (MediaLibraryEntry entry : fullMedia) {
-					KLatLon location = entry.getLocation();
-					float x = tileBox.getPixXFromLatLon(location.getLatitude(), location.getLongitude());
-					float y = tileBox.getPixYFromLatLon(location.getLatitude(), location.getLongitude());
-					PointImageDrawable icon = getMediaIcon(entry.getType());
+				for (MediaMapPoint point : fullMedia) {
+					LatLon latLon = point.getLatLon();
+					float x = tileBox.getPixXFromLatLon(latLon.getLatitude(), latLon.getLongitude());
+					float y = tileBox.getPixYFromLatLon(latLon.getLatitude(), latLon.getLongitude());
+					PointImageDrawable icon = getMediaIcon(point.getEntry().getType());
 					icon.setAlpha(0.8f);
 					icon.drawPoint(canvas, x, y, textScale, false);
 				}
@@ -320,8 +306,8 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 	@Override
 	public boolean showMenuAction(@Nullable Object o) {
 		// Media other than notes opens in the media viewer, as from the Media tab
-		MapActivity mapActivity = getMapActivity();
-		if (o instanceof MediaLibraryEntry entry && mapActivity != null && mediaPoints != null) {
+		MapActivity mapActivity = view.getMapActivity();
+		if (o instanceof MediaLibraryEntry entry && mapActivity != null) {
 			GalleryPagerController.show(mapActivity, GalleryKey.MediaLibrary.INSTANCE, entry.getId(),
 					mediaPoints.getOrderedIds(), true);
 			return true;
@@ -334,8 +320,8 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 		PointF point = result.getPoint();
 		RotatedTileBox tileBox = result.getTileBox();
 		Collection<Recording> recordings = plugin.getAllRecordings();
-		List<MediaLibraryEntry> mediaEntries = getMediaEntries();
-		if ((Algorithms.isEmpty(recordings) && mediaEntries.isEmpty()) || tileBox.getZoom() < START_ZOOM) {
+		List<MediaMapPoint> mediaMapPoints = mediaPoints.getPoints();
+		if ((Algorithms.isEmpty(recordings) && mediaMapPoints.isEmpty()) || tileBox.getZoom() < START_ZOOM) {
 			return;
 		}
 		MapRendererView mapRenderer = getMapRenderer();
@@ -358,18 +344,14 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 				result.collect(recording, this);
 			}
 		}
-		for (MediaLibraryEntry entry : mediaEntries) {
-			KLatLon location = entry.getLocation();
-			if (location == null) {
-				continue;
-			}
-			double lat = location.getLatitude();
-			double lon = location.getLongitude();
+		for (MediaMapPoint mediaPoint : mediaMapPoints) {
+			double lat = mediaPoint.getLatLon().getLatitude();
+			double lon = mediaPoint.getLatLon().getLongitude();
 			boolean add = mapRenderer != null
 					? NativeUtilities.isPointInsidePolygon(lat, lon, touchPolygon31)
 					: tileBox.isLatLonNearPixel(lat, lon, point.x, point.y, radius);
 			if (add) {
-				result.collect(entry, this);
+				result.collect(mediaPoint.getEntry(), this);
 			}
 		}
 	}

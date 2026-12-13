@@ -43,10 +43,13 @@ class MediaLocationsExport(private val app: OsmandApplication) {
 	}
 
 	private fun write(activityRef: WeakReference<FragmentActivity>, entries: List<MediaLibraryEntry>) {
+		val points = entries.mapNotNull(::createPoint)
+		if (points.isEmpty()) {
+			app.showShortToastMessage(R.string.media_locations_export_empty)
+			return
+		}
 		app.taskManager.runInBackground(object : OsmAndTaskRunnable<Void, Void, File?>() {
 			override fun doInBackground(vararg params: Void?): File? {
-				val points = entries.mapNotNull(::createPoint)
-				if (points.isEmpty()) return null
 				val gpxFile = GpxFile(Version.getFullVersion(app))
 				gpxFile.addPoints(points)
 				val file = File(app.cacheDir, "$SHARE_DIR/$FILE_NAME")
@@ -62,7 +65,7 @@ class MediaLocationsExport(private val app: OsmandApplication) {
 			override fun onPostExecute(file: File?) {
 				val activity = activityRef.get()
 				if (file == null) {
-					app.showShortToastMessage(R.string.media_locations_export_empty)
+					app.showShortToastMessage(R.string.error_occurred_saving_gpx)
 				} else if (AndroidUtils.isActivityNotDestroyed(activity)) {
 					GpxUiHelper.shareGpx(app, activity!!, file)
 				}
