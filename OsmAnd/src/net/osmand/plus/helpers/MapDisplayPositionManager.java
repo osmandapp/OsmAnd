@@ -181,7 +181,10 @@ public class MapDisplayPositionManager implements ViewportListener {
 	}
 
 	@Nullable
-	private Rect calculateVisibleMapRect() {
+	public Rect calculateVisibleMapRect() {
+		if (mapView == null) {
+			return null;
+		}
 		RotatedTileBox tileBox = mapView.getRotatedTileBox();
 		int left = 0;
 		int top = 0;

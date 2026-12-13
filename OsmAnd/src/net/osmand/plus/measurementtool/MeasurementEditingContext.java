@@ -1139,6 +1139,9 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 			public void onCalculationFinish() {
 				calculatedPairs = 0;
 				pointsToCalculateSize = 0;
+				if (!params.calculationProgress.isCancelled && !roadSegmentData.containsKey(currentPair)) {
+					progressListener.hideProgressBar();
+				}
 				progressListener.refresh();
 			}
 		};

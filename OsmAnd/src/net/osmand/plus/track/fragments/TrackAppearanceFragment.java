@@ -22,6 +22,7 @@ import static net.osmand.shared.gpx.GpxParameter.TRACK_VISUALIZATION_TYPE;
 import static net.osmand.shared.gpx.GpxParameter.WIDTH;
 
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -41,7 +42,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
-import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -63,6 +63,8 @@ import net.osmand.plus.track.helpers.GpxDisplayHelper.GpxSplitParams;
 import net.osmand.plus.track.GpxSplitType;
 import net.osmand.plus.track.SplitTrackAsyncTask.SplitTrackListener;
 import net.osmand.plus.track.TrackDrawInfo;
+import net.osmand.plus.track.TrackMapSyncStart;
+import net.osmand.plus.track.TrackScreenMapSync;
 import net.osmand.plus.track.cards.ActionsCard;
 import net.osmand.plus.track.cards.DirectionArrowsCard;
 import net.osmand.plus.track.cards.ShowStartFinishCard;
@@ -94,6 +96,7 @@ import net.osmand.shared.palette.domain.PaletteItem;
 import net.osmand.shared.routing.ColoringType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class TrackAppearanceFragment extends ContextMenuScrollFragment implements CardListener,
@@ -108,6 +111,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Nullable
 	private GpxDataItem gpxDataItem;
 	private TrackDrawInfo trackDrawInfo;
+	private TrackScreenMapSync mapSync;
 	private SelectedGpxFile selectedGpxFile;
 	private List<GpxDisplayGroup> displayGroups;
 
@@ -221,11 +225,27 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 				trackDrawInfo = new TrackDrawInfo(app, gpxFile, gpxDataItem);
 			}
 		}
+		mapSync = TrackScreenMapSync.attach(this, TrackMapSyncStart.SYNC, this::getTrackRect, this::getAppearanceCoveredRects);
+	}
+
+	@Nullable
+	private KQuadRect getTrackRect() {
+		GpxFile gpxFile = selectedGpxFile != null ? selectedGpxFile.getGpxFileToDisplay() : null;
+		return gpxFile != null && !gpxFile.isEmpty() ? gpxFile.getRect() : null;
+	}
+
+	@NonNull
+	private List<Rect> getAppearanceCoveredRects() {
+		Rect menuRect = getSettledMenuRect();
+		return menuRect != null ? Collections.singletonList(menuRect) : Collections.emptyList();
 	}
 
 	private void restoreSelectedGpxFile(String gpxFilePath, boolean isCurrentRecording) {
 		TrackMenuFragment.loadSelectedGpxFile(requireMapActivity(), gpxFilePath, isCurrentRecording, (gpxFile) -> {
 			setSelectedGpxFile(gpxFile);
+			if (mapSync != null) {
+				mapSync.onTargetChanged();
+			}
 			if (view != null) {
 				initContent();
 			}
@@ -320,11 +340,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	@Override
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-
-		Fragment fragment = getTargetFragment();
-		if (!(fragment instanceof TrackMenuFragment)) {
-			adjustMapPosition(getHeight());
-		}
 		requireMyActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
 				dismiss();
@@ -496,15 +511,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	}
 
 	@Override
-	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust, int previousMenuState, int newMenuState, int dZoom, boolean animated) {
-		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
-		if (needMapAdjust) {
-			adjustMapPosition(y);
-		}
-		return y;
-	}
-
-	@Override
 	public void onContextMenuDismiss(@NonNull ContextMenuFragment fragment) {
 		Fragment target = getTargetFragment();
 		if (target instanceof TripRecordingStartingBottomSheet) {
@@ -517,37 +523,6 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	private void updateAppearanceIcon() {
 		int color = getColorCardController().getSelectedControlsColor();
 		trackIcon.setImageDrawable(getTrackIcon(app, trackDrawInfo.getWidth(), trackDrawInfo.isShowArrows(), color));
-	}
-
-	@Override
-	protected void onHeaderClick() {
-		adjustMapPosition(getViewY());
-	}
-
-	private void adjustMapPosition(int y) {
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null) {
-			mapActivity.getMapView();
-			GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
-			KQuadRect r = gpxFile.getRect();
-
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			int tileBoxWidthPx = 0;
-			int tileBoxHeightPx = 0;
-			int marginLeftPx = 0;
-
-			if (!isPortrait()) {
-				tileBoxWidthPx = tb.getPixWidth() - getWidth();
-				marginLeftPx = getWidth();
-			} else {
-				int fHeight = getViewHeight() - y - AndroidUtils.getStatusBarHeight(mapActivity);
-				tileBoxHeightPx = tb.getPixHeight() - fHeight;
-			}
-			if (r.getLeft() != 0 && r.getRight() != 0) {
-				mapActivity.getMapView().fitRectToMap(r.getLeft(), r.getRight(), r.getTop(), r.getBottom(),
-						tileBoxWidthPx, tileBoxHeightPx, 0, marginLeftPx);
-			}
-		}
 	}
 
 	public static Drawable getTrackIcon(OsmandApplication app, String widthAttr, boolean showArrows, @ColorInt int color) {
