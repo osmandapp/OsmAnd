@@ -43,7 +43,8 @@ class MediaLibraryRepository(private val app: OsmandApplication) {
 	private var metadataUpdatePending = false
 	private val metadataUpdate = Runnable { metadataUpdatePending = false; publish() }
 
-	fun subscribe(listener: (List<MediaLibraryEntry>) -> Unit) {
+	/** Returns true when this is the first subscriber, for which a scan is started. */
+	fun subscribe(listener: (List<MediaLibraryEntry>) -> Unit): Boolean {
 		val first = listeners.isEmpty()
 		listeners.add(listener)
 		if (first) {
@@ -54,6 +55,7 @@ class MediaLibraryRepository(private val app: OsmandApplication) {
 			refresh()
 		}
 		if (hasSnapshot) listener(snapshot())
+		return first
 	}
 
 	fun unsubscribe(listener: (List<MediaLibraryEntry>) -> Unit) {
