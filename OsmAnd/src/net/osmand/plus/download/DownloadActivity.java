@@ -110,6 +110,7 @@ public class DownloadActivity extends AbstractDownloadActivity implements Downlo
 		downloadThread = app.getDownloadThread();
 		app.applyTheme(this);
 		super.onCreate(savedInstanceState);
+		app.getImportHelper().setUiActivity(this);
 
 		DownloadResources indexes = downloadThread.getIndexes();
 		if (!indexes.isDownloadedFromInternet) {
