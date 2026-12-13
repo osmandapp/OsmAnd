@@ -307,7 +307,7 @@
     <string name="avoid_ferries">Perunu traghetu</string>
     <string name="map_widget_transparent">Trastos trasparentes</string>
     <string name="int_continuosly">Sighidu</string>
-    <string name="osmand_long_description_1000_chars">OsmAnd (OSM Automated Navigation Directions - Indicatziones de Navigatzione Automàticas)\n\nOsmAnd est un\'aplicatzione pro sa navigatzione chi impreat sa cantidade manna de datos a mitza aberta de OSM. Totu sas mapas (vetoriales o a tasseddos) podent èssere sarvadas in s\'ischeda de su telèfonu pro èssere impreadas chene lìnia. OsmAnd frunit fintzas sa funtzionalidade de su càrculu de s\'àndala in lìnia (online) e chene lìnia (offline) cun una boghe de ghia, bortada pro bortada, incluida.\n\nCalicuna de sas caraterìsticas printzipales:\n - Funtzionalidade intrea chene lìnia (Sarva sas mapas vetoriales o a tasseddos in sa memòria de su dispositivu)\n - Mapas chene lìnia cumpatas iscarrigàbiles pro totu su mundu\n - Iscarrigamentu de sas mapas de regiones o istados deretu dae s\'aplicatzione\n - Possibilidade de subrapositzione de istratos diferentes, comente a rastas GPX o de navigatzione, puntos de interesse, preferidos, curvas de livellu, firmadas de sos trasportos pùblicos, mapas annangàbiles cun trasparèntzia personalizàbile\n - Chirca chene lìnia pro indiritzos e logos (PDI)\n - Càrculu de s\'àndala pro distàntzias mèdias\n - Modalidades màchina, bitzicleta, e a pee cun:\n - Muda automàtica optzionale de sa vista die/note\n - Ismanniamentu automàticu optzionale reguladu dae sa lestresa\n - Alliniamentu de sa mapa reguladu sighende sa diretzione o sa bùssola\n - Indicadore de corsia optzionale, sinnalatzione de su lìmite de lestresa, boghes registradas e sintetizadas (TTS)\n\n Limitatziones de custa versione de badas de OsmAnd:\n - Nùmeru limitadu de iscarrigamentos de mapas\n - Perunu atzessu chene lìnia a sos PDI de Wikipedia\n\nOsmAnd est totora in fase de isvilupu e su progetu nostru e su progressu suo andat in antis gràtzias a sos contributos finantziàrios pro s\'isvilupu e s\'iscumprou (sa proa) de funtzionalidades noas. Pro praghere cunsìdera s\'optzione de comporare OsmAnd+, de finantziare funtziones dislindadas noas o de fàghere una donatzione generale a https://osmand.net.</string>
+    <string name="osmand_long_description_1000_chars">OsmAnd (OSM Automated Navigation Directions - Indicatziones de Navigatzione Automàticas)\n\nOsmAnd est un\'aplicatzione pro sa navigatzione chi impreat sa cantidade manna de datos a mitza aberta de OSM. Totu sas mapas (vetoriales o a tasseddos) podent èssere sarvadas in s\'ischeda de su telèfonu pro èssere impreadas chene lìnia. OsmAnd frunit fintzas sa funtzionalidade de su càrculu de s\'àndala in lìnia (online) e chene lìnia (offline) cun una boghe de ghia, bortada pro bortada, incluida.\n\nCalicuna de sas caraterìsticas printzipales:\n - Funtzionalidade intrea chene lìnia (Sarva sas mapas vetoriales o a tasseddos in sa memòria de su dispositivu)\n - Mapas chene lìnia cumpatas iscarrigàbiles pro totu su mundu\n - Iscarrigamentu de sas mapas de regiones o istados deretu dae s\'aplicatzione\n - Possibilidade de subrapositzione de istratos diferentes, comente a rastas GPX o de navigatzione, puntos de interesse, preferidos, curvas de livellu, firmadas de sos trasportos pùblicos, mapas annangàbiles cun trasparèntzia personalizàbile\n - Chirca chene lìnia pro indiritzos e logos (PDI)\n - Càrculu de s\'àndala pro distàntzias mèdias\n - Modalidades màchina, bitzicleta, e a pee cun:\n - Muda automàtica optzionale de sa vista die/note\n - Ismanniamentu automàticu optzionale reguladu dae sa lestresa\n - Alliniamentu de sa mapa reguladu sighende sa diretzione o sa bùssola\n - Indicadore de corsia optzionale, sinnalatzione de su lìmite de lestresa, boghes registradas e sintetizadas (TTS)\n\n Limitatziones de custa versione de badas de OsmAnd:\n - Nùmeru limitadu de iscarrigamentos de mapas\n - Perunu atzessu chene lìnia a sos PDI de Wikipedia\n\nOsmAnd est totora in fase de isvilupu e su progetu nostru e su progressu suo andat a in antis gràtzias a sos contributos finantziàrios pro s\'isvilupu e s\'iscumprou (sa proa) de funtzionalidades noas. Pro praghere cunsìdera s\'optzione de comporare OsmAnd+, de finantziare funtziones dislindadas noas o de fàghere una donatzione generale a https://osmand.net.</string>
     <string name="lang_al">Albanesu</string>
     <string name="lang_ar">Àrabu</string>
     <string name="lang_sc">Sardu</string>
@@ -342,7 +342,7 @@
     <string name="native_app_allocated_memory">Memòria nativa totale</string>
     <string name="starting_point_too_far">Puntu de tzucada tropu indedda dae su caminu prus a curtzu.</string>
     <string name="osmand_parking_event">Piga sa màchina dae su parchègiu</string>
-    <string name="osmand_parking_warning">Atentzione</string>
+    <string name="osmand_parking_warning">Dae cara</string>
     <string name="osmand_parking_time_limit_title">Imposta su lìmite de oràriu de su parchègiu</string>
     <string name="osmand_parking_no_lim_text">Chene lìmites de tempus</string>
     <string name="osmand_parking_add_event">Annanghe una notìfica a s\'aplicatzione Calendàriu</string>
@@ -381,7 +381,7 @@
     <string name="gpx_tags_txt">Etichetas</string>
     <string name="shared_string_description">Descritzione</string>
     <string name="validate_gpx_upload_name_pwd">Dislinda su nùmene de impreadore tuo e sa crae (password) tua de OSM pro carrigare archìvios GPX.</string>
-    <string name="info_button">Info</string>
+    <string name="info_button">Informatziones</string>
     <string name="back_to_location">Torra a sa positzione</string>
     <string name="shared_string_help">Agiudu</string>
     <string name="accessibility_mode">Modalidade de atzessibilidade</string>
@@ -818,7 +818,7 @@
     <string name="fav_point_dublicate_message">Preferidu mudadu de nùmene in %1$s pro non tènnere duplicados.</string>
     <string name="fav_point_dublicate">Nùmene dòpiu in sos preferidos</string>
     <string name="print_route">Imprenta s\'àndala</string>
-    <string name="fav_point_emoticons_message">Preferidu mudadu de nùmene in \'%1$s\', pro sarvare s\'istringa cun sas emòticons in un\'archìviu.</string>
+    <string name="fav_point_emoticons_message">Preferidu mudadu de nùmene in \'%1$s\', pro sarvare s\'istringa cun sas carigheddas in un\'archìviu.</string>
     <string name="speed_limit_exceed_message">Issèbera sa tolleràntzia de su lìmite de lestresa a pustis de sa cale as a tènnere un\'avisu vocale.</string>
     <string name="speed_limit_exceed">Tolleràntzia de su lìmite de lestresa</string>
     <string name="rendering_category_details">Minujas</string>
@@ -869,7 +869,7 @@
     <string name="speak_pedestrian">Atraessamentos pedonales</string>
     <string name="avoid_roads_msg">Càmbia s\'àndala ischertende sos caminos de istransire</string>
     <string name="settings_privacy">Riservadesa</string>
-    <string name="enable_proxy_descr">Cunfigura unu serbidore intermediàriu (proxy) HTTP pro totu sas rechestas de sa retza.</string>
+    <string name="enable_proxy_descr">Cunfigura unu serbidore intermediàriu (proxy) HTTP pro totu sas rechestas de sa rete.</string>
     <string name="proxy_host_title">Proxy Host</string>
     <string name="proxy_host_descr">Dislinda s\'hostname de su serbidore intermediàriu (proxy) tuo (es. 127.0.0.1).</string>
     <string name="proxy_port_title">Ghenna Proxy</string>
@@ -1178,8 +1178,8 @@
     <string name="av_video_quality_descr">Ischerta sa calidade de su vìdeu.</string>
     <string name="av_audio_format">Formadu de s\'àudio</string>
     <string name="av_audio_format_descr">Ischerta su formadu de essida de s\'àudio.</string>
-    <string name="av_audio_bitrate">Bitrate àudio</string>
-    <string name="av_audio_bitrate_descr">Ischerta su bitrate de s\'àudio.</string>
+    <string name="av_audio_bitrate">Velotzidade de bit de s\'àudio</string>
+    <string name="av_audio_bitrate_descr">Ischerta sa velotzidade de bit de s\'àudio.</string>
     <string name="no_address_found">Perunu indiritzu agatadu</string>
     <string name="looking_up_address">Chirchende s\'indiritzu</string>
     <string name="rendering_attr_horseRoutes_name">Àndalas a caddu</string>
@@ -1248,15 +1248,15 @@
     <string name="osm_editors_ranking">Classìfica de sos cuntribuidores de OSM</string>
     <string name="select_map_marker">Ischerta marcadore mapa</string>
     <string name="upload_anonymously">Càrriga in manera anònima</string>
-    <string name="show_transparency_seekbar">Ammustra sa barra de sa visibilidade</string>
-    <string name="download_files_error_not_enough_space">Non tenes ispàtziu bastante!\nDiant èssere netzessàrios {3} MB temporaneamente e {1} MB permanentemente.\n(Petzi {2} MB a disponimentu.)</string>
-    <string name="download_files_question_space_with_temp">Iscarrigare {0} archìviu(os)?\nBi sunt {3} MB impreados temporaneamente e {1} MB permanentemente. (De {2} MB.)</string>
+    <string name="show_transparency_seekbar">Ammustra s\'istanga de sa visibilidade</string>
+    <string name="download_files_error_not_enough_space">Non tenes ispàtziu bastante!\nDiant èssere netzessàrios {3} MB in manera temporànea e {1} MB in manera permanente.\n(Petzi {2} MB a disponimentu.)</string>
+    <string name="download_files_question_space_with_temp">Iscarrigare {0} archìviu(os)?\nBi sunt {3} MB impreados in manera temporànea e {1} MB in manera permanente. (De {2} MB.)</string>
     <string name="upload_osm_note">Càrriga nota OSM</string>
     <string name="map_marker_1st">Primu marcadore mapa</string>
     <string name="map_marker_2nd">Segundu marcadore mapa</string>
     <string name="shared_string_widgets">Trastos</string>
     <string name="recalculate_route">Torra a carculare s\'àndala</string>
-    <string name="shared_string_topbar">Barra in pitzu</string>
+    <string name="shared_string_topbar">Istanga in pitzu</string>
     <string name="storage_permission_restart_is_required">Como s\'aplicatzione est autorizada a iscrìere in sa memòria esterna, ma depet èssere torrada a allùghere a manu pro aplicare custa modìfica.</string>
     <string name="shared_string_move_up">Moe ↑</string>
     <string name="shared_string_move_down">Moe ↓</string>
@@ -1478,15 +1478,15 @@
     <string name="shared_string_automatic">Automàtica</string>
     <string name="osmand_extended_description_part1">OsmAnd (OSM Automated Navigation Directions) est un\'aplicatzione pro sa consultatzione de mapas e sa navigatzione chi impreat sos datos lìberos, vàlidos pro totu su mundu, e de calidade arta, de OSM.\n\nImprea sa ghia vocale e sas indicatziones in s\'ischermu, càstia sos PDI (puntos de interesse), crea e manìgia rastas GPX, abìlita sa visualizatzione de sas curvas de livellu e sos datos de s\'artària (pro mèdiu de un\'estensione), issèbera sa modalidade intre ghia pro sa màchina, sas bitzicletas e a pee, agiuda a megiorare sas mapas OSM e àteru meda.</string>
     <string name="osmand_extended_description_part2">Navigatzione GPS\n• Issèbera intre sa modalidade non in lìnia (non b\'ant a àere pagamentos cando ses in s\'èsteru) o in lìnia (prus lestra)\n• Ghia vocale chi t\'agiudat in totu su biàgiu tuo (boghes registradas e sintetizadas)\n• S\'àndala benit torrada a èssere carculada cada borta chi b\'essis a foras\n• S\'indicadore de corsia, su nùmene de sas carreras, e su tempus istimadu de arrivu t\'ant a agiudare in sa navigatzione\n• Pro fàghere in modu chi su biàgiu tuo siat prus seguru, sa modalidade die e sa modalidade note càmbiant in automàticu sighende s\'ora\n• Ammustra sos lìmites de lestresa, e retzi avisos si los ses barighende\n• S\'ismanniamentu de sa mapa s\'adatat a sa lestresa tua\n• Chirca destinatziones impreende s\'indiritzu, sa casta (es.: parchègiu, ristorante, albergu, istatzione de servìtziu, museu), o cun sas coordinadas geogràficas\n• Suportat puntos de coladòrgiu in s\'àndala tua\n• Registra o càrriga e sighi una rasta GPX</string>
-    <string name="osmand_extended_description_part3">Mapa\n• Ammustra sos PDI (puntos de interesse) a curtzu de tene\n• Acontza sa mapa pro l\'adatare a sa diretzione de movimentu tua (o a sa bùssola)\n• Ammustra sa positzione e sa diretzione cara a sa cale ses abbistende\n• Cumpartzi sa positzione tua pro ti fàghere agatare dae sos amigos tuos\n• Sarva sos logos prus importantes pro tie in sos \'Preferidos\'\n• Issèbera comente cheres bìdere sos nùmenes in sa mapa: in inglesu, limba locale, o in ortografia fonètica\n• Ammustra tasseddos ispetzializados in lìnia, vistas satellitares (dae Bing), istratos diferentes, comente rastas GPX pro sa navigatzione, e àteros livellos cun trasparèntzia regolàbile</string>
+    <string name="osmand_extended_description_part3">Mapa\n• Ammustra sos PDI (puntos de interesse) a curtzu de tene\n• Acontza sa mapa pro l\'adatare a sa diretzione de movimentu tua (o a sa bùssola)\n• Ammustra sa positzione e sa diretzione cara a sa cale ses abbistende\n• Cumpartzi sa positzione tua pro ti fàghere agatare dae sos amigos tuos\n• Sarva sos logos prus importantes pro tene in sos \'Preferidos\'\n• Issèbera comente cheres bìdere sos nùmenes in sa mapa: in inglesu, limba locale, o in ortografia fonètica\n• Ammustra tasseddos ispetzializados in lìnia, vistas satellitares (dae Bing), istratos diferentes, comente rastas GPX pro sa navigatzione, e àteros livellos cun trasparèntzia regolàbile</string>
     <string name="osmand_extended_description_part4">Iscì\nS\'estensione de OsmAnd pro sas mapas pro s\'iscì ti permitit de bìdere sas pistas pro s\'iscì cun su livellu de cumplessidade e cun àteras informatziones, comente sa positzione de sas funivias e de àteras istruturas.</string>
     <string name="osmand_extended_description_part5">Bitzicletas\n• Agata sas pistas tziclàbiles in sa mapa\n• Sa navigatzione GPS in sa modalidade pro sas bitzicletas càrculat sas àndalas impreende sas pistas tziclàbiles\n• Pòmpia sa lestresa e s\'artària tua\n• S\'optzione pro sa registratzione GPX ti permitit de registrare su biàgiu tuo e de lu cumpartzire\n• Impreende un\'estensione podes abilitare sas curvas de livellu e sas umbraduras de sos rilievos</string>
-    <string name="osmand_extended_description_part6">A pee, escursionismu, turismu intre sas tzitades\n• Sa mapa ammustrat camineras pro s\'escursionismu e sas passigiadas\n• Sa Wikipedia in sa limba preferida tua ti podet fàghere iscobèrrere medas cosas in su mentres chi ses faghende unu giru de sa tzitade\n• Sas firmadas de sos trasportos pùblicos (postale, tram, trenu), cun fintzas sos nùmenes de sas lìnias, ti podent agiudare a ti mòere in una tzitade noa\n• Sa navigatzione GPS in sa modalidade a pee càrculat sas àndalas pro tene impreende sas camineras pedonales\n• Càrriga e sighi una rasta GPX o registra sas tuas e cumpartzi·las</string>
+    <string name="osmand_extended_description_part6">A pee, escursionismu, turismu intre sas tzitades\n• Sa mapa ammustrat camineras pro s\'escursionismu e sas passigiadas\n• Sa Wikipedia in sa limba preferida tua ti podet fàghere iscobèrrere medas cosas in s\'ìnteri chi ses faghende unu giru de sa tzitade\n• Sas firmadas de sos trasportos pùblicos (postale, tram, trenu), cun fintzas sos nùmenes de sas lìnias, ti podent agiudare a ti mòere in una tzitade noa\n• Sa navigatzione GPS in sa modalidade a pee càrculat sas àndalas pro tene impreende sas camineras pedonales\n• Càrriga e sighi una rasta GPX o registra sas tuas e cumpartzi·las</string>
     <string name="osmand_extended_description_part7">Agiuda a OSM\n• Sinnala errores in sos datos\n• Càrriga rastas GPX in OSM dae s\'aplicatzione\n• Annanghe PDI e càrriga·los in OSM (fintzas prus a tardu, si non ses in lìnia)</string>
     <string name="osmand_extended_description_part8">OsmAnd est a mitza aberta e benit megioradu totora. Totus podent contribuire a s\'aplicatzione sinnalende errores, megiorende sas tradutziones o programmende funtzionalidades noas. Su progetu benit sustènnidu fintzas gràtzias a sas donatziones pro sa programmatzione e su collàudu de funtzionalidades noas.\nCobertura e calidade aprossimativa de sas mapas:\n• Europa otzidentale: ****\n• Europa orientale: ***\n• Rùssia: ***\n• Amèrica de su Nord: ***\n• Amèrica de su Sud: **\n• Àsia: **\n• Giapone e Corea: ***\n• Oriente de mesu: **\n• Àfrica: **\n• Antàrticu: *\nSa majoria de sos istados de su mundu tenent una mapa chi podet èssere iscarrigada!\nInstalla unu navigadore afidàbile in sa natzione tua - chi siat sa Frantza, sa Germània, su Mèssicu, s\'Ispagna, s\'Olanda, sos Istados Unidos, sa Rùssia, su Brasile o un\'àtera.</string>
     <string name="osmand_plus_extended_description_part1">OsmAnd+ (OSM Automated Navigation Directions) est un\'aplicatzione pro sa consultatzione de mapas e sa navigatzione chi impreat sos datos lìberos, vàlidos pro totu su mundu, e de calidade arta de OSM.\nImprea sa ghia vocale e sas indicatziones in s\'ischermu, càstia sos PDI (puntos de interesse), crea e manìgia rastas GPX, abìlita sa visualizatzione de sas curvas de livellu e de sos datos de s\'artària (pro mèdiu de un\'estensione), issèbera sa modalidade intre ghia pro sa màchina, sas bitzicletas e a pee, agiuda a megiorare sas mapas OSM e àteru meda.\n\nOsmAnd+ est sa versione a pagamentu. Comporende·la, agiudas s\'isvilupu de funtzionalidades noas, e podes retzire sos ùrtimos agiornamentos.\n\nCalicuna de sas funtzionalidades prus de importu:</string>
     <string name="osmand_plus_extended_description_part2">Navigatzione\n• Podes isseberare intre sa modalidade non in lìnia (non b\'ant a àere pagamentos cando ses in s\'èsteru) o in lìnia (prus lestra)\n• Ghia vocale chi t\'agiudat in totu su biàgiu tuo (boghes registradas e sintetizadas)\n• Indicadore de corsia, nùmene de sas carreras e su tempus istimadu de arrivu\n• Suportat puntos de coladòrgiu in s\'àndala tua\n• S\'àndala benit torrada a èssere carculada cada borta chi b\'essis a foras\n• Chirca destinatziones impreende s\'indiritzu, sa casta (es.: parchègiu, ristorante, albergu, istatzione de servìtziu, museu), o cun sas coordinadas geogràficas</string>
-    <string name="osmand_plus_extended_description_part3">Visualizatzione mapa\n• Ammustra sa positzione e sa diretzione tua\n• Alliniamentu optzionale de sa mapa reguladu sighende sa diretzione o sa bùssola\n• Sarva sos logos prus de importu pro tie in sos Preferidos\n• Ammustra sos PDI (puntos de interesse) a curtzu de tie\n• Ammustra tasseddos ispetzializados in lìnia, vistas satellitares (dae Bing), istratos diferentes, comente rastas GPX pro su nàvigu, e àteros livellos cun trasparèntzia regolàbile\n• Issèbera comente cheres bìdere sos nùmenes in sa mapa: in inglesu, limba locale, o in ortografia fonètica</string>
+    <string name="osmand_plus_extended_description_part3">Visualizatzione mapa\n• Ammustra sa positzione e sa diretzione tua\n• Alliniamentu optzionale de sa mapa reguladu sighende sa diretzione o sa bùssola\n• Sarva sos logos prus de importu pro tene in sos Preferidos\n• Ammustra sos PDI (puntos de interesse) a curtzu de tene\n• Ammustra tasseddos ispetzializados in lìnia, vistas satellitares (dae Bing), istratos diferentes, comente rastas GPX pro su nàvigu, e àteros livellos cun trasparèntzia regolàbile\n• Issèbera comente cheres bìdere sos nùmenes in sa mapa: in inglesu, limba locale, o in ortografia fonètica</string>
     <string name="osmand_plus_extended_description_part4">Imprea datos de OSM e Wikipedia\n• Informatziones de calidade arta dae sos mègius progetos collaborativos de su mundu\n• Datos OSM a disponimentu pro istadu o regione\n• PDI Wikipedia, ispantosos pro su turismu\n• Iscarrigamentos de badas illimitados, deretu dae s\'aplicatzione\n• Mapas vetoriales cumpatas agiornadas a su mancu una borta a su mese\n\n• Issèbera intre sos datos intreos pro sas regiones o petzi sos de sos caminos (esèmpiu: totu su Giapone est 700 MB, sos caminos ebbia sunt 200 MB)</string>
     <string name="osmand_plus_extended_description_part5">Funtzionalidades pro sa seguresa\n• Muda automàtica optzionale de sa vista die/note\n• Visualizatzione optzionale de su lìmite de lestresa, cun avisos cando lu barigas\n• Ismanniamentu automàticu optzionale reguladu dae sa lestresa\n• Cumpartzi sa positzione tua pro ti fàghere agatare dae sos amigos tuos</string>
     <string name="osmand_plus_extended_description_part6">Funtzionalidades pro sas bitzicletas e a pee\n• Podes agatare sas pistas tziclàbiles, pro escursionismu e pro passigiadas, ispantosas pro sas atividades a s\'àera aberta\n• Modalidades ispetziales pro sa navigatzione e sa mapa pro bitzicletas e a pee\n• Firmadas de sos trasportos pùblicos (postale, tram, trenu) cun sos nùmenes de sas lìnias\n• Registratzione de sos biàgios in rastas GPX in archìvios sarvados in locale o in servìtzios in lìnia\n• Podes bìdere sa lestresa e s\'artària tua (optzionale)\n• Impreende un\'estensione podes abilitare sas curvas de livellu e sas umbraduras de sos rilievos</string>
@@ -1560,7 +1560,7 @@
     <string name="map_widget_ruler_control">Righighedda radiale</string>
     <string name="shared_string_reload">Torra a carrigare</string>
     <string name="mapillary_menu_descr_tile_cache">Torra a carrigare sos tasseddos pro bìdere datos agiornados.</string>
-    <string name="mapillary_menu_title_tile_cache">Cache de sos tasseddos</string>
+    <string name="mapillary_menu_title_tile_cache">Memòria temporànea de sos tasseddos</string>
     <string name="wrong_user_name">Nùmene de impreadore isballiadu</string>
     <string name="shared_string_to">A</string>
     <string name="mapillary_menu_date_from">Dae</string>
@@ -1764,7 +1764,7 @@
     <string name="shared_string_explore">Esplora</string>
     <string name="shared_string_result">Risultadu</string>
     <string name="shared_string_travel_guides">Biàgiu</string>
-    <string name="shared_string_dont">No lu fàghere</string>
+    <string name="shared_string_dont">No lu fatzas</string>
     <string name="shared_string_do">Faghe·lu</string>
     <string name="shared_string_only_with_wifi">Petzi cun su WiFi</string>
     <string name="wikivoyage_download_pics">Iscàrriga sas immàgines</string>
@@ -1772,7 +1772,7 @@
     <string name="shared_string_wifi_only">Petzi cun su WiFi</string>
     <string name="select_travel_book">Issèbera unu libru de biàgiu</string>
     <string name="online_webpage_warning">Custa pàgina est a disponimentu in lìnia ebbia. La cheres abèrrere in s\'esploradore/navigadore (browser) web?</string>
-    <string name="images_cache">Cache de sas immàgines</string>
+    <string name="images_cache">Memòria temporànea de sas immàgines</string>
     <string name="delete_search_history">Iscantzella sa cronologia de sas chircas</string>
     <string name="download_images">Iscàrriga sas immàgines</string>
     <string name="download_maps_travel">Ghias de biàgiu</string>
@@ -1917,7 +1917,7 @@
     <string name="rendering_attr_surface_asphalt_name">Asfaltu</string>
     <string name="rendering_attr_surface_paved_name">Pamentadu</string>
     <string name="rendering_attr_surface_concrete_name">Tzimentu</string>
-    <string name="rendering_attr_surface_sett_name">Pavè</string>
+    <string name="rendering_attr_surface_sett_name">Impedradu</string>
     <string name="rendering_attr_surface_cobblestone_name">Impedradu</string>
     <string name="rendering_attr_surface_paving_stones_name">Impedradu regulare</string>
     <string name="rendering_attr_surface_pebblestone_name">Perdas de riu</string>
@@ -1959,8 +1959,8 @@
     <string name="shared_string_degrees">Grados</string>
     <string name="shared_string_milliradians">Millèsimos angulares (radiantes)</string>
     <string name="angular_measeurement">Unidade angulare</string>
-    <string name="routing_attr_avoid_sett_name">Chene pavè</string>
-    <string name="routing_attr_avoid_sett_description">Istransit su pavè</string>
+    <string name="routing_attr_avoid_sett_name">Chene impedradu</string>
+    <string name="routing_attr_avoid_sett_description">Istransit s\'impedradu</string>
     <string name="routing_attr_avoid_tram_name">Perunu tram</string>
     <string name="routing_attr_avoid_tram_description">Istransit sos trams</string>
     <string name="routing_attr_avoid_bus_name">Perunu postale</string>
@@ -2093,8 +2093,8 @@
     <string name="routeInfo_winter_ice_road_name">Caminos ierriles e de astra</string>
     <string name="rendering_attr_tracktype_grade1_name">Sòlidu (pamentadu)</string>
     <string name="rendering_attr_tracktype_grade2_name">Sòlidu (chene pamentu)</string>
-    <string name="rendering_attr_tracktype_grade3_name">Printzipalmente sòlidu</string>
-    <string name="rendering_attr_tracktype_grade4_name">Printzipalmente modde</string>
+    <string name="rendering_attr_tracktype_grade3_name">Pro su prus sòlidu</string>
+    <string name="rendering_attr_tracktype_grade4_name">Pro su prus modde</string>
     <string name="rendering_attr_tracktype_grade5_name">Modde</string>
     <string name="routeInfo_tracktype_name">Firmesa de sa superfìtzie</string>
     <string name="shared_string_file_is_saved">%s est sarvadu</string>
@@ -2170,7 +2170,7 @@
     <string name="shared_string_select_folder">Cartella…</string>
     <string name="paste_Osmand_data_folder_path">Incolla s\'àndala pro sa cartella cun sos datos de OsmAnd</string>
     <string name="change_osmand_data_folder_question">Mudare sa cartella de sos datos de OsmAnd?</string>
-    <string name="move_maps_to_new_destination">Tràmuda a sa destinatzione noa</string>
+    <string name="move_maps_to_new_destination">Tramuda a sa destinatzione noa</string>
     <string name="change_data_storage_folder">Muda sa cartella de archiviatzione</string>
     <string name="rendering_attr_piste_type_snow_park_name">Parcu de nie</string>
     <string name="rendering_attr_piste_type_sleigh_name">Islita tragiada</string>
@@ -2218,7 +2218,7 @@
     <string name="routing_attr_prefer_unpaved_description">Privilègia sos caminos non pamentados.</string>
     <string name="update_all_maps">Agiorna totu sas mapas</string>
     <string name="update_all_maps_q">Agiornare totu sas mapas (%1$d)?</string>
-    <string name="release_3_5">• Impostatziones de s\'aplicatzione e de profilu agiornadas. Sas impostatziones como sunt ordinadas pro casta. Cada profilu si podet personalizare a banda dae sos àteros.\n\n • Su diàlogu de iscarrigamentu nou cussìgiat una mapa de iscarrigare durante s\'esploratzione\n\n • Acontzos a su tema iscuru\n\n • Problemas de sas àndalas in totu su mundu acontzados\n\n • Mapa de base agiornada cun una retza de caminos fata prus a sa minuda\n\n • Àreas alluvionadas de su mundu acontzadas\n\n • Càrculu de sas àndalas pro s\'iscì: profilu de artària e cumplessidade de s\'àndala annantos a sos detàllios de s\'àndala\n\n • Àteros errores acontzados</string>
+    <string name="release_3_5">• Impostatziones de s\'aplicatzione e de profilu agiornadas. Sas impostatziones como sunt ordinadas pro casta. Cada profilu si podet personalizare a banda dae sos àteros.\n\n • Su diàlogu de iscarrigamentu nou cussìgiat una mapa de iscarrigare durante s\'esploratzione\n\n • Acontzos a su tema iscuru\n\n • Problemas de sas àndalas in totu su mundu acontzados\n\n • Mapa de base agiornada cun una rete de caminos fata prus a sa minuda\n\n • Àreas alluvionadas de su mundu acontzadas\n\n • Càrculu de sas àndalas pro s\'iscì: profilu de artària e cumplessidade de s\'àndala annantos a sos detàllios de s\'àndala\n\n • Àteros errores acontzados</string>
     <string name="apply_preference_to_all_profiles">Àplica custa modìfica a totu sos profilos o a su chi est ischertadu ebbia.</string>
     <string name="routing_attr_driving_style_prefer_unpaved_name">Privilègia sos caminos non pamentados</string>
     <string name="routing_attr_driving_style_prefer_unpaved_description">Preferi caminos non pamentados a sos caminos pamentados pro s\'àndala.</string>
@@ -2240,14 +2240,14 @@
     <string name="download_map_dialog">Diàlogu de iscarrigamentu de sa mapa</string>
     <string name="dialogs_and_notifications_title">Diàlogos e notìficas</string>
     <string name="dialogs_and_notifications_descr">Controlla sas ventaneddas a cumparsa, sos diàlogos e sas notìficas.</string>
-    <string name="rendering_value_walkingRoutesOSMCNodes_name">Retzas de nodos</string>
+    <string name="rendering_value_walkingRoutesOSMCNodes_name">Retes de nodos</string>
     <string name="suggested_maps">Mapas cussigiadas</string>
     <string name="suggested_maps_descr">Custas mapas sunt netzessàrias pro s\'estensione.</string>
     <string name="added_profiles">Profilos annantos</string>
     <string name="added_profiles_descr">Profilos annantos dae s\'estensione</string>
     <string name="shared_string_turn_off">Istuda</string>
     <string name="new_plugin_added">Estensione noa annanta</string>
-    <string name="rendering_attr_showCycleNodeNetworkRoutes_name">Ammustra sas àndalas tziclàbiles de sas retzas de nodos</string>
+    <string name="rendering_attr_showCycleNodeNetworkRoutes_name">Ammustra sas àndalas tziclàbiles de sas retes de nodos</string>
     <string name="join_segments">Auni sos segmentos</string>
     <string name="ltr_or_rtl_combine_via_bold_point">%1$s • %2$s</string>
     <string name="ltr_or_rtl_combine_via_comma">%1$s, %2$s</string>
@@ -2255,7 +2255,7 @@
     <string name="shared_string_downloading_formatted">Iscarrighende %s</string>
     <string name="rendering_value_thick_name">Grussa</string>
     <string name="desert_render_descr">Pro sos desertos e sas àteras àreas cun una populatzione minore. Prus a sa minuda.</string>
-    <string name="delete_profiles_descr">Incarchende \'Àplica\' as a iscantzellare definitivamente sos profilos rimòvidos.</string>
+    <string name="delete_profiles_descr">Incarchende \'Àplica\' as a iscantzellare pro semper sos profilos rimòvidos.</string>
     <string name="select_color">Ischerta su colore</string>
     <string name="edit_profiles_descr">Non podes iscantzellare sos profilos predefinidos de OsmAnd, ma los podes disabilitare (in s\'ischermada anteposta), o los podes mòvere a giosso.</string>
     <string name="edit_profiles">Muda sos profilos</string>
@@ -2300,7 +2300,7 @@
     <string name="monitoring_min_distance">Movimentu mìnimu</string>
     <string name="reset_plugin_to_default">Riprìstina sas impostatziones predefinidas de s\'estensione</string>
     <string name="osm_authorization_success">S\'autorizatzione est resèssida</string>
-    <string name="monitoring_min_speed_descr_recommendation">Impòsitu: Proa a impreare, in antis, su rilevamentu de movimentu pro mèdiu de su filtru de movimentu mìnimu (B). Diat pòdere produire risultados mègius, e tue dias pòdere pèrdere datos de mancu. Si sas rastas tuas abarrant burdellosas a lestresas bassas, proa a impreare inoghe valores diferentes dae zero. Pro praghere ammenta·ti chi carchi medida diat pòdere non rilevare perunu valore de lestresa (unas àteras maneras basadas in subra de sa retza), e chi in custu casu non dias registrare nudda.</string>
+    <string name="monitoring_min_speed_descr_recommendation">Impòsitu: Proa a impreare, in antis, su rilevamentu de movimentu pro mèdiu de su filtru de movimentu mìnimu (B). Diat pòdere produire risultados mègius, e tue dias pòdere pèrdere datos de mancu. Si sas rastas tuas abarrant burdellosas a lestresas bassas, proa a impreare inoghe valores diferentes dae zero. Pro praghere ammenta·ti chi carchi medida diat pòdere non rilevare perunu valore de lestresa (unas àteras maneras basadas in subra de sa rete), e chi in custu casu non dias registrare nudda.</string>
     <string name="monitoring_min_accuracy_descr_recommendation">Impòsitu: est difìtzile a intzertare ite at a èssere registradu e ite nono. Diat èssere mègius a istudare custu filtru.</string>
     <string name="live_monitoring_time_buffer">Durada de sa memòria tampone (buffer)</string>
     <string name="rearrange_categories">Torra a ordinare sas categorias</string>
@@ -2475,7 +2475,7 @@
     <string name="unsupported_type_error">Casta non suportada</string>
     <string name="export_import_quick_actions_with_profiles_promo">Esporta o importa atziones lestras cun profilos de s\'aplicatzione.</string>
     <string name="shared_string_delete_all_q">Iscantzellare totu?</string>
-    <string name="delete_all_actions_message_q">Iscantzellare definitivamente %d atziones lestras?</string>
+    <string name="delete_all_actions_message_q">Iscantzellare pro semper %d atziones lestras?</string>
     <string name="shared_string_meters">metros</string>
     <string name="details_dialog_decr">Ammustra o cua sos detàllios additzionales in sa mapa</string>
     <string name="shared_string_night_map">Mapa noturna</string>
@@ -2583,7 +2583,7 @@
     <string name="show_gpx">Rastas</string>
     <string name="context_menu_item_add_waypoint">Annanghe unu puntu de coladòrgiu a sa rasta</string>
     <string name="map_widget_monitoring">Registratzione de su biàgiu</string>
-    <string name="disable_recording_once_app_killed_descrp">Sa registratzione de sa rasta s\'at a pònnere in pàusa cando OsmAnd at a èssere istudadu (pro mèdiu de sas aplicatziones reghentes). (S\'indicadore de sa modalidade OsmAnd de isfundu at a iscumpàrrere dae sa barra de notìfica de Android.)</string>
+    <string name="disable_recording_once_app_killed_descrp">Sa registratzione de sa rasta s\'at a pònnere in pàusa cando OsmAnd at a èssere istudadu (pro mèdiu de sas aplicatziones reghentes). (S\'indicadore de sa modalidade OsmAnd de isfundu at a iscumpàrrere dae s\'istanga de notìfica de Android.)</string>
     <string name="gpx_monitoring_stop">Pone in pàusa sa registratzione de su biàgiu</string>
     <string name="gpx_monitoring_start">Sighi cun sa registratzione de su biàgiu</string>
     <string name="marker_save_as_track">Sarva comente archìviu de rasta</string>
@@ -2664,7 +2664,7 @@
     <string name="gpx_upload_public_visibility_descr">\"Pùblicu\" cheret nàrrere chi sa rasta at a èssere ammustrada in manera pùblica in sas rastas GPS tuas, in sas listas de rastas GPS pùblicas e in sa lista de rastas pùblicas cun datas e oras in forma originale. Sos datos frunidos pro mèdiu de s\'API non sunt ligados a sa pàgina de sa rasta tua. Sas datas e sas oras integradas in sos puntos de rasta no ant a èssere a disponimentu pro mèdiu de s\'API GPS, e sos puntos no ant a èssere ordinados in manera cronològica.</string>
     <string name="gpx_upload_private_visibility_descr">\"Privadu\" cheret nàrrere chi sa rasta no at a èssere ammustrada in peruna lista, ma sos puntos suos ant a èssere a disponimentu su matessi, in òrdine non cronològicu, pro mèdiu de s\'API GPS pùblica chene datas e oras.</string>
     <string name="gpx_upload_identifiable_visibility_descr">\"Identificàbile\" cheret nàrrere chi sa rasta at a èssere ammustrada in manera pùblica in sas rastas GPS tuas e in sas listas de rastas GPS pùblicas. Est a nàrrere chi àteros impreadores ant a pòdere iscarrigare sa rasta e l\'ant a pòdere assotziare a su nùmene de impreadore tuo. Sos puntos de rastas cun datas e oras dae s\'API GPS frunidos pro mèdiu de s\'API de sos puntos de sas rastas ant a èssere ligados a sa pàgina de sa rasta originale tua.</string>
-    <string name="gpx_upload_trackable_visibility_descr">\"Arrastàbile\" cheret nàrrere chi sa rasta no at a èssere ammustrada in peruna lista pùblica, ma sos puntos suos cun sas datas (no ant a èssere assotziados deretu cun tie) l\'ant a èssere pro mèdiu de iscarrigamentos dae s\'API GPS pùblica.</string>
+    <string name="gpx_upload_trackable_visibility_descr">\"Arrastàbile\" cheret nàrrere chi sa rasta no at a èssere ammustrada in peruna lista pùblica, ma sos puntos suos cun sas datas (no ant a èssere assotziados deretu cun tegus) l\'ant a èssere pro mèdiu de iscarrigamentos dae s\'API GPS pùblica.</string>
     <string name="osm_edit_close_note">Serra sa nota de OSM</string>
     <string name="osm_edit_comment_note">Cummenta sa nota de OSM</string>
     <string name="osm_login_descr">Intra impreende su mètodu OAuth o cun su nùmene de impreadore tuo e sa crae de intrada tua de OSM.</string>
@@ -2968,7 +2968,7 @@
     <string name="release_4_0">• Còpias de seguresa in sa nue\n\n • Annanghidura de sa modalidade pro sa note pro s\'istile de mapa topogràficu\n\n • Annanghidura de s\'optzione pro iscarrigare sas curvas de livellu in pees\n\n • Sas rastas como si podent colorare pro artàrias, lestresa o pendèntzia\n\n • Diàlogu \"Registratzione de su biàgiu\" agiornadu\n\n • Distàntzia pro tocu tramudada dae sa righighedda radiale cara a un\'optzione a banda\n\n • Pianificatzione de s\'àndala: como podes cambiare optziones de navigatzione, atzèdere a sas cunfiguratziones de sa mapa e a sa chirca chene essire dae sa pianificatzione de s\'àndala\n\n • Ischermada \"Còmpora\" noa cun informatziones a sa minuda in subra de sas còmporas\n\n • Annanghidura de s\'optzione pro mudare s\'aparèntzia de sa lìnia de s\'àndala\n\n • Agiornamentos de OsmAnd Live mòvidos a \"Iscarrigamentos &gt; Agiornamentos\"</string>
     <string name="shared_string_relation">Relatzione</string>
     <string name="rendering_value_walkingRoutesOSMC_description">Colora sas àndalas in base a su colore locale individuale issoro (si bi sunt in OpenStreetMap) e a su sìmbulu de sos caminos de escursionismu.</string>
-    <string name="rendering_value_walkingRoutesScopeOSMC_description">Colora in base a sa retza de apartenèntzia.</string>
+    <string name="rendering_value_walkingRoutesScopeOSMC_description">Colora in base a sa rete de apartenèntzia.</string>
     <string name="benefits_for_contributors_primary_descr">Sos cuntribuidores ativos a OpenStreetMap.org diant pòdere èssere idòneos a retzire agiornamentos de sa mapa chene lìmites cada ora.</string>
     <string name="pro_features">Funtzionalidades avantzadas</string>
     <string name="purchases_restored">Còmporas ripristinadas</string>
@@ -2977,7 +2977,7 @@
     <string name="purchases_feature_desc_pro_widgets">Otene s\'atzessu a sas funtzionalidades avantzadas de OsmAnd: colorimentu de sas àndalas e àteru.</string>
     <string name="explore_osmnad_plans_to_find_suitable">Esplora sos pranos de OsmAnd pro nde agatare unu adatu pro tene.</string>
     <string name="routes_color_by_type">Colora sas àndalas in base a…</string>
-    <string name="rendering_value_walkingRoutesOSMCNodes_description">Colora sas àndalas in base a sa casta de nodu de retza issoro (internatzionale, regionale, locale).</string>
+    <string name="rendering_value_walkingRoutesOSMCNodes_description">Colora sas àndalas in base a sa casta de nodu de rete issoro (internatzionale, regionale, locale).</string>
     <string name="walking_route_osmc_description">Colora sas àndalas cun sos colores locales individuales issoro (si bi sunt in OpenStreetMap) e a sa casta issoro (internatzionales, regionales, locales).</string>
     <string name="travel_routes">Àndalas de biàgiu</string>
     <string name="setting_supported_by_style">Custa impostatzione est frunida dae s\'istile de mapa \'%1$s\'</string>
@@ -2996,7 +2996,7 @@
     <string name="cancel_anytime_in_amazon_app">Annulla·lu in cale si siat momentu dae s\'aplicatzione de Amazon</string>
     <string name="no_activity_for_intent">Installa un\'aplicatzione chi potzat fàghere custa atzione.</string>
     <string name="no_items_of_type_message">Non tenes perunu elementu de custa genia</string>
-    <string name="routeInfo_tracktype_description">Colora s\'àndala o sa lìnia de sa rasta sighende sa cumpositzione de sa superfìtzie sua. Aplicada de sòlitu cando sa retza de caminos est pro su prus non pamentada.</string>
+    <string name="routeInfo_tracktype_description">Colora s\'àndala o sa lìnia de sa rasta sighende sa cumpositzione de sa superfìtzie sua. Aplicada de sòlitu cando sa rete de caminos est pro su prus non pamentada.</string>
     <string name="routeInfo_winter_ice_road_description">Colora s\'àndala o sa lìnia de sa rasta sighende sa classificatzione de su caminu ierrile suo.</string>
     <string name="routeInfo_roadClass_description">Colora s\'àndala o sa lìnia de sa rasta sighende sa classificatzione de su caminu.</string>
     <string name="routeInfo_smoothness_description">Classificatzione de s\'usabilidade fìsica de unu caminu pro veìculos a rodas, mescamente pro su chi pertocat a sa regularidade e a sa pranaridade de sas superfìtzies.</string>
@@ -3051,8 +3051,8 @@
     <string name="use_external_timestamps_description">Imprea sas marcas temporales de s\'incaminadore de retze in lìnia pro acontzare su tempus e sa lestresa mèdios</string>
     <string name="shortcut_start_recording">Incumintza a registrare</string>
     <string name="shortcut_navigate_to">Nàviga cara a…</string>
-    <string name="transparent_status_bar_descr">Ammustra sa mapa in suta de sa barra de istadu</string>
-    <string name="transparent_status_bar">Barra de istadu trasparente</string>
+    <string name="transparent_status_bar_descr">Ammustra sa mapa in suta de s\'istanga de istadu</string>
+    <string name="transparent_status_bar">Istanga de istadu trasparente</string>
     <string name="display_route_tracks">Ammustra sas rastas</string>
     <string name="clear_all_history_warning">Isboidare totu sa cronologia de s\'aplicatzione chi incluit sas cronologias de chirca, de navigatzione e de sos marcadores?</string>
     <string name="history_preferences_descr">Podes disabilitare sa registratzione de sa cronologia in manera individuale pro cada genia de cronologia.</string>
@@ -3140,7 +3140,7 @@
     <string name="gps_filter_actions_description">OsmAnd at a aplicare sas modìficas a sa rasta chene carrigare s\'archìviu. Podes sarvare sas modìficas in manera manuale.</string>
     <string name="add_to_group">Annanghe a su grupu</string>
     <string name="memory_allocated_for_routing_ds">Unu valore de memòria dedicadu prus artu at a allestrare su càrculu de àndalas longas (prus de 500 km) ma diat pòdere influentzare su rendimentu de àteras aplicatziones.\nNo influentzat sa lestresa de càrculu de àndalas curtzas.</string>
-    <string name="show_parameter_seekbar">Ammustra sa barra de chirca de paràmetros</string>
+    <string name="show_parameter_seekbar">Ammustra s\'istanga de chirca de paràmetros</string>
     <string name="shared_storage_last_step">A pustis as a pòdere dislindare una cartella noa pro sos datos.</string>
     <string name="shared_storage_third_step">Fruni su permissu pro atzèdere a sa cartella. Chene cussu OsmAnd non podet copiare archìvios.</string>
     <string name="copying_file">Copiende s\'archìviu %1$s…</string>
@@ -3184,7 +3184,7 @@
     <string name="import_tracks">Importa rastas</string>
     <string name="rendering_attr_showFitnessTrails_name">Camineras de allenamentu</string>
     <string name="rendering_attr_showFitnessTrails_description">Ammustra sas camineras de allenamentu</string>
-    <string name="map_markers_bar">Barra de sos marcadores de mapa</string>
+    <string name="map_markers_bar">Istanga de sos marcadores de mapa</string>
     <string name="osm_carto_render_descr">Assimìgiat a s\'istile cartogràficu de OpenStreetMap impreadu in su situ OSM printzipale</string>
     <string name="simulation_real_mode_desc">In sos tratos de caminu deretos sa lestresa s\'at a aprossimare a sa màssima cunsentida.\nIn sas intersetziones sa simulatzione at a rallentare.\nS\'ant a annànghere penalidades in prus pro sos sinnales de tràficu, de stop etz.</string>
     <string name="simulation_preview_mode_title">Modalidade de anteprima lestra</string>
@@ -3254,7 +3254,7 @@
     <string name="duplacate_widget_added_snackbar">Unu trastu duplicadu est in agiunta a sa lista.</string>
     <string name="shared_string_duplicate">Dùplica</string>
     <string name="first_marker_widget_desc">Podes cunfigurare su trastu pro ammustrare sa distàntzia o s\'ora carculada de arrivu a su primu marcadore de sa mapa.</string>
-    <string name="time_to_destination_widget_desc">Su trastu ammustrat \"Ora de arrivu\" o \"Tempus chi mancat\" finas a s\'ùrtimu puntu de destinatzione. Custas informatziones s\'agiornant totora durante sa navigatzione e sunt uguales a sa durada de s\'àndala dae sa positzione de cussu momentu.</string>
+    <string name="time_to_destination_widget_desc">Su trastu ammustrat \"Ora de arrivu\" o \"Tempus chi mancat\" finas a s\'ùrtimu puntu de destinatzione. Custas informatziones s\'agiornant totora durante sa navigatzione e sunt aguales a sa durada de s\'àndala dae sa positzione de cussu momentu.</string>
     <string name="time_to_intermediate_widget_desc">Su trastu ammustrat \"Ora de arrivu\" o \"Tempus chi mancat\" finas a su primu puntu de coladòrgiu. Custas informatziones s\'agiornant totora durante sa navigatzione e, a pustis de àere coladu unu puntu de coladòrgiu, s\'ant a carculare pro su puntu de coladòrgiu imbeniente.</string>
     <string name="attach_roads_descr">Alliòngia sa rasta tua a sos caminos pro otènnere informatziones a sa minuda subra de s\'àndala, incluidas sas istrutziones bortada pro bortada e sos atributos de sos caminos.</string>
     <string name="auto_25_chars_route_roundabout_kl">Piga sa %1$d essida e mantene·ti a manca</string>
@@ -3316,7 +3316,7 @@
     <string name="routing_attr_hazmat_category_no_restrictions_name">A (Peruna restritzione)</string>
     <string name="rendering_attr_weatherPressureContours_name">Isolìnias de sa pressione</string>
     <string name="shared_string_speed">Lestresa</string>
-    <string name="map_markers_bar_widget_desc">Su trastu de sa barra superiore ammustrat sa distàntzia e sa diretzione finas a su marcadore de mapa imbeniente dae sa positzione atuale tua. Su trastu si podet cunfigurare pro ammustrare 1 o 2 marcadores.</string>
+    <string name="map_markers_bar_widget_desc">Su trastu de s\'istanga superiore ammustrat sa distàntzia e sa diretzione finas a su marcadore de mapa imbeniente dae sa positzione atuale tua. Su trastu si podet cunfigurare pro ammustrare 1 o 2 marcadores.</string>
     <string name="track_attach_to_the_roads_descr">Sa rasta s\'at a alliongiare a su caminu impreende mapas non in lìnia e sa geometria de sa rasta at a mudare.</string>
     <string name="calculate_altitude">Càrcula s\'artària</string>
     <string name="widget_secondary_desc_part_of">Parte de s\'estensione %1$s.</string>
@@ -3444,7 +3444,7 @@
     <string name="map_widget_altitude_map_center_desc">Ammustrat s\'artària subra de su livellu de su mare de su tzentru atuale de sa mapa.</string>
     <string name="external_sensors_plugin_name">Sensores esternos</string>
     <string name="map_widget_altitude_map_center">Artària: tzentru de sa mapa</string>
-    <string name="external_sensors_plugin_description">Atzedet a sos sensores esternos pro lèghere a es. su ritmu cardìacu e sa lestresa, sa potèntzia e sa cadèntzia de sa bitzicleta. Tenet bisòngiu de una connessione a unu dispositivu chi suportet s\'ANT+ (protocollu de retza personale chene filos).</string>
+    <string name="external_sensors_plugin_description">Atzedet a sos sensores esternos pro lèghere a es. su ritmu cardìacu e sa lestresa, sa potèntzia e sa cadèntzia de sa bitzicleta. Tenet bisòngiu de una connessione a unu dispositivu chi suportet s\'ANT+ (protocollu de rete personale chene filos).</string>
     <string name="map_widget_altitude_current_location">Artària: positzione atuale</string>
     <string name="map_widget_altitude_desc">Ammustra s\'artària de sa positzione geogràfica atuale o de su tzentru atuale de sa mapa</string>
     <string name="map_widget_rendering_fps">FPS de sa renderizatzione de sa mapa</string>
@@ -3713,7 +3713,7 @@
     <string name="ais_show_on_the_map">Ammustra in sa mapa</string>
     <string name="ais_my_vessel_footer">Imposta su còdighe MMSI de s\'imbarcatzione tua pro evitare avisos farsos de collisione e, si boles, pro ammustrare su marcadore AIS suo in sa mapa.</string>
     <string name="ais_connection_tcp_desc">Si connetet in manera direta a unu dispositivu NMEA (gateway o transponder) cun un\'indiritzu IP connotu.</string>
-    <string name="ais_connection_udp_desc">Retzit sos datos trasmìtidos in sa retza locale. Non serbit perunu indiritzu.</string>
+    <string name="ais_connection_udp_desc">Retzit sos datos trasmìtidos in sa rete locale. Non serbit perunu indiritzu.</string>
     <string name="ais_host_or_ip">Host o indiritzu IP</string>
     <string name="ais_port">Ghenna</string>
     <string name="ais_error_empty_host">Inserta unu nùmene de host o un\'indiritzu IP</string>
@@ -4191,7 +4191,7 @@
     <string name="astro_globular_clusters">Ammassos globulares</string>
     <string name="astro_galaxy_clusters">Ammassos de galàssias</string>
     <string name="astro_black_holes">Istampos nieddos</string>
-    <string name="shared_string_azimuth">Azimut</string>
+    <string name="shared_string_azimuth">Àzimut</string>
     <string name="shared_string_magnitude">Magnitùdine</string>
     <string name="astro_rise">Nàschida</string>
     <string name="astro_set">Corcada</string>
@@ -4243,7 +4243,7 @@
     <string name="kilometers">Chilòmetros</string>
     <string name="miles">Mìllias</string>
     <string name="mpg">MPG</string>
-    <string name="backup_delete_data_warning_extended">Custa atzione at a bogare definitivamente totu sos datos ischertados dae sa nue. No los as a pòdere ripristinare a pustis.</string>
+    <string name="backup_delete_data_warning_extended">Custa atzione at a bogare pro semper totu sos datos ischertados dae sa nue. Non los as a pòdere ripristinare a pustis.</string>
     <string name="amount_of_total_used">%1$s de %2$s impreados</string>
     <string name="delete_data">Iscantzella sos datos</string>
     <string name="manage_storage_delete_data_dialog_summary">Ses seguru de bòlere iscantzellare %1$s dae OsmAnd Cloud?\n\nLos podes ripristinare dae s\'Arga intro de 30 dies.</string>
@@ -4268,7 +4268,7 @@
     <string name="reverse_mode_calculate_route">Càrcula s\'àndala</string>
     <string name="reverse_mode_calculate_route_desc">Càrcula un\'àndala noa, otimizada, finas a su puntu de incumintzu.</string>
     <string name="reverse_mode_original_track">Rasta originale</string>
-    <string name="reverse_mode_original_track_desc">Sighi sa rasta esata pro torrare a su puntu de incumintzu.\nAtentzione: custu podet èssere perigulosu, ca non tenet contu de su sensu ùnicu de sos caminos.</string>
+    <string name="reverse_mode_original_track_desc">Sighi sa rasta esata pro torrare a su puntu de incumintzu.\nDae cara: custu podet èssere perigulosu, ca non tenet contu de su sensu ùnicu de sos caminos.</string>
     <string name="reverse_mode">Modalidade a s\'imbesse</string>
     <string name="release_5_2">• Annanghidura de minujas subra de sa carrera e sa tzitade in sos risultados de sa chirca\n\n • Trastos noos de registratzione de su biàgiu: Lestresa màssima, Pendèntzia mèdia e Artziada/Achirrada megioradas\n\n • Istile nou de mapa nàutica Marina cun medas optziones de personalizatzione\n\n • Lestresa de renderizatzione de sa mapa megiorada\n\n • Connessione megiorada cun sos adatadores OBDII BLE\n\n • Annanghidura de sas mètricas de sa frecuèntzia cardìaca in Analiza pro intervallos\n\n • Annanghidura de sa visualizatzione de sa durada pro sas rastas pranificadas\n\n • Sas unidades de s\'artària como si podent impostare a parte dae sas unidades de distàntzia\n\n • Atzione lestra de s\'orientamentu de sa mapa megiorada, cun modalidades de bùssola chi si podent ischertare\n\n • Pro Android Auto, annanghidura de avisos in antis de sa navigatzione pro sas mapas chi mancant e sos caminos privados\n\n • Problema risoltu cun sos paràmetros de mannària isballiados de su trastu Righighedda radiale\n\n • Annanghidura de sos orientamentos de s\'ischermu a s\'imbesse\n\n • Interfache de impreadore megiorada pro ispetzificare sas mètricas de sos càmions</string>
     <string name="ble_prefix_pattern">%s •</string>
@@ -4365,7 +4365,7 @@
     <string name="ais_address_settings">Impostatziones de s\'indiritzu IP</string>
     <string name="ais_address_settings_description">Issèbera su protocollu NMEA (UDP/TCP) e dislinda sos indiritzos e sas ghennas currispondentes</string>
     <string name="plugin_ais_tracker_name">Arrastadore de imbarcatziones (AIS)</string>
-    <string name="plugin_ais_tracker_description">Ammustrat sas positziones AIS e sas informatziones subra de sas imbarcatziones a curtzu. Sos datos AIS benint retzidos pro mèdiu de sa retza dae unu retzidore AIS esternu.</string>
+    <string name="plugin_ais_tracker_description">Ammustrat sas positziones AIS e sas informatziones subra de sas imbarcatziones a curtzu. Sos datos AIS benint retzidos pro mèdiu de sa rete dae unu retzidore AIS esternu.</string>
     <string name="plugin_ais_tracker_disclaimer">ESCLUSIONE DE RESPONSABILIDADE\n\nCusta estensione est unu progetu amatoriale e no est pensada pro èssere impreada in aplicatziones crìticas. No est garantidu chi siat de fide o pretzisa. Non ti fides de custu programma pro sa navigatzione, pro sa seguresa de sa vida o pro cale si siat àtera operatzione essentziale.</string>
     <string name="shared_string_length">Longària</string>
     <string name="shared_string_avg_altitude">Artària mèd.</string>
@@ -4914,10 +4914,10 @@
     <string name="cloud_item_restored">%1$s est istadu ripristinadu in sa nue.</string>
     <string name="shared_string_is_deleted">%1$s est istadu iscantzelladu.</string>
     <string name="shared_string_delete_item">Iscantzella s\'elementu</string>
-    <string name="delete_trash_item_confirmation_desc">Iscantzellare definitivamente \"%1$s\"?</string>
+    <string name="delete_trash_item_confirmation_desc">Iscantzellare pro semper \"%1$s\"?</string>
     <string name="shared_string_delete_immediately">Iscantzella deretu</string>
     <string name="restore_from_trash">Riprìstina dae s\'arga</string>
-    <string name="cloud_trash_clear_confirmation">Iscantzellare definitivamente totu sos elementos in s\'arga?</string>
+    <string name="cloud_trash_clear_confirmation">Iscantzellare pro semper totu sos elementos in s\'arga?</string>
     <string name="delete_all_items">Iscantzella totu sos elementos</string>
     <string name="shared_string_empty_trash">Isbòida s\'arga</string>
     <string name="trash_is_empty_banner_desc">Sos archìvios bogados dae OsmAnd Cloud ant a èssere a disponimentu inoghe pro %1$s dies a pustis.</string>
@@ -4962,7 +4962,7 @@
     <string name="app_mode_paragliding">Parapendiu</string>
     <string name="max_altitude">Artària màssima</string>
     <string name="app_mode_baby_transport">Passeginu</string>
-    <string name="release_4_6">• Android Auto: annanghidura de sa modalidade 3D\n\n • Rastas: annanghidura de filtros e de cartellas intelligentes, memòria otimizada pro sos archìvios prus mannos\n\n • Pannellos de sos trastos in artu e in bassu megiorados pro cuntènnere totu sos trastos\n\n • Gestione de sas resursas locales megiorada\n\n • Assignatzione personalizàbile de sos butones pro sos dispositivos de intrada esternos\n\n • Trastos noos: \"Raportu de planada\" e \"Positzione de su sole\"\n\n • OsmAnd Cloud: como podes atzèdere a sos archìvios iscantzellados\n\n • Colorimentu de sas rastas in modalidade Pendèntzia megioradu cun unu gradiente simmètricu nou\n\n • Problemas cun sa barra de istadu trasparente risoltos\n\n • Annanghidura de su suportu pro su trastu de sa temperadura ANT+\n\n • Annanghidura de su trastu \"RAM a disponimentu\"</string>
+    <string name="release_4_6">• Android Auto: annanghidura de sa modalidade 3D\n\n • Rastas: annanghidura de filtros e de cartellas intelligentes, memòria otimizada pro sos archìvios prus mannos\n\n • Pannellos de sos trastos in artu e in bassu megiorados pro cuntènnere totu sos trastos\n\n • Gestione de sas resursas locales megiorada\n\n • Assignatzione personalizàbile de sos butones pro sos dispositivos de intrada esternos\n\n • Trastos noos: \"Raportu de planada\" e \"Positzione de su sole\"\n\n • OsmAnd Cloud: como podes atzèdere a sos archìvios iscantzellados\n\n • Colorimentu de sas rastas in modalidade Pendèntzia megioradu cun unu gradiente simmètricu nou\n\n • Problemas cun s\'istanga de istadu trasparente risoltos\n\n • Annanghidura de su suportu pro su trastu de sa temperadura ANT+\n\n • Annanghidura de su trastu \"RAM a disponimentu\"</string>
     <string name="live_monitoring_adress_descr">Ispetzìfica s\'indiritzu web cun sa sintassi de sos paràmetros: lat={0}, lon={1}, timestamp={2}, hdop={3}, altitude={4}, speed={5}, bearing={6}, eta={7}, etfa={8}, eda={9}, edfa={10}, batproc={11}.</string>
     <string name="shared_string_temperature">Temperadura</string>
     <string name="sensor_temperature_desc">Ammustrat sa temperadura dae su sensore</string>
@@ -5013,7 +5013,7 @@
     <string name="help_article_navigation_setup_gpx_navigation_name">Nàviga sighende una rasta</string>
     <string name="help_article_navigation_setup_markers_navigation_name">Nàviga cun sos marcadores</string>
     <string name="help_article_navigation_setup_route_details_name">Detàllios de s\'àndala</string>
-    <string name="help_article_navigation_setup_route_navigation_name">Preparatzione de s\'àndala</string>
+    <string name="help_article_navigation_setup_route_navigation_name">Ammàniu de s\'àndala</string>
     <string name="help_article_personal_name">Sos datos meos</string>
     <string name="help_article_personal_import_export_name">Importa / esporta</string>
     <string name="help_article_personal_profiles_name">Profilos (Impostatziones)</string>
@@ -5100,7 +5100,7 @@
     <string name="free_account">Contu gratùitu</string>
     <string name="folder_export_empty_error">Nudda de esportare, sa cartella est bòida</string>
     <string name="osmand_cloud_deleted_account_descr">Su contu e totu sos datos sunt istados iscantzellados dae OsmAnd Cloud.</string>
-    <string name="osmand_cloud_deleting_account_descr">Intre pagu totu sos datos tuos e su contu ant a èssere iscantzellados dae OsmAnd Cloud.\n\nTotu sos datos in su dispositivu ant a abarrare chene tocados.</string>
+    <string name="osmand_cloud_deleting_account_descr">Intro de pagu totu sos datos tuos e su contu ant a èssere iscantzellados dae OsmAnd Cloud.\n\nTotu sos datos in su dispositivu ant a abarrare chene tocados.</string>
     <string name="osmand_cloud_delete_account_confirmation_descr">Iscantzellare su contu de OsmAnd Cloud?\n\nCusta atzione non si podet annullare.</string>
     <string name="osmand_cloud_delete_account_confirmation">Iscantzellare su contu?</string>
     <string name="action_cannot_be_undone">Custa atzione non si podet annullare.</string>
