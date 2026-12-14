@@ -163,12 +163,13 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 					List<LatLon> fullObjectsLatLon = new ArrayList<>();
 					List<LatLon> smallObjectsLatLon = new ArrayList<>();
 					if (customObjectsDelegate != null) {
-						drawPoints(customObjectsDelegate.getMapObjects(), latLonBounds, false, tileBox, boundIntersections, iconSize, canvas,
+						drawPoints(getCustomPointsToShow(), latLonBounds, false, false, tileBox, boundIntersections, iconSize, canvas,
 								fullObjectsLatLon, smallObjectsLatLon);
 					} else {
 						for (FavoriteGroup group : getFavoriteGroups()) {
-							drawPoints(group.getPoints(), latLonBounds, isSynced(group), tileBox, boundIntersections, iconSize, canvas,
-									fullObjectsLatLon, smallObjectsLatLon);
+							boolean hiddenByParent = favouritesHelper.isHiddenByParentFolder(group.getName());
+							drawPoints(group.getPoints(), latLonBounds, isSynced(group), hiddenByParent, tileBox, boundIntersections,
+									iconSize, canvas, fullObjectsLatLon, smallObjectsLatLon);
 						}
 					}
 					this.fullObjectsLatLon = fullObjectsLatLon;
@@ -182,7 +183,8 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		mapActivityInvalidated = false;
 	}
 
-	private void drawPoints(List<FavouritePoint> pointsToDraw, QuadRect latLonBounds, boolean synced, RotatedTileBox tileBox,
+	private void drawPoints(List<FavouritePoint> pointsToDraw, QuadRect latLonBounds, boolean synced,
+	                        boolean hiddenByParent, RotatedTileBox tileBox,
 	                        QuadTree<QuadRect> boundIntersections, float iconSize, Canvas canvas,
 	                        List<LatLon> fullObjectsLatLon, List<LatLon> smallObjectsLatLon) {
 		List<Pair<FavouritePoint, MapMarker>> fullObjects = new ArrayList<>();
@@ -190,11 +192,11 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		for (FavouritePoint favoritePoint : pointsToDraw) {
 			double lat = favoritePoint.getLatitude();
 			double lon = favoritePoint.getLongitude();
-			if (isPointVisibleOnMap(favoritePoint) && favoritePoint != contextMenuLayer.getMoveableObject()
+			if (isPointVisibleOnMap(favoritePoint, hiddenByParent) && favoritePoint != contextMenuLayer.getMoveableObject()
 					&& lat >= latLonBounds.bottom && lat <= latLonBounds.top
 					&& lon >= latLonBounds.left && lon <= latLonBounds.right) {
 				MapMarker marker = null;
-				if (isSyncedPoint(favoritePoint, synced)) {
+				if (isSyncedPoint(favoritePoint, synced, hiddenByParent)) {
 					marker = mapMarkersHelper.getMapMarker(favoritePoint);
 					if (marker == null || marker.history && !view.getSettings().KEEP_PASSED_MARKERS_ON_MAP.get()) {
 						continue;
@@ -245,22 +247,34 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	 * The parking favorite stays on the map while the Parking position plugin is active,
 	 * even if its folder is hidden. Other points follow the visibility of their folder.
 	 */
-	private boolean isPointVisibleOnMap(@NonNull FavouritePoint point) {
-		return point.isVisible() || showHiddenParking && point.getSpecialPointType() == SpecialPointType.PARKING;
+	private boolean isPointVisibleOnMap(@NonNull FavouritePoint point, boolean hiddenByParent) {
+		return point.isVisible() && !hiddenByParent || showHiddenParking && point.getSpecialPointType() == SpecialPointType.PARKING;
+	}
+
+	@NonNull
+	private List<FavouritePoint> getCustomPointsToShow() {
+		List<FavouritePoint> points = new ArrayList<>();
+		for (FavouritePoint point : customObjectsDelegate.getMapObjects()) {
+			if (!favouritesHelper.isHiddenByParentFolder(point.getCategory())) {
+				points.add(point);
+			}
+		}
+		return points;
 	}
 
 	public boolean hasPointOnMapAt(@NonNull LatLon latLon) {
 		for (FavouritePoint point : favouritesHelper.getFavouritePoints()) {
-			if (isPointVisibleOnMap(point) && MapUtils.areLatLonEqual(latLon, point.getLatitude(), point.getLongitude())) {
+			if (isPointVisibleOnMap(point, favouritesHelper.isHiddenByParentFolder(point.getCategory()))
+					&& MapUtils.areLatLonEqual(latLon, point.getLatitude(), point.getLongitude())) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	private boolean isSyncedPoint(@NonNull FavouritePoint point, boolean synced) {
+	private boolean isSyncedPoint(@NonNull FavouritePoint point, boolean synced, boolean hiddenByParent) {
 		// A hidden synced folder has no markers, so the parking point shown despite it is drawn as a plain favorite
-		return synced && point.isVisible();
+		return synced && point.isVisible() && !hiddenByParent;
 	}
 
 	private boolean isSynced(@NonNull FavoriteGroup group) {
@@ -333,24 +347,26 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 				getTextStyle(textScale), view.getDensity());
 
 		if (customObjectsDelegate != null) {
-			List<FavouritePoint> points = customObjectsDelegate.getMapObjects();
-			showFavoritePoints(textScale, false, points);
+			List<FavouritePoint> points = getCustomPointsToShow();
+			showFavoritePoints(textScale, false, false, points);
 			favoritesMapLayerProvider.drawSymbols(mapRenderer);
 		} else if (settings.SHOW_FAVORITES.get() && favouritesHelper.isFavoritesLoaded()) {
 			for (FavoriteGroup group : getFavoriteGroups()) {
 				boolean synced = isSynced(group);
 				List<FavouritePoint> points = new ArrayList<>(group.getPoints());
-				showFavoritePoints(textScale, synced, points);
+				boolean hiddenByParent = favouritesHelper.isHiddenByParentFolder(group.getName());
+				showFavoritePoints(textScale, synced, hiddenByParent, points);
 			}
 			favoritesMapLayerProvider.drawSymbols(mapRenderer);
 		}
 	}
 
-	private void showFavoritePoints(float textScale, boolean synced, List<FavouritePoint> points) {
+	private void showFavoritePoints(float textScale, boolean synced, boolean hiddenByParent,
+	                                List<FavouritePoint> points) {
 		for (FavouritePoint favoritePoint : points) {
-			if (isPointVisibleOnMap(favoritePoint) && favoritePoint != contextMenuLayer.getMoveableObject()) {
+			if (isPointVisibleOnMap(favoritePoint, hiddenByParent) && favoritePoint != contextMenuLayer.getMoveableObject()) {
 				MapMarker marker = null;
-				if (isSyncedPoint(favoritePoint, synced)) {
+				if (isSyncedPoint(favoritePoint, synced, hiddenByParent)) {
 					marker = mapMarkersHelper.getMapMarker(favoritePoint);
 					if (marker == null || marker.history && !view.getSettings().KEEP_PASSED_MARKERS_ON_MAP.get()) {
 						continue;
@@ -403,7 +419,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		}
 
 		for (FavouritePoint favouritePoint : favouritePoints) {
-			if (!isPointVisibleOnMap(favouritePoint)) {
+			if (!isPointVisibleOnMap(favouritePoint, favouritesHelper.isHiddenByParentFolder(favouritePoint.getCategory()))) {
 				continue;
 			}
 

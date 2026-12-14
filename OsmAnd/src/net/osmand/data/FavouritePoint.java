@@ -190,8 +190,8 @@ public class FavouritePoint implements LocationPoint, Linkable {
 	}
 
 	/**
-	 * Whether the favorite is shown on the map: its folder and all parent folders are shown. Favorites files keep the
-	 * folder's own flag instead ({@link net.osmand.plus.myplaces.favorites.FavoriteGroup#toWpt}).
+	 * The favorite's own "Show on map" flag, which favorites files keep. It is shown on the map only when no parent
+	 * folder is hidden: {@link net.osmand.plus.myplaces.favorites.FavouritesHelper#isFavouriteVisible}.
 	 */
 	public boolean isVisible() {
 		return visible;

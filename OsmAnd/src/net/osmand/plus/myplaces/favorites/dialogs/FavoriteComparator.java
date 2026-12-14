@@ -66,8 +66,8 @@ public class FavoriteComparator implements Comparator<Object> {
 		}
 
 		if (o1 instanceof FavouritePoint p1 && o2 instanceof FavouritePoint p2) {
-			boolean visible1 = p1.isVisible();
-			boolean visible2 = p2.isVisible();
+			boolean visible1 = app.getFavoritesHelper().isFavouriteVisible(p1);
+			boolean visible2 = app.getFavoritesHelper().isFavouriteVisible(p2);
 			if (visible1 != visible2) return visible1 ? -1 : 1;
 
 			return compareFavoritePoints(p1, p2);

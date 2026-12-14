@@ -222,8 +222,7 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 					favoritesHelper.addFavourite(point, pointsGroup, new AddFavoriteOptions());
 				}
 				if (wasVisible != localGroup.isVisible()) {
-					// loadFavorites() below recalculates the favorites too, but does not sync the map markers of
-					// subfolders: this does.
+					// loadFavorites() below does not sync the map markers of subfolders: this does.
 					favoritesHelper.applyFolderVisibility(localGroup.getName());
 				}
 			}

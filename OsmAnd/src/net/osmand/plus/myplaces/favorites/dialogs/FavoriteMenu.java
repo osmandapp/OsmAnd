@@ -149,7 +149,7 @@ public class FavoriteMenu {
 				.setIcon(uiUtilities.getThemedIcon(R.drawable.ic_action_track_add))
 				.setOnClickListener(v -> {
 					SelectTrackTabsFragment.GpxFileSelectionListener gpxFileSelectionListener = gpxFile -> {
-						WptPt wptPt = createTrackPoint(favouritePoint);
+						WptPt wptPt = favouritePoint.toWpt(app);
 						wptPt.setCategory(DEFAULT_WPT_GROUP_NAME);
 						gpxFile.addPoint(wptPt);
 						saveGpx(app, gpxFile);
@@ -201,12 +201,6 @@ public class FavoriteMenu {
 		displayData.nightMode = nightMode;
 		displayData.layoutId = R.layout.popup_menu_item_full_divider;
 		PopUpMenu.show(displayData);
-	}
-
-	@NonNull
-	private WptPt createTrackPoint(@NonNull FavouritePoint point) {
-		FavoriteGroup group = app.getFavoritesHelper().getGroup(point);
-		return group != null ? group.toWpt(app, point) : point.toWpt(app);
 	}
 
 	private void saveGpx(OsmandApplication app, GpxFile gpxFile) {
@@ -657,7 +651,7 @@ public class FavoriteMenu {
 				.setOnClickListener(v -> {
 					SelectTrackTabsFragment.GpxFileSelectionListener gpxFileSelectionListener = gpxFile -> {
 						for (FavouritePoint point : points) {
-							WptPt wptPt = createTrackPoint(point);
+							WptPt wptPt = point.toWpt(app);
 							wptPt.setCategory(DEFAULT_WPT_GROUP_NAME);
 							gpxFile.addPoint(wptPt);
 						}

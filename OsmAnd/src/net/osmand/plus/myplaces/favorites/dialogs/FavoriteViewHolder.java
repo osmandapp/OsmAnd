@@ -128,7 +128,7 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 	}
 
 	private void bindAppearance(@NonNull FavouritePoint favouritePoint) {
-		boolean visible = favouritePoint.isVisible();
+		boolean visible = app.getFavoritesHelper().isFavouriteVisible(favouritePoint);
 		if (visible) {
 			title.setTypeface(FontCache.getNormalFont());
 			title.setTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
@@ -187,7 +187,7 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 		LatLon fromLoc = FavoriteSortModesHelper.getDisplayReferenceLocation(app, sortMode);
 		LatLon toLoc = new LatLon(favouritePoint.getLatitude(), favouritePoint.getLongitude());
 		UpdateLocationInfo info = new UpdateLocationInfo(app, fromLoc, toLoc);
-		UpdateLocationViewCache viewCache = favouritePoint.isVisible()
+		UpdateLocationViewCache viewCache = app.getFavoritesHelper().isFavouriteVisible(favouritePoint)
 				? locationViewCache
 				: hiddenLocationViewCache;
 		String descriptionText = getFormattedDistance(app, info, viewCache).toString();

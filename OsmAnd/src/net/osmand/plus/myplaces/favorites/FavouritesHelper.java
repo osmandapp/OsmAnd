@@ -301,7 +301,6 @@ public class FavouritesHelper {
 
 		boolean changed = merge(extGroups, groups);
 
-		FavoriteFolderVisibility.hideUnderHiddenParents(groups);
 		flatGroups = groups;
 		favoriteGroups = new ArrayList<>(groups.values());
 
@@ -660,7 +659,7 @@ public class FavouritesHelper {
 
 		FavoriteGroup group = getOrCreateGroup(point, pointsGroup);
 		if (!pointName.isEmpty()) {
-			point.setVisible(isFolderVisible(group.getName()));
+			point.setVisible(group.isVisible());
 			if (SpecialPointType.PARKING == point.getSpecialPointType()) {
 				point.setColor(getParkingIconColor());
 			} else if (point.getColor() == 0) {
@@ -728,7 +727,7 @@ public class FavouritesHelper {
 				old.getPoints().remove(p);
 			}
 			FavoriteGroup pg = getOrCreateMoveTargetGroup(p, old);
-			p.setVisible(isFolderVisible(pg.getName()));
+			p.setVisible(pg.isVisible());
 			if (SpecialPointType.PARKING == p.getSpecialPointType()) {
 				p.setColor(ContextCompat.getColor(app, R.color.parking_icon_background));
 			} else {
@@ -760,7 +759,7 @@ public class FavouritesHelper {
 				point.setCategory(newCategory);
 				FavoriteGroup pg = getOrCreateMoveTargetGroup(point, old);
 				// IMPORTANT: Move may change colour and shape, never the icon (#16507)
-				point.setVisible(isFolderVisible(pg.getName()));
+				point.setVisible(pg.isVisible());
 				if (SpecialPointType.PARKING == point.getSpecialPointType()) {
 					point.setColor(ContextCompat.getColor(app, R.color.parking_icon_background));
 				} else {
@@ -969,7 +968,7 @@ public class FavouritesHelper {
 	public List<FavouritePoint> getVisibleFavouritePoints() {
 		List<FavouritePoint> points = new ArrayList<>();
 		for (FavouritePoint point : getFavouritePoints()) {
-			if (point.isVisible()) {
+			if (isFavouriteVisible(point)) {
 				points.add(point);
 			}
 		}
@@ -979,7 +978,7 @@ public class FavouritesHelper {
 	@Nullable
 	public FavouritePoint getVisibleFavByLatLon(@NonNull LatLon latLon) {
 		for (FavouritePoint point : getFavouritePoints()) {
-			if (point.isVisible() && latLon.equals(new LatLon(point.getLatitude(), point.getLongitude()))) {
+			if (isFavouriteVisible(point) && latLon.equals(new LatLon(point.getLatitude(), point.getLongitude()))) {
 				return point;
 			}
 		}
@@ -1150,6 +1149,14 @@ public class FavouritesHelper {
 	 */
 	public boolean isFolderVisible(@NonNull String fullPath) {
 		return folderVisibility.isVisible(fullPath);
+	}
+
+	public boolean isFavouriteVisible(@NonNull FavouritePoint point) {
+		return point.isVisible() && !isHiddenByParentFolder(point.getCategory());
+	}
+
+	public boolean isHiddenByParentFolder(@NonNull String fullPath) {
+		return folderVisibility.isHiddenByParent(fullPath);
 	}
 
 	@Nullable

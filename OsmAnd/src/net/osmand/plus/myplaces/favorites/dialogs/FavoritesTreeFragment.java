@@ -883,7 +883,7 @@ public class FavoritesTreeFragment extends OsmandExpandableListFragment implemen
 				return row;
 			}
 			FavoriteGroup group = getGroup(groupPosition);
-			boolean visible = model.isVisible();
+			boolean visible = app.getFavoritesHelper().isFavouriteVisible(model);
 			row.setTag(model);
 
 			if (SHOW_OPTIONS_BUTTON) {

@@ -395,7 +395,7 @@ public class QuickSearchHelper implements ResourceListener {
 		public boolean search(SearchPhrase phrase, SearchResultMatcher resultMatcher) throws IOException {
 			List<FavouritePoint> favList = app.getFavoritesHelper().getFavouritePoints();
 			for (FavouritePoint point : favList) {
-				if (!point.isVisible()) {
+				if (!app.getFavoritesHelper().isFavouriteVisible(point)) {
 					continue;
 				}
 				SearchResult sr = new SearchResult(phrase);

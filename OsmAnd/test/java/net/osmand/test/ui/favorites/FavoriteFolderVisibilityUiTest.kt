@@ -104,8 +104,8 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 			onDialogView(withText(R.string.shared_string_show_on_map)).perform(click())
 
 			assertFalse(helper.isFolderVisible(folderA))
-			assertFalse(findPoint("b").isVisible)
-			assertFalse(findPoint("d").isVisible)
+			assertFalse(helper.isFavouriteVisible(findPoint("b")))
+			assertFalse(helper.isFavouriteVisible(findPoint("d")))
 			assertRowDescription(nameA, containsString(hidden))
 
 			openFolder(nameA)
@@ -119,8 +119,8 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 			val breadcrumb = FavoriteFolderFormatter.getBreadcrumb(app, folderA)
 			waitForView(withText(app.getString(R.string.favorite_parent_folder_shown, breadcrumb)))
 			assertTrue(helper.isFolderVisible(folderA))
-			assertTrue(findPoint("b").isVisible)
-			assertTrue(findPoint("d").isVisible)
+			assertTrue(helper.isFavouriteVisible(findPoint("b")))
+			assertTrue(helper.isFavouriteVisible(findPoint("d")))
 			assertRowDescription(nameD, not(containsString(hidden)))
 			Espresso.pressBack()
 			assertRowDescription(nameA, not(containsString(hidden)))
