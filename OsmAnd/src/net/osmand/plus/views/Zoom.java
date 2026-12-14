@@ -145,15 +145,14 @@ public class Zoom {
 	public static float getDistanceAfterZoom(float distance, float startZoom, float endZoom) {
 		int startZoomBase = (int) startZoom;
 		float startZoomFloatPart = startZoom - startZoomBase;
+		int endZoomBase = (int) endZoom;
+		float endZoomFloatPart = endZoom - endZoomBase;
 
 		float distanceNoStartZoomFloatPart = distance * floatPartToVisual(startZoomFloatPart);
 
-		float zoomDeltaFromStartZoomBase = endZoom - startZoomBase;
-		float zoomFactorFromStartIntZoom = (1 << (int) Math.abs(zoomDeltaFromStartZoomBase))
-				* (Math.abs(zoomDeltaFromStartZoomBase - (int) zoomDeltaFromStartZoomBase) + 1.0f);
-		if (zoomDeltaFromStartZoomBase < 0.0f) {
-			zoomFactorFromStartIntZoom = 1.0f / zoomFactorFromStartIntZoom;
-		}
+		int intZoomDelta = endZoomBase - startZoomBase;
+		float zoomFactorFromStartIntZoom = intZoomDelta >= 0 ? 1 << intZoomDelta : 1.0f / (1 << -intZoomDelta);
+		zoomFactorFromStartIntZoom *= floatPartToVisual(endZoomFloatPart);
 
 		return distanceNoStartZoomFloatPart / zoomFactorFromStartIntZoom;
 	}
