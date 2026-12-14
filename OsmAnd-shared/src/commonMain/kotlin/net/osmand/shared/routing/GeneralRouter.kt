@@ -8,6 +8,7 @@ import net.osmand.shared.util.LoggerFactory
 import net.osmand.shared.util.collections.KBitSet
 import net.osmand.shared.util.collections.KTIntArrayList
 import net.osmand.shared.util.collections.KTLongHashSet
+import kotlin.concurrent.Volatile
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmStatic
 import kotlin.math.PI
@@ -40,8 +41,14 @@ class GeneralRouter : VehicleRouter {
 	private val parameterValues: MutableMap<String, String>
 	private val universalRules: MutableMap<String, Int>
 	private val universalRulesById: MutableList<String>
-	private val tagRuleMask: MutableMap<String, KBitSet>
-	private val ruleToValue: MutableList<Any?>
+	/**
+	 * These two are of the [root] only: every router built from it shares them, and other threads read
+	 * them without a lock. So the map, a mask and the array are replaced, never changed.
+	 */
+	@Volatile
+	private var tagRuleMask: Map<String, TagMask> = emptyMap()
+	@Volatile
+	private var ruleToValue: Array<Any?> = arrayOfNulls(0)
 	private var shortestRoute: Boolean = false
 	private var heightObstacles: Boolean = false
 	private var allowPrivate: Boolean = false
@@ -132,8 +139,6 @@ class GeneralRouter : VehicleRouter {
 		universalRules = parent.universalRules
 		universalRulesById = parent.universalRulesById
 		parameterValues = params
-		tagRuleMask = parent.tagRuleMask
-		ruleToValue = parent.ruleToValue
 		parameters = parent.parameters
 		profileName = parent.profileName
 
@@ -180,8 +185,6 @@ class GeneralRouter : VehicleRouter {
 		objectAttributes = Array(RouteDataObjectAttribute.entries.size) { RouteAttributeContext() }
 		universalRules = LinkedHashMap()
 		universalRulesById = ArrayList()
-		tagRuleMask = LinkedHashMap()
-		ruleToValue = ArrayList()
 		parameters = LinkedHashMap()
 
 		evalCache = newCaches()
@@ -299,9 +302,7 @@ class GeneralRouter : VehicleRouter {
 	fun getImpassableRoadIds(): LongArray = impassableRoads?.toArray() ?: LongArray(0)
 
 	fun registerTagValueAttribute(tag: String, value: String?): Int {
-		val key = "$tag$$value"
-		universalRules[key]?.let { return it }
-		return registerSyncTagValue(this, tag, key)
+		return registerSyncTagValue(root, tag, "$tag$$value")
 	}
 
 	private fun parseValue(value: String, type: String?): Any? {
@@ -327,18 +328,17 @@ class GeneralRouter : VehicleRouter {
 	}
 
 	private fun parseValueFromTag(id: Int, type: String?): Any? {
-		while (ruleToValue.size <= id) {
-			ruleToValue.add(null)
-		}
-		var res = ruleToValue[id]
+		var res = root.ruleToValue.getOrNull(id)
 		if (res == null) {
-			val v = universalRulesById[id]
+			val v = getSyncTagValue(root, id)
 			val value = v.substring(v.indexOf('$') + 1)
 			res = parseValue(value, type)
 			if (res == null) {
 				res = ""
 			}
-			ruleToValue[id] = res
+			// a value another thread adds at the same time may be lost here: it is parsed again then
+			val values = root.ruleToValue
+			root.ruleToValue = values.copyOf(maxOf(values.size, id + 1)).also { it[id] = res }
 		}
 		if ("" == res) {
 			return null
@@ -904,7 +904,7 @@ class GeneralRouter : VehicleRouter {
 			}
 			var o: Any? = null
 			if (value.startsWith("$")) {
-				val mask = router.tagRuleMask[value.substring(1)]
+				val mask = router.root.tagRuleMask[value.substring(1)]?.ids
 				if (mask != null && mask.intersects(types)) {
 					val findBit = KBitSet(mask.length())
 					findBit.or(mask)
@@ -1106,9 +1106,9 @@ class GeneralRouter : VehicleRouter {
 			val expression = selectExpression
 			val value = selectValue
 			if (expression != null) {
-				selectValue = expression.calculateExprValue(types, paramContext)
+				return expression.calculateExprValue(types, paramContext)
 			} else if (value is String && value.startsWith("$")) {
-				val mask = tagRuleMask[value.substring(1)]
+				val mask = root.tagRuleMask[value.substring(1)]?.ids
 				if (mask != null && mask.intersects(types)) {
 					val findBit = KBitSet(mask.length())
 					findBit.or(mask)
@@ -1118,11 +1118,7 @@ class GeneralRouter : VehicleRouter {
 			} else if (value is String && value.startsWith(":")) {
 				val p = value.substring(1)
 				val vars = paramContext?.vars
-				selectValue = if (vars != null && vars.containsKey(p)) {
-					parseValue(vars[p]!!, selectType)
-				} else {
-					return null
-				}
+				return if (vars != null && vars.containsKey(p)) parseValue(vars[p]!!, selectType) else null
 			}
 			return selectValue
 		}
@@ -1157,7 +1153,7 @@ class GeneralRouter : VehicleRouter {
 
 		private fun checkFreeTags(types: KBitSet): Boolean {
 			for (ts in onlyTags) {
-				val b = tagRuleMask[ts]
+				val b = root.tagRuleMask[ts]?.ids
 				if (b == null || !b.intersects(types)) {
 					return false
 				}
@@ -1167,7 +1163,7 @@ class GeneralRouter : VehicleRouter {
 
 		private fun checkNotFreeTags(types: KBitSet): Boolean {
 			for (ts in onlyNotTags) {
-				val b = tagRuleMask[ts]
+				val b = root.tagRuleMask[ts]?.ids
 				if (b != null && b.intersects(types)) {
 					return false
 				}
@@ -1183,6 +1179,12 @@ class GeneralRouter : VehicleRouter {
 			// pass without the scratch set, since this runs for every rule of every evaluation
 			return types.containsAll(filterTypes)
 		}
+	}
+
+	/** The ids of the values of one tag. */
+	private class TagMask {
+		@Volatile
+		var ids = KBitSet()
 	}
 
 	fun clearCaches() {
@@ -1257,15 +1259,17 @@ class GeneralRouter : VehicleRouter {
 
 		private fun registerSyncTagValue(r: GeneralRouter, tag: String, key: String): Int =
 			synchronized(registerLock) {
+				r.universalRules[key]?.let { return@synchronized it }
 				val id = r.universalRules.size
 				r.universalRulesById.add(key)
 				r.universalRules[key] = id
-				if (!r.tagRuleMask.containsKey(tag)) {
-					r.tagRuleMask[tag] = KBitSet()
-				}
-				r.tagRuleMask[tag]!!.set(id)
+				val mask = r.tagRuleMask[tag] ?: TagMask().also { r.tagRuleMask = r.tagRuleMask + (tag to it) }
+				mask.ids = mask.ids.copy().also { it.set(id) }
 				id
 			}
+
+		private fun getSyncTagValue(r: GeneralRouter, id: Int): String =
+			synchronized(registerLock) { r.universalRulesById[id] }
 
 		private fun parseSilentBoolean(t: String?, v: Boolean): Boolean {
 			if (t.isNullOrEmpty()) {
