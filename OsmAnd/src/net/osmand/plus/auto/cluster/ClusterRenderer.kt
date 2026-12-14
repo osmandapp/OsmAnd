@@ -20,7 +20,6 @@ import net.osmand.plus.R
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.settings.enums.MapPosition
 import net.osmand.plus.views.secondarymap.SecondaryMap
-import net.osmand.plus.views.secondarymap.SecondaryMapSettings
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -116,11 +115,11 @@ class ClusterRenderer(
 	 * - tilt: that of the main map;
 	 * - route color and width: those of the main map, from the route appearance of the profile.
 	 */
-	private fun getMapSettings(): SecondaryMapSettings {
+	private fun getMapSettings(): SecondaryMap.Settings {
 		val mapView = app.osmandMap.mapView
 		val routeLayer = app.osmandMap.mapLayers.routeLayer
 		val routeColor = routeLayer.routeLineColor
-		return SecondaryMapSettings(
+		return SecondaryMap.Settings(
 			nightMode = carContext.isDarkMode,
 			myLocationRatioY = MapPosition.BOTTOM.ratioY,
 			elevationAngle = mapView.elevationAngle,

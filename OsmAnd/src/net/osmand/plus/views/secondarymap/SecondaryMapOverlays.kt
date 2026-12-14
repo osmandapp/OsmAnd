@@ -46,7 +46,7 @@ class SecondaryMapOverlays(
 	private var routeLine: VectorLine? = null
 	private var route: RouteCalculationResult? = null
 	private var routeStartIndex = -1
-	private var settings: SecondaryMapSettings? = null
+	private var settings: SecondaryMap.Settings? = null
 	private var profileKey: List<Any>? = null
 	private var lastLocation: Location? = null
 	private var lastLocation31: PointI? = null
@@ -58,7 +58,7 @@ class SecondaryMapOverlays(
 		view.addSymbolsProvider(markers)
 	}
 
-	fun updateSettings(settings: SecondaryMapSettings) {
+	fun updateSettings(settings: SecondaryMap.Settings) {
 		val oldSettings = this.settings
 		this.settings = settings
 		val line = routeLine
@@ -155,7 +155,7 @@ class SecondaryMapOverlays(
 		line.setIsHidden(false)
 	}
 
-	private fun createRouteLine(points: QVectorPointI, settings: SecondaryMapSettings): VectorLine {
+	private fun createRouteLine(points: QVectorPointI, settings: SecondaryMap.Settings): VectorLine {
 		val line = VectorLineBuilder()
 			.setBaseOrder(app.osmandMap.mapLayers.routeLayer.baseOrder)
 			.setLineId(ROUTE_LINE_ID)
@@ -170,7 +170,7 @@ class SecondaryMapOverlays(
 	/**
 	 * Vector lines are drawn at the scale the main map's geometry ways use.
 	 */
-	private fun getRouteLineWidth(settings: SecondaryMapSettings): Double {
+	private fun getRouteLineWidth(settings: SecondaryMap.Settings): Double {
 		return (settings.routeWidthDp * density * GeometryWayDrawer.VECTOR_LINE_SCALE_COEF).toDouble()
 	}
 

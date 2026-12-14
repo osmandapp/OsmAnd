@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.annotation.ColorInt
 import net.osmand.Location
 import net.osmand.core.android.AtlasMapRendererView
 import net.osmand.core.android.MapRendererContext
@@ -33,7 +34,7 @@ import kotlin.math.max
  * A map with a renderer of its own for another screen, such as the car's instrument cluster. It keeps its own
  * size, zoom and heading and follows my location and the route while the main map is browsed. It reads the map
  * files of the main map and gets the style and map settings with it; the zoom by speed, the location prediction
- * and the camera timing are those of the main map. What it shows its own way comes from [SecondaryMapSettings],
+ * and the camera timing are those of the main map. What it shows its own way comes from [Settings],
  * which the screen gives on each update. The screen takes the drawn frames from [bitmap] when [onFrameReady]
  * says one is there.
  */
@@ -44,7 +45,7 @@ class SecondaryMap private constructor(
 	private val width: Int,
 	private val height: Int,
 	density: Float,
-	private val getSettings: () -> SecondaryMapSettings,
+	private val getSettings: () -> Settings,
 	private val onFrameReady: () -> Unit
 ) {
 
@@ -56,7 +57,7 @@ class SecondaryMap private constructor(
 	private val animationKey = SwigUtilities.getOnSurfaceIconKey(1)
 	private val firstFrameDrawn = AtomicBoolean()
 	private var visibleArea = Rect(0, 0, width, height)
-	private var mapSettings: SecondaryMapSettings? = null
+	private var mapSettings: Settings? = null
 	private var lastLocation: Location? = null
 	private var lastFollowTime = 0L
 	private var lastManualZoomTime = 0L
@@ -323,6 +324,25 @@ class SecondaryMap private constructor(
 		return location.hasBearing() && !MapViewTrackingUtilities.isSmallSpeedForAnimation(location)
 	}
 
+	/**
+	 * Everything a the [SecondaryMap] shows its own way, in one place. Users can't choose these for a secondary map yet:
+	 * the screen that shows the map fills them with fixed values or with those of the main map. The map compares
+	 * them with the ones it shows on every update and changes only what differs.
+	 *
+	 * The map style, its settings and my location icon are always those of the main map. Of the map layers only
+	 * my location and the route are drawn: no destination and intermediate points, tracks, favorites, POI, turn
+	 * arrows on the route or other layers of the main map.
+	 */
+	data class Settings(
+		val nightMode: Boolean,
+		/** Where my location is kept, as a ratio of the visible area height. */
+		val myLocationRatioY: Float,
+		/** The tilt of the map, 90 degrees shows it flat. */
+		val elevationAngle: Float,
+		@ColorInt val routeColor: Int,
+		val routeWidthDp: Float
+	)
+
 	companion object {
 
 		private const val MAX_FRAME_RATE = 20
@@ -334,7 +354,7 @@ class SecondaryMap private constructor(
 		 * or returns null while the OpenGL core is not up. [onFrameReady] is called on the renderer's thread.
 		 */
 		fun create(app: OsmandApplication, width: Int, height: Int, density: Float,
-		           getSettings: () -> SecondaryMapSettings, onFrameReady: () -> Unit): SecondaryMap? {
+		           getSettings: () -> Settings, onFrameReady: () -> Unit): SecondaryMap? {
 			val mainContext = NativeCoreContext.getMapRendererContext()
 			if (!NativeCoreContext.isInit() || mainContext == null) {
 				return null
