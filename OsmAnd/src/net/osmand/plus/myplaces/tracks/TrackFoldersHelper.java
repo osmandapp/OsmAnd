@@ -37,6 +37,7 @@ import net.osmand.plus.myplaces.favorites.dialogs.FragmentStateHolder;
 import net.osmand.plus.myplaces.tracks.dialogs.AddNewTrackFolderBottomSheet;
 import net.osmand.plus.myplaces.tracks.dialogs.BaseTrackFolderFragment;
 import net.osmand.plus.myplaces.tracks.dialogs.MoveGpxFileBottomSheet;
+import net.osmand.plus.myplaces.tracks.dialogs.MoveTracksFragment;
 import net.osmand.plus.myplaces.tracks.dialogs.MoveGpxFileBottomSheet.OnTrackFileMoveListener;
 import net.osmand.plus.myplaces.tracks.dialogs.ScreenPositionData;
 import net.osmand.plus.myplaces.tracks.dialogs.TracksSelectionFragment;
@@ -225,10 +226,7 @@ public class TrackFoldersHelper implements OnTrackFileMoveListener {
 			items.add(new PopUpMenuItem.Builder(app)
 					.setTitleId(R.string.shared_string_move)
 					.setIcon(getContentIcon(R.drawable.ic_action_folder_stroke))
-					.setOnClickListener(v -> {
-						FragmentManager manager = activity.getSupportFragmentManager();
-						MoveGpxFileBottomSheet.showInstance(manager, jFile, jFile.getParentFile(), fragment, false, false);
-					})
+					.setOnClickListener(v -> showMoveScreen(Collections.singleton(trackItem), Collections.emptySet(), fragment))
 					.create());
 
 			items.add(new PopUpMenuItem.Builder(app)
@@ -307,6 +305,8 @@ public class TrackFoldersHelper implements OnTrackFileMoveListener {
 					.setOnClickListener(v -> {
 						if (items.isEmpty() && groups.isEmpty()) {
 							showEmptyItemsToast(move);
+						} else if (fragment instanceof BaseTrackFolderFragment folderFragment) {
+							showMoveScreen(items, groups, folderFragment);
 						} else {
 							File excludedDir = trackFolder != null ? SharedUtil.jFile(trackFolder.getDirFile()) : null;
 							FragmentManager manager = activity.getSupportFragmentManager();
@@ -392,6 +392,12 @@ public class TrackFoldersHelper implements OnTrackFileMoveListener {
 			KFile kFile = trackItem.getFile();
 			plugin.sendGPXFiles(activity, fragment, kFile == null ? null : SharedUtil.jFile(kFile));
 		}
+	}
+
+	public void showMoveScreen(@NonNull Set<TrackItem> trackItems, @NonNull Set<TracksGroup> tracksGroups,
+	                           @NonNull BaseTrackFolderFragment fragment) {
+		FragmentManager manager = activity.getSupportFragmentManager();
+		MoveTracksFragment.showInstance(manager, rootFolder, trackItems, tracksGroups, fragment);
 	}
 
 	public void showTracksSelection(@NonNull TracksGroup trackFolder, @NonNull BaseTrackFolderFragment fragment,

@@ -202,7 +202,11 @@ public class TrackFolderOptionsController extends BaseDialogController
 	}
 
 	private void showMoveDialog() {
+		dialogManager.askDismissDialog(PROCESS_ID);
 
+		if (optionsListener != null) {
+			optionsListener.showMoveDialog(trackFolder);
+		}
 	}
 
 	private void showDeleteDialog() {

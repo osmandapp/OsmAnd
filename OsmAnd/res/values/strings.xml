@@ -11,6 +11,7 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="move_here">Move here</string>
 	<string name="poi_saved_to_osm_edits_upload_later">POI saved to OSM edits. You can upload it later.</string>
 	<string name="astro_city_time_utc_offset">%1$s time (%2$s)</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>

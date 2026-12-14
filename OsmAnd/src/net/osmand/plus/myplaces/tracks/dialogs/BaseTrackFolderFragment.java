@@ -726,6 +726,14 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 	}
 
 	@Override
+	public void showMoveDialog(@NonNull TrackFolder folder) {
+		TrackFoldersHelper foldersHelper = getTrackFoldersHelper();
+		if (foldersHelper != null) {
+			foldersHelper.showMoveScreen(Collections.emptySet(), Collections.singleton(folder), this);
+		}
+	}
+
+	@Override
 	public void showChangeAppearanceDialog(@NonNull TrackFolder folder) {
 		callActivity(activity -> DefaultAppearanceController.showDialog(activity, folder));
 	}

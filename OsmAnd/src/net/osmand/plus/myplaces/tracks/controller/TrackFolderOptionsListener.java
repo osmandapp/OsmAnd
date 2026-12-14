@@ -26,4 +26,8 @@ public interface TrackFolderOptionsListener {
 	default void showChangeAppearanceDialog(@NonNull TrackFolder trackFolder) {
 
 	}
+
+	default void showMoveDialog(@NonNull TrackFolder folder) {
+
+	}
 }
