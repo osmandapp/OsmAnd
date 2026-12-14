@@ -119,12 +119,12 @@ public class EditFavoriteGroupDialogFragment extends MenuBottomSheetDialogFragme
 		items.add(changeColorItem);
 
 		BaseBottomSheetItem showOnMapItem = new BottomSheetItemWithCompoundButton.Builder()
-				.setChecked(helper.isFolderVisible(group.getName()))
+				.setChecked(app.getFavoriteFolderVisibility().isVisible(group.getName()))
 				.setIcon(getContentIcon(R.drawable.ic_map))
 				.setTitle(getString(R.string.shared_string_show_on_map))
 				.setLayoutId(R.layout.bottom_sheet_item_with_switch)
 				.setOnClickListener(v -> {
-					boolean visible = !helper.isFolderVisible(group.getName());
+					boolean visible = !app.getFavoriteFolderVisibility().isVisible(group.getName());
 					helper.updateFolderVisibility(group.getName(), visible, true);
 					updateParentFragment();
 					dismiss();

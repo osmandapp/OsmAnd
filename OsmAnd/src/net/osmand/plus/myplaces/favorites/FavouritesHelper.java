@@ -109,6 +109,11 @@ public class FavouritesHelper {
 	}
 
 	@NonNull
+	public FavoriteFolderVisibility getFolderVisibility() {
+		return folderVisibility;
+	}
+
+	@NonNull
 	public FavoriteSortModesHelper getFavoriteSortModesHelper() {
 		return favoriteSortModesHelper;
 	}
@@ -232,6 +237,7 @@ public class FavouritesHelper {
 
 	private void invalidateFavoriteFolderCache() {
 		favoriteFolderSnapshot = null;
+		folderVisibility.refresh();
 	}
 
 	private record FavoriteFolderSnapshot(FavoriteFolder root,
@@ -515,9 +521,6 @@ public class FavouritesHelper {
 			flatGroups = tmpFlatGroups;
 			favoriteGroups = tmpFavoriteGroups;
 			invalidateFavoriteFolderCache();
-			for (FavoriteGroup g : groupsToDelete) {
-				applyFolderVisibility(g.getName());
-			}
 		}
 		saveCurrentPointsIntoFile(true);
 	}
@@ -854,7 +857,6 @@ public class FavouritesHelper {
 			tmpFlatGroups.remove(group.getName());
 			flatGroups = tmpFlatGroups;
 			invalidateFavoriteFolderCache();
-			applyFolderVisibility(group.getName());
 			if (saveImmediately) {
 				saveCurrentPointsIntoFile(true);
 			}
@@ -968,7 +970,7 @@ public class FavouritesHelper {
 	public List<FavouritePoint> getVisibleFavouritePoints() {
 		List<FavouritePoint> points = new ArrayList<>();
 		for (FavouritePoint point : getFavouritePoints()) {
-			if (isFavouriteVisible(point)) {
+			if (folderVisibility.isShown(point)) {
 				points.add(point);
 			}
 		}
@@ -978,7 +980,7 @@ public class FavouritesHelper {
 	@Nullable
 	public FavouritePoint getVisibleFavByLatLon(@NonNull LatLon latLon) {
 		for (FavouritePoint point : getFavouritePoints()) {
-			if (isFavouriteVisible(point) && latLon.equals(new LatLon(point.getLatitude(), point.getLongitude()))) {
+			if (folderVisibility.isShown(point) && latLon.equals(new LatLon(point.getLatitude(), point.getLongitude()))) {
 				return point;
 			}
 		}
@@ -990,10 +992,10 @@ public class FavouritesHelper {
 		for (Map.Entry<String, FavoriteGroup> entry : flatGroups.entrySet()) {
 			String groupName = entry.getKey();
 			if (groupName.toLowerCase().equals(nameLowercase) || FavoriteGroup.getDisplayName(app, groupName).equals(name)) {
-				return isFolderVisible(entry.getKey());
+				return folderVisibility.isVisible(entry.getKey());
 			}
 		}
-		return isFolderVisible(FavoriteGroup.convertDisplayNameToGroupIdName(app, name));
+		return folderVisibility.isVisible(FavoriteGroup.convertDisplayNameToGroupIdName(app, name));
 	}
 
 	public boolean groupExists(String name) {
@@ -1144,21 +1146,6 @@ public class FavouritesHelper {
 		}
 	}
 
-	/**
-	 * Whether the favorites of a folder are shown on the map: the folder and all its parent folders are shown.
-	 */
-	public boolean isFolderVisible(@NonNull String fullPath) {
-		return folderVisibility.isVisible(fullPath);
-	}
-
-	public boolean isFavouriteVisible(@NonNull FavouritePoint point) {
-		return point.isVisible() && !isHiddenByParentFolder(point.getCategory());
-	}
-
-	public boolean isHiddenByParentFolder(@NonNull String fullPath) {
-		return folderVisibility.isHiddenByParent(fullPath);
-	}
-
 	@Nullable
 	public String updateFolderVisibility(@NonNull String fullPath, boolean visible, boolean saveImmediately) {
 		return updateFolderVisibility(fullPath, visible, saveImmediately, true);
@@ -1179,14 +1166,6 @@ public class FavouritesHelper {
 			saveCurrentPointsIntoFile(true);
 		}
 		return shownParent;
-	}
-
-	public boolean canChangeFolderVisibility(@NonNull String fullPath) {
-		return folderVisibility.canChange(fullPath);
-	}
-
-	public void applyFolderVisibility(@NonNull String rootPath) {
-		folderVisibility.apply(rootPath);
 	}
 
 	public void updateGroupPin(@NonNull FavoriteGroup group, boolean pinned, boolean saveImmediately) {
@@ -1230,8 +1209,6 @@ public class FavouritesHelper {
 				addToMarkers(renamedGroup);
 			}
 			invalidateFavoriteFolderCache();
-			applyFolderVisibility(oldName);
-			applyFolderVisibility(renamedGroup.getName());
 		}
 		if (saveImmediately) {
 			saveCurrentPointsIntoFile(true);
@@ -1308,7 +1285,6 @@ public class FavouritesHelper {
 			tmpFlatGroups.put(newName, group);
 		}
 		flatGroups = tmpFlatGroups;
-		folderVisibility.apply(groupsToRename);
 		for (FavoriteGroup group : groupsInMarkers) {
 			addToMarkers(group);
 		}
@@ -1418,7 +1394,6 @@ public class FavouritesHelper {
 				changedGroups, updatedFlatGroups, groupsInMarkers);
 		applyFavoriteGroupNameChanges(groupNameChanges, updatedFlatGroups);
 		flatGroups = updatedFlatGroups;
-		folderVisibility.apply(changedGroups);
 		restoreFavoriteGroupsInMarkers(groupsInMarkers);
 		if (updateLauncherShortcuts) {
 			app.getLauncherShortcutsHelper().updateLauncherShortcuts();
@@ -1509,15 +1484,7 @@ public class FavouritesHelper {
 	private FavoriteGroup getOrCreateMoveTargetGroup(@NonNull FavouritePoint point, @Nullable FavoriteGroup source) {
 		String category = point.getCategory();
 		if (!flatGroups.containsKey(category)) {
-			String path = FavoriteFolderVisibility.normalize(category);
-			FavoriteGroup variant = folderVisibility.getGroupByPath(path);
-			if (variant != null) {
-				point.setVisible(variant.isVisible());
-			} else if (!path.isEmpty() && getFavoriteFolder(path) != null) {
-				point.setVisible(true);
-			} else {
-				point.setVisible(source == null || source.isVisible());
-			}
+			point.setVisible(folderVisibility.getOwnFlagForNewFolder(category, source));
 		}
 		return getOrCreateGroup(point);
 	}
@@ -1536,7 +1503,7 @@ public class FavouritesHelper {
 		}
 		updateGroupAppearance(favoriteGroup, pointsGroup);
 		if (wasVisible != favoriteGroup.isVisible()) {
-			applyFolderVisibility(favoriteGroup.getName());
+			folderVisibility.refresh();
 		}
 
 		return favoriteGroup;

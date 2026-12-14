@@ -58,7 +58,7 @@ public class AddFavouritesGroupBottomSheetDialogFragment extends AddGroupBottomS
 	@Override
 	protected void onItemClick(int position) {
 		FavoriteGroup favoriteGroup = favouritesHelper.getFavoriteGroups().get(position - 1);
-		if (!favouritesHelper.isFolderVisible(favoriteGroup.getName())) {
+		if (!app.getFavoriteFolderVisibility().isVisible(favoriteGroup.getName())) {
 			String shownParent = favouritesHelper.updateFolderVisibility(favoriteGroup.getName(), true, true, false);
 			if (shownParent != null) {
 				showParentShownSnackbar(shownParent);

@@ -86,6 +86,6 @@ class OsmandAidlApiFavoriteGroupTest {
 	private fun assertPointVisible(suffix: String, expected: Boolean) {
 		val point = helper.favouritePoints.firstOrNull { it.name == "$prefix-$suffix" }
 		assertNotNull(point)
-		assertEquals("point $suffix visibility", expected, helper.isFavouriteVisible(point!!))
+		assertEquals("point $suffix visibility", expected, app.favoriteFolderVisibility.isShown(point!!))
 	}
 }

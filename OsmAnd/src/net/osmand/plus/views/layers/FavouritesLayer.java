@@ -30,6 +30,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.mapmarkers.MapMarker;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
 import net.osmand.plus.mapmarkers.MapMarkersHelper;
+import net.osmand.plus.myplaces.favorites.FavoriteFolderVisibility;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
 import net.osmand.plus.settings.backend.OsmandSettings;
@@ -58,6 +59,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	private static final Log LOG = PlatformUtil.getLog(FavouritesLayer.class);
 
 	private FavouritesHelper favouritesHelper;
+	private FavoriteFolderVisibility folderVisibility;
 	private MapMarkersHelper mapMarkersHelper;
 	protected List<FavouritePoint> cache = new ArrayList<>();
 	private MapTextLayer textLayer;
@@ -90,6 +92,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 
 		settings = view.getApplication().getSettings();
 		favouritesHelper = view.getApplication().getFavoritesHelper();
+		folderVisibility = view.getApplication().getFavoriteFolderVisibility();
 		mapMarkersHelper = view.getApplication().getMapMarkersHelper();
 		textLayer = view.getLayerByClass(MapTextLayer.class);
 		defaultColor = ContextCompat.getColor(getContext(), R.color.color_favorite);
@@ -167,7 +170,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 								fullObjectsLatLon, smallObjectsLatLon);
 					} else {
 						for (FavoriteGroup group : getFavoriteGroups()) {
-							boolean hiddenByParent = favouritesHelper.isHiddenByParentFolder(group.getName());
+							boolean hiddenByParent = folderVisibility.isHiddenByParent(group.getName());
 							drawPoints(group.getPoints(), latLonBounds, isSynced(group), hiddenByParent, tileBox, boundIntersections,
 									iconSize, canvas, fullObjectsLatLon, smallObjectsLatLon);
 						}
@@ -248,14 +251,14 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	 * even if its folder is hidden. Other points follow the visibility of their folder.
 	 */
 	private boolean isPointVisibleOnMap(@NonNull FavouritePoint point, boolean hiddenByParent) {
-		return point.isVisible() && !hiddenByParent || showHiddenParking && point.getSpecialPointType() == SpecialPointType.PARKING;
+		return folderVisibility.isShown(point, hiddenByParent) || showHiddenParking && point.getSpecialPointType() == SpecialPointType.PARKING;
 	}
 
 	@NonNull
 	private List<FavouritePoint> getCustomPointsToShow() {
 		List<FavouritePoint> points = new ArrayList<>();
 		for (FavouritePoint point : customObjectsDelegate.getMapObjects()) {
-			if (!favouritesHelper.isHiddenByParentFolder(point.getCategory())) {
+			if (!folderVisibility.isHiddenByParent(point.getCategory())) {
 				points.add(point);
 			}
 		}
@@ -264,7 +267,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 
 	public boolean hasPointOnMapAt(@NonNull LatLon latLon) {
 		for (FavouritePoint point : favouritesHelper.getFavouritePoints()) {
-			if (isPointVisibleOnMap(point, favouritesHelper.isHiddenByParentFolder(point.getCategory()))
+			if (isPointVisibleOnMap(point, folderVisibility.isHiddenByParent(point.getCategory()))
 					&& MapUtils.areLatLonEqual(latLon, point.getLatitude(), point.getLongitude())) {
 				return true;
 			}
@@ -274,7 +277,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 
 	private boolean isSyncedPoint(@NonNull FavouritePoint point, boolean synced, boolean hiddenByParent) {
 		// A hidden synced folder has no markers, so the parking point shown despite it is drawn as a plain favorite
-		return synced && point.isVisible() && !hiddenByParent;
+		return synced && folderVisibility.isShown(point, hiddenByParent);
 	}
 
 	private boolean isSynced(@NonNull FavoriteGroup group) {
@@ -363,7 +366,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 			showFavoritePoints(provider, textScale, false, false, getCustomPointsToShow());
 		} else if (settings.SHOW_FAVORITES.get() && favouritesHelper.isFavoritesLoaded()) {
 			for (FavoriteGroup group : getFavoriteGroups()) {
-				boolean hiddenByParent = favouritesHelper.isHiddenByParentFolder(group.getName());
+				boolean hiddenByParent = folderVisibility.isHiddenByParent(group.getName());
 				showFavoritePoints(provider, textScale, isSynced(group), hiddenByParent, new ArrayList<>(group.getPoints()));
 			}
 		} else {
@@ -426,7 +429,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		}
 
 		for (FavouritePoint favouritePoint : favouritePoints) {
-			if (!isPointVisibleOnMap(favouritePoint, favouritesHelper.isHiddenByParentFolder(favouritePoint.getCategory()))) {
+			if (!isPointVisibleOnMap(favouritePoint, folderVisibility.isHiddenByParent(favouritePoint.getCategory()))) {
 				continue;
 			}
 

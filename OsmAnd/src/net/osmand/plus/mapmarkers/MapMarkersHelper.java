@@ -1034,7 +1034,7 @@ public class MapMarkersHelper {
 			removeFromGroupsList(group);
 			return;
 		}
-		group.setVisible(ctx.getFavoritesHelper().isFolderVisible(favGroup.getName()));
+		group.setVisible(ctx.getFavoriteFolderVisibility().isVisible(favGroup.getName()));
 		if (!group.isVisible() || group.isDisabled()) {
 			removeGroupActiveMarkers(group, true);
 			return;

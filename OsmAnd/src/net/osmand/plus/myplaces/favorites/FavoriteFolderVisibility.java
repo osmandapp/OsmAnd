@@ -12,18 +12,19 @@ import net.osmand.shared.favorites.FavoriteFolderPath;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * "Show on map" of favorites folders. {@link FavoriteGroup#isVisible()} is the user's own choice for a folder, and the
  * favorites files keep it. A favorite keeps its own flag in {@link FavouritePoint#isVisible()} too, and it is shown only
- * when that flag is set and no parent folder is hidden ({@link FavouritesHelper#isFavouriteVisible(FavouritePoint)}).
+ * when that flag is set and no parent folder is hidden ({@link #isShown(FavouritePoint)}).
  * A folder without own favorites keeps its choice in an empty placeholder group.
  */
-final class FavoriteFolderVisibility {
+public final class FavoriteFolderVisibility {
 
 	private final OsmandApplication app;
 	private final FavouritesHelper helper;
@@ -31,12 +32,15 @@ final class FavoriteFolderVisibility {
 	// Built for one map of groups: the helper replaces the map on every change and never mutates it.
 	private volatile FolderGroups folderGroups;
 
+	@Nullable
+	private volatile Set<String> hiddenByParentPaths;
+
 	FavoriteFolderVisibility(@NonNull OsmandApplication app, @NonNull FavouritesHelper helper) {
 		this.app = app;
 		this.helper = helper;
 	}
 
-	boolean isVisible(@NonNull String fullPath) {
+	public boolean isVisible(@NonNull String fullPath) {
 		FolderGroups groups = getFolderGroups();
 		FavoriteGroup group = groups.find(fullPath);
 		if (group != null && !group.isVisible()) {
@@ -45,12 +49,20 @@ final class FavoriteFolderVisibility {
 		return !hasHiddenParent(groups.byPath(), fullPath);
 	}
 
-	boolean isHiddenByParent(@NonNull String fullPath) {
+	public boolean isHiddenByParent(@NonNull String fullPath) {
 		return hasHiddenParent(getFolderGroups().byPath(), fullPath);
 	}
 
-	boolean canChange(@NonNull String fullPath) {
+	public boolean canChange(@NonNull String fullPath) {
 		return getFolderGroups().find(fullPath) != null || canCreateGroup(fullPath);
+	}
+
+	public boolean isShown(@NonNull FavouritePoint point) {
+		return isShown(point, isHiddenByParent(point.getCategory()));
+	}
+
+	public boolean isShown(@NonNull FavouritePoint point, boolean hiddenByParent) {
+		return point.isVisible() && !hiddenByParent;
 	}
 
 	/**
@@ -93,47 +105,50 @@ final class FavoriteFolderVisibility {
 		}
 		for (FavoriteGroup changedGroup : changedGroups) {
 			setPointsVisible(changedGroup, changedGroup.isVisible());
+			helper.runSyncWithMarkers(changedGroup);
 		}
-		apply(shownParent != null ? shownParent : fullPath);
 		for (FavoriteGroup shownGroup : shownGroups) {
 			if ((removePlaceholders || shownGroup != group) && isPlaceholder(shownGroup)
 					&& hasSubfolderGroups(shownGroup.getName())) {
 				helper.deleteGroup(shownGroup, false);
 			}
 		}
+		refresh();
+		helper.updateLastModifiedTime();
 		return shownParent;
 	}
 
-	/**
-	 * Syncs the map markers and refreshes the map for a folder and its subfolders. The default folder has the empty
-	 * path, which every path starts with, but it is not a parent of other folders: only its own favorites are synced.
-	 */
-	void apply(@NonNull String rootPath) {
-		String root = normalize(rootPath);
-		List<FavoriteGroup> groups = new ArrayList<>();
+	void refresh() {
+		Set<String> current = new HashSet<>();
 		for (FavoriteGroup group : helper.getFavoriteGroups()) {
-			String path = normalize(group.getName());
-			boolean inSubtree = root.isEmpty() ? path.isEmpty() : FavoriteFolderPath.isDescendantOrSelf(path, root);
-			if (inSubtree) {
-				groups.add(group);
+			if (isHiddenByParent(group.getName())) {
+				current.add(normalize(group.getName()));
 			}
 		}
-		apply(groups);
+		Set<String> previous = hiddenByParentPaths;
+		hiddenByParentPaths = current;
+		if (previous == null || previous.equals(current)) {
+			return;
+		}
+		for (FavoriteGroup group : helper.getFavoriteGroups()) {
+			String path = normalize(group.getName());
+			if (previous.contains(path) != current.contains(path)) {
+				helper.runSyncWithMarkers(group);
+			}
+		}
+		helper.updateLastModifiedTime();
 	}
 
-	void apply(@NonNull Collection<FavoriteGroup> groups) {
-		for (FavoriteGroup group : groups) {
-			helper.runSyncWithMarkers(group);
+	boolean getOwnFlagForNewFolder(@NonNull String category, @Nullable FavoriteGroup source) {
+		String path = normalize(category);
+		FavoriteGroup variant = getFolderGroups().byPath().get(path);
+		if (variant != null) {
+			return variant.isVisible();
 		}
-		if (!groups.isEmpty()) {
-			// The map layer rebuilds its favorites only when this time changes.
-			helper.updateLastModifiedTime();
+		if (!path.isEmpty() && helper.getFavoriteFolder(path) != null) {
+			return true;
 		}
-	}
-
-	@Nullable
-	FavoriteGroup getGroupByPath(@NonNull String fullPath) {
-		return getFolderGroups().byPath().get(normalize(fullPath));
+		return source == null || source.isVisible();
 	}
 
 	@NonNull

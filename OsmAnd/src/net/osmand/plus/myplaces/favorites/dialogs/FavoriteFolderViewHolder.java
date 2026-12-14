@@ -76,7 +76,7 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, group.getName()));
 		description.setText(GpxUiHelper.getFavoriteFolderDescription(app, group));
-		bindAppearance(group, app.getFavoritesHelper().isFolderVisible(group.getName()));
+		bindAppearance(group, app.getFavoriteFolderVisibility().isVisible(group.getName()));
 		AndroidUiHelper.updateVisibility(divider, showDivider);
 		AndroidUiHelper.updateVisibility(fullDivider, showFullDivider);
 
@@ -102,7 +102,7 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 	}
 
 	private void bindAppearance(@NonNull FavoriteFolder folder) {
-		bindAppearance(folder.getGroup(), app.getFavoritesHelper().isFolderVisible(folder.getFullPath()));
+		bindAppearance(folder.getGroup(), app.getFavoriteFolderVisibility().isVisible(folder.getFullPath()));
 	}
 
 	private void bindAppearance(@Nullable FavoriteGroup group, boolean visible) {
@@ -139,7 +139,7 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		} else {
 			description = numberOfPoints;
 		}
-		if (!app.getFavoritesHelper().isFolderVisible(folder.getFullPath())) {
+		if (!app.getFavoriteFolderVisibility().isVisible(folder.getFullPath())) {
 			String hidden = app.getString(R.string.shared_string_hidden);
 			return app.getString(R.string.ltr_or_rtl_combine_via_bold_point, hidden, description);
 		}

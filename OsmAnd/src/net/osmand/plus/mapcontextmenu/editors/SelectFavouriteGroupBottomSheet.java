@@ -113,7 +113,7 @@ public class SelectFavouriteGroupBottomSheet extends SelectPointsCategoryBottomS
 
 		for (PointsGroup pointsGroup : pointsGroups.values()) {
 			FavoriteFolder folder = favoriteFolders.get(pointsGroup.getName());
-			boolean hidden = folder != null && !app.getFavoritesHelper().isFolderVisible(folder.getFullPath());
+			boolean hidden = folder != null && !app.getFavoriteFolderVisibility().isVisible(folder.getFullPath());
 			container.addView(createCategoryItem(pointsGroup, hidden));
 		}
 		return new BaseBottomSheetItem.Builder()

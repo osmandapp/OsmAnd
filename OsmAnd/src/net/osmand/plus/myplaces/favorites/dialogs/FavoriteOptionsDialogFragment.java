@@ -108,7 +108,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		View checkboxContainer = groupView.findViewById(R.id.checkbox_container);
 		View menuButton = groupView.findViewById(R.id.menu_button);
 		View divider = groupView.findViewById(R.id.divider);
-		boolean visible = helper.isFolderVisible(folderPath);
+		boolean visible = app.getFavoriteFolderVisibility().isVisible(folderPath);
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, folderPath));
 		title.setMaxLines(2);
@@ -144,7 +144,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		items.add(groupItem);
 		items.add(new DividerItem(app));
 
-		if (helper.canChangeFolderVisibility(folderPath)) {
+		if (app.getFavoriteFolderVisibility().canChange(folderPath)) {
 			String path = folderPath;
 			BaseBottomSheetItem showOnMapItem = new BottomSheetItemWithCompoundButton.Builder()
 					.setChecked(visible)
