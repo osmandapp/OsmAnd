@@ -1138,9 +1138,7 @@ public class FavouritesHelper {
 	}
 
 	public void updateGroupVisibility(@NonNull FavoriteGroup group, boolean visible, boolean saveImmediately) {
-		if (group.isVisible() != visible) {
-			folderVisibility.update(group.getName(), visible, false);
-		}
+		folderVisibility.update(group.getName(), visible, false);
 		if (saveImmediately) {
 			saveCurrentPointsIntoFile(true);
 		}

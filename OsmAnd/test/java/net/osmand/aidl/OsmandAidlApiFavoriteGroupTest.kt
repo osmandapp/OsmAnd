@@ -17,10 +17,6 @@ import org.junit.runner.RunWith
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-/**
- * A connected app that moves a favorites folder and shows it in one call shows the parents of the new path,
- * not those of the old one (#26433).
- */
 @RunWith(AndroidJUnit4::class)
 class OsmandAidlApiFavoriteGroupTest {
 
@@ -75,6 +71,19 @@ class OsmandAidlApiFavoriteGroupTest {
 		assertPointVisible("c", true)
 		assertPointVisible("a", false)
 		assertPointVisible("d", false)
+	}
+
+	@Test
+	fun showingFolderHiddenOnlyByParentShowsParent() {
+		addPoint("a", "$prefix/A")
+		addPoint("b", "$prefix/A/B")
+		helper.updateGroupVisibility(helper.getGroup("$prefix/A")!!, false, false)
+		assertPointVisible("b", false)
+
+		assertTrue(app.aidlApi.updateFavoriteGroup("$prefix/A/B", "$prefix/A/B", "", true))
+
+		assertTrue(helper.getGroup("$prefix/A")!!.isVisible)
+		assertPointVisible("b", true)
 	}
 
 	private fun addPoint(suffix: String, category: String) {

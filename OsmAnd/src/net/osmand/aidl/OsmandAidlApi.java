@@ -1049,7 +1049,9 @@ public class OsmandAidlApi {
 			color = DefaultColors.valueOf(colorTag);
 		}
 		FavoriteGroup group = favoritesHelper.addFavoriteGroup(name, color);
-		favoritesHelper.updateGroupVisibility(group, visible, false);
+		if (!visible) {
+			favoritesHelper.updateGroupVisibility(group, false, false);
+		}
 		refreshMap();
 
 		return true;

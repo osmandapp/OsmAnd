@@ -164,11 +164,6 @@ class FavoriteFolderVisibilityTest {
 		helper.updateFolderVisibility(folderC, false, false)
 		helper.updateFolderVisibility(folderA, false, false)
 
-		// The API and Map markers change a folder only when its own flag differs
-		helper.updateGroupVisibility(group(folderB), true, false)
-		assertOwnVisible(folderA, false)
-		assertPointVisible("b", false)
-
 		assertEquals(folderA, helper.updateFolderVisibility(folderB, true, false))
 
 		assertOwnVisible(folderA, true)
