@@ -1907,16 +1907,24 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	public Rect calculateFitArea(@NonNull List<Rect> coveredRects) {
 		Rect box = mapViewTrackingUtilities.getMapDisplayPositionManager().calculateVisibleMapRect(coveredRects);
 		if (box != null) {
-			cutTopToolbar(box);
+			cutTopOverlays(box);
 		}
 		return box;
 	}
 
-	private void cutTopToolbar(@NonNull Rect box) {
+	private void cutTopOverlays(@NonNull Rect box) {
+		if (view == null) {
+			return;
+		}
+		int mapTop = AndroidUtils.getLocationOnScreen(view)[1];
+		box.top = Math.max(box.top, AndroidUtils.getStatusBarHeight(app) - mapTop);
 		View topToolbar = mapActivity != null ? mapActivity.findViewById(R.id.widget_top_bar) : null;
-		if (view != null && topToolbar != null && topToolbar.getVisibility() == View.VISIBLE) {
-			int mapTop = AndroidUtils.getLocationOnScreen(view)[1];
+		if (topToolbar != null && topToolbar.getVisibility() == View.VISIBLE) {
 			box.top = Math.max(box.top, AndroidUtils.getViewBoundOnScreen(topToolbar).bottom - mapTop);
+		}
+		View topWidgets = mapActivity != null ? mapActivity.findViewById(R.id.top_widgets_panel) : null;
+		if (topWidgets != null && topWidgets.isShown()) {
+			box.top = Math.max(box.top, AndroidUtils.getViewBoundOnScreen(topWidgets).bottom - mapTop);
 		}
 	}
 

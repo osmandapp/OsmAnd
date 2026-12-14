@@ -595,7 +595,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		OsmandMapTileView mapView = getMapView();
 		RotatedTileBox tileBox = mapView.getRotatedTileBox();
 		int[] mapLocation = AndroidUtils.getLocationOnScreen(mapView.getView());
-		Rect free = new Rect(0, 0, tileBox.getPixWidth(), tileBox.getPixHeight());
+		int statusBarBottom = AndroidUtils.getStatusBarHeight(mapView.getContext()) - mapLocation[1];
+		Rect free = new Rect(0, Math.max(0, statusBarBottom), tileBox.getPixWidth(), tileBox.getPixHeight());
 		if (bottomPanel != null) {
 			free.bottom = Math.min(free.bottom, AndroidUtils.getViewBoundOnScreen(bottomPanel).top - mapLocation[1]);
 		}
