@@ -40,7 +40,7 @@ class SecondaryMap private constructor(
 		override fun run() {
 			view.requestRender()
 			if (!view.isMapAnimationFinished || !view.isMapMarkersAnimationFinished) {
-				handler.postDelayed(this, FRAME_INTERVAL_MS)
+				handler.postDelayed(this, 1000L / overlays.maxFrameRate)
 			}
 		}
 	}
@@ -80,6 +80,7 @@ class SecondaryMap private constructor(
 		private set
 
 	private fun start() {
+		view.setMaximumFrameRate(overlays.maxFrameRate)
 		view.addListener(frameListener)
 		app.locationProvider.addLocationListener(locationListener)
 		update()
@@ -129,10 +130,6 @@ class SecondaryMap private constructor(
 	}
 
 	companion object {
-
-		private const val MAX_FRAME_RATE = 20
-		private const val FRAME_INTERVAL_MS = 1000L / MAX_FRAME_RATE
-
 		/**
 		 * Creates the map at the size and density of its screen with the overlays of that screen,
 		 * or returns null while the OpenGL core is not up. [onFrameReady] is called on the renderer's thread.
@@ -151,7 +148,6 @@ class SecondaryMap private constructor(
 			view.setMinZoomLevel(ZoomLevel.swigToEnum(mapView.minZoom))
 			view.setMaxZoomLevel(ZoomLevel.swigToEnum(mapView.maxZoom))
 			view.setFlatEarth(!app.settings.SPHERICAL_MAP.get())
-			view.setMaximumFrameRate(MAX_FRAME_RATE)
 			rendererContext.setMapRendererView(view)
 			return SecondaryMap(app, rendererContext, view, width, height, density, createOverlays, onFrameReady)
 				.also { it.start() }

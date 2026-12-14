@@ -10,6 +10,12 @@ import net.osmand.Location
 interface SecondaryMapOverlays {
 
 	/**
+	 * The most frames per second the map draws: the screen shows each one as a copied bitmap.
+	 */
+	val maxFrameRate: Int
+		get() = 20
+
+	/**
 	 * Called when the map starts, after the renderer has drawn its first frame, when the visible area changes and
 	 * on each location fix. [location] is the last known one, null before the first fix.
 	 */
