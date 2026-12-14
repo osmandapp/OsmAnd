@@ -3,6 +3,7 @@ package net.osmand.plus.settings.fragments.search;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_SETTINGS_ID;
 
 import android.content.res.Resources;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -10,13 +11,17 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -25,6 +30,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.configmap.ConfigureMapFragment;
 import net.osmand.plus.dashboard.DashboardType;
 import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.plugins.OsmandPlugin;
@@ -64,6 +70,7 @@ public class SettingsSearchFragment extends BaseFullScreenFragment {
 	private static final String BREADCRUMB_SEPARATOR = " › ";
 	private static final String CONFIGURE_MAP = "configure_map";
 	private static final String CONFIGURE_SCREEN = "configure_screen";
+	private static final long SCROLL_DELAY_MS = 500;
 
 	private final List<Item> items = new ArrayList<>();
 	private final Map<SettingsScreenType, Item> parentLinks = new EnumMap<>(SettingsScreenType.class);
@@ -75,6 +82,8 @@ public class SettingsSearchFragment extends BaseFullScreenFragment {
 	private static class Item {
 		SettingsScreenType screenType; // null for Configure map and Configure screen
 		String mapScreen; // CONFIGURE_MAP or CONFIGURE_SCREEN, opened over the map
+		String titleKey;
+		String categoryKey;
 		String category;
 		SettingsScreenType targetType; // screen opened by this row, if it is a link to another screen
 		String key;
@@ -150,6 +159,8 @@ public class SettingsSearchFragment extends BaseFullScreenFragment {
 				item.screenType = type;
 				item.mapScreen = mapScreen;
 				item.category = getStr(res, pkg, o.optString("category"));
+				item.titleKey = o.optString("title");
+				item.categoryKey = o.optString("category", null);
 				item.targetType = findScreenType(o.optString("fragment", null));
 				item.key = o.isNull("key") ? null : o.getString("key");
 				item.title = title;
@@ -283,7 +294,7 @@ public class SettingsSearchFragment extends BaseFullScreenFragment {
 	private void openScreen(@NonNull Item item) {
 		FragmentActivity activity = requireActivity();
 		if (item.mapScreen != null) {
-			openMapScreen(activity, item.mapScreen);
+			openMapScreen(activity, item);
 			return;
 		}
 		Bundle args = new Bundle();
@@ -296,7 +307,8 @@ public class SettingsSearchFragment extends BaseFullScreenFragment {
 		BaseSettingsFragment.showInstance(activity, type, type.profileDependent ? settings.getApplicationMode() : null, args, null);
 	}
 
-	private void openMapScreen(@NonNull FragmentActivity activity, @NonNull String mapScreen) {
+	private void openMapScreen(@NonNull FragmentActivity activity, @NonNull Item item) {
+		String mapScreen = item.mapScreen;
 		AndroidUtils.hideSoftKeyboard(activity, getView() != null ? getView().findFocus() : null);
 		FragmentManager manager = activity.getSupportFragmentManager();
 		for (int i = 0; i < manager.getBackStackEntryCount(); i++) {
@@ -312,7 +324,60 @@ public class SettingsSearchFragment extends BaseFullScreenFragment {
 			} else {
 				mapActivity.getDashboard().setDashboardVisibility(true, DashboardType.CONFIGURE_MAP);
 			}
+			// style properties and widgets live in dialogs and panels: scroll to their row (Details, Widgets)
+			String targetKey = item.categoryKey != null ? item.categoryKey : item.titleKey;
+			int titleId = app.getResources().getIdentifier(targetKey, "string", app.getPackageName());
+			app.runInUIThread(() -> scrollToRow(mapActivity, mapScreen, titleId), SCROLL_DELAY_MS);
 		}
+	}
+
+	private static void scrollToRow(@NonNull MapActivity mapActivity, @NonNull String mapScreen, int titleId) {
+		if (titleId == 0 || !AndroidUtils.isActivityNotDestroyed(mapActivity)) {
+			return;
+		}
+		View target = null;
+		if (CONFIGURE_MAP.equals(mapScreen)) {
+			ConfigureMapFragment fragment = ConfigureMapFragment.getVisibleInstance(mapActivity);
+			target = fragment != null ? fragment.showItem(titleId) : null;
+		} else {
+			Fragment fragment = mapActivity.getSupportFragmentManager().findFragmentByTag(ConfigureScreenFragment.TAG);
+			View root = fragment != null ? fragment.getView() : null;
+			if (root != null) {
+				ArrayList<View> found = new ArrayList<>();
+				root.findViewsWithText(found, mapActivity.getString(titleId), View.FIND_VIEWS_WITH_TEXT);
+				for (View v : found) {
+					if (v.isShown()) {
+						target = v;
+						break;
+					}
+				}
+			}
+		}
+		if (target != null) {
+			View row = target;
+			row.post(() -> scrollToTop(row));
+		}
+	}
+
+	/**
+	 * Scrolls the nearest scroll container so the row is near its top, like Android Settings does.
+	 */
+	private static void scrollToTop(@NonNull View row) {
+		for (ViewParent p = row.getParent(); p instanceof View; p = p.getParent()) {
+			if (p instanceof ScrollView || p instanceof NestedScrollView) {
+				ViewGroup scroll = (ViewGroup) p;
+				Rect rect = new Rect(0, 0, row.getWidth(), row.getHeight());
+				scroll.offsetDescendantRectToMyCoords(row, rect);
+				int y = Math.max(0, rect.top - scroll.getHeight() / 4);
+				if (scroll instanceof ScrollView sv) {
+					sv.smoothScrollTo(0, y);
+				} else {
+					((NestedScrollView) scroll).smoothScrollTo(0, y);
+				}
+				return;
+			}
+		}
+		row.requestRectangleOnScreen(new Rect(0, 0, row.getWidth(), row.getHeight()), false);
 	}
 
 	private int getItemIcon(@NonNull Item item) {

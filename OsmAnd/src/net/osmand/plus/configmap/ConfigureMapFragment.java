@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -239,6 +240,29 @@ public class ConfigureMapFragment extends BaseFullScreenFragment implements OnDa
 			AndroidUiHelper.updateVisibility(view.findViewById(R.id.items_container), !isCollapsed);
 			AndroidUiHelper.updateVisibility(view.findViewById(R.id.divider), !isCollapsed);
 		}
+	}
+
+	/**
+	 * Expands the category that holds the item, so the item can be scrolled to (search in settings).
+	 */
+	@Nullable
+	public View showItem(@StringRes int titleId) {
+		if (items != null) {
+			for (Map.Entry<ContextMenuItem, List<ContextMenuItem>> entry : items.entrySet()) {
+				ContextMenuItem category = entry.getKey();
+				List<ContextMenuItem> nestedItems = entry.getValue();
+				if (nestedItems != null && collapsedIds.containsValue(appMode, category.getId())) {
+					for (ContextMenuItem item : nestedItems) {
+						if (item.getTitleId() == titleId) {
+							collapsedIds.removeValueForProfile(appMode, category.getId());
+							updateCategoryView(category);
+							break;
+						}
+					}
+				}
+			}
+		}
+		return views.get(titleId);
 	}
 
 	private void expand(@NonNull ContextMenuItem category) {
