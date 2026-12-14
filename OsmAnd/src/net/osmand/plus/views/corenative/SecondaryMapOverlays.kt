@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.DrawableCompat
 import net.osmand.Location
@@ -15,18 +16,23 @@ import net.osmand.core.jni.MapMarkerBuilder
 import net.osmand.core.jni.MapMarkersCollection
 import net.osmand.core.jni.Model3D
 import net.osmand.core.jni.PointI
+import net.osmand.core.jni.SingleSkImage
 import net.osmand.core.jni.SWIGTYPE_p_void
 import net.osmand.core.jni.SwigUtilities
 import net.osmand.core.jni.TimingFunction
 import net.osmand.core.jni.Utilities
+import net.osmand.data.LatLon
 import net.osmand.data.RotatedTileBox
 import net.osmand.data.RotatedTileBox.RotatedTileBoxBuilder
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.profiles.LocationIcon
+import net.osmand.plus.settings.backend.OsmAndAppCustomizationFields.ROUTE_INTERMEDIATE_POINT
+import net.osmand.plus.settings.backend.OsmAndAppCustomizationFields.ROUTE_TARGET_POINT
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.NativeUtilities
 import net.osmand.plus.views.AnimateDraggingMapThread
 import net.osmand.plus.views.layers.RouteRenderState
+import net.osmand.plus.views.layers.core.FavoritesTileProvider
 import net.osmand.plus.views.layers.geometry.RouteGeometryWay
 import net.osmand.plus.views.layers.geometry.RouteGeometryWayContext
 import net.osmand.util.MapUtils
@@ -58,6 +64,18 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 	private var markerLocation: Location? = null
 	private var markerLocation31: PointI? = null
 	private var brokenModelName: String? = null
+	private var targetPointsMarkers: MapMarkersCollection? = null
+	private var targetPoints: List<LatLon> = emptyList()
+	private var favorites: FavoritesTileProvider? = null
+	private var favoritesKey: List<Any>? = null
+	private var mapMarkers: MapMarkersCollection? = null
+	private var mapMarkersKey: List<Any>? = null
+
+	/**
+	 * How much larger than on the main map icons are drawn, as the screens differ in density.
+	 */
+	private val iconScale: Float
+		get() = map.density / app.resources.displayMetrics.density
 
 	/**
 	 * The most frames per second the map draws: the screen shows each one as a copied bitmap.
@@ -90,6 +108,108 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 		routeGeometry.resetSymbolProviders()
 		myLocationMarker = null
 		profileKey = null
+		removeTargetPoints()
+		removeFavorites()
+		removeMapMarkers()
+	}
+
+	/**
+	 * Draws the flags of the intermediate points and the destination with the icons of the main map. They are
+	 * built again only when the points change.
+	 */
+	protected fun updateTargetPoints() {
+		val points = app.targetPointsHelper.intermediatePointsWithTarget.map { it.latLon }
+		if (points == targetPoints) {
+			return
+		}
+		removeTargetPoints()
+		targetPoints = points
+		if (points.isEmpty()) {
+			return
+		}
+		val intermediateIcon = createIcon(ROUTE_INTERMEDIATE_POINT) ?: return
+		val targetIcon = createIcon(ROUTE_TARGET_POINT) ?: return
+		val collection = MapMarkersCollection()
+		val order = app.osmandMap.mapLayers.navigationLayer.pointsOrder
+		points.forEachIndexed { index, latLon ->
+			val icon = if (index == points.lastIndex) targetIcon else intermediateIcon
+			MapMarkerBuilder()
+				.setPosition(NativeUtilities.getPoint31FromLatLon(latLon))
+				.setIsHidden(false)
+				.setBaseOrder(order)
+				.setPinIcon(icon)
+				.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.Top)
+				.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.Right)
+				.buildAndAddToCollection(collection)
+		}
+		view.addSymbolsProvider(collection)
+		targetPointsMarkers = collection
+	}
+
+	private fun removeTargetPoints() {
+		targetPointsMarkers?.let {
+			view.removeSymbolsProvider(it)
+			it.removeAllMarkers()
+		}
+		targetPointsMarkers = null
+		targetPoints = emptyList()
+	}
+
+	private fun createIcon(@DrawableRes iconId: Int): SingleSkImage? {
+		val bitmap = app.uiUtilities.getScaledBitmap(app, iconId, iconScale) ?: return null
+		return NativeUtilities.createSkImageFromBitmap(bitmap)
+	}
+
+	/**
+	 * Draws the favorites as the main map draws them. They are built again only when they or the way the main
+	 * map shows them change.
+	 */
+	protected fun updateFavorites() {
+		val layer = app.osmandMap.mapLayers.favouritesLayer
+		val key = listOf(app.favoritesHelper.lastModifiedTime, app.settings.SHOW_FAVORITES.get(),
+			app.mapMarkersHelper.markersVersion, layer.textScale, layer.isTextVisible, map.isNightMode)
+		if (key != favoritesKey) {
+			removeFavorites()
+			favoritesKey = key
+			favorites = layer.createFavoritesProvider(map.isNightMode, iconScale)?.also { it.drawSymbols(view) }
+		}
+	}
+
+	private fun removeFavorites() {
+		favorites?.clearSymbols(view)
+		favorites = null
+		favoritesKey = null
+	}
+
+	/**
+	 * Draws the map markers as the main map draws them, without the lines and arrows to them. They are built
+	 * again only when they or the way the main map shows them change.
+	 */
+	protected fun updateMapMarkers() {
+		val layer = app.osmandMap.mapLayers.mapMarkersLayer
+		val markersHelper = app.mapMarkersHelper
+		val show = app.settings.SHOW_MAP_MARKERS.get()
+		val key = listOf(show, markersHelper.markersVersion, markersHelper.mapMarkers.size, layer.textScale,
+			app.targetPointsHelper.allPoints.map { it.latLon })
+		if (key != mapMarkersKey) {
+			removeMapMarkers()
+			mapMarkersKey = key
+			if (show) {
+				val collection = MapMarkersCollection()
+				layer.addMapMarkers(collection, iconScale)
+				view.addSymbolsProvider(collection)
+				mapMarkers = collection
+			}
+		}
+	}
+
+	private fun removeMapMarkers() {
+		mapMarkers?.let {
+			view.removeSymbolsProvider(it)
+			it.removeAllMarkers()
+		}
+		mapMarkers = null
+		mapMarkersKey = null
 	}
 
 	/**

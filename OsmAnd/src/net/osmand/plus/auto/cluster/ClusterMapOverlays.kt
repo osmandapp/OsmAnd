@@ -24,8 +24,8 @@ import kotlin.math.max
  * location prediction and the camera timing of the main map, and draws my location and the route.
  *
  * Users can't change the cluster map yet, so [Settings] holds fixed values. The map style, its settings,
- * my location icon and the route look are those of the main map. Of the map layers only my location and
- * the route are drawn: no destination and intermediate points, tracks, favorites or POI.
+ * my location icon and the route look are those of the main map. Of the map layers only my location, the route
+ * with its intermediate points and destination, the favorites and the map markers are drawn: no tracks or POI.
  */
 class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 
@@ -71,6 +71,9 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 		mapSettings = getSettings()
 		map.setNightMode(mapSettings.nightMode)
 		updateElevationAngle(mapSettings.elevationAngle)
+		updateTargetPoints()
+		updateFavorites()
+		updateMapMarkers()
 		if (location != null) {
 			follow(location)
 		} else {
