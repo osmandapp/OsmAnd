@@ -192,7 +192,7 @@ public class OsmandAidlApi {
 
 	private static final Log LOG = PlatformUtil.getLog(OsmandAidlApi.class);
 
-	private static final int NAV_UPDATE_NEXT_TURNS_COUNT = 2;
+	private static final int NAV_UPDATE_NEXT_TURNS_COUNT = 5;
 
 	private static final String AIDL_REFRESH_MAP = "aidl_refresh_map";
 	private static final String AIDL_SET_MAP_LOCATION = "aidl_set_map_location";

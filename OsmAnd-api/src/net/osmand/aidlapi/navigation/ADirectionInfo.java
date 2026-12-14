@@ -29,7 +29,7 @@ public class ADirectionInfo extends AidlParams {
 	private int leftTime; // time left to the destination, seconds
 	private int leftDistance; // distance left to the destination, meters
 	@Nullable
-	private ArrayList<ADirectionInfo> nextTurns; // up to 2 turns after this one, distanceTo counted from the current location; null if none
+	private ArrayList<ADirectionInfo> nextTurns; // up to 5 turns after this one, distanceTo counted from the current location; null if none
 
 	public ADirectionInfo(int distanceTo, int turnType, boolean isLeftSide) {
 		this.distanceTo = distanceTo;
@@ -92,7 +92,7 @@ public class ADirectionInfo extends AidlParams {
 	}
 
 	/**
-	 * Turns that follow this one (second and third turn), in route order.
+	 * Turns that follow this one (up to 5), in route order.
 	 * Their distanceTo is counted from the current location, like the distanceTo of this turn.
 	 * Their leftTime, leftDistance and nextTurns are not set.
 	 */
