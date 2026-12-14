@@ -7,6 +7,8 @@ import androidx.annotation.Nullable;
 
 import net.osmand.aidlapi.AidlParams;
 
+import java.util.ArrayList;
+
 /**
  * Next turn info sent with navigation updates.
  * All fields after isLeftSide are optional: older OsmAnd versions do not send them,
@@ -26,6 +28,8 @@ public class ADirectionInfo extends AidlParams {
 	private String streetName; // street name / ref / destination after the turn, null if unknown
 	private int leftTime; // time left to the destination, seconds
 	private int leftDistance; // distance left to the destination, meters
+	@Nullable
+	private ArrayList<ADirectionInfo> nextTurns; // up to 2 turns after this one, distanceTo counted from the current location; null if none
 
 	public ADirectionInfo(int distanceTo, int turnType, boolean isLeftSide) {
 		this.distanceTo = distanceTo;
@@ -87,6 +91,16 @@ public class ADirectionInfo extends AidlParams {
 		return leftDistance;
 	}
 
+	/**
+	 * Turns that follow this one (second and third turn), in route order.
+	 * Their distanceTo is counted from the current location, like the distanceTo of this turn.
+	 * Their leftTime, leftDistance and nextTurns are not set.
+	 */
+	@Nullable
+	public ArrayList<ADirectionInfo> getNextTurns() {
+		return nextTurns;
+	}
+
 	public void setDistanceTo(int distanceTo) {
 		this.distanceTo = distanceTo;
 	}
@@ -123,6 +137,10 @@ public class ADirectionInfo extends AidlParams {
 		this.leftDistance = leftDistance;
 	}
 
+	public void setNextTurns(@Nullable ArrayList<ADirectionInfo> nextTurns) {
+		this.nextTurns = nextTurns;
+	}
+
 	@Override
 	protected void readFromBundle(Bundle bundle) {
 		distanceTo = bundle.getInt("distanceTo");
@@ -134,6 +152,8 @@ public class ADirectionInfo extends AidlParams {
 		streetName = bundle.getString("streetName");
 		leftTime = bundle.getInt("leftTime");
 		leftDistance = bundle.getInt("leftDistance");
+		bundle.setClassLoader(ADirectionInfo.class.getClassLoader());
+		nextTurns = bundle.getParcelableArrayList("nextTurns");
 	}
 
 	@Override
@@ -147,5 +167,6 @@ public class ADirectionInfo extends AidlParams {
 		bundle.putString("streetName", streetName);
 		bundle.putInt("leftTime", leftTime);
 		bundle.putInt("leftDistance", leftDistance);
+		bundle.putParcelableArrayList("nextTurns", nextTurns);
 	}
 }

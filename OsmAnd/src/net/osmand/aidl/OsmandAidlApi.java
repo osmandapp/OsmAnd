@@ -192,6 +192,8 @@ public class OsmandAidlApi {
 
 	private static final Log LOG = PlatformUtil.getLog(OsmandAidlApi.class);
 
+	private static final int NAV_UPDATE_NEXT_TURNS_COUNT = 2;
+
 	private static final String AIDL_REFRESH_MAP = "aidl_refresh_map";
 	private static final String AIDL_SET_MAP_LOCATION = "aidl_set_map_location";
 	private static final String AIDL_SET_LOCATION = "aidl_set_location";
@@ -2829,15 +2831,8 @@ public class OsmandAidlApi {
 				} else {
 					NextDirectionInfo ndi = rh.getNextRouteDirectionInfo(baseNdi, true);
 					if (ndi != null && ndi.distanceTo > 0 && ndi.directionInfo != null) {
-						RouteDirectionInfo info = ndi.directionInfo;
-						TurnType tt = info.getTurnType();
-						directionInfo.setDistanceTo(ndi.distanceTo);
-						directionInfo.setTurnType(tt.getValue());
-						directionInfo.setExitNumber(tt.isRoundAbout() ? tt.getExitOut() : 0);
-						directionInfo.setTurnAngle(tt.getTurnAngle());
-						directionInfo.setLanes(tt.getLanes());
-						String streetName = RoutingHelperUtils.formatStreetName(info.getStreetName(), info.getRef(), info.getDestinationName(), "");
-						directionInfo.setStreetName(Algorithms.isEmpty(streetName) ? null : streetName);
+						fillDirectionInfoV2(directionInfo, ndi.directionInfo, ndi.distanceTo);
+						directionInfo.setNextTurns(getNextTurnsV2(rh, ndi));
 					}
 				}
 				if (rh.isRouteCalculated()) {
@@ -2856,6 +2851,38 @@ public class OsmandAidlApi {
 		};
 		navUpdateCallbacks.put(id, listener);
 		app.getRoutingHelper().addRouteDataListener(listener);
+	}
+
+	private void fillDirectionInfoV2(@NonNull net.osmand.aidlapi.navigation.ADirectionInfo directionInfo,
+	                                 @NonNull RouteDirectionInfo info, int distanceTo) {
+		TurnType tt = info.getTurnType();
+		directionInfo.setDistanceTo(distanceTo);
+		directionInfo.setTurnType(tt.getValue());
+		directionInfo.setExitNumber(tt.isRoundAbout() ? tt.getExitOut() : 0);
+		directionInfo.setTurnAngle(tt.getTurnAngle());
+		directionInfo.setLanes(tt.getLanes());
+		String streetName = RoutingHelperUtils.formatStreetName(info.getStreetName(), info.getRef(), info.getDestinationName(), "");
+		directionInfo.setStreetName(Algorithms.isEmpty(streetName) ? null : streetName);
+	}
+
+	@Nullable
+	private ArrayList<net.osmand.aidlapi.navigation.ADirectionInfo> getNextTurnsV2(@NonNull RoutingHelper rh,
+	                                                                               @NonNull NextDirectionInfo first) {
+		ArrayList<net.osmand.aidlapi.navigation.ADirectionInfo> turns = new ArrayList<>();
+		NextDirectionInfo prev = first;
+		int distanceTo = first.distanceTo;
+		while (turns.size() < NAV_UPDATE_NEXT_TURNS_COUNT) {
+			NextDirectionInfo next = rh.getNextRouteDirectionInfoAfter(prev, new NextDirectionInfo(), true);
+			if (next == null || next.directionInfo == null || next.distanceTo < 0) {
+				break;
+			}
+			distanceTo += next.distanceTo;
+			net.osmand.aidlapi.navigation.ADirectionInfo turn = new net.osmand.aidlapi.navigation.ADirectionInfo(-1, -1, false);
+			fillDirectionInfoV2(turn, next.directionInfo, distanceTo);
+			turns.add(turn);
+			prev = next;
+		}
+		return turns.isEmpty() ? null : turns;
 	}
 
 	public void unregisterFromUpdates(long id) {
