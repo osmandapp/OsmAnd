@@ -11,6 +11,7 @@ import net.osmand.core.jni.QListFColorARGB;
 import net.osmand.core.jni.SingleSkImage;
 import net.osmand.core.jni.VectorLinesCollection;
 import net.osmand.plus.render.OsmandDashPathEffect;
+import net.osmand.plus.track.Gpx3DVisualizationType;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.layers.MapTileLayer;
@@ -41,14 +42,16 @@ public class MultiColoringGeometryWayDrawer<T extends MultiColoringGeometryWayCo
 
 	@Override
 	protected void drawFullBorder(@NonNull Canvas canvas, int zoom, @NonNull List<DrawPathData> pathsData) {
-		if (DRAW_BORDER && zoom < BORDER_TYPE_ZOOM_THRESHOLD && requireDrawingBorder()) {
+		if (DRAW_BORDER && zoom < BORDER_TYPE_ZOOM_THRESHOLD) {
 			Path fullPath = new Path();
 			for (DrawPathData data : pathsData) {
-				if (data.style != null && data.style.color != 0) {
+				if (data.style != null && data.style.color != 0 && requireDrawingBorder(data.style, true)) {
 					fullPath.addPath(data.path);
 				}
 			}
-			canvas.drawPath(fullPath, getContext().getBorderPaint());
+			if (!fullPath.isEmpty()) {
+				canvas.drawPath(fullPath, getContext().getBorderPaint());
+			}
 		}
 	}
 
@@ -87,7 +90,7 @@ public class MultiColoringGeometryWayDrawer<T extends MultiColoringGeometryWayCo
 	                              @NonNull GeometryWayStyle<?> style,
 	                              @NonNull List<DrawPathData31> pathsData) {
 		Paint borderPaint = getContext().getBorderPaint();
-		boolean drawBorder = DRAW_BORDER && requireDrawingBorder();
+		boolean drawBorder = DRAW_BORDER && requireDrawingBorder(style, false);
 		int borderColor = drawBorder ? borderPaint.getColor() : 0;
 		float borderWidth = drawBorder ? borderPaint.getStrokeWidth() : 0;
 
@@ -185,15 +188,27 @@ public class MultiColoringGeometryWayDrawer<T extends MultiColoringGeometryWayCo
 
 	@Override
 	protected void drawSegmentBorder(@NonNull Canvas canvas, int zoom, @NonNull DrawPathData pathData) {
-		if (DRAW_BORDER && zoom >= BORDER_TYPE_ZOOM_THRESHOLD && requireDrawingBorder()) {
+		if (DRAW_BORDER && zoom >= BORDER_TYPE_ZOOM_THRESHOLD && requireDrawingBorder(pathData.style, true)) {
 			if (pathData.style.color != 0) {
 				canvas.drawPath(pathData.path, getContext().getBorderPaint());
 			}
 		}
 	}
 
-	private boolean requireDrawingBorder() {
-		return coloringType.isGradient() || coloringType.isRouteInfoAttribute();
+	/**
+	 * @param opaqueOnly a canvas draws the border under the line, so it would show through a translucent one;
+	 *                   OpenGL draws the outline only outside the line
+	 */
+	private boolean requireDrawingBorder(@NonNull GeometryWayStyle<?> style, boolean opaqueOnly) {
+		if (coloringType.isGradient() || coloringType.isRouteInfoAttribute()) {
+			return true;
+		}
+		// A single-colour line gets the border when it is visible, solid and flat: a 3D line uses its outline for the wall
+		Integer color = style.getColor();
+		int alpha = color != null ? Color.alpha(color) : 0;
+		return coloringType.isSolidSingleColor() && alpha > 0 && (!opaqueOnly || alpha == 0xFF)
+				&& style.hasPathLine() && style.getDashPattern() == null
+				&& style.trackVisualizationType == Gpx3DVisualizationType.NONE;
 	}
 
 	@Override
