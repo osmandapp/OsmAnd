@@ -61,6 +61,7 @@ import net.osmand.plus.mapmarkers.MapMarkersHelper;
 import net.osmand.plus.render.OsmandDashPathEffect;
 import net.osmand.plus.resources.ResourceManager;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.views.OsmandMapTileView;
@@ -859,13 +860,22 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 		}
 		mapMarkersCollection = new MapMarkersCollection();
 		mapRenderer.addSymbolsProvider(mapMarkersCollection);
-		OsmandApplication app = getApplication();
-		MapMarkersHelper markersHelper = app.getMapMarkersHelper();
 		updateBitmaps(false);
+		addMapMarkers(mapMarkersCollection, 1f);
+	}
 
+	/**
+	 * OpenGL. Adds the map markers to {@code collection}: to the one of this layer, or to the one of a map on
+	 * another screen, whose icons are {@code scale} times as large.
+	 */
+	public void addMapMarkers(@NonNull MapMarkersCollection collection, float scale) {
+		MapMarkersHelper markersHelper = getApplication().getMapMarkersHelper();
 		for (MapMarker marker : markersHelper.getMapMarkers()) {
 			if (!overlappedByWaypoint(marker) && !isSynced(marker)) {
 				Bitmap bmp = getMapMarkerBitmap(marker.colorIndex);
+				if (scale != 1f) {
+					bmp = AndroidUtils.scaleBitmap(bmp, (int) (bmp.getWidth() * scale), (int) (bmp.getHeight() * scale), true);
+				}
 				MapMarkerBuilder mapMarkerBuilder = new MapMarkerBuilder();
 				PointI pointI = NativeUtilities.getPoint31FromLatLon(marker.getLatitude(), marker.getLongitude());
 				int color = getColorByIndex(marker.colorIndex);
@@ -880,7 +890,7 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 						.setPinIconHorisontalAlignment(net.osmand.core.jni.MapMarker.PinIconHorisontalAlignment.CenterHorizontal)
 						.setPinIconOffset(new PointI(bmp.getWidth() / 3, 0))
 						.setAccuracyCircleBaseColor(NativeUtilities.createFColorRGB(color))
-						.buildAndAddToCollection(mapMarkersCollection)
+						.buildAndAddToCollection(collection)
 						.setUpdateAfterCreated(true);
 			}
 		}
