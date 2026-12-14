@@ -7,7 +7,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import net.osmand.Location
-import net.osmand.StateChangedListener
 import net.osmand.core.android.AtlasMapRendererView
 import net.osmand.core.android.MapRendererContext
 import net.osmand.core.android.MapRendererView
@@ -16,14 +15,10 @@ import net.osmand.core.jni.PointI
 import net.osmand.core.jni.SwigUtilities
 import net.osmand.core.jni.TimingFunction
 import net.osmand.core.jni.ZoomLevel
-import net.osmand.data.ValueHolder
 import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.base.MapViewTrackingUtilities
-import net.osmand.plus.profiles.ProfileIconColors
-import net.osmand.plus.routing.IRouteInformationListener
 import net.osmand.plus.routing.RoutingHelperUtils
-import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.utils.NativeUtilities
 import net.osmand.plus.views.AnimateDraggingMapThread
 import net.osmand.plus.views.AutoZoomBySpeedHelper
@@ -38,8 +33,9 @@ import kotlin.math.max
  * A map with a renderer of its own for another screen, such as the car's instrument cluster. It keeps its own
  * size, zoom and heading and follows my location and the route while the main map is browsed. It reads the map
  * files of the main map and gets the style and map settings with it; the zoom by speed, the location prediction
- * and the camera timing are those of the main map. The screen takes the drawn frames from [bitmap] when
- * [onFrameReady] says one is there.
+ * and the camera timing are those of the main map. What it shows its own way comes from [SecondaryMapSettings],
+ * which the screen gives on each update. The screen takes the drawn frames from [bitmap] when [onFrameReady]
+ * says one is there.
  */
 class SecondaryMap private constructor(
 	private val app: OsmandApplication,
@@ -48,6 +44,7 @@ class SecondaryMap private constructor(
 	private val width: Int,
 	private val height: Int,
 	density: Float,
+	private val getSettings: () -> SecondaryMapSettings,
 	private val onFrameReady: () -> Unit
 ) {
 
@@ -59,8 +56,7 @@ class SecondaryMap private constructor(
 	private val animationKey = SwigUtilities.getOnSurfaceIconKey(1)
 	private val firstFrameDrawn = AtomicBoolean()
 	private var visibleArea = Rect(0, 0, width, height)
-	private var myLocationRatioY = 0.5f
-	private var elevationAngle: Float? = null
+	private var mapSettings: SecondaryMapSettings? = null
 	private var lastLocation: Location? = null
 	private var lastFollowTime = 0L
 	private var lastManualZoomTime = 0L
@@ -84,26 +80,6 @@ class SecondaryMap private constructor(
 		}
 	}
 
-	private val routeListener = object : IRouteInformationListener {
-		override fun newRouteIsCalculated(newRoute: Boolean, showToast: ValueHolder<Boolean>?) {
-			handler.post { if (!released) overlays.updateRoute() }
-		}
-
-		override fun routeWasCancelled() {
-			handler.post { if (!released) overlays.updateRoute() }
-		}
-
-		override fun routeWasFinished() {
-			handler.post { if (!released) overlays.updateRoute() }
-		}
-	}
-
-	// Preferences keep weak references to their listeners, so these live in fields
-	private val appModeListener = StateChangedListener<ApplicationMode> { onProfileChanged() }
-	private val navigationIconListener = StateChangedListener<String> { onProfileChanged() }
-	private val iconColorListener = StateChangedListener<ProfileIconColors> { onProfileChanged() }
-	private val customIconColorListener = StateChangedListener<String> { onProfileChanged() }
-
 	private val frameListener = object : MapRendererView.MapRendererViewListener {
 		override fun onUpdateFrame(mapRenderer: MapRendererView) {}
 
@@ -121,24 +97,13 @@ class SecondaryMap private constructor(
 
 	private fun start() {
 		view.addListener(frameListener)
-		overlays.updateRoute()
 		app.locationProvider.addLocationListener(locationListener)
-		app.routingHelper.addListener(routeListener)
-		settings.APPLICATION_MODE.addListener(appModeListener)
-		settings.NAVIGATION_ICON.addListener(navigationIconListener)
-		settings.ICON_COLOR.addListener(iconColorListener)
-		settings.CUSTOM_ICON_COLOR.addListener(customIconColorListener)
 		followLastLocation()
 	}
 
 	fun release() {
 		released = true
 		app.locationProvider.removeLocationListener(locationListener)
-		app.routingHelper.removeListener(routeListener)
-		settings.APPLICATION_MODE.removeListener(appModeListener)
-		settings.NAVIGATION_ICON.removeListener(navigationIconListener)
-		settings.ICON_COLOR.removeListener(iconColorListener)
-		settings.CUSTOM_ICON_COLOR.removeListener(customIconColorListener)
 		handler.removeCallbacks(renderAnimationFrame)
 		view.removeListener(frameListener)
 		view.stopMapAnimation()
@@ -151,48 +116,12 @@ class SecondaryMap private constructor(
 		}
 	}
 
-	fun setNightMode(nightMode: Boolean) {
-		rendererContext.setNightMode(nightMode)
-		overlays.setNightMode(nightMode)
-	}
-
 	/**
 	 * The part of the screen not covered by the host, where my location is kept.
 	 */
 	fun setVisibleArea(visibleArea: Rect) {
 		this.visibleArea = if (visibleArea.isEmpty) Rect(0, 0, width, height) else Rect(visibleArea)
 		followLastLocation()
-	}
-
-	/**
-	 * Where my location is kept, as a ratio of the visible area height.
-	 */
-	fun setMyLocationRatioY(ratioY: Float) {
-		if (myLocationRatioY != ratioY) {
-			myLocationRatioY = ratioY
-			followLastLocation()
-		}
-	}
-
-	/**
-	 * Tilts the map, 90 degrees shows it flat.
-	 */
-	fun setElevationAngle(elevationAngle: Float, animate: Boolean) {
-		this.elevationAngle = elevationAngle
-		val animator = view.mapAnimator
-		animator.cancelCurrentAnimation(animationKey, AnimatedValue.ElevationAngle)
-		if (elevationAngle == view.elevationAngle) {
-			return
-		}
-		if (animate && firstFrameDrawn.get()) {
-			animator.animateElevationAngleTo(elevationAngle, AnimateDraggingMapThread.TILT_ANIMATION_TIME / 1000f,
-				TimingFunction.Linear, animationKey)
-			view.resumeMapAnimation()
-			renderAnimationFrames()
-		} else {
-			view.setElevationAngle(elevationAngle)
-			view.requestRender()
-		}
 	}
 
 	/**
@@ -210,21 +139,49 @@ class SecondaryMap private constructor(
 	}
 
 	private fun onFirstFrame() {
-		elevationAngle?.let { setElevationAngle(it, false) }
+		// The renderer drops a tilt set before its first frame
+		mapSettings?.let { view.setElevationAngle(it.elevationAngle) }
 		followLastLocation()
 	}
 
-	private fun onProfileChanged() {
-		handler.post {
-			if (!released) {
-				overlays.updateProfile()
-				overlays.updateRoute()
-				followLastLocation()
-			}
+	/**
+	 * Changes what differs from the settings shown now, like the layers of the main map do on each draw.
+	 */
+	private fun updateSettings() {
+		val newSettings = getSettings()
+		val oldSettings = mapSettings
+		if (newSettings == oldSettings) {
+			return
+		}
+		mapSettings = newSettings
+		if (oldSettings?.nightMode != newSettings.nightMode) {
+			rendererContext.setNightMode(newSettings.nightMode)
+		}
+		if (oldSettings?.elevationAngle != newSettings.elevationAngle) {
+			setElevationAngle(newSettings.elevationAngle, oldSettings != null)
+		}
+		overlays.updateSettings(newSettings)
+	}
+
+	/**
+	 * Tilts the map, 90 degrees shows it flat.
+	 */
+	private fun setElevationAngle(elevationAngle: Float, animate: Boolean) {
+		val animator = view.mapAnimator
+		animator.cancelCurrentAnimation(animationKey, AnimatedValue.ElevationAngle)
+		if (animate && firstFrameDrawn.get()) {
+			animator.animateElevationAngleTo(elevationAngle, AnimateDraggingMapThread.TILT_ANIMATION_TIME / 1000f,
+				TimingFunction.Linear, animationKey)
+			view.resumeMapAnimation()
+			renderAnimationFrames()
+		} else {
+			view.setElevationAngle(elevationAngle)
+			view.requestRender()
 		}
 	}
 
 	private fun followLastLocation() {
+		updateSettings()
 		val location = app.locationProvider.lastKnownLocation
 		if (location != null) {
 			follow(location)
@@ -245,6 +202,7 @@ class SecondaryMap private constructor(
 	 * the zoom follows the speed and the next turn.
 	 */
 	private fun follow(location: Location) {
+		updateSettings()
 		val now = SystemClock.uptimeMillis()
 		val movingTime = if (lastFollowTime > 0) now - lastFollowTime else 0L
 		val previousLocation = lastLocation
@@ -336,7 +294,8 @@ class SecondaryMap private constructor(
 	}
 
 	private fun getMyLocationPixel(): PointI {
-		return PointI(visibleArea.centerX(), visibleArea.top + (visibleArea.height() * myLocationRatioY).toInt())
+		val ratioY = mapSettings?.myLocationRatioY ?: 0.5f
+		return PointI(visibleArea.centerX(), visibleArea.top + (visibleArea.height() * ratioY).toInt())
 	}
 
 	/**
@@ -375,7 +334,7 @@ class SecondaryMap private constructor(
 		 * or returns null while the OpenGL core is not up. [onFrameReady] is called on the renderer's thread.
 		 */
 		fun create(app: OsmandApplication, width: Int, height: Int, density: Float,
-		           onFrameReady: () -> Unit): SecondaryMap? {
+		           getSettings: () -> SecondaryMapSettings, onFrameReady: () -> Unit): SecondaryMap? {
 			val mainContext = NativeCoreContext.getMapRendererContext()
 			if (!NativeCoreContext.isInit() || mainContext == null) {
 				return null
@@ -390,7 +349,7 @@ class SecondaryMap private constructor(
 			view.setFlatEarth(!app.settings.SPHERICAL_MAP.get())
 			view.setMaximumFrameRate(MAX_FRAME_RATE)
 			rendererContext.setMapRendererView(view)
-			return SecondaryMap(app, rendererContext, view, width, height, density, onFrameReady).also { it.start() }
+			return SecondaryMap(app, rendererContext, view, width, height, density, getSettings, onFrameReady).also { it.start() }
 		}
 	}
 }

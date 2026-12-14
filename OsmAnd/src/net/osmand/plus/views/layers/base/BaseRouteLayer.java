@@ -207,6 +207,13 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 		return width != null ? width : attrs.paint.getStrokeWidth();
 	}
 
+	/**
+	 * The route line width in dp at the current zoom of the main map, from the route appearance of the profile.
+	 */
+	public float getRouteLineWidthDp() {
+		return getRouteLineWidth(view.getRotatedTileBox()) / view.getDensity();
+	}
+
 	@Nullable
 	protected Float getWidthByKey(@NonNull RotatedTileBox tileBox, @NonNull String widthKey) {
 		Float resultValue = cachedRouteLineWidth.get(widthKey);

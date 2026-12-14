@@ -14,12 +14,14 @@ import androidx.car.app.SurfaceContainer
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.core.content.ContextCompat
 import net.osmand.PlatformUtil
-import net.osmand.StateChangedListener
+import net.osmand.plus.R
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.settings.backend.OsmandSettings
 import net.osmand.plus.settings.enums.MapPosition
 import net.osmand.plus.views.secondarymap.SecondaryMap
+import net.osmand.plus.views.secondarymap.SecondaryMapSettings
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -41,13 +43,6 @@ class ClusterRenderer(
 	private val drawFrame = Runnable {
 		framePending.set(false)
 		drawFrame()
-	}
-
-	// Preferences keep weak references to their listeners, so these live in fields
-	private val positionPlacementListener = StateChangedListener<Int> { handler.post { updateMyLocationPosition() } }
-	private val elevationListener = StateChangedListener<Float> { handler.post { updateElevationAngle() } }
-	private val aaElevationListener = StateChangedListener<Float> { elevation ->
-		handler.post { onMainMapTilted(elevation) }
 	}
 
 	private val surfaceCallback = object : SurfaceCallback {
@@ -91,13 +86,9 @@ class ClusterRenderer(
 		releaseMap()
 	}
 
-	fun onDarkModeChanged() {
-		map?.setNightMode(carContext.isDarkMode)
-	}
-
 	private fun createMap(container: SurfaceContainer) {
 		val density = container.dpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT
-		val map = SecondaryMap.create(app, container.width, container.height, density) { requestFrame() }
+		val map = SecondaryMap.create(app, container.width, container.height, density, ::getMapSettings, ::requestFrame)
 		if (map == null) {
 			if (app.appInitializer.isAppInitializing) {
 				app.appInitializer.addOnFinishListener {
@@ -109,64 +100,36 @@ class ClusterRenderer(
 			return
 		}
 		this.map = map
-		map.setNightMode(carContext.isDarkMode)
-		map.setElevationAngle(getClusterElevation(), false)
-		updateMyLocationPosition()
-		val settings = app.settings
-		settings.POSITION_PLACEMENT_ON_MAP.addListener(positionPlacementListener)
-		settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.addListener(positionPlacementListener)
-		settings.LAST_KNOWN_AA_MAP_ELEVATION.addListener(aaElevationListener)
-		settings.CLUSTER_MAP_ELEVATION.addListener(elevationListener)
 	}
 
 	private fun releaseMap() {
 		val map = map ?: return
 		this.map = null
-		val settings = app.settings
-		settings.POSITION_PLACEMENT_ON_MAP.removeListener(positionPlacementListener)
-		settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.removeListener(positionPlacementListener)
-		settings.LAST_KNOWN_AA_MAP_ELEVATION.removeListener(aaElevationListener)
-		settings.CLUSTER_MAP_ELEVATION.removeListener(elevationListener)
 		handler.removeCallbacks(drawFrame)
 		framePending.set(false)
 		map.release()
 	}
 
 	/**
-	 * The cluster map always turns with the heading, so the automatic placement keeps my location at the bottom.
+	 * Users can't change the cluster map yet:
+	 * - day or night: as the car says;
+	 * - my location: at the bottom, as the cluster map always turns with the heading, or in the center when
+	 *   [OsmandSettings.CLUSTER_POSITION_PLACEMENT_ON_MAP] says so (it follows the main map until it is set);
+	 * - tilt: [OsmandSettings.CLUSTER_MAP_ELEVATION], the tilt of the Android Auto map until it is set;
+	 * - route color and width: those of the main map, from the route appearance of the profile.
 	 */
-	private fun updateMyLocationPosition() {
-		val placement = app.settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.get()
-		val position = if (placement == OsmandSettings.POSITION_PLACEMENT_CENTER) MapPosition.CENTER else MapPosition.BOTTOM
-		map?.setMyLocationRatioY(position.ratioY)
-	}
-
-	private fun updateElevationAngle() {
-		map?.setElevationAngle(getClusterElevation(), true)
-	}
-
-	/**
-	 * The main map stores the tilt it is animating to, before its own angle gets there.
-	 */
-	private fun onMainMapTilted(elevation: Float) {
-		if (!hasOwnElevation()) {
-			map?.setElevationAngle(elevation, true)
-		}
-	}
-
-	/**
-	 * The cluster's own tilt once it is set, the current tilt of the main car map until then.
-	 */
-	private fun getClusterElevation(): Float {
-		return if (hasOwnElevation()) {
-			app.settings.CLUSTER_MAP_ELEVATION.get()
-		} else {
-			app.osmandMap.mapView.elevationAngle
-		}
-	}
-
-	private fun hasOwnElevation(): Boolean {
-		return app.settings.CLUSTER_MAP_ELEVATION.isSetForMode(app.settings.applicationMode)
+	private fun getMapSettings(): SecondaryMapSettings {
+		val settings = app.settings
+		val center = settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.get() == OsmandSettings.POSITION_PLACEMENT_CENTER
+		val routeLayer = app.osmandMap.mapLayers.routeLayer
+		val routeColor = routeLayer.routeLineColor
+		return SecondaryMapSettings(
+			nightMode = carContext.isDarkMode,
+			myLocationRatioY = (if (center) MapPosition.CENTER else MapPosition.BOTTOM).ratioY,
+			elevationAngle = settings.CLUSTER_MAP_ELEVATION.get(),
+			routeColor = if (routeColor != 0) routeColor else ContextCompat.getColor(app, R.color.nav_track),
+			routeWidthDp = routeLayer.routeLineWidthDp
+		)
 	}
 
 	/**

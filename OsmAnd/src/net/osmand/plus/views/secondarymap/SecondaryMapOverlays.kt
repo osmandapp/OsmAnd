@@ -6,7 +6,6 @@ import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import net.osmand.Location
 import net.osmand.core.android.MapRendererView
@@ -24,8 +23,9 @@ import net.osmand.core.jni.VectorLine
 import net.osmand.core.jni.VectorLineBuilder
 import net.osmand.core.jni.VectorLinesCollection
 import net.osmand.plus.OsmandApplication
-import net.osmand.plus.R
 import net.osmand.plus.profiles.LocationIcon
+import net.osmand.plus.routing.RouteCalculationResult
+import net.osmand.plus.views.layers.geometry.GeometryWayDrawer
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.NativeUtilities
 
@@ -44,8 +44,10 @@ class SecondaryMapOverlays(
 	private var myLocationMarker: MapMarker? = null
 	private var myLocationIconKey: SWIGTYPE_p_void? = null
 	private var routeLine: VectorLine? = null
+	private var route: RouteCalculationResult? = null
 	private var routeStartIndex = -1
-	private var nightMode = false
+	private var settings: SecondaryMapSettings? = null
+	private var profileKey: List<Any>? = null
 	private var lastLocation: Location? = null
 	private var lastLocation31: PointI? = null
 	private var brokenModelName: String? = null
@@ -56,10 +58,17 @@ class SecondaryMapOverlays(
 		view.addSymbolsProvider(markers)
 	}
 
-	fun setNightMode(nightMode: Boolean) {
-		if (this.nightMode != nightMode) {
-			this.nightMode = nightMode
-			recreateMyLocationMarker()
+	fun updateSettings(settings: SecondaryMapSettings) {
+		val oldSettings = this.settings
+		this.settings = settings
+		val line = routeLine
+		if (line != null && oldSettings != null) {
+			if (oldSettings.routeColor != settings.routeColor) {
+				line.setFillColor(NativeUtilities.createFColorARGB(settings.routeColor))
+			}
+			if (oldSettings.routeWidthDp != settings.routeWidthDp) {
+				line.setLineWidth(getRouteLineWidth(settings))
+			}
 		}
 	}
 
@@ -69,7 +78,13 @@ class SecondaryMapOverlays(
 	fun updateMyLocation(location: Location, location31: PointI, animationSeconds: Float) {
 		lastLocation = location
 		lastLocation31 = location31
-		val marker = myLocationMarker ?: recreateMyLocationMarker() ?: return
+		updateRoute()
+		val profileKey = getProfileKey()
+		if (this.profileKey != profileKey) {
+			this.profileKey = profileKey
+			recreateMyLocationMarker()
+		}
+		val marker = myLocationMarker ?: return
 		val animator = view.mapMarkersAnimator
 		animator.cancelAnimations(marker)
 		// The icon and the model point to the right, like on the main map
@@ -97,25 +112,6 @@ class SecondaryMapOverlays(
 			}
 		}
 		marker.setIsHidden(false)
-		updateRouteStart()
-	}
-
-	/**
-	 * Redraws my location with the icon and color of the current profile.
-	 */
-	fun updateProfile() {
-		recreateMyLocationMarker()
-		val location = lastLocation
-		val location31 = lastLocation31
-		if (location != null && location31 != null) {
-			updateMyLocation(location, location31, 0f)
-		}
-	}
-
-	fun updateRoute() {
-		routeStartIndex = -1
-		routeLine?.setFillColor(NativeUtilities.createFColorARGB(getRouteColor()))
-		updateRouteStart()
 	}
 
 	fun release() {
@@ -125,41 +121,46 @@ class SecondaryMapOverlays(
 		lines.removeAllLines()
 		myLocationMarker = null
 		routeLine = null
+		route = null
+		profileKey = null
 	}
 
 	/**
 	 * Shows the route from the current position on, so the passed part disappears behind the car.
 	 */
-	private fun updateRouteStart() {
+	private fun updateRoute() {
+		val settings = settings ?: return
 		val routingHelper = app.routingHelper
 		val route = routingHelper.route
 		val locations = route.immutableAllLocations
 		val startIndex = route.currentRoute
 		if (!routingHelper.isRouteCalculated || startIndex < 0 || locations.size - startIndex < 2) {
 			routeLine?.setIsHidden(true)
+			this.route = null
 			routeStartIndex = -1
 			return
 		}
-		if (startIndex == routeStartIndex) {
+		if (route === this.route && startIndex == routeStartIndex) {
 			return
 		}
+		this.route = route
 		routeStartIndex = startIndex
 		val points = QVectorPointI()
 		for (i in startIndex until locations.size) {
 			val location = locations[i]
 			points.add(NativeUtilities.getPoint31FromLatLon(location.latitude, location.longitude))
 		}
-		val line = routeLine ?: createRouteLine(points)
+		val line = routeLine ?: createRouteLine(points, settings)
 		line.setPoints(points)
 		line.setIsHidden(false)
 	}
 
-	private fun createRouteLine(points: QVectorPointI): VectorLine {
+	private fun createRouteLine(points: QVectorPointI, settings: SecondaryMapSettings): VectorLine {
 		val line = VectorLineBuilder()
 			.setBaseOrder(app.osmandMap.mapLayers.routeLayer.baseOrder)
 			.setLineId(ROUTE_LINE_ID)
-			.setLineWidth((ROUTE_LINE_WIDTH_DP * density).toDouble())
-			.setFillColor(NativeUtilities.createFColorARGB(getRouteColor()))
+			.setLineWidth(getRouteLineWidth(settings))
+			.setFillColor(NativeUtilities.createFColorARGB(settings.routeColor))
 			.setPoints(points)
 			.buildAndAddToCollection(lines)
 		routeLine = line
@@ -167,11 +168,18 @@ class SecondaryMapOverlays(
 	}
 
 	/**
-	 * The color the route layer of the main map uses, from the route appearance of the profile.
+	 * Vector lines are drawn at the scale the main map's geometry ways use.
 	 */
-	private fun getRouteColor(): Int {
-		val routeLayerColor = app.osmandMap.mapLayers.routeLayer.routeLineColor
-		return if (routeLayerColor != 0) routeLayerColor else ContextCompat.getColor(app, R.color.nav_track)
+	private fun getRouteLineWidth(settings: SecondaryMapSettings): Double {
+		return (settings.routeWidthDp * density * GeometryWayDrawer.VECTOR_LINE_SCALE_COEF).toDouble()
+	}
+
+	/**
+	 * What my location is drawn from: a change of any of these redraws it.
+	 */
+	private fun getProfileKey(): List<Any> {
+		val appMode = app.settings.applicationMode
+		return listOf(appMode, appMode.navigationIcon, appMode.getProfileColor(settings?.nightMode ?: false))
 	}
 
 	/**
@@ -183,7 +191,7 @@ class SecondaryMapOverlays(
 		myLocationMarker = null
 		myLocationIconKey = null
 		val appMode = app.settings.applicationMode
-		val profileColor = appMode.getProfileColor(nightMode)
+		val profileColor = appMode.getProfileColor(settings?.nightMode ?: false)
 		val builder = MapMarkerBuilder()
 			.setMarkerId(MY_LOCATION_MARKER_ID)
 			.setBaseOrder(app.osmandMap.mapLayers.locationLayer.pointsOrder)
@@ -221,9 +229,18 @@ class SecondaryMapOverlays(
 				if (model == null) {
 					brokenModelName = modelName
 				}
-				updateProfile()
+				redrawMyLocation()
 			}
 			true
+		}
+	}
+
+	private fun redrawMyLocation() {
+		val location = lastLocation
+		val location31 = lastLocation31
+		if (myLocationMarker != null && location != null && location31 != null) {
+			recreateMyLocationMarker()
+			updateMyLocation(location, location31, 0f)
 		}
 	}
 
@@ -250,7 +267,6 @@ class SecondaryMapOverlays(
 	companion object {
 		private const val MY_LOCATION_MARKER_ID = 1
 		private const val ROUTE_LINE_ID = 1
-		private const val ROUTE_LINE_WIDTH_DP = 8f
 		private const val MODEL_3D_MAX_SIZE_DP = 6f
 	}
 }
