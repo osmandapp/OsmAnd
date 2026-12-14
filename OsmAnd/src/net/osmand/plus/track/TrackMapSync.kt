@@ -144,10 +144,10 @@ class TrackMapSync(private val app: OsmandApplication) :
 			return
 		}
 		val mapView = mapView ?: return
-		mapView.fitRectToVisibleMap(range.left, range.right, range.top, range.bottom)
+		val fitted = mapView.fitRectToVisibleMap(range.left, range.right, range.top, range.bottom)
 		val target = findScreen(client)?.target
 		val area = mapView.calculateFitArea()
-		if (inSync && target != null && area != null && !area.isEmpty) {
+		if (fitted && inSync && target != null && area != null && !area.isEmpty) {
 			lastFit = Fit(client, target, area)
 		}
 	}
@@ -363,13 +363,15 @@ class TrackMapSync(private val app: OsmandApplication) :
 		if (screen.positionPending || forceFit || fit == null || !fit.matches(screen.client, captured, area)) {
 			val target = readTarget(screen.client)
 			screen.target = target
-			screen.positionPending = false
 			if (target == null) {
+				screen.positionPending = false
 				return
 			}
-			forceFit = false
-			lastFit = Fit(screen.client, target, area)
-			mapView.fitRectToVisibleMap(target.left, target.right, target.top, target.bottom)
+			if (mapView.fitRectToVisibleMap(target.left, target.right, target.top, target.bottom)) {
+				screen.positionPending = false
+				forceFit = false
+				lastFit = Fit(screen.client, target, area)
+			}
 		}
 	}
 }

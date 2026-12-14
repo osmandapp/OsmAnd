@@ -23,6 +23,8 @@ import net.osmand.data.QuadRect;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.MapViewTrackingUtilities;
+import net.osmand.plus.helpers.MapDisplayPositionManager;
+import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.TrackMapSyncClient;
 import net.osmand.plus.track.TrackMapSyncStart;
@@ -161,6 +163,31 @@ public class TrackMapSyncTest extends AndroidTest {
 		settle(() -> mapSync.onVisibleAreaChanged(far));
 		assertFalse(mapSync.isInSync());
 		assertCenterInside(far);
+	}
+
+	@Test
+	public void pendingPositionSkippedUnderLargeMenuFitsWhenMapShows() {
+		List<Rect> covered = new ArrayList<>();
+		ICoveredScreenRectProvider menu = () -> covered;
+		MapDisplayPositionManager positionManager = tracking.getMapDisplayPositionManager();
+		try {
+			settle(() -> {
+				Rect area = mapView.calculateFitArea();
+				int coverTop = area.top + mapView.getView().getHeight() / 10;
+				covered.add(new Rect(0, coverTop, mapView.getView().getWidth(), mapView.getView().getHeight()));
+				positionManager.registerCoveredScreenRectProvider(menu);
+				openPending(far);
+				mapSync.onVisibleAreaChanged(far);
+			});
+			assertAtStart();
+			settle(() -> {
+				covered.clear();
+				mapSync.onVisibleAreaChanged(far);
+			});
+			assertCenterInside(far);
+		} finally {
+			runOnMain(() -> positionManager.unregisterCoveredScreenRectProvider(menu));
+		}
 	}
 
 	@Test
