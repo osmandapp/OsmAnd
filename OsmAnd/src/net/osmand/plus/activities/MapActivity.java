@@ -55,7 +55,6 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
 import net.osmand.plus.auto.NavigationSession;
-import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.base.MapViewTrackingUtilities;
 import net.osmand.plus.chooseplan.ChoosePlanFragment;
 import net.osmand.plus.chooseplan.HMDPromoFragment;
@@ -95,7 +94,6 @@ import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.accessibility.MapAccessibilityActions;
 import net.osmand.plus.plugins.audionotes.AudioVideoNoteRecordingMenu;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
-import net.osmand.plus.routepreparationmenu.MapRouteInfoMenuFragment;
 import net.osmand.plus.routing.IRouteInformationListener;
 import net.osmand.plus.routing.RouteCalculationProgressListener;
 import net.osmand.plus.routing.RouteService;
@@ -148,7 +146,6 @@ import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Timer;
@@ -1775,9 +1772,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		}
 		refreshMap();
 		RoutingHelper rh = app.getRoutingHelper();
-		if (newRoute && rh.isRoutePlanningMode() && !getMapView().isCarView()) {
-			app.runInUIThread(this::fitCurrentRouteToMap, 300);
-		}
 		if (app.getSettings().simulateNavigation) {
 			OsmAndLocationSimulation sim = app.getLocationProvider().getLocationSimulation();
 			if (newRoute && rh.isFollowingMode() && !sim.isRouteAnimating()) {
@@ -1787,34 +1781,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		for (OsmandPlugin plugin : PluginsHelper.getEnabledPlugins()) {
 			plugin.newRouteIsCalculated(newRoute);
 		}
-	}
-
-	private void fitCurrentRouteToMap() {
-		boolean portrait = true;
-		int leftBottomPaddingPx = 0;
-		WeakReference<MapRouteInfoMenuFragment> menuFragmentRef = mapRouteInfoMenu.findMenuFragment();
-		MapRouteInfoMenuFragment menuFragment = menuFragmentRef != null ? menuFragmentRef.get() : null;
-		// The menu fits the route itself when it moves: fit it the same way, or the two fits
-		// that run after a route calculation leave the route where the later one puts it
-		if (menuFragment != null && menuFragment.fitRouteToMap()) {
-			return;
-		}
-		WeakReference<?> fragmentRef = menuFragmentRef;
-		if (fragmentRef == null) {
-			fragmentRef = mapRouteInfoMenu.findFollowTrackFragment();
-		}
-		View mapBottomView = findViewById(R.id.map_bottom_widgets_panel);
-		int mapBottomViewHeight = mapBottomView.getHeight();
-		if (fragmentRef != null) {
-			ContextMenuFragment f = (ContextMenuFragment) fragmentRef.get();
-			portrait = f.isPortrait();
-			if (!portrait) {
-				leftBottomPaddingPx = f.getWidth();
-			} else {
-				leftBottomPaddingPx = Math.max(0, f.getHeight() - mapBottomViewHeight);
-			}
-		}
-		app.getOsmandMap().fitCurrentRouteToMap(portrait, leftBottomPaddingPx);
 	}
 
 	@Override

@@ -39,6 +39,14 @@ public class TiltedMapFitTest {
 	}
 
 	@Test
+	public void fitsRouteIntoBoxOnTopDownMap() {
+		Camera camera = new Camera(90, -30, UNITS_PER_PIXEL, false);
+		TiltedMapFit fit = fit(camera, kyivRoute());
+		assertEquals(BOX_TOP, fit.getBoxTop(), 0.001);
+		assertFitted(fittedScreenBBox(camera, fit, kyivRoute()), BOX_TOP);
+	}
+
+	@Test
 	public void lowersBoxTopOnLowTilt() {
 		Camera camera = new Camera(20, -30, UNITS_PER_PIXEL, false);
 		TiltedMapFit fit = fit(camera, kyivRoute());

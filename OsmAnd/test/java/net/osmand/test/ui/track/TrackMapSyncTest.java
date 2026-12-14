@@ -10,7 +10,6 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.MotionEvent;
-import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -22,13 +21,13 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import net.osmand.data.QuadRect;
 import net.osmand.data.RotatedTileBox;
-import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.MapViewTrackingUtilities;
+import net.osmand.plus.helpers.MapDisplayPositionManager;
+import net.osmand.plus.helpers.MapDisplayPositionManager.ICoveredScreenRectProvider;
 import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.TrackMapSyncClient;
 import net.osmand.plus.track.TrackMapSyncStart;
-import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton;
@@ -164,6 +163,31 @@ public class TrackMapSyncTest extends AndroidTest {
 		settle(() -> mapSync.onVisibleAreaChanged(far));
 		assertFalse(mapSync.isInSync());
 		assertCenterInside(far);
+	}
+
+	@Test
+	public void pendingPositionSkippedUnderLargeMenuFitsWhenMapShows() {
+		List<Rect> covered = new ArrayList<>();
+		ICoveredScreenRectProvider menu = () -> covered;
+		MapDisplayPositionManager positionManager = tracking.getMapDisplayPositionManager();
+		try {
+			settle(() -> {
+				Rect area = mapView.calculateFitArea();
+				int coverTop = area.top + mapView.getView().getHeight() / 10;
+				covered.add(new Rect(0, coverTop, mapView.getView().getWidth(), mapView.getView().getHeight()));
+				positionManager.registerCoveredScreenRectProvider(menu);
+				openPending(far);
+				mapSync.onVisibleAreaChanged(far);
+			});
+			assertAtStart();
+			settle(() -> {
+				covered.clear();
+				mapSync.onVisibleAreaChanged(far);
+			});
+			assertCenterInside(far);
+		} finally {
+			runOnMain(() -> positionManager.unregisterCoveredScreenRectProvider(menu));
+		}
 	}
 
 	@Test
@@ -441,15 +465,10 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	private void assertCenterInside(@NonNull FakeClient fakeClient) {
-		Rect area = tracking.getMapDisplayPositionManager().calculateVisibleMapRect();
-		assertNotNull("The visible map rect is not known", area);
-		scenarioRule.getScenario().onActivity(activity -> {
-			View topBar = activity.findViewById(R.id.widget_top_bar);
-			if (topBar != null && topBar.getVisibility() == View.VISIBLE) {
-				int mapTop = AndroidUtils.getLocationOnScreen(mapView.getView())[1];
-				area.top = Math.max(area.top, AndroidUtils.getViewBoundOnScreen(topBar).bottom - mapTop);
-			}
-		});
+		Rect[] fitArea = new Rect[1];
+		scenarioRule.getScenario().onActivity(activity -> fitArea[0] = mapView.calculateFitArea());
+		Rect area = fitArea[0];
+		assertNotNull("The fit area is not known", area);
 		RotatedTileBox tileBox = mapView.getRotatedTileBox();
 		float x = tileBox.getPixXFromLatLon(fakeClient.target.centerY(), fakeClient.target.centerX());
 		float y = tileBox.getPixYFromLatLon(fakeClient.target.centerY(), fakeClient.target.centerX());

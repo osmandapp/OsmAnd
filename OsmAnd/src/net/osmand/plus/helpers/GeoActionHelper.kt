@@ -154,10 +154,7 @@ object GeoActionHelper {
 				}
 				val activity = mapActivity ?: app.osmandMap?.mapView?.mapActivity
 				if (activity != null) {
-					val portrait = AndroidUiHelper.isOrientationPortrait(activity)
-					app.runInUIThread {
-						app.osmandMap?.fitCurrentRouteToMap(portrait, 0)
-					}
+					app.mapViewTrackingUtilities.routeMapFit.fitRoute()
 				} else {
 					showFeedback(app, R.string.download_unsupported_action, action)
 				}

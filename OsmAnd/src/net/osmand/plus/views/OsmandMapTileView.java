@@ -82,11 +82,13 @@ import org.apache.commons.logging.Log;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 public class OsmandMapTileView implements IMapDownloaderCallback {
 
@@ -112,6 +114,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	private static final long ANIMATION_PREVIEW_TIME = 1500;
 	private static final float ZOOM_STEP_TO_FIT = 0.05f;
 	private static final float MARGIN_PERCENT_TO_FIT = 0.8f;
+	private static final float MIN_FIT_AREA_PART = 0.2f;
 	private static final int CHANGE_LOCATION_DIFF_METERS = 2;
 
 	private static final int LIMITED_MAX_FRAME_RATE = 20;
@@ -1858,18 +1861,6 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				marginTopPx, 0, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false);
 	}
 
-	/**
-	 * Same as fitRectToMap(left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx, marginTopPx), but on a
-	 * tilted map fits these points of the rect instead of its corners: in perspective the rect corners are
-	 * mostly empty ground and take zoom away.
-	 */
-	public void fitRectToMap(double left, double right, double top, double bottom, int tileBoxWidthPx,
-	                         int tileBoxHeightPx, int marginTopPx, @Nullable List<LatLon> points) {
-		RotatedTileBox tb = currentViewport.copy();
-		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
-				marginTopPx, 0, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, points, false);
-	}
-
 	public void fitRectToMap(double left, double right, double top, double bottom,
 			int tileBoxWidthPx, int tileBoxHeightPx, int marginTopPx, int marginLeftPx) {
 		RotatedTileBox tb = currentViewport.copy();
@@ -1877,51 +1868,83 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				marginTopPx, marginLeftPx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false);
 	}
 
-	public void fitRectToVisibleMap(double left, double right, double top, double bottom) {
-		if (view == null) {
-			return;
+	public boolean fitRectToVisibleMap(double left, double right, double top, double bottom) {
+		return fitRectToVisibleMap(left, right, top, bottom, Collections.emptyList(), Collections::emptyList);
+	}
+
+	public boolean fitRectToVisibleMap(double left, double right, double top, double bottom,
+	                                   @NonNull List<Rect> coveredRects, @NonNull Supplier<List<LatLon>> points) {
+		if (view == null || !view.isShown() || view.getWidth() == 0 || view.getHeight() == 0) {
+			return false;
 		}
 		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
 		displayPositionManager.updateMapDisplayPosition(true);
-		Rect box = calculateFitArea();
-		if (box == null || box.isEmpty()) {
-			return;
+		Rect box = calculateFitArea(coveredRects);
+		if (box == null || box.width() < view.getWidth() * MIN_FIT_AREA_PART
+				|| box.height() < view.getHeight() * MIN_FIT_AREA_PART) {
+			return false;
+		}
+		MapRendererView renderer = getMapRenderer();
+		if (renderer != null) {
+			animatedDraggingThread.stopAnimatingSync();
+			applyMapRatio(renderer, displayPositionManager.getMapRatio());
+			float halfWidth = box.width() * MARGIN_PERCENT_TO_FIT / 2;
+			float halfHeight = box.height() * MARGIN_PERCENT_TO_FIT / 2;
+			List<LatLon> fitPoints = elevationAngle < DEFAULT_ELEVATION_ANGLE ? points.get() : null;
+			if (fitRectToRendererMap(renderer, left, right, top, bottom, fitPoints, box.centerX() - halfWidth,
+					box.centerY() - halfHeight, box.centerX() + halfWidth, box.centerY() + halfHeight)) {
+				return true;
+			}
 		}
 		PointF ratio = displayPositionManager.getMapRatio();
 		int dx = box.centerX() - (int) (ratio.x * view.getWidth());
 		int dy = box.centerY() - (int) (ratio.y * view.getHeight());
 		RotatedTileBox tb = currentViewport.copy();
-		boolean ignoreRouteMenu = true;
 		fitRectToMap(tb, left, right, top, bottom, box.width(), box.height(),
-				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, null, ignoreRouteMenu);
+				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false);
+		return true;
+	}
+
+	private void applyMapRatio(@NonNull MapRendererView renderer, @NonNull PointF ratio) {
+		PointI target = new PointI((int) (ratio.x * view.getWidth()), (int) (ratio.y * view.getHeight()));
+		PointI current = renderer.getState().getFixedPixel();
+		if (current.getX() != target.getX() || current.getY() != target.getY()) {
+			renderer.setMapTarget(target, renderer.getTarget());
+		}
 	}
 
 	@Nullable
 	public Rect calculateFitArea() {
-		Rect box = mapViewTrackingUtilities.getMapDisplayPositionManager().calculateVisibleMapRect();
+		return calculateFitArea(Collections.emptyList());
+	}
+
+	@Nullable
+	public Rect calculateFitArea(@NonNull List<Rect> coveredRects) {
+		Rect box = mapViewTrackingUtilities.getMapDisplayPositionManager().calculateVisibleMapRect(coveredRects);
 		if (box != null) {
-			cutTopToolbar(box);
+			cutTopOverlays(box);
 		}
 		return box;
 	}
 
-	private void cutTopToolbar(@NonNull Rect box) {
+	private void cutTopOverlays(@NonNull Rect box) {
+		if (view == null) {
+			return;
+		}
+		int mapTop = AndroidUtils.getLocationOnScreen(view)[1];
+		box.top = Math.max(box.top, AndroidUtils.getStatusBarHeight(app) - mapTop);
 		View topToolbar = mapActivity != null ? mapActivity.findViewById(R.id.widget_top_bar) : null;
-		if (view != null && topToolbar != null && topToolbar.getVisibility() == View.VISIBLE) {
-			int mapTop = AndroidUtils.getLocationOnScreen(view)[1];
+		if (topToolbar != null && topToolbar.getVisibility() == View.VISIBLE) {
 			box.top = Math.max(box.top, AndroidUtils.getViewBoundOnScreen(topToolbar).bottom - mapTop);
+		}
+		View topWidgets = mapActivity != null ? mapActivity.findViewById(R.id.top_widgets_panel) : null;
+		if (topWidgets != null && topWidgets.isShown()) {
+			box.top = Math.max(box.top, AndroidUtils.getViewBoundOnScreen(topWidgets).bottom - mapTop);
 		}
 	}
 
 	public void fitRectToMap(RotatedTileBox tb, double left, double right, double top, double bottom,
 			int tileBoxWidthPx, int tileBoxHeightPx, int marginTopPx, int marginLeftPx, boolean rtl, float border, boolean rotate) {
-		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
-				marginTopPx, marginLeftPx, rtl, border, rotate, null, false);
-	}
-
-	private void fitRectToMap(RotatedTileBox tb, double left, double right, double top, double bottom,
-			int tileBoxWidthPx, int tileBoxHeightPx, int marginTopPx, int marginLeftPx, boolean rtl, float border,
-			boolean rotate, @Nullable List<LatLon> points, boolean ignoreRouteMenu) {
 		int dx = marginLeftPx;
 		int dy = marginTopPx;
 		int tbw = (tileBoxWidthPx > 0 ? tileBoxWidthPx : tb.getPixWidth());
@@ -1929,22 +1952,13 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (rtl) {
 			dx = -dx;
 		}
-		boolean routeMenu = !ignoreRouteMenu && mapActivity != null && mapActivity.getMapRouteInfoMenu().isVisible();
-		if (routeMenu) {
-			dx += (rtl ? tbw / 2 : tb.getPixWidth() - tbw / 2) - tb.getCenterPixelX();
-			dy += tbh / 2 - tb.getCenterPixelY();
-		}
 
 		MapRendererView renderer = getMapRenderer();
 		if (!rotate && renderer != null && elevationAngle < DEFAULT_ELEVATION_ANGLE) {
-			// The map is drawn under the status bar, but the route is not to be fitted there
-			int statusBarPx = routeMenu && tileBoxHeightPx > 0 ? getStatusBarInsetPx() : 0;
 			float centerX = tb.getCenterPixelX() + dx;
-			float areaTop = tb.getCenterPixelY() + dy - tbh / 2f + statusBarPx;
-			float areaHeight = tbh - statusBarPx;
-			float boxTop = areaTop + areaHeight * (1 - border) / 2;
-			if (fitRectToTiltedMap(renderer, left, right, top, bottom, points, centerX - tbw * border / 2, boxTop,
-					centerX + tbw * border / 2, boxTop + areaHeight * border)) {
+			float boxTop = tb.getCenterPixelY() + dy - tbh / 2f + tbh * (1 - border) / 2;
+			if (fitRectToRendererMap(renderer, left, right, top, bottom, null, centerX - tbw * border / 2, boxTop,
+					centerX + tbw * border / 2, boxTop + tbh * border)) {
 				return;
 			}
 		}
@@ -1984,15 +1998,15 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	}
 
 	/**
-	 * Fits the points, or the rect corners, into a screen box of a tilted map. The tile box math of
+	 * Fits the points, or the rect corners, into a screen box of the renderer. The tile box math of
 	 * fitRectToMap() is flat, while on a tilted map the ground above the map target is squeezed towards the
 	 * horizon: see TiltedMapFit.
 	 *
 	 * @return false if they could not be fitted, e.g. the box is over the horizon
 	 */
-	private boolean fitRectToTiltedMap(@NonNull MapRendererView renderer, double left, double right,
-	                                   double top, double bottom, @Nullable List<LatLon> points,
-	                                   float boxLeft, float boxTop, float boxRight, float boxBottom) {
+	private boolean fitRectToRendererMap(@NonNull MapRendererView renderer, double left, double right,
+	                                     double top, double bottom, @Nullable List<LatLon> points,
+	                                     float boxLeft, float boxTop, float boxRight, float boxBottom) {
 		// The renderer has to show the map as startMoving() will move it, not in the middle of an animation
 		animatedDraggingThread.stopAnimatingSync();
 		if (Algorithms.isEmpty(points)) {
@@ -2017,18 +2031,6 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		animatedDraggingThread.startMoving(MapUtils.get31LatitudeY((int) fitTarget[1]),
 				MapUtils.get31LongitudeX((int) fitTarget[0]), zoom.getBaseZoom(), zoom.getZoomFloatPart());
 		return true;
-	}
-
-	/**
-	 * Height of the status bar when the map is drawn under it.
-	 */
-	private int getStatusBarInsetPx() {
-		if (view == null) {
-			return 0;
-		}
-		int[] location = new int[2];
-		view.getLocationOnScreen(location);
-		return location[1] == 0 ? AndroidUtils.getStatusBarHeight(app) : 0;
 	}
 
 	/**

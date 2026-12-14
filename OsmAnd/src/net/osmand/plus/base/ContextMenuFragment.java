@@ -760,6 +760,15 @@ public abstract class ContextMenuFragment extends BaseFullScreenFragment impleme
 		return rect;
 	}
 
+	@Nullable
+	public Rect getSettledMenuCardRect() {
+		Rect rect = getSettledMenuRect();
+		if (rect != null && portrait) {
+			rect.top += getShadowHeight();
+		}
+		return rect;
+	}
+
 	protected int getSettledMenuPosY() {
 		return getMenuStatePosY(getCurrentMenuState());
 	}

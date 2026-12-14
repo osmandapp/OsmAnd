@@ -21,9 +21,6 @@ import androidx.fragment.app.FragmentManager;
 import net.osmand.CallbackWithObject;
 import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
-import net.osmand.data.QuadRect;
-import net.osmand.data.RotatedTileBox;
-import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -44,7 +41,6 @@ import net.osmand.plus.routepreparationmenu.cards.SelectedTrackToFollowCard;
 import net.osmand.plus.routepreparationmenu.cards.TrackEditCard;
 import net.osmand.plus.routepreparationmenu.cards.TracksToFollowCard;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
-import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.settings.enums.TracksSortByMode;
 import net.osmand.plus.track.SelectTrackTabsFragment;
 import net.osmand.plus.track.data.GPXInfo;
@@ -132,6 +128,7 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
+		app.getMapViewTrackingUtilities().getRouteMapFit().attach(this, true);
 		importHelper = app.getImportHelper();
 
 		GPXRouteParamsBuilder routeParamsBuilder = app.getRoutingHelper().getCurrentGPXRoute();
@@ -257,45 +254,9 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust, int previousMenuState, int newMenuState, int dZoom, boolean animated) {
 		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
 		if (needMapAdjust) {
-			adjustMapPosition(y);
+			app.getMapViewTrackingUtilities().getRouteMapFit().onScreenMoved(this);
 		}
 		return y;
-	}
-
-	private void adjustMapPosition(int y) {
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity == null) {
-			return;
-		}
-
-		RoutingHelper rh = app.getRoutingHelper();
-		if (rh.isRoutePlanningMode()) {
-			QuadRect rect = mapActivity.getMapRouteInfoMenu().getRouteRect(mapActivity);
-
-			if (gpxFile != null) {
-				KQuadRect gpxRect = gpxFile.getRect();
-
-				rect.left = Math.min(rect.left, gpxRect.getLeft());
-				rect.right = Math.max(rect.right, gpxRect.getRight());
-				rect.top = Math.max(rect.top, gpxRect.getTop());
-				rect.bottom = Math.min(rect.bottom, gpxRect.getBottom());
-			}
-
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			int tileBoxWidthPx = 0;
-			int tileBoxHeightPx = 0;
-
-			if (!isPortrait()) {
-				tileBoxWidthPx = tb.getPixWidth() - getWidth();
-			} else {
-				int fHeight = getViewHeight() - y - AndroidUtils.getStatusBarHeight(app);
-				tileBoxHeightPx = tb.getPixHeight() - fHeight;
-			}
-			if (rect.left != 0 && rect.right != 0) {
-				mapActivity.getMapView().fitRectToMap(rect.left, rect.right, rect.top, rect.bottom,
-						tileBoxWidthPx, tileBoxHeightPx, 0);
-			}
-		}
 	}
 
 	@Override
