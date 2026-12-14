@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="?attr/activity_background_color"
+	android:clickable="true"
+	android:focusable="true"
+	android:orientation="vertical">
+
+	<com.google.android.material.appbar.AppBarLayout
+		android:id="@+id/appbar"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:background="?attr/list_background_color">
+
+		<LinearLayout
+			android:id="@+id/toolbar_container"
+			android:layout_width="match_parent"
+			android:layout_height="@dimen/toolbar_height"
+			android:gravity="center_vertical"
+			android:orientation="horizontal">
+
+			<ImageButton
+				android:id="@+id/back_button"
+				style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
+				android:layout_width="@dimen/toolbar_height"
+				android:layout_height="@dimen/toolbar_height"
+				android:contentDescription="@string/shared_string_back"
+				app:srcCompat="@drawable/ic_arrow_back" />
+
+			<EditText
+				android:id="@+id/searchEditText"
+				android:layout_width="0dp"
+				android:layout_height="match_parent"
+				android:layout_marginHorizontal="@dimen/content_padding"
+				android:layout_weight="1"
+				android:background="@null"
+				android:gravity="center_vertical"
+				android:hint="@string/search_settings"
+				android:imeOptions="actionSearch"
+				android:importantForAutofill="no"
+				android:inputType="text"
+				android:singleLine="true"
+				android:textColor="?attr/searchbar_text"
+				android:textColorHint="?attr/searchbar_text_hint"
+				android:textSize="@dimen/dialog_header_text_size" />
+
+			<ImageButton
+				android:id="@+id/clearButton"
+				style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
+				android:layout_width="@dimen/toolbar_height"
+				android:layout_height="@dimen/toolbar_height"
+				android:contentDescription="@string/shared_string_clear"
+				android:visibility="gone"
+				app:srcCompat="@drawable/ic_action_remove_dark" />
+
+		</LinearLayout>
+
+	</com.google.android.material.appbar.AppBarLayout>
+
+	<FrameLayout
+		android:layout_width="match_parent"
+		android:layout_height="match_parent">
+
+		<androidx.recyclerview.widget.RecyclerView
+			android:id="@+id/recycler_view"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			android:background="?attr/list_background_color" />
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/empty_view"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center"
+			android:padding="@dimen/content_padding"
+			android:layout_marginTop="@dimen/dialog_content_margin"
+			android:text="@string/nothing_found"
+			android:textColor="?android:textColorSecondary"
+			android:textSize="@dimen/default_list_text_size"
+			android:visibility="gone" />
+
+		<androidx.appcompat.widget.AppCompatImageView
+			android:layout_width="match_parent"
+			android:layout_height="@dimen/abp__shadow_height"
+			android:scaleType="fitXY"
+			app:srcCompat="@drawable/bg_shadow_list_bottom" />
+
+	</FrameLayout>
+
+</LinearLayout>

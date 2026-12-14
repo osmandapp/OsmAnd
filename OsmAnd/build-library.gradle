@@ -52,6 +52,7 @@ android {
 			osmandTask.dependsOn(copyProjDb)
 			osmandTask.dependsOn(collectFonts)
 			osmandTask.dependsOn(copyPoiCategories)
+			osmandTask.dependsOn(generateSettingsSearchIndex)
 			osmandTask.dependsOn(copyRouteActivities)
 			osmandTask.dependsOn(copyColorPalettes)
 			osmandTask.dependsOn(copyBundledAssets)

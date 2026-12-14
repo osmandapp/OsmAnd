@@ -88,6 +88,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	public static final String OPEN_CONFIG_PROFILE = "openConfigProfile";
 	public static final String OPEN_SETTINGS = "openSettings";
+	public static final String SCROLL_TO_PREFERENCE_KEY = "scroll_to_preference_key";
 	public static final String OPEN_CONFIG_ON_MAP = "openConfigOnMap";
 	public static final String MAP_CONFIG = "openMapConfigMenu";
 	public static final String SCREEN_CONFIG = "screenConfig";
@@ -165,6 +166,12 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		super.onViewCreated(view, savedInstanceState);
 		updateToolbar();
 		InsetsUtils.processInsets(this, view, null);
+		Bundle args = getArguments();
+		String scrollKey = args != null ? args.getString(SCROLL_TO_PREFERENCE_KEY) : null;
+		if (scrollKey != null) {
+			args.remove(SCROLL_TO_PREFERENCE_KEY);
+			scrollToPreference(scrollKey);
+		}
 	}
 
 	@Override
