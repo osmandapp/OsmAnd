@@ -73,6 +73,9 @@ class SecondaryMap private constructor(
 	val isFirstFrameDrawn: Boolean
 		get() = firstFrameDrawn.get()
 
+	val isNightMode: Boolean
+		get() = nightMode ?: false
+
 	/**
 	 * The part of the screen not covered by the host.
 	 */

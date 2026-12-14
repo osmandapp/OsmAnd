@@ -1,43 +1,21 @@
 package net.osmand.plus.auto.cluster
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.PointF
-import android.graphics.drawable.LayerDrawable
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.car.app.CarContext
-import androidx.core.graphics.drawable.DrawableCompat
 import net.osmand.Location
-import net.osmand.core.android.MapRendererView
-import net.osmand.core.jni.AnimatedValue
-import net.osmand.core.jni.MapMarker
-import net.osmand.core.jni.MapMarkerBuilder
-import net.osmand.core.jni.MapMarkersCollection
-import net.osmand.core.jni.Model3D
 import net.osmand.core.jni.PointI
-import net.osmand.core.jni.SWIGTYPE_p_void
-import net.osmand.core.jni.SwigUtilities
 import net.osmand.core.jni.TimingFunction
-import net.osmand.core.jni.Utilities
 import net.osmand.data.RotatedTileBox
-import net.osmand.data.RotatedTileBox.RotatedTileBoxBuilder
 import net.osmand.plus.base.MapViewTrackingUtilities
-import net.osmand.plus.profiles.LocationIcon
 import net.osmand.plus.routing.RoutingHelperUtils
 import net.osmand.plus.settings.enums.MapPosition
-import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.NativeUtilities
 import net.osmand.plus.views.AnimateDraggingMapThread
 import net.osmand.plus.views.AutoZoomBySpeedHelper
 import net.osmand.plus.views.Zoom.ComplexZoom
 import net.osmand.plus.views.corenative.SecondaryMap
 import net.osmand.plus.views.corenative.SecondaryMapOverlays
-import net.osmand.plus.views.layers.RouteRenderState
-import net.osmand.plus.views.layers.geometry.RouteGeometryWay
-import net.osmand.plus.views.layers.geometry.RouteGeometryWayContext
 import net.osmand.util.MapUtils
 import kotlin.math.log2
 import kotlin.math.max
@@ -48,13 +26,12 @@ import kotlin.math.max
  *
  * Users can't change the cluster map yet, so [Settings] holds fixed values or those of the main map. The map
  * style, its settings, my location icon and the route look are those of the main map. Of the map layers only
- * my location and the route are drawn: the route by the route layer itself, my location here, as the layers
- * are bound to the renderer of the main map. No destination and intermediate points, tracks, favorites or POI.
+ * my location and the route are drawn: no destination and intermediate points, tracks, favorites or POI.
  */
 class ClusterMapOverlays(
-	private val map: SecondaryMap,
+	map: SecondaryMap,
 	private val carContext: CarContext
-) : SecondaryMapOverlays {
+) : SecondaryMapOverlays(map) {
 
 	/**
 	 * What the cluster map shows its own way. It is compared with the values shown on every update and only
@@ -68,40 +45,16 @@ class ClusterMapOverlays(
 		val elevationAngle: Float
 	)
 
-	private val app = map.app
-	private val view = map.renderer
 	private val settings = app.settings
 	// A speed filter of its own: the main map feeds the same fixes into its own one
 	private val autoZoom = AutoZoomBySpeedHelper(app)
-	private val handler = Handler(Looper.getMainLooper())
-	private val animationKey = SwigUtilities.getOnSurfaceIconKey(1)
-	private val markers = MapMarkersCollection()
-	private val routeGeometry = RouteGeometryWay(object : RouteGeometryWayContext(app, map.density) {
-		override fun getMapRenderer(): MapRendererView = view
-	})
-	private val routeRenderState = RouteRenderState()
 
 	private var mapSettings = getSettings()
-	private var elevationAngle: Float? = null
 	private var lastLocation: Location? = null
 	private var lastFollowTime = 0L
 	private var lastManualZoomTime = 0L
 	// A new renderer starts with the whole world: the first jump takes the zoom of the main map
 	private var zoomSet = false
-
-	private var myLocationMarker: MapMarker? = null
-	private var myLocationIconKey: SWIGTYPE_p_void? = null
-	private var profileKey: List<Any>? = null
-	private var markerLocation: Location? = null
-	private var markerLocation31: PointI? = null
-	private var brokenModelName: String? = null
-
-	private val nightMode: Boolean
-		get() = mapSettings.nightMode
-
-	init {
-		view.addSymbolsProvider(markers)
-	}
 
 	/**
 	 * The fixed values and those taken from the main map:
@@ -120,7 +73,7 @@ class ClusterMapOverlays(
 	override fun update(location: Location?) {
 		mapSettings = getSettings()
 		map.setNightMode(mapSettings.nightMode)
-		updateElevationAngle()
+		updateElevationAngle(mapSettings.elevationAngle)
 		if (location != null) {
 			follow(location)
 		} else {
@@ -137,45 +90,9 @@ class ClusterMapOverlays(
 			val zoom = (view.zoom + log2(scaleFactor)).coerceIn(mapView.minZoom.toFloat(), mapView.maxZoom.toFloat())
 			cancelCameraAnimations()
 			view.setZoom(zoom)
-			updateRoute(getTileBox(view.target, zoom, view.azimuth))
+			updateRoute(getTileBox(view.target, getMyLocationPixel(), zoom, view.azimuth))
 			view.requestRender()
 			lastManualZoomTime = SystemClock.uptimeMillis()
-		}
-	}
-
-	override fun release() {
-		view.removeSymbolsProvider(markers)
-		markers.removeAllMarkers()
-		routeGeometry.clearRoute()
-		routeGeometry.resetSymbolProviders()
-		myLocationMarker = null
-		profileKey = null
-	}
-
-	/**
-	 * The renderer drops a tilt set before its first frame, so it is set again then without animation.
-	 */
-	private fun updateElevationAngle() {
-		val elevationAngle = mapSettings.elevationAngle
-		if (!map.isFirstFrameDrawn) {
-			view.setElevationAngle(elevationAngle)
-			return
-		}
-		val oldElevationAngle = this.elevationAngle
-		if (oldElevationAngle == elevationAngle) {
-			return
-		}
-		this.elevationAngle = elevationAngle
-		val animator = view.mapAnimator
-		animator.cancelCurrentAnimation(animationKey, AnimatedValue.ElevationAngle)
-		if (oldElevationAngle != null) {
-			animator.animateElevationAngleTo(elevationAngle, AnimateDraggingMapThread.TILT_ANIMATION_TIME / 1000f,
-				TimingFunction.Linear, animationKey)
-			view.resumeMapAnimation()
-			map.renderAnimationFrames()
-		} else {
-			view.setElevationAngle(elevationAngle)
-			view.requestRender()
 		}
 	}
 
@@ -189,7 +106,7 @@ class ClusterMapOverlays(
 		zoomSet = true
 		val target31 = NativeUtilities.getPoint31FromLatLon(mapView.latitude, mapView.longitude)
 		view.setMapTarget(getMyLocationPixel(), target31)
-		updateRoute(getTileBox(target31, view.zoom, view.azimuth))
+		updateRoute(getTileBox(target31, getMyLocationPixel(), view.zoom, view.azimuth))
 		view.requestRender()
 	}
 
@@ -220,7 +137,7 @@ class ClusterMapOverlays(
 			zoomSet = true
 			view.setMapTarget(pixel, target31)
 			updateMyLocation(target, target31, 0f)
-			updateRoute(getTileBox(target31, view.zoom, view.azimuth))
+			updateRoute(getTileBox(target31, pixel, view.zoom, view.azimuth))
 			view.requestRender()
 			return
 		}
@@ -241,7 +158,7 @@ class ClusterMapOverlays(
 		view.resumeMapAnimation()
 		updateMyLocation(target, target31, seconds)
 		// Where the camera goes: the route is simplified and cut for that view
-		updateRoute(getTileBox(target31, zoom?.fullZoom() ?: view.zoom, azimuth ?: view.azimuth))
+		updateRoute(getTileBox(target31, pixel, zoom?.fullZoom() ?: view.zoom, azimuth ?: view.azimuth))
 		map.renderAnimationFrames()
 	}
 
@@ -288,193 +205,16 @@ class ClusterMapOverlays(
 		)
 	}
 
-	/**
-	 * Draws the route like the main map does, for the part of the map [tileBox] covers.
-	 */
-	private fun updateRoute(tileBox: RotatedTileBox) {
-		app.osmandMap.mapLayers.routeLayer.drawRoute(routeGeometry, routeRenderState, tileBox)
-	}
-
-	/**
-	 * The view of this map for the code of the main map that works with tile boxes, such as the route layer.
-	 */
-	private fun getTileBox(target31: PointI, zoom: Float, azimuth: Float): RotatedTileBox {
-		val pixel = getMyLocationPixel()
-		val baseZoom = zoom.toInt()
-		return RotatedTileBoxBuilder()
-			.setLocation(MapUtils.get31LatitudeY(target31.y), MapUtils.get31LongitudeX(target31.x))
-			.setZoom(baseZoom)
-			.setZoomFloatPart((zoom - baseZoom).toDouble())
-			.setRotate(-azimuth)
-			.setPixelDimensions(map.width, map.height, pixel.x.toFloat() / map.width, pixel.y.toFloat() / map.height)
-			.density(map.density)
-			.build()
-	}
-
-	private fun getMainMapZoom(): Float {
-		val mapView = app.osmandMap.mapView
-		return mapView.mapRenderer?.zoom ?: (mapView.zoom + mapView.zoomFloatPart)
-	}
-
 	private fun getMyLocationPixel(): PointI {
 		val area = map.visibleArea
 		return PointI(area.centerX(), area.top + (area.height() * mapSettings.myLocationRatioY).toInt())
-	}
-
-	/**
-	 * Whether the camera keeps my location at [pixel]. A renderer that hasn't drawn its first frame
-	 * yet drops the pixel, so this is checked against the renderer and not remembered.
-	 */
-	private fun isAt(pixel: PointI): Boolean {
-		val fixedPixel = view.targetScreenPosition
-		return fixedPixel.x == pixel.x && fixedPixel.y == pixel.y
-	}
-
-	private fun cancelCameraAnimations() {
-		val animator = view.mapAnimator
-		for (value in arrayOf(AnimatedValue.Target, AnimatedValue.Azimuth, AnimatedValue.Zoom)) {
-			animator.cancelCurrentAnimation(animationKey, value)
-		}
 	}
 
 	private fun isMoving(location: Location): Boolean {
 		return location.hasBearing() && !MapViewTrackingUtilities.isSmallSpeedForAnimation(location)
 	}
 
-	/**
-	 * Moves my location to [location31], gliding there over [animationSeconds] or jumping when it is 0.
-	 */
-	private fun updateMyLocation(location: Location, location31: PointI, animationSeconds: Float) {
-		markerLocation = location
-		markerLocation31 = location31
-		val profileKey = getProfileKey()
-		if (this.profileKey != profileKey) {
-			this.profileKey = profileKey
-			recreateMyLocationMarker()
-		}
-		val marker = myLocationMarker ?: return
-		val animator = view.mapMarkersAnimator
-		animator.cancelAnimations(marker)
-		// The icon and the model point to the right, like on the main map
-		val direction = if (location.hasBearing()) location.bearing - 90f else null
-		val hasModel = marker.model3D != null
-		if (animationSeconds > 0) {
-			animator.animatePositionTo(marker, location31, animationSeconds, TimingFunction.Linear)
-			if (direction != null) {
-				val normalized = Utilities.normalizedAngleDegrees(direction.toDouble()).toFloat()
-				if (hasModel) {
-					animator.animateModel3DDirectionTo(marker, normalized, animationSeconds, TimingFunction.Linear)
-				} else {
-					animator.animateDirectionTo(marker, myLocationIconKey, normalized, animationSeconds, TimingFunction.Linear)
-				}
-			}
-			view.resumeMapMarkersAnimation()
-		} else {
-			marker.setPosition(location31)
-			if (direction != null) {
-				if (hasModel) {
-					marker.setModel3DDirection(direction)
-				} else {
-					marker.setOnMapSurfaceIconDirection(myLocationIconKey, direction)
-				}
-			}
-		}
-		marker.setIsHidden(false)
-	}
-
-	/**
-	 * What my location is drawn from: a change of any of these redraws it.
-	 */
-	private fun getProfileKey(): List<Any> {
-		val appMode = app.settings.applicationMode
-		return listOf(appMode, appMode.navigationIcon, appMode.getProfileColor(nightMode))
-	}
-
-	/**
-	 * Draws my location like the main map does: as the 3D model of the profile's navigation icon,
-	 * which keeps its shape on a tilted map, or as a flat icon when the model can't be loaded.
-	 */
-	private fun recreateMyLocationMarker(): MapMarker? {
-		myLocationMarker?.let { markers.removeMarker(it) }
-		myLocationMarker = null
-		myLocationIconKey = null
-		val appMode = app.settings.applicationMode
-		val profileColor = appMode.getProfileColor(nightMode)
-		val builder = MapMarkerBuilder()
-			.setMarkerId(MY_LOCATION_MARKER_ID)
-			.setBaseOrder(app.osmandMap.mapLayers.locationLayer.pointsOrder)
-			.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.CenterVertical)
-			.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.CenterHorizontal)
-			.setIsHidden(true)
-
-		val model = getNavigationModel()
-		if (model != null) {
-			model.setMainColor(NativeUtilities.createFColorARGB(profileColor))
-			builder.setModel3D(model)
-			builder.setModel3DMaxSizeInPixels((MODEL_3D_MAX_SIZE_DP * map.density).toInt())
-		} else {
-			val icon = createMyLocationIcon(profileColor) ?: return null
-			val iconKey = SwigUtilities.getOnSurfaceIconKey(1)
-			builder.addOnMapSurfaceIcon(iconKey, NativeUtilities.createSkImageFromBitmap(icon))
-			myLocationIconKey = iconKey
-		}
-		val marker = builder.buildAndAddToCollection(markers)
-		myLocationMarker = marker
-		return marker
-	}
-
-	private fun getNavigationModel(): Model3D? {
-		var iconName = app.settings.applicationMode.navigationIcon
-		if (LocationIcon.isModelRepresented(iconName)) {
-			iconName = LocationIcon.fromName(iconName, false).represented3DModelKey
-		}
-		if (!LocationIcon.isModel(iconName) || iconName == brokenModelName) {
-			return null
-		}
-		val modelName = iconName
-		return app.model3dHelper.getModel(modelName) { model ->
-			handler.post {
-				if (model == null) {
-					brokenModelName = modelName
-				}
-				redrawMyLocation()
-			}
-			true
-		}
-	}
-
-	private fun redrawMyLocation() {
-		val location = markerLocation
-		val location31 = markerLocation31
-		if (myLocationMarker != null && location != null && location31 != null) {
-			recreateMyLocationMarker()
-			updateMyLocation(location, location31, 0f)
-		}
-	}
-
-	/**
-	 * The flat icon in the map's own density: the drawable comes in the phone's.
-	 */
-	private fun createMyLocationIcon(profileColor: Int): Bitmap? {
-		val iconName = app.settings.applicationMode.navigationIcon
-		val locationIcon = if (LocationIcon.isModel(iconName)) {
-			LocationIcon.MOVEMENT_DEFAULT
-		} else {
-			LocationIcon.fromName(iconName, false)
-		}
-		val drawable = AppCompatResources.getDrawable(app, locationIcon.iconId) as? LayerDrawable ?: return null
-		DrawableCompat.setTint(drawable.getDrawable(1), profileColor)
-		val scale = map.density / app.resources.displayMetrics.density
-		val width = (drawable.intrinsicWidth * scale).toInt().coerceAtLeast(1)
-		val height = (drawable.intrinsicHeight * scale).toInt().coerceAtLeast(1)
-		val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-		AndroidUtils.drawScaledLayerDrawable(Canvas(bitmap), drawable, width / 2, height / 2, scale)
-		return bitmap
-	}
-
 	companion object {
 		private const val MIN_PREDICTION_TIME_MS = 100L
-		private const val MY_LOCATION_MARKER_ID = 1
-		private const val MODEL_3D_MAX_SIZE_DP = 6f
 	}
 }
