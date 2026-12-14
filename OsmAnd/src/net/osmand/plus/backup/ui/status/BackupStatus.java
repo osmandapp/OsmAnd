@@ -11,8 +11,10 @@ import androidx.annotation.StringRes;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupError;
+import net.osmand.plus.backup.BackupHelper;
 import net.osmand.plus.backup.BackupInfo;
 import net.osmand.plus.backup.PrepareBackupResult;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 
@@ -26,6 +28,7 @@ public enum BackupStatus {
 	CONFLICTS(R.string.last_sync, R.drawable.ic_action_cloud_alert_colored, R.drawable.ic_action_alert, -1, -1, R.string.backup_view_conflicts),
 	NO_INTERNET_CONNECTION(R.string.last_sync, R.drawable.ic_action_cloud_done_colored, R.drawable.ic_action_wifi_off, R.string.no_inet_connection, R.string.backup_no_internet_descr, R.string.retry),
 	SUBSCRIPTION_EXPIRED(R.string.last_sync, R.drawable.ic_action_cloud_done_colored, R.drawable.ic_action_osmand_pro_logo_colored, R.string.backup_error_subscription_was_expired, R.string.backup_error_subscription_was_expired_descr, R.string.renew_subscription),
+	PRO_NOT_FOUND(R.string.last_sync, R.drawable.ic_action_cloud_alert_colored, R.drawable.ic_action_osmand_pro_logo_colored, R.string.backup_pro_not_found, R.string.backup_pro_not_found_descr, R.string.restore_purchases),
 	ERROR(R.string.last_sync, R.drawable.ic_action_cloud_alert_colored, R.drawable.ic_action_alert, -1, -1, R.string.contact_support_retry);
 
 	@StringRes
@@ -58,6 +61,8 @@ public enum BackupStatus {
 			return STORAGE_UNAVAILABLE;
 		}
 		BackupInfo info = backupResult.getBackupInfo();
+		BackupHelper backupHelper = app.getBackupHelper();
+		boolean proNotFound = InAppPurchaseUtils.isBackupAvailable(app) && backupHelper.isFreeAccountOnServer();
 
 		if (!Algorithms.isEmpty(backupResult.getError())) {
 			BackupError error = new BackupError(backupResult.getError());
@@ -65,7 +70,7 @@ public enum BackupStatus {
 			if (errorCode == SERVER_ERROR_CODE_SUBSCRIPTION_WAS_EXPIRED_OR_NOT_PRESENT
 					|| errorCode == SERVER_ERROR_CODE_NO_VALID_SUBSCRIPTION
 					|| errorCode == STATUS_NO_ORDER_ID_ERROR) {
-				return SUBSCRIPTION_EXPIRED;
+				return proNotFound ? PRO_NOT_FOUND : SUBSCRIPTION_EXPIRED;
 			} else if (errorCode == HttpURLConnection.HTTP_NOT_FOUND) {
 				backupResult.setError(HttpURLConnection.HTTP_BAD_REQUEST + " " +
 						app.getString(R.string.backup_error_failed_to_transfer_file));
@@ -74,11 +79,13 @@ public enum BackupStatus {
 				return ERROR;
 			}
 		}
-		if (app.getBackupHelper().isBackupSubscriptionsExpired()) {
+		if (backupHelper.isBackupSubscriptionsExpired()) {
 			return SUBSCRIPTION_EXPIRED;
 		}
 		if (info != null) {
-			if (!Algorithms.isEmpty(info.filteredFilesToMerge)) {
+			if (proNotFound) {
+				return PRO_NOT_FOUND;
+			} else if (!Algorithms.isEmpty(info.filteredFilesToMerge)) {
 				return CONFLICTS;
 			} else if (!Algorithms.isEmpty(info.itemsToUpload) || !Algorithms.isEmpty(info.itemsToDelete)
 					|| !Algorithms.isEmpty(info.itemsToLocalDelete)) {
@@ -93,6 +100,6 @@ public enum BackupStatus {
 	}
 
 	public boolean canSync() {
-		return CollectionUtils.equalsToAny(this, MAKE_BACKUP, CONFLICTS, BACKUP_COMPLETE, SUBSCRIPTION_EXPIRED);
+		return CollectionUtils.equalsToAny(this, MAKE_BACKUP, CONFLICTS, BACKUP_COMPLETE, SUBSCRIPTION_EXPIRED, PRO_NOT_FOUND);
 	}
 }

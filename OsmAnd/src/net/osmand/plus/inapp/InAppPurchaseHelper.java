@@ -846,6 +846,10 @@ public abstract class InAppPurchaseHelper {
 							anyUnverified = true;
 						} else {
 							anyActive = activeByOrderId;
+							if (anyActive) {
+								// the server confirmed Pro for this Cloud account
+								ctx.getSettings().BACKUP_FREE_ACCOUNT_TIME.resetToDefault();
+							}
 						}
 					}
 				}
@@ -906,6 +910,10 @@ public abstract class InAppPurchaseHelper {
 			String orderId = getOrderIdByDeviceIdAndToken();
 			if (!Algorithms.isEmpty(orderId)) {
 				subscriptionActive = checkSubscriptionByOrderId(orderId);
+				if (subscriptionActive) {
+					// the server confirmed Pro for this Cloud account
+					ctx.getSettings().BACKUP_FREE_ACCOUNT_TIME.resetToDefault();
+				}
 			}
 		}
 		return subscriptionActive;
