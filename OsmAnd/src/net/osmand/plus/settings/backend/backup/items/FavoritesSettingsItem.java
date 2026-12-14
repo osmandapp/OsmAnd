@@ -224,7 +224,7 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 				if (wasVisible != localGroup.isVisible()) {
 					// loadFavorites() below recalculates the favorites too, but does not sync the map markers of
 					// subfolders: this does.
-					favoritesHelper.applyFolderVisibility(localGroup.getName());
+					favoritesHelper.applyChangedGroupVisibility(localGroup);
 				}
 			}
 			journalRemovedPoints(replacedPoints);

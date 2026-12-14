@@ -13,15 +13,17 @@ import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * "Show on map" of favorites folders. {@link FavoriteGroup#isVisible()} is the user's own choice for a folder, and the
- * favorites files keep it. A favorite is shown only when its folder and every parent folder are shown
- * ({@link #isVisible(String)}); the favorites in memory keep that in {@link FavouritePoint#isVisible()}.
- * A folder without own favorites keeps its choice in an empty placeholder group.
+ * "Show on map" of favorites folders. {@link FavoriteGroup#isVisible()} is the user's own choice for a folder and
+ * {@link FavouritePoint#isOwnVisible()} for a favorite, which the favorites files keep; hiding or showing a folder sets
+ * the own flag of its favorites too. A favorite is shown only when its own flag is set and no parent folder of its
+ * folder is hidden ({@link FavouritePoint#isVisible()}). A folder without own favorites keeps its choice in an empty
+ * placeholder group.
  */
 final class FavoriteFolderVisibility {
 
@@ -61,6 +63,7 @@ final class FavoriteFolderVisibility {
 		FavoriteGroup group = groups.find(fullPath);
 		String shownParent = null;
 		List<FavoriteGroup> shownGroups = new ArrayList<>();
+		FavoriteGroup hiddenGroup = null;
 		if (visible) {
 			if (group != null && !group.isVisible()) {
 				group.setVisible(true);
@@ -81,9 +84,11 @@ final class FavoriteFolderVisibility {
 			}
 			if (group != null && group.isVisible()) {
 				group.setVisible(false);
+				hiddenGroup = group;
 			}
 		}
-		apply(shownParent != null ? shownParent : fullPath);
+		apply(shownParent != null ? shownParent : fullPath,
+				hiddenGroup != null ? Collections.singletonList(hiddenGroup) : shownGroups);
 		for (FavoriteGroup shownGroup : shownGroups) {
 			if ((removePlaceholders || shownGroup != group) && isPlaceholder(shownGroup)
 					&& hasSubfolderGroups(shownGroup.getName())) {
@@ -98,6 +103,10 @@ final class FavoriteFolderVisibility {
 	 * path starts with, but it is not a parent of other folders: only its own favorites are recalculated.
 	 */
 	void apply(@NonNull String rootPath) {
+		apply(rootPath, Collections.emptyList());
+	}
+
+	private void apply(@NonNull String rootPath, @NonNull List<FavoriteGroup> toggledGroups) {
 		String root = normalize(rootPath);
 		List<FavoriteGroup> groups = new ArrayList<>();
 		for (FavoriteGroup group : helper.getFavoriteGroups()) {
@@ -107,13 +116,29 @@ final class FavoriteFolderVisibility {
 				groups.add(group);
 			}
 		}
-		apply(groups);
+		apply(groups, toggledGroups);
 	}
 
 	void apply(@NonNull Collection<FavoriteGroup> groups) {
+		apply(groups, Collections.emptyList());
+	}
+
+	/**
+	 * Recalculates the favorites after an import or a sync changed the own flag of a folder: its favorites take the
+	 * flag, as when the folder is hidden or shown from its menu.
+	 */
+	void applyChangedFlag(@NonNull FavoriteGroup group) {
+		apply(group.getName(), Collections.singletonList(group));
+	}
+
+	/**
+	 * @param toggledGroups folders whose own flag has just changed: their favorites take it as their own flag
+	 */
+	private void apply(@NonNull Collection<FavoriteGroup> groups, @NonNull List<FavoriteGroup> toggledGroups) {
+		Map<String, FavoriteGroup> byPath = getFolderGroups().byPath();
 		boolean changed = false;
 		for (FavoriteGroup group : groups) {
-			if (setPointsVisible(group, isVisible(group.getName()))) {
+			if (setPointsVisible(group, toggledGroups.contains(group), hasHiddenParent(byPath, group.getName()))) {
 				helper.runSyncWithMarkers(group);
 				changed = true;
 			}
@@ -124,20 +149,28 @@ final class FavoriteFolderVisibility {
 		}
 	}
 
+	/**
+	 * A favorite added to or moved into a folder takes the folder's own flag and is hidden while a parent folder is.
+	 */
+	void applyToPoint(@NonNull FavouritePoint point, @NonNull FavoriteGroup group) {
+		point.setVisible(group.isVisible());
+		point.setHiddenByParentFolder(hasHiddenParent(getFolderGroups().byPath(), group.getName()));
+	}
+
 	@Nullable
 	FavoriteGroup getGroupByPath(@NonNull String fullPath) {
 		return getFolderGroups().byPath().get(normalize(fullPath));
 	}
 
 	/**
-	 * Hides the favorites under hidden parent folders after loading. Files keep each folder's own flag on its
-	 * favorites, as older builds and iOS read it.
+	 * Hides the favorites under hidden parent folders after loading. Files keep the own flag of each favorite, as older
+	 * builds and iOS read it.
 	 */
 	static void hideUnderHiddenParents(@NonNull Map<String, FavoriteGroup> groups) {
 		Map<String, FavoriteGroup> byPath = buildByPath(groups);
 		for (FavoriteGroup group : groups.values()) {
 			if (hasHiddenParent(byPath, group.getName())) {
-				setPointsVisible(group, false);
+				setPointsVisible(group, false, true);
 			}
 		}
 	}
@@ -205,13 +238,16 @@ final class FavoriteFolderVisibility {
 				&& group.getBackgroundType() == DEFAULT_BACKGROUND_TYPE;
 	}
 
-	private static boolean setPointsVisible(@NonNull FavoriteGroup group, boolean visible) {
+	private static boolean setPointsVisible(@NonNull FavoriteGroup group, boolean takeGroupFlag,
+	                                        boolean hiddenByParent) {
 		boolean changed = false;
 		for (FavouritePoint point : group.getPoints()) {
-			if (point.isVisible() != visible) {
-				point.setVisible(visible);
-				changed = true;
+			boolean wasVisible = point.isVisible();
+			if (takeGroupFlag) {
+				point.setVisible(group.isVisible());
 			}
+			point.setHiddenByParentFolder(hiddenByParent);
+			changed |= wasVisible != point.isVisible();
 		}
 		return changed;
 	}

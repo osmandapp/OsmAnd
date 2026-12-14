@@ -63,6 +63,8 @@ public class FavouritePoint implements LocationPoint, Linkable {
 	private Map<String, String> amenityExtensions = new HashMap<>();
 
 	private boolean visible = true;
+	// Not saved: the favorites files keep only the own flag
+	private boolean hiddenByParentFolder;
 
 	public FavouritePoint(double latitude, double longitude, String name, String category) {
 		this.latitude = latitude;
@@ -91,6 +93,7 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		this.color = point.color;
 		this.description = point.description;
 		this.visible = point.visible;
+		this.hiddenByParentFolder = point.hiddenByParentFolder;
 		this.amenityOriginName = point.amenityOriginName;
 		this.address = point.address;
 		this.comment = point.comment;
@@ -190,15 +193,28 @@ public class FavouritePoint implements LocationPoint, Linkable {
 	}
 
 	/**
-	 * Whether the favorite is shown on the map: its folder and all parent folders are shown. Favorites files keep the
-	 * folder's own flag instead ({@link net.osmand.plus.myplaces.favorites.FavoriteGroup#toWpt}).
+	 * Whether the favorite is shown on the map: its own flag is set and no parent folder of its folder is hidden.
 	 */
 	public boolean isVisible() {
+		return visible && !hiddenByParentFolder;
+	}
+
+	/**
+	 * The favorite's own "Show on map" flag, which the favorites files keep.
+	 */
+	public boolean isOwnVisible() {
 		return visible;
 	}
 
+	/**
+	 * Sets the own flag: {@link #isVisible()} stays false while a parent folder is hidden.
+	 */
 	public void setVisible(boolean visible) {
 		this.visible = visible;
+	}
+
+	public void setHiddenByParentFolder(boolean hiddenByParentFolder) {
+		this.hiddenByParentFolder = hiddenByParentFolder;
 	}
 
 	public int getOverlayIconId(@NonNull Context ctx) {
@@ -566,7 +582,7 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		Map<String, String> extensions = point.getExtensionsToWrite();
 		OsmandApplication app = (OsmandApplication) ctx.getApplicationContext();
 		extensions.putAll(Amenity.removeWikiContentTags(getAmenityExtensions(), app.getLanguage()));
-		if (isVisible()) {
+		if (visible) {
 			extensions.remove(HIDDEN);
 		} else {
 			extensions.put(HIDDEN, "true");

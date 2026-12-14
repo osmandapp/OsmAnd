@@ -39,7 +39,7 @@ public class FavoriteGroup {
 	public FavoriteGroup(@NonNull FavouritePoint point) {
 		name = point.getCategory();
 		color = point.getColor();
-		visible = point.isVisible();
+		visible = point.isOwnVisible();
 		iconName = point.getIconName();
 		backgroundType = point.getBackgroundType();
 		pinned = isBaseFavoriteOrPersonalGroup(name);
@@ -239,16 +239,9 @@ public class FavoriteGroup {
 		PointsGroup pointsGroup = new PointsGroup(getName(), getIconName(), getBackgroundType().getTypeName(), getColor(), !isVisible(), isPinned());
 		List<FavouritePoint> points = new ArrayList<>(this.points);
 		for (FavouritePoint point : points) {
-			pointsGroup.getPoints().add(toWpt(ctx, point));
+			pointsGroup.getPoints().add(point.toWpt(ctx));
 		}
 		return pointsGroup;
-	}
-
-	@NonNull
-	public WptPt toWpt(@NonNull Context ctx, @NonNull FavouritePoint point) {
-		WptPt wpt = point.toWpt(ctx);
-		wpt.setHidden(String.valueOf(!isVisible()));
-		return wpt;
 	}
 
 	public static FavoriteGroup fromPointsGroup(@NonNull PointsGroup pointsGroup) {
@@ -265,7 +258,8 @@ public class FavoriteGroup {
 			favoriteGroup.points.add(FavouritePoint.fromWpt(point));
 		}
 		if (!Algorithms.isEmpty(favoriteGroup.points)) {
-			favoriteGroup.visible = favoriteGroup.points.get(0).isVisible();
+			// Hiding a folder hides all its favorites, so a folder with a shown favorite is shown
+			favoriteGroup.visible = favoriteGroup.points.stream().anyMatch(FavouritePoint::isOwnVisible);
 		}
 		return favoriteGroup;
 	}

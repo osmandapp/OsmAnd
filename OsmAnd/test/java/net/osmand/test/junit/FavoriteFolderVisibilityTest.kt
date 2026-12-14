@@ -123,8 +123,8 @@ class FavoriteFolderVisibilityTest {
 		assertFalse(FavoriteGroup.fromPointsGroup(olderGroup).isVisible)
 
 		// Add to track uses the same own flag
-		assertFalse(group(folderB).toWpt(app, findPoint("b")).isHidden())
-		assertTrue(group(folderA).toWpt(app, findPoint("a")).isHidden())
+		assertFalse(findPoint("b").toWpt(app).isHidden())
+		assertTrue(findPoint("a").toWpt(app).isHidden())
 		assertPointVisible("b", false)
 	}
 
