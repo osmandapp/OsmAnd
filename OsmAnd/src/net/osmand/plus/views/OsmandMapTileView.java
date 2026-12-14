@@ -82,6 +82,7 @@ import org.apache.commons.logging.Log;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1899,7 +1900,12 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 	@Nullable
 	public Rect calculateFitArea() {
-		Rect box = mapViewTrackingUtilities.getMapDisplayPositionManager().calculateVisibleMapRect();
+		return calculateFitArea(Collections.emptyList());
+	}
+
+	@Nullable
+	public Rect calculateFitArea(@NonNull List<Rect> coveredRects) {
+		Rect box = mapViewTrackingUtilities.getMapDisplayPositionManager().calculateVisibleMapRect(coveredRects);
 		if (box != null) {
 			cutTopToolbar(box);
 		}

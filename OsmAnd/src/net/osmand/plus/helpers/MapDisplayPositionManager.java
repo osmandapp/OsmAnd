@@ -15,6 +15,7 @@ import net.osmand.plus.views.OsmandMapTileView.ViewportListener;
 import net.osmand.util.CollectionUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import androidx.annotation.NonNull;
@@ -182,6 +183,11 @@ public class MapDisplayPositionManager implements ViewportListener {
 
 	@Nullable
 	public Rect calculateVisibleMapRect() {
+		return calculateVisibleMapRect(Collections.emptyList());
+	}
+
+	@Nullable
+	public Rect calculateVisibleMapRect(@NonNull List<Rect> extraCoveredRects) {
 		if (mapView == null) {
 			return null;
 		}
@@ -191,52 +197,54 @@ public class MapDisplayPositionManager implements ViewportListener {
 		int right = tileBox.getPixWidth();
 		int bottom = tileBox.getPixHeight();
 
+		List<Rect> coveredRects = new ArrayList<>();
 		for (ICoveredScreenRectProvider provider : coveredScreenRectProviders) {
-			List<Rect> rects = provider.getCoveredScreenRects();
-			for (Rect rect : rects) {
-				if (rect.isEmpty()) {
-					continue;
-				}
-				Rect localRect = getLocalCoveredScreenRect(rect, tileBox);
-				if (localRect == null) {
-					continue;
-				}
+			coveredRects.addAll(provider.getCoveredScreenRects());
+		}
+		coveredRects.addAll(extraCoveredRects);
+		for (Rect rect : coveredRects) {
+			if (rect.isEmpty()) {
+				continue;
+			}
+			Rect localRect = getLocalCoveredScreenRect(rect, tileBox);
+			if (localRect == null) {
+				continue;
+			}
 
-				int width = right - left;
-				int height = bottom - top;
-				float centerX = (left + right) / 2f;
-				float centerY = (top + bottom) / 2f;
+			int width = right - left;
+			int height = bottom - top;
+			float centerX = (left + right) / 2f;
+			float centerY = (top + bottom) / 2f;
 
-				boolean leftHalf = localRect.exactCenterX() < centerX;
-				boolean topHalf = localRect.exactCenterY() < centerY;
+			boolean leftHalf = localRect.exactCenterX() < centerX;
+			boolean topHalf = localRect.exactCenterY() < centerY;
 
-				int shrinkWidth = leftHalf
-						? Math.max(left, localRect.right) - left
-						: right - Math.min(right, localRect.left);
-				int shrinkHeight = topHalf
-						? Math.max(top, localRect.bottom) - top
-						: bottom - Math.min(bottom, localRect.top);
+			int shrinkWidth = leftHalf
+					? Math.max(left, localRect.right) - left
+					: right - Math.min(right, localRect.left);
+			int shrinkHeight = topHalf
+					? Math.max(top, localRect.bottom) - top
+					: bottom - Math.min(bottom, localRect.top);
 
-				int lostAreaByWidth = shrinkWidth * height;
-				int lostAreaByHeight = shrinkHeight * width;
+			int lostAreaByWidth = shrinkWidth * height;
+			int lostAreaByHeight = shrinkHeight * width;
 
-				if (lostAreaByWidth < lostAreaByHeight) {
-					if (leftHalf) {
-						left += shrinkWidth;
-					} else {
-						right -= shrinkWidth;
-					}
+			if (lostAreaByWidth < lostAreaByHeight) {
+				if (leftHalf) {
+					left += shrinkWidth;
 				} else {
-					if (topHalf) {
-						top += shrinkHeight;
-					} else {
-						bottom -= shrinkHeight;
-					}
+					right -= shrinkWidth;
 				}
+			} else {
+				if (topHalf) {
+					top += shrinkHeight;
+				} else {
+					bottom -= shrinkHeight;
+				}
+			}
 
-				if (left >= right || top >= bottom) {
-					return null;
-				}
+			if (left >= right || top >= bottom) {
+				return null;
 			}
 		}
 
