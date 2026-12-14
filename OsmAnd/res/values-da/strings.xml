@@ -5548,4 +5548,6 @@
     <string name="tiles_server_not_responding">Serveren svarer ikke, prøver igen…</string>
     <string name="gps_status_reset_app_choice">Nulstil husket app</string>
     <string name="vessel_parameters">Fartøjsparametre</string>
+    <string name="poi_saved_to_osm_edits_upload_later">Interessepnukt gemt i OSM-redigeringer. Du kan uploade det senere.</string>
+    <string name="astro_city_time_utc_offset">%1$s tid (%2$s)</string>
 </resources>
