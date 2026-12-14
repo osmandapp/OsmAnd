@@ -118,6 +118,17 @@ public final class FavoriteFolderVisibility {
 		return shownParent;
 	}
 
+	public void setImportedFlag(@NonNull FavoriteGroup group, boolean visible) {
+		if (group.isVisible() == visible) {
+			return;
+		}
+		group.setVisible(visible);
+		setPointsVisible(group, visible);
+		helper.runSyncWithMarkers(group);
+		refresh();
+		helper.updateLastModifiedTime();
+	}
+
 	void refresh() {
 		Set<String> current = new HashSet<>();
 		for (FavoriteGroup group : helper.getFavoriteGroups()) {

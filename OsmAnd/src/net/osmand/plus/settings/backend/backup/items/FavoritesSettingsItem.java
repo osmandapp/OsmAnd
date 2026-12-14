@@ -213,6 +213,7 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 					localGroup = favoritesHelper.addFavoriteGroup(group.getName(), group.getColor(),
 							group.getIconName(), group.getBackgroundType());
 				}
+				app.getFavoriteFolderVisibility().setImportedFlag(localGroup, group.isVisible());
 				localGroup.copyAppearance(group);
 				// addFavoriteGroup() may resolve the name, so collect it from the local group.
 				appliedGroupNames.add(localGroup.getName());

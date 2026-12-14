@@ -159,6 +159,47 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
+	fun importedFolderFlagAppliesToItsFavoritesAfterRestart() {
+		createTree()
+		for (visible in listOf(false, true)) {
+			val case = if (visible) "import showing A" else "import hiding A"
+			val imported = FavouritePoint(50.0, 30.0, "$prefix-i", folderA)
+			imported.altitude = 10.0
+			val pointsGroup = PointsGroup(folderA)
+			pointsGroup.hidden = !visible
+			helper.addFavourite(imported, pointsGroup, AddFavoriteOptions().setSortAndSave(false).setLookupAddress(false))
+			assertImportedFlag(case, visible, "a", "b", "i")
+
+			helper.deleteFavourite(findPoint("i"), false)
+			helper.saveCurrentPointsIntoFile(false)
+			helper.loadFavorites()
+			assertImportedFlag("$case, after restart", visible, "a", "b", "c", "d")
+		}
+	}
+
+	@Test
+	fun folderFileIsShownWhenAnyFavoriteIsShown() {
+		val pointsGroup = PointsGroup("$prefix/L")
+		val hiddenPoint = WptPt()
+		hiddenPoint.name = "$prefix-first"
+		hiddenPoint.setHidden("true")
+		val shownPoint = WptPt()
+		shownPoint.name = "$prefix-second"
+		pointsGroup.points.add(hiddenPoint)
+		pointsGroup.points.add(shownPoint)
+		assertTrue(FavoriteGroup.fromPointsGroup(pointsGroup).isVisible)
+
+		pointsGroup.points.remove(shownPoint)
+		assertFalse(FavoriteGroup.fromPointsGroup(pointsGroup).isVisible)
+	}
+
+	private fun assertImportedFlag(case: String, visible: Boolean, vararg suffixes: String) {
+		assertEquals("$case: folder A", visible, group(folderA).isVisible)
+		assertEquals("$case: folder B", true, group(folderB).isVisible)
+		suffixes.forEach { assertEquals("$case: point $it", visible, app.favoriteFolderVisibility.isShown(findPoint(it))) }
+	}
+
+	@Test
 	fun showingSubfolderShowsHiddenParents() {
 		createTree()
 		helper.updateFolderVisibility(folderC, false, false)
@@ -274,16 +315,6 @@ class FavoriteFolderVisibilityTest {
 
 		helper.updateFolderVisibility(folderA, true, false)
 		assertTrue(app.favoriteFolderVisibility.isShown(point))
-
-		// A favorite imported with a hidden folder hides the existing subfolders of that folder
-		addPoint("j", "$prefix/I/J")
-		val imported = FavouritePoint(50.0, 30.0, "$prefix-i", "$prefix/I")
-		imported.altitude = 10.0
-		val pointsGroup = PointsGroup("$prefix/I", "special_star", "circle", 0, true, false)
-		helper.addFavourite(imported, pointsGroup, AddFavoriteOptions().setSortAndSave(false).setLookupAddress(false))
-		assertOwnVisible("$prefix/I", false)
-		assertOwnVisible("$prefix/I/J", true)
-		assertPointsVisible(false, "i", "j")
 	}
 
 	@Test

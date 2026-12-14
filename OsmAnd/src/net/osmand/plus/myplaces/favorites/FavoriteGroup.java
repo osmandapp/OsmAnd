@@ -258,7 +258,7 @@ public class FavoriteGroup {
 			favoriteGroup.points.add(FavouritePoint.fromWpt(point));
 		}
 		if (!Algorithms.isEmpty(favoriteGroup.points)) {
-			favoriteGroup.visible = favoriteGroup.points.get(0).isVisible();
+			favoriteGroup.visible = favoriteGroup.points.stream().anyMatch(FavouritePoint::isVisible);
 		}
 		return favoriteGroup;
 	}

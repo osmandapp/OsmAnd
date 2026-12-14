@@ -1490,7 +1490,6 @@ public class FavouritesHelper {
 	@NonNull
 	private FavoriteGroup getOrCreateGroup(@NonNull FavouritePoint point, @Nullable PointsGroup pointsGroup) {
 		FavoriteGroup favoriteGroup = flatGroups.get(point.getCategory());
-		boolean wasVisible = favoriteGroup == null || favoriteGroup.isVisible();
 		if (favoriteGroup == null) {
 			favoriteGroup = new FavoriteGroup(point);
 			Map<String, FavoriteGroup> tmpFlatGroups = new LinkedHashMap<>(flatGroups);
@@ -1500,8 +1499,8 @@ public class FavouritesHelper {
 			invalidateFavoriteFolderCache();
 		}
 		updateGroupAppearance(favoriteGroup, pointsGroup);
-		if (wasVisible != favoriteGroup.isVisible()) {
-			folderVisibility.refresh();
+		if (pointsGroup != null) {
+			folderVisibility.setImportedFlag(favoriteGroup, !pointsGroup.isHidden());
 		}
 
 		return favoriteGroup;
@@ -1512,7 +1511,6 @@ public class FavouritesHelper {
 			favoriteGroup.setColor(pointsGroup.getColor());
 			favoriteGroup.setIconName(pointsGroup.getIconName());
 			favoriteGroup.setBackgroundType(BackgroundType.getByTypeName(pointsGroup.getBackgroundType(), DEFAULT_BACKGROUND_TYPE));
-			favoriteGroup.setVisible(!pointsGroup.isHidden());
 			favoriteGroup.setPinned(Boolean.TRUE.equals(pointsGroup.isPinned()));
 		}
 	}
