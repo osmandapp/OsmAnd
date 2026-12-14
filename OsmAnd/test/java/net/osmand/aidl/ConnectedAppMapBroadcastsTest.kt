@@ -56,8 +56,8 @@ class ConnectedAppMapBroadcastsTest : AndroidTest() {
 	}
 
 	// the broadcast is delivered asynchronously to MapActivity's receiver on the main thread
-	private fun waitFor(condition: () -> Boolean): Boolean {
-		val deadline = System.currentTimeMillis() + TIMEOUT_MS
+	private fun waitFor(timeoutMs: Long = TIMEOUT_MS, condition: () -> Boolean): Boolean {
+		val deadline = System.currentTimeMillis() + timeoutMs
 		while (!condition()) {
 			if (System.currentTimeMillis() > deadline) {
 				return false

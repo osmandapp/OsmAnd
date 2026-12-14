@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.data.BackgroundType;
 import net.osmand.data.FavouritePoint;
@@ -300,7 +301,7 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 
 	@Nullable
 	@Override
-	public SettingsItemReader<FavoritesSettingsItem> getReader() {
+	public SettingsItemReader<FavoritesSettingsItem> getReader(@NonNull SettingsContext settingsContext) {
 		return new SettingsItemReader<FavoritesSettingsItem>(this) {
 
 			@Override
@@ -356,7 +357,7 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		GpxFile gpxFile = favoritesHelper.getFileHelper().asGpxFile(items);
 		if (!Algorithms.isEmpty(hrefRewrites)) {
 			rewriteMediaLinks(gpxFile, hrefRewrites);

@@ -2,6 +2,7 @@ package net.osmand.core.android;
 
 import static net.osmand.IndexConstants.GEOTIFF_DIR;
 import static net.osmand.IndexConstants.GEOTIFF_SQLITE_CACHE_DIR;
+import static net.osmand.IndexConstants.OBF_RASTER_CACHE_FILE;
 import static net.osmand.IndexConstants.OPENGL_SHADERS_CACHE_DIR;
 import static net.osmand.plus.settings.backend.OsmandSettings.BUILDINGS_3D_DEFAULT_COLOR;
 import static net.osmand.plus.views.OsmandMapTileView.FOG_DEFAULT_COLOR;
@@ -26,6 +27,7 @@ import net.osmand.data.BaseDetailsObject;
 import net.osmand.data.LatLon;
 import net.osmand.data.QuadRect;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.util.CollectionUtils;
 import net.osmand.plus.R;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.srtm.building.Buildings3DColorType;
@@ -105,6 +107,9 @@ public class MapRendererContext {
 	private float cachedReferenceTileSize;
 	private boolean heightmapsActive;
 
+	// Maps on other screens (the car's instrument cluster): they read the same map files and follow these settings
+	private List<MapRendererContext> secondaryContexts = new ArrayList<>();
+
 	public boolean showDebugPrimivitisationTiles = false;
 
 	public MapRendererContext(OsmandApplication app, float density) {
@@ -177,6 +182,40 @@ public class MapRendererContext {
 		}
 		if (mapPresentationEnvironment != null) {
 			updateMapPresentationEnvironment(forceUpdateProviders);
+		}
+		for (MapRendererContext context : secondaryContexts) {
+			context.updateMapSettings(forceUpdateProviders);
+		}
+	}
+
+	/**
+	 * Creates a context for a map on another screen. It reads the map files of this context, and the style
+	 * and map settings reach it together with this one, until {@link #releaseSecondaryContext} is called.
+	 */
+	@NonNull
+	public MapRendererContext createSecondaryContext(float density) {
+		MapRendererContext context = new MapRendererContext(app, density);
+		context.setupObfMap(new MapStylesCollection(), obfsCollections);
+		secondaryContexts = CollectionUtils.addToList(secondaryContexts, context);
+		return context;
+	}
+
+	public void releaseSecondaryContext(@NonNull MapRendererContext context) {
+		secondaryContexts = CollectionUtils.removeFromList(secondaryContexts, context);
+		context.releaseMapRendererView(null);
+	}
+
+	/**
+	 * Hands the secondary contexts over to the context that replaces this one, e.g. for the density of a car screen.
+	 */
+	public void moveSecondaryContextsTo(@NonNull MapRendererContext context) {
+		context.secondaryContexts = CollectionUtils.addAllToList(context.secondaryContexts, secondaryContexts);
+		secondaryContexts = new ArrayList<>();
+	}
+
+	private void recreateSecondaryProviders() {
+		for (MapRendererContext context : secondaryContexts) {
+			context.recreateRasterAndSymbolsProvider(context.providerType);
 		}
 	}
 
@@ -391,6 +430,7 @@ public class MapRendererContext {
 			obfsCollection.removeDirectory(dirPath);
 		}
 		recreateRasterAndSymbolsProvider(this.providerType);
+		recreateSecondaryProviders();
 	}
 
 	public void addDirectory(String dirPath) {
@@ -399,6 +439,7 @@ public class MapRendererContext {
 			obfsCollection.addDirectory(dirPath);
 		}
 		recreateRasterAndSymbolsProvider(this.providerType);
+		recreateSecondaryProviders();
 	}
 
 	public void recreateRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
@@ -408,6 +449,17 @@ public class MapRendererContext {
 			recreate3DObjectsProvider();
 			this.providerType = providerType;
 		}
+	}
+
+	/**
+	 * Empties the OBF raster cache through its open provider, so the file is not deleted under SQLite.
+	 * Returns false when no provider holds the cache.
+	 */
+	public boolean clearObfRasterCache() {
+		if (obfMapRasterLayerProvider instanceof MapRasterLayerProvider_Software provider) {
+			return provider.clearLocalCache();
+		}
+		return false;
 	}
 
 	public void resetRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
@@ -467,7 +519,13 @@ public class MapRendererContext {
 		if (showDebugPrimivitisationTiles) {
 			obfMapRasterLayerProvider = new MapPrimitivesMetricsLayerProvider(mapPrimitivesProvider);
 		} else {
-			obfMapRasterLayerProvider = new MapRasterLayerProvider_Software(mapPrimitivesProvider, providerType.fillBackground, false, true);
+			MapRasterLayerProvider_Software rasterLayerProvider = new MapRasterLayerProvider_Software(
+					mapPrimitivesProvider, providerType.fillBackground, false, true);
+			if (providerType == ProviderType.MAIN) {
+				File cacheFile = new File(app.getCacheDir(), OBF_RASTER_CACHE_FILE);
+				rasterLayerProvider.setLocalCache(cacheFile.getAbsolutePath());
+			}
+			obfMapRasterLayerProvider = rasterLayerProvider;
 		}
 		// In case there's bound view and configured layer, perform setup
 		MapRendererView mapRendererView = this.mapRendererView;

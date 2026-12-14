@@ -601,9 +601,7 @@ public class AppInitializer implements IProgress {
 					continue;
 				}
 				UpdateFrequency updateFrequency = updateFrequencies[updateFrequencyOrd];
-				long lastCheck = preferenceLastSuccessfulUpdateCheck(fileName, settings).get();
-
-				if (System.currentTimeMillis() - lastCheck > updateFrequency.intervalMillis * 2) {
+				if (isUpdateOverdue(fileName, settings)) {
 					runLiveUpdate(app, fileName, false, null);
 					PendingIntent alarmIntent = getPendingIntent(app, fileName);
 					int timeOfDayOrd = preferenceTimeOfDayToUpdate(fileName, settings).get();
@@ -622,7 +620,8 @@ public class AppInitializer implements IProgress {
 	private void saveGPXTracks() {
 		if (app.savingTrackHelper.hasDataToSave()) {
 			long timeUpdated = app.savingTrackHelper.getLastTrackPointTime();
-			if (System.currentTimeMillis() - timeUpdated >= 1000 * 60 * 30) {
+			if (app.getUnavailableStorageDirectoryAtStartup() == null
+					&& System.currentTimeMillis() - timeUpdated >= 1000 * 60 * 30) {
 				startTask(app.getString(R.string.saving_gpx_tracks), -1);
 				try {
 					warnings.addAll(app.savingTrackHelper.saveDataToGpx(app.getAppCustomization().getTracksDir()).getWarnings());
