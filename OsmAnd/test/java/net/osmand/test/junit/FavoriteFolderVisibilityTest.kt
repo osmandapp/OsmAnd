@@ -277,7 +277,7 @@ class FavoriteFolderVisibilityTest {
 
 		// ...but remove the empty group of a parent they show on the way
 		helper.updateFolderVisibility(prefix, false, false)
-		helper.updateFolderVisibility(folderA, true, false, false)
+		helper.updateGroupVisibility(group(folderA), true, false)
 		assertNull(helper.getGroup(prefix))
 		assertNotNull(helper.getGroup(folderA))
 		assertPointVisible("a", true)

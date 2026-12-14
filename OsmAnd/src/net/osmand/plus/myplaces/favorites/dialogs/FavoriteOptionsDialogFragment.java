@@ -139,9 +139,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 						updateAll();
 						BaseFavoriteListFragment fragment = getFavoriteListFragment();
 						View view = fragment != null ? fragment.getView() : null;
-						if (shownParent != null && view != null) {
-							appearance.showParentShownSnackbar(view, shownParent, fragment.isNightMode());
-						}
+						appearance.showParentShownSnackbar(view, shownParent, fragment != null ? fragment.isNightMode() : nightMode);
 						dismiss();
 					})
 					.create();

@@ -1137,29 +1137,23 @@ public class FavouritesHelper {
 		updateGroupBackgroundType(group, backgroundType, saveOption, saveImmediately);
 	}
 
-	public void updateGroupVisibility(@NonNull FavoriteGroup group, boolean visible, boolean saveImmediately) {
-		folderVisibility.update(group.getName(), visible, false);
+	@Nullable
+	public String updateGroupVisibility(@NonNull FavoriteGroup group, boolean visible, boolean saveImmediately) {
+		String shownParent = folderVisibility.update(group.getName(), visible, false);
 		if (saveImmediately) {
 			saveCurrentPointsIntoFile(true);
 		}
-	}
-
-	@Nullable
-	public String updateFolderVisibility(@NonNull String fullPath, boolean visible, boolean saveImmediately) {
-		return updateFolderVisibility(fullPath, visible, saveImmediately, true);
+		return shownParent;
 	}
 
 	/**
 	 * Sets the "Show on map" flag of a folder. Showing a folder inside a hidden one shows the hidden parents too.
 	 *
-	 * @param removePlaceholders also remove the empty group of this folder, which hiding a folder without own
-	 *                           favorites created
 	 * @return the topmost parent folder that was shown too, or null
 	 */
 	@Nullable
-	public String updateFolderVisibility(@NonNull String fullPath, boolean visible, boolean saveImmediately,
-	                                     boolean removePlaceholders) {
-		String shownParent = folderVisibility.update(fullPath, visible, removePlaceholders);
+	public String updateFolderVisibility(@NonNull String fullPath, boolean visible, boolean saveImmediately) {
+		String shownParent = folderVisibility.update(fullPath, visible, true);
 		if (saveImmediately) {
 			saveCurrentPointsIntoFile(true);
 		}

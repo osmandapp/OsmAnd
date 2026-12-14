@@ -55,12 +55,10 @@ public class AddFavouritesGroupBottomSheetDialogFragment extends AddGroupBottomS
 	protected void onItemClick(int position) {
 		FavoriteGroup favoriteGroup = favouritesHelper.getFavoriteGroups().get(position - 1);
 		if (!app.getFavoriteFolderVisibility().isVisible(favoriteGroup.getName())) {
-			String shownParent = favouritesHelper.updateFolderVisibility(favoriteGroup.getName(), true, true, false);
+			String shownParent = favouritesHelper.updateGroupVisibility(favoriteGroup, true, true);
 			Fragment fragment = getParentFragment();
 			View view = fragment != null ? fragment.getView() : null;
-			if (shownParent != null && view != null) {
-				new FavoriteFolderAppearance(app).showParentShownSnackbar(view, shownParent, nightMode);
-			}
+			new FavoriteFolderAppearance(app).showParentShownSnackbar(view, shownParent, nightMode);
 		}
 		app.getMapMarkersHelper().addOrEnableGroup(favoriteGroup);
 		dismiss();

@@ -87,15 +87,13 @@ public final class FavoriteFolderVisibility {
 				shownGroups.add(group);
 				changedGroups.add(group);
 			}
-			for (String path = FavoriteFolderPath.parentPath(fullPath); !Algorithms.isEmpty(path);
-			     path = FavoriteFolderPath.parentPath(path)) {
+			for (String path = findHiddenParent(groups.byPath(), fullPath); path != null;
+			     path = findHiddenParent(groups.byPath(), path)) {
 				FavoriteGroup parent = groups.byPath().get(path);
-				if (parent != null && !parent.isVisible()) {
-					parent.setVisible(true);
-					shownGroups.add(parent);
-					changedGroups.add(parent);
-					shownParent = path;
-				}
+				parent.setVisible(true);
+				shownGroups.add(parent);
+				changedGroups.add(parent);
+				shownParent = path;
 			}
 		} else {
 			if (group == null && canCreateGroup(fullPath)) {
@@ -201,14 +199,19 @@ public final class FavoriteFolderVisibility {
 	}
 
 	private static boolean hasHiddenParent(@NonNull Map<String, FavoriteGroup> byPath, @NonNull String fullPath) {
+		return findHiddenParent(byPath, fullPath) != null;
+	}
+
+	@Nullable
+	private static String findHiddenParent(@NonNull Map<String, FavoriteGroup> byPath, @NonNull String fullPath) {
 		for (String path = FavoriteFolderPath.parentPath(fullPath); !Algorithms.isEmpty(path);
 		     path = FavoriteFolderPath.parentPath(path)) {
 			FavoriteGroup parent = byPath.get(path);
 			if (parent != null && !parent.isVisible()) {
-				return true;
+				return path;
 			}
 		}
-		return false;
+		return null;
 	}
 
 	private boolean hasSubfolderGroups(@NonNull String fullPath) {

@@ -6,7 +6,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import net.osmand.plus.OsmandApplication;
@@ -73,7 +72,7 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, group.getName()));
 		boolean visible = app.getFavoriteFolderVisibility().isVisible(group.getName());
 		description.setText(appearance.getDescription(group.getTimeModified(), group.getPoints().size(), visible));
-		bindAppearance(group, visible);
+		appearance.bindTitleAndIcon(title, icon, group, visible, nightMode);
 		AndroidUiHelper.updateVisibility(divider, showDivider);
 		AndroidUiHelper.updateVisibility(fullDivider, showFullDivider);
 
@@ -90,26 +89,13 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		menuButton.setOnClickListener(v -> listener.onActionButtonClick(folder, menuButton));
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, folder.getFullPath()));
-		description.setText(getFolderDescription(folder));
-		bindAppearance(folder);
+		boolean visible = app.getFavoriteFolderVisibility().isVisible(folder.getFullPath());
+		description.setText(appearance.getDescription(folder.getSubtreeLastModified(), folder.getSubtreePointsCount(), visible));
+		appearance.bindTitleAndIcon(title, icon, folder.getGroup(), visible, nightMode);
 		AndroidUiHelper.updateVisibility(divider, showDivider);
 		AndroidUiHelper.updateVisibility(fullDivider, showFullDivider);
 
 		bindSelectionMode(selectionMode, listener, folder);
-	}
-
-	private void bindAppearance(@NonNull FavoriteFolder folder) {
-		bindAppearance(folder.getGroup(), app.getFavoriteFolderVisibility().isVisible(folder.getFullPath()));
-	}
-
-	private void bindAppearance(@Nullable FavoriteGroup group, boolean visible) {
-		appearance.bindTitleAndIcon(title, icon, group, visible, nightMode);
-	}
-
-	@NonNull
-	private String getFolderDescription(@NonNull FavoriteFolder folder) {
-		boolean visible = app.getFavoriteFolderVisibility().isVisible(folder.getFullPath());
-		return appearance.getDescription(folder.getSubtreeLastModified(), folder.getSubtreePointsCount(), visible);
 	}
 
 	public void bindSelectionMode(boolean selectionMode, @NonNull FavoriteAdapterListener listener, @NonNull FavoriteGroup favoriteFolder) {

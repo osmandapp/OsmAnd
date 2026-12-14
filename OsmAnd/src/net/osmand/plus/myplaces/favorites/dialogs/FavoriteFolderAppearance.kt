@@ -67,7 +67,10 @@ class FavoriteFolderAppearance(private val app: OsmandApplication) {
 		}
 	}
 
-	fun showParentShownSnackbar(view: View, parentPath: String, nightMode: Boolean) {
+	fun showParentShownSnackbar(view: View?, parentPath: String?, nightMode: Boolean) {
+		if (view == null || parentPath == null) {
+			return
+		}
 		val folderName = FavoriteFolderFormatter.getBreadcrumb(app, parentPath)
 		val snackbar = Snackbar.make(
 			view,
