@@ -1070,26 +1070,25 @@ public class OsmAndFormatter {
 		} else if (outputType == FORMAT_DEGREES) {
 			sb.append(degDf.format(coordinate)).append(DELIMITER_DEGREES);
 		} else if (outputType == FORMAT_MINUTES) {
-			sb.append(minDf.format(formatCoordinate(coordinate, sb, DELIMITER_DEGREES)))
-					.append(DELIMITER_MINUTES);
+			// Round once to the printed 0.001' so the minutes carry instead of showing 60.000'
+			long thousandths = Math.round(coordinate * 60000);
+			appendField(thousandths / 60000, sb, DELIMITER_DEGREES);
+			sb.append(minDf.format(thousandths % 60000 / 1000.0)).append(DELIMITER_MINUTES);
 		} else {
-			sb.append(secDf.format(formatCoordinate(
-							formatCoordinate(coordinate, sb, DELIMITER_DEGREES), sb, DELIMITER_MINUTES)))
-					.append(DELIMITER_SECONDS);
+			long tenths = Math.round(coordinate * 36000);
+			appendField(tenths / 36000, sb, DELIMITER_DEGREES);
+			appendField(tenths / 600 % 60, sb, DELIMITER_MINUTES);
+			sb.append(secDf.format(tenths % 600 / 10.0)).append(DELIMITER_SECONDS);
 		}
 		return sb.toString();
 	}
 
-	private static double formatCoordinate(double coordinate, StringBuilder sb, char delimiter) {
-		int deg = (int) Math.floor(coordinate);
-		if (deg < 10) {
+	private static void appendField(long value, StringBuilder sb, char delimiter) {
+		if (value < 10) {
 			sb.append('0');
 		}
-		sb.append(deg);
+		sb.append(value);
 		sb.append(delimiter);
-		coordinate -= deg;
-		coordinate *= 60.0;
-		return coordinate;
 	}
 
 	/**
