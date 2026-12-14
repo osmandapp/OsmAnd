@@ -14,22 +14,16 @@ import androidx.car.app.SurfaceContainer
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import net.osmand.Location
 import net.osmand.PlatformUtil
 import net.osmand.StateChangedListener
-import net.osmand.data.ValueHolder
-import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.OsmandApplication
-import net.osmand.plus.profiles.ProfileIconColors
-import net.osmand.plus.routing.IRouteInformationListener
-import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.backend.OsmandSettings
 import net.osmand.plus.settings.enums.MapPosition
 import net.osmand.plus.views.secondarymap.SecondaryMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Shows a [SecondaryMap] on the instrument cluster surface.
+ * Shows a [SecondaryMap] on the instrument cluster surface, with the cluster's own tilt and position of my location.
  */
 class ClusterRenderer(
 	private val carContext: CarContext,
@@ -42,45 +36,18 @@ class ClusterRenderer(
 
 	private var surface: Surface? = null
 	private var surfaceContainer: SurfaceContainer? = null
-	private var visibleArea: Rect? = null
 	private var map: SecondaryMap? = null
-	private var firstFrameDrawn = false
 
 	private val drawFrame = Runnable {
 		framePending.set(false)
 		drawFrame()
 	}
 
-	// The provider reports null when the GPS signal is lost: keep the last position then
-	private val locationListener = OsmAndLocationListener { location: Location? ->
-		if (location != null) {
-			handler.post { follow(location) }
-		}
-	}
-
 	// Preferences keep weak references to their listeners, so these live in fields
-	private val appModeListener = StateChangedListener<ApplicationMode> { onProfileChanged() }
-	private val navigationIconListener = StateChangedListener<String> { onProfileChanged() }
-	private val iconColorListener = StateChangedListener<ProfileIconColors> { onProfileChanged() }
-	private val customIconColorListener = StateChangedListener<String> { onProfileChanged() }
-	private val positionPlacementListener = StateChangedListener<Int> { handler.post { followLastLocation() } }
+	private val positionPlacementListener = StateChangedListener<Int> { handler.post { updateMyLocationPosition() } }
 	private val elevationListener = StateChangedListener<Float> { handler.post { updateElevationAngle() } }
 	private val aaElevationListener = StateChangedListener<Float> { elevation ->
 		handler.post { onMainMapTilted(elevation) }
-	}
-
-	private val routeListener = object : IRouteInformationListener {
-		override fun newRouteIsCalculated(newRoute: Boolean, showToast: ValueHolder<Boolean>?) {
-			handler.post { map?.updateRoute() }
-		}
-
-		override fun routeWasCancelled() {
-			handler.post { map?.updateRoute() }
-		}
-
-		override fun routeWasFinished() {
-			handler.post { map?.updateRoute() }
-		}
 	}
 
 	private val surfaceCallback = object : SurfaceCallback {
@@ -92,8 +59,7 @@ class ClusterRenderer(
 		}
 
 		override fun onVisibleAreaChanged(visibleArea: Rect) {
-			this@ClusterRenderer.visibleArea = visibleArea
-			followLastLocation()
+			map?.setVisibleArea(visibleArea)
 		}
 
 		override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
@@ -125,9 +91,13 @@ class ClusterRenderer(
 		releaseMap()
 	}
 
+	fun onDarkModeChanged() {
+		map?.setNightMode(carContext.isDarkMode)
+	}
+
 	private fun createMap(container: SurfaceContainer) {
 		val density = container.dpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT
-		val map = SecondaryMap.create(app, container.width, container.height, density)
+		val map = SecondaryMap.create(app, container.width, container.height, density) { requestFrame() }
 		if (map == null) {
 			if (app.appInitializer.isAppInitializing) {
 				app.appInitializer.addOnFinishListener {
@@ -138,50 +108,37 @@ class ClusterRenderer(
 			}
 			return
 		}
-		firstFrameDrawn = false
-		map.setNightMode(carContext.isDarkMode)
-		map.setFrameListener { requestFrame() }
-		map.updateRoute()
 		this.map = map
-		app.locationProvider.addLocationListener(locationListener)
-		app.routingHelper.addListener(routeListener)
-		addSettingsListeners()
-		followLastLocation()
-	}
-
-	private fun releaseMap() {
-		val map = map ?: return
-		this.map = null
-		app.locationProvider.removeLocationListener(locationListener)
-		app.routingHelper.removeListener(routeListener)
-		removeSettingsListeners()
-		handler.removeCallbacks(drawFrame)
-		framePending.set(false)
-		map.release()
-	}
-
-	private fun addSettingsListeners() {
+		map.setNightMode(carContext.isDarkMode)
+		map.setElevationAngle(getClusterElevation(), false)
+		updateMyLocationPosition()
 		val settings = app.settings
-		settings.APPLICATION_MODE.addListener(appModeListener)
-		settings.NAVIGATION_ICON.addListener(navigationIconListener)
-		settings.ICON_COLOR.addListener(iconColorListener)
-		settings.CUSTOM_ICON_COLOR.addListener(customIconColorListener)
 		settings.POSITION_PLACEMENT_ON_MAP.addListener(positionPlacementListener)
 		settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.addListener(positionPlacementListener)
 		settings.LAST_KNOWN_AA_MAP_ELEVATION.addListener(aaElevationListener)
 		settings.CLUSTER_MAP_ELEVATION.addListener(elevationListener)
 	}
 
-	private fun removeSettingsListeners() {
+	private fun releaseMap() {
+		val map = map ?: return
+		this.map = null
 		val settings = app.settings
-		settings.APPLICATION_MODE.removeListener(appModeListener)
-		settings.NAVIGATION_ICON.removeListener(navigationIconListener)
-		settings.ICON_COLOR.removeListener(iconColorListener)
-		settings.CUSTOM_ICON_COLOR.removeListener(customIconColorListener)
 		settings.POSITION_PLACEMENT_ON_MAP.removeListener(positionPlacementListener)
 		settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.removeListener(positionPlacementListener)
 		settings.LAST_KNOWN_AA_MAP_ELEVATION.removeListener(aaElevationListener)
 		settings.CLUSTER_MAP_ELEVATION.removeListener(elevationListener)
+		handler.removeCallbacks(drawFrame)
+		framePending.set(false)
+		map.release()
+	}
+
+	/**
+	 * The cluster map always turns with the heading, so the automatic placement keeps my location at the bottom.
+	 */
+	private fun updateMyLocationPosition() {
+		val placement = app.settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.get()
+		val position = if (placement == OsmandSettings.POSITION_PLACEMENT_CENTER) MapPosition.CENTER else MapPosition.BOTTOM
+		map?.setMyLocationRatioY(position.ratioY)
 	}
 
 	private fun updateElevationAngle() {
@@ -212,48 +169,6 @@ class ClusterRenderer(
 		return app.settings.CLUSTER_MAP_ELEVATION.isSetForMode(app.settings.applicationMode)
 	}
 
-	private fun onProfileChanged() {
-		handler.post {
-			map?.updateProfile()
-			map?.updateRoute()
-			followLastLocation()
-		}
-	}
-
-	private fun followLastLocation() {
-		val location = app.locationProvider.lastKnownLocation
-		if (location != null) {
-			follow(location)
-		} else {
-			val mapView = app.osmandMap.mapView
-			map?.showPosition(mapView.latitude, mapView.longitude, getMapArea(), getMyLocationRatioY())
-		}
-	}
-
-	private fun follow(location: Location) {
-		val map = map ?: return
-		map.setNightMode(carContext.isDarkMode)
-		map.follow(location, getMapArea(), getMyLocationRatioY())
-	}
-
-	/**
-	 * The cluster map always turns with the heading, so the automatic placement keeps my location at the bottom.
-	 */
-	private fun getMyLocationRatioY(): Float {
-		val placement = app.settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.get()
-		val position = if (placement == OsmandSettings.POSITION_PLACEMENT_CENTER) MapPosition.CENTER else MapPosition.BOTTOM
-		return position.ratioY
-	}
-
-	private fun getMapArea(): Rect {
-		val area = visibleArea
-		if (area != null && !area.isEmpty) {
-			return area
-		}
-		val container = surfaceContainer
-		return if (container != null) Rect(0, 0, container.width, container.height) else Rect()
-	}
-
 	/**
 	 * Called on the renderer's thread for every frame; frames that come faster than they are drawn are skipped.
 	 */
@@ -278,12 +193,6 @@ class ClusterRenderer(
 			canvas.drawBitmap(bitmap, 0f, 0f, null)
 		} finally {
 			surface.unlockCanvasAndPost(canvas)
-		}
-		if (!firstFrameDrawn) {
-			// Placing my location and the tilt needs the renderer to have drawn once
-			firstFrameDrawn = true
-			map?.setElevationAngle(getClusterElevation(), false)
-			followLastLocation()
 		}
 	}
 

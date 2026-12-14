@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import net.osmand.Location
+import net.osmand.StateChangedListener
 import net.osmand.core.android.AtlasMapRendererView
 import net.osmand.core.android.MapRendererContext
 import net.osmand.core.android.MapRendererView
@@ -15,23 +16,30 @@ import net.osmand.core.jni.PointI
 import net.osmand.core.jni.SwigUtilities
 import net.osmand.core.jni.TimingFunction
 import net.osmand.core.jni.ZoomLevel
+import net.osmand.data.ValueHolder
+import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.base.MapViewTrackingUtilities
+import net.osmand.plus.profiles.ProfileIconColors
+import net.osmand.plus.routing.IRouteInformationListener
 import net.osmand.plus.routing.RoutingHelperUtils
+import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.utils.NativeUtilities
 import net.osmand.plus.views.AnimateDraggingMapThread
 import net.osmand.plus.views.AutoZoomBySpeedHelper
 import net.osmand.plus.views.Zoom.ComplexZoom
 import net.osmand.plus.views.corenative.NativeCoreContext
 import net.osmand.util.MapUtils
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.log2
 import kotlin.math.max
 
 /**
- * A map with a renderer of its own for another screen, such as the car's instrument cluster: it keeps its own
- * size, zoom and heading and follows my location while the main map is browsed. It reads the map files of the
- * main map and gets the style and map settings with it; the zoom by speed, the location prediction and the
- * camera timing are those of the main map.
+ * A map with a renderer of its own for another screen, such as the car's instrument cluster. It keeps its own
+ * size, zoom and heading and follows my location and the route while the main map is browsed. It reads the map
+ * files of the main map and gets the style and map settings with it; the zoom by speed, the location prediction
+ * and the camera timing are those of the main map. The screen takes the drawn frames from [bitmap] when
+ * [onFrameReady] says one is there.
  */
 class SecondaryMap private constructor(
 	private val app: OsmandApplication,
@@ -39,7 +47,8 @@ class SecondaryMap private constructor(
 	private val view: AtlasMapRendererView,
 	private val width: Int,
 	private val height: Int,
-	density: Float
+	density: Float,
+	private val onFrameReady: () -> Unit
 ) {
 
 	private val settings = app.settings
@@ -48,11 +57,16 @@ class SecondaryMap private constructor(
 	private val autoZoom = AutoZoomBySpeedHelper(app)
 	private val handler = Handler(Looper.getMainLooper())
 	private val animationKey = SwigUtilities.getOnSurfaceIconKey(1)
+	private val firstFrameDrawn = AtomicBoolean()
+	private var visibleArea = Rect(0, 0, width, height)
+	private var myLocationRatioY = 0.5f
+	private var elevationAngle: Float? = null
 	private var lastLocation: Location? = null
 	private var lastFollowTime = 0L
 	private var lastManualZoomTime = 0L
 	// A new renderer starts with the whole world: the first jump takes the zoom of the main map
 	private var zoomSet = false
+	private var released = false
 
 	private val renderAnimationFrame = object : Runnable {
 		override fun run() {
@@ -63,42 +77,114 @@ class SecondaryMap private constructor(
 		}
 	}
 
+	// The provider reports null when the GPS signal is lost: the map keeps the last position then
+	private val locationListener = OsmAndLocationListener { location: Location? ->
+		if (location != null) {
+			handler.post { if (!released) follow(location) }
+		}
+	}
+
+	private val routeListener = object : IRouteInformationListener {
+		override fun newRouteIsCalculated(newRoute: Boolean, showToast: ValueHolder<Boolean>?) {
+			handler.post { if (!released) overlays.updateRoute() }
+		}
+
+		override fun routeWasCancelled() {
+			handler.post { if (!released) overlays.updateRoute() }
+		}
+
+		override fun routeWasFinished() {
+			handler.post { if (!released) overlays.updateRoute() }
+		}
+	}
+
+	// Preferences keep weak references to their listeners, so these live in fields
+	private val appModeListener = StateChangedListener<ApplicationMode> { onProfileChanged() }
+	private val navigationIconListener = StateChangedListener<String> { onProfileChanged() }
+	private val iconColorListener = StateChangedListener<ProfileIconColors> { onProfileChanged() }
+	private val customIconColorListener = StateChangedListener<String> { onProfileChanged() }
+
+	private val frameListener = object : MapRendererView.MapRendererViewListener {
+		override fun onUpdateFrame(mapRenderer: MapRendererView) {}
+
+		override fun onFrameReady(mapRenderer: MapRendererView) {
+			if (firstFrameDrawn.compareAndSet(false, true)) {
+				// Placing my location and the tilt needs the renderer to have drawn once
+				handler.post { if (!released) onFirstFrame() }
+			}
+			onFrameReady()
+		}
+	}
+
 	val bitmap: Bitmap?
 		get() = view.bitmap
+
+	private fun start() {
+		view.addListener(frameListener)
+		overlays.updateRoute()
+		app.locationProvider.addLocationListener(locationListener)
+		app.routingHelper.addListener(routeListener)
+		settings.APPLICATION_MODE.addListener(appModeListener)
+		settings.NAVIGATION_ICON.addListener(navigationIconListener)
+		settings.ICON_COLOR.addListener(iconColorListener)
+		settings.CUSTOM_ICON_COLOR.addListener(customIconColorListener)
+		followLastLocation()
+	}
+
+	fun release() {
+		released = true
+		app.locationProvider.removeLocationListener(locationListener)
+		app.routingHelper.removeListener(routeListener)
+		settings.APPLICATION_MODE.removeListener(appModeListener)
+		settings.NAVIGATION_ICON.removeListener(navigationIconListener)
+		settings.ICON_COLOR.removeListener(iconColorListener)
+		settings.CUSTOM_ICON_COLOR.removeListener(customIconColorListener)
+		handler.removeCallbacks(renderAnimationFrame)
+		view.removeListener(frameListener)
+		view.stopMapAnimation()
+		overlays.release()
+		val mainContext = NativeCoreContext.getMapRendererContext()
+		if (mainContext != null) {
+			mainContext.releaseSecondaryContext(rendererContext)
+		} else {
+			rendererContext.releaseMapRendererView(null)
+		}
+	}
 
 	fun setNightMode(nightMode: Boolean) {
 		rendererContext.setNightMode(nightMode)
 		overlays.setNightMode(nightMode)
 	}
 
-	fun updateProfile() {
-		overlays.updateProfile()
+	/**
+	 * The part of the screen not covered by the host, where my location is kept.
+	 */
+	fun setVisibleArea(visibleArea: Rect) {
+		this.visibleArea = if (visibleArea.isEmpty) Rect(0, 0, width, height) else Rect(visibleArea)
+		followLastLocation()
 	}
 
-	fun updateRoute() {
-		overlays.updateRoute()
-	}
-
-	fun setFrameListener(onFrameReady: () -> Unit) {
-		view.addListener(object : MapRendererView.MapRendererViewListener {
-			override fun onUpdateFrame(mapRenderer: MapRendererView) {}
-
-			override fun onFrameReady(mapRenderer: MapRendererView) {
-				onFrameReady()
-			}
-		})
+	/**
+	 * Where my location is kept, as a ratio of the visible area height.
+	 */
+	fun setMyLocationRatioY(ratioY: Float) {
+		if (myLocationRatioY != ratioY) {
+			myLocationRatioY = ratioY
+			followLastLocation()
+		}
 	}
 
 	/**
 	 * Tilts the map, 90 degrees shows it flat.
 	 */
 	fun setElevationAngle(elevationAngle: Float, animate: Boolean) {
+		this.elevationAngle = elevationAngle
 		val animator = view.mapAnimator
 		animator.cancelCurrentAnimation(animationKey, AnimatedValue.ElevationAngle)
 		if (elevationAngle == view.elevationAngle) {
 			return
 		}
-		if (animate) {
+		if (animate && firstFrameDrawn.get()) {
 			animator.animateElevationAngleTo(elevationAngle, AnimateDraggingMapThread.TILT_ANIMATION_TIME / 1000f,
 				TimingFunction.Linear, animationKey)
 			view.resumeMapAnimation()
@@ -110,23 +196,55 @@ class SecondaryMap private constructor(
 	}
 
 	/**
-	 * Shows [latitude], [longitude] while there is no location fix yet, at the zoom of the main map,
-	 * instead of the whole world a new renderer starts with.
+	 * Zooms in or out for a scale gesture sent by the screen; the zoom by speed waits then, as on the main map.
 	 */
-	fun showPosition(latitude: Double, longitude: Double, visibleArea: Rect, positionRatioY: Float) {
-		cancelCameraAnimations()
-		view.setZoom(getMainMapZoom())
-		zoomSet = true
-		view.setMapTarget(getScreenPoint(visibleArea, positionRatioY), NativeUtilities.getPoint31FromLatLon(latitude, longitude))
-		view.requestRender()
+	fun scaleBy(scaleFactor: Float) {
+		if (scaleFactor > 0) {
+			val mapView = app.osmandMap.mapView
+			val zoom = (view.zoom + log2(scaleFactor)).coerceIn(mapView.minZoom.toFloat(), mapView.maxZoom.toFloat())
+			cancelCameraAnimations()
+			view.setZoom(zoom)
+			view.requestRender()
+			lastManualZoomTime = SystemClock.uptimeMillis()
+		}
+	}
+
+	private fun onFirstFrame() {
+		elevationAngle?.let { setElevationAngle(it, false) }
+		followLastLocation()
+	}
+
+	private fun onProfileChanged() {
+		handler.post {
+			if (!released) {
+				overlays.updateProfile()
+				overlays.updateRoute()
+				followLastLocation()
+			}
+		}
+	}
+
+	private fun followLastLocation() {
+		val location = app.locationProvider.lastKnownLocation
+		if (location != null) {
+			follow(location)
+		} else {
+			// No fix yet: show where the main map is, instead of the whole world a new renderer starts with
+			val mapView = app.osmandMap.mapView
+			cancelCameraAnimations()
+			view.setZoom(getMainMapZoom())
+			zoomSet = true
+			view.setMapTarget(getMyLocationPixel(), NativeUtilities.getPoint31FromLatLon(mapView.latitude, mapView.longitude))
+			view.requestRender()
+		}
 	}
 
 	/**
-	 * Keeps my location at [positionRatioY] of the visible area height, heading up while moving. Like the main map,
-	 * the camera glides to each new fix, or to where the route says the car is by now, over the time since the
-	 * previous fix, and the zoom follows the speed and the next turn.
+	 * Keeps my location at its place on the screen, heading up while moving. Like the main map, the camera glides
+	 * to each new fix, or to where the route says the car is by now, over the time since the previous fix, and
+	 * the zoom follows the speed and the next turn.
 	 */
-	fun follow(location: Location, visibleArea: Rect, positionRatioY: Float) {
+	private fun follow(location: Location) {
 		val now = SystemClock.uptimeMillis()
 		val movingTime = if (lastFollowTime > 0) now - lastFollowTime else 0L
 		val previousLocation = lastLocation
@@ -135,18 +253,18 @@ class SecondaryMap private constructor(
 
 		val target = predictLocation(previousLocation, location, movingTime) ?: location
 		val target31 = NativeUtilities.getPoint31FromLatLon(target.latitude, target.longitude)
-		val point = getScreenPoint(visibleArea, positionRatioY)
+		val pixel = getMyLocationPixel()
 		val azimuth = if (isMoving(location)) location.bearing else null
-		val zoom = getZoomBySpeed(location, azimuth ?: view.azimuth, visibleArea)
+		val zoom = getZoomBySpeed(location, azimuth ?: view.azimuth)
 
 		cancelCameraAnimations()
-		val animate = settings.ANIMATE_MY_LOCATION.get() && isAt(point)
+		val animate = settings.ANIMATE_MY_LOCATION.get() && isAt(pixel)
 				&& movingTime > 0 && movingTime <= AnimateDraggingMapThread.SKIP_ANIMATION_TIMEOUT
 		if (!animate) {
 			azimuth?.let { view.setAzimuth(it) }
 			view.setZoom(zoom?.fullZoom() ?: if (zoomSet) view.zoom else getMainMapZoom())
 			zoomSet = true
-			view.setMapTarget(point, target31)
+			view.setMapTarget(pixel, target31)
 			overlays.updateMyLocation(target, target31, 0f)
 			view.requestRender()
 			return
@@ -171,32 +289,6 @@ class SecondaryMap private constructor(
 	}
 
 	/**
-	 * Zooms in or out for a scale gesture sent by the car; the zoom by speed waits then, as on the main map.
-	 */
-	fun scaleBy(scaleFactor: Float) {
-		if (scaleFactor > 0) {
-			val mapView = app.osmandMap.mapView
-			val zoom = (view.zoom + log2(scaleFactor)).coerceIn(mapView.minZoom.toFloat(), mapView.maxZoom.toFloat())
-			cancelCameraAnimations()
-			view.setZoom(zoom)
-			view.requestRender()
-			lastManualZoomTime = SystemClock.uptimeMillis()
-		}
-	}
-
-	fun release() {
-		handler.removeCallbacks(renderAnimationFrame)
-		view.stopMapAnimation()
-		overlays.release()
-		val mainContext = NativeCoreContext.getMapRendererContext()
-		if (mainContext != null) {
-			mainContext.releaseSecondaryContext(rendererContext)
-		} else {
-			rendererContext.releaseMapRendererView(null)
-		}
-	}
-
-	/**
 	 * Where the route says the car is by now, as the main map shows it with snapping to roads.
 	 */
 	private fun predictLocation(previousLocation: Location?, location: Location, movingTime: Long): Location? {
@@ -212,7 +304,7 @@ class SecondaryMap private constructor(
 			routingHelper.route, interpolationPercent).firstOrNull()
 	}
 
-	private fun getZoomBySpeed(location: Location, azimuth: Float, visibleArea: Rect): ComplexZoom? {
+	private fun getZoomBySpeed(location: Location, azimuth: Float): ComplexZoom? {
 		if (!settings.AUTO_ZOOM_MAP.get() || !location.hasSpeed()) {
 			return null
 		}
@@ -223,18 +315,15 @@ class SecondaryMap private constructor(
 		}
 		val mapView = app.osmandMap.mapView
 		return autoZoom.calculateZoomBySpeedToAnimate(view, location, -azimuth,
-			app.mapViewTrackingUtilities.nextTurn, getFocusRatio(visibleArea),
-			mapView.minZoom, mapView.maxZoom, view.zoomLevel.swigValue())
+			app.mapViewTrackingUtilities.nextTurn, getFocusRatio(), mapView.minZoom, mapView.maxZoom,
+			view.zoomLevel.swigValue())
 	}
 
 	/**
-	 * The point the zoom by speed keeps the road ahead at, moved into the part of the screen the car leaves visible.
+	 * The point the zoom by speed keeps the road ahead at, moved into the visible area.
 	 */
-	private fun getFocusRatio(visibleArea: Rect): PointF {
+	private fun getFocusRatio(): PointF {
 		val ratio = autoZoom.defaultFocusRatio
-		if (visibleArea.isEmpty || width <= 0 || height <= 0) {
-			return ratio
-		}
 		return PointF(
 			(visibleArea.left + visibleArea.width() * ratio.x) / width,
 			(visibleArea.top + visibleArea.height() * ratio.y) / height
@@ -246,17 +335,17 @@ class SecondaryMap private constructor(
 		return mapView.mapRenderer?.zoom ?: (mapView.zoom + mapView.zoomFloatPart)
 	}
 
-	private fun getScreenPoint(visibleArea: Rect, positionRatioY: Float): PointI {
-		return PointI(visibleArea.centerX(), visibleArea.top + (visibleArea.height() * positionRatioY).toInt())
+	private fun getMyLocationPixel(): PointI {
+		return PointI(visibleArea.centerX(), visibleArea.top + (visibleArea.height() * myLocationRatioY).toInt())
 	}
 
 	/**
-	 * Whether the camera keeps my location at [point]. A renderer that hasn't drawn its first frame
+	 * Whether the camera keeps my location at [pixel]. A renderer that hasn't drawn its first frame
 	 * yet drops the pixel, so this is checked against the renderer and not remembered.
 	 */
-	private fun isAt(point: PointI): Boolean {
+	private fun isAt(pixel: PointI): Boolean {
 		val fixedPixel = view.targetScreenPosition
-		return fixedPixel.x == point.x && fixedPixel.y == point.y
+		return fixedPixel.x == pixel.x && fixedPixel.y == pixel.y
 	}
 
 	private fun renderAnimationFrames() {
@@ -282,9 +371,11 @@ class SecondaryMap private constructor(
 		private const val MIN_PREDICTION_TIME_MS = 100L
 
 		/**
-		 * Creates the map at the size and density of its screen, or returns null while the OpenGL core is not up.
+		 * Creates the map at the size and density of its screen and starts following my location,
+		 * or returns null while the OpenGL core is not up. [onFrameReady] is called on the renderer's thread.
 		 */
-		fun create(app: OsmandApplication, width: Int, height: Int, density: Float): SecondaryMap? {
+		fun create(app: OsmandApplication, width: Int, height: Int, density: Float,
+		           onFrameReady: () -> Unit): SecondaryMap? {
 			val mainContext = NativeCoreContext.getMapRendererContext()
 			if (!NativeCoreContext.isInit() || mainContext == null) {
 				return null
@@ -299,7 +390,7 @@ class SecondaryMap private constructor(
 			view.setFlatEarth(!app.settings.SPHERICAL_MAP.get())
 			view.setMaximumFrameRate(MAX_FRAME_RATE)
 			rendererContext.setMapRendererView(view)
-			return SecondaryMap(app, rendererContext, view, width, height, density)
+			return SecondaryMap(app, rendererContext, view, width, height, density, onFrameReady).also { it.start() }
 		}
 	}
 }
