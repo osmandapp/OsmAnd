@@ -237,7 +237,7 @@ public class FavouritesHelper {
 
 	private void invalidateFavoriteFolderCache() {
 		favoriteFolderSnapshot = null;
-		folderVisibility.refresh();
+		folderVisibility.onFolderTreeChanged();
 	}
 
 	private record FavoriteFolderSnapshot(FavoriteFolder root,

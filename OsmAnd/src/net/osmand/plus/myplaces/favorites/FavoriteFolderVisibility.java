@@ -33,7 +33,10 @@ public final class FavoriteFolderVisibility {
 	private volatile FolderGroups folderGroups;
 
 	@Nullable
-	private volatile Set<String> hiddenByParentPaths;
+	private Set<String> hiddenByParentPaths;
+
+	@Nullable
+	private Map<String, FavoriteGroup> refreshedSource;
 
 	FavoriteFolderVisibility(@NonNull OsmandApplication app, @NonNull FavouritesHelper helper) {
 		this.app = app;
@@ -129,7 +132,14 @@ public final class FavoriteFolderVisibility {
 		helper.updateLastModifiedTime();
 	}
 
-	void refresh() {
+	synchronized void onFolderTreeChanged() {
+		if (helper.getFlatGroups() != refreshedSource) {
+			refresh();
+		}
+	}
+
+	synchronized void refresh() {
+		refreshedSource = helper.getFlatGroups();
 		Set<String> current = new HashSet<>();
 		for (FavoriteGroup group : helper.getFavoriteGroups()) {
 			if (isHiddenByParent(group.getName())) {

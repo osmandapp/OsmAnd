@@ -193,10 +193,21 @@ class FavoriteFolderVisibilityTest {
 		assertFalse(FavoriteGroup.fromPointsGroup(pointsGroup).isVisible)
 	}
 
-	private fun assertImportedFlag(case: String, visible: Boolean, vararg suffixes: String) {
-		assertEquals("$case: folder A", visible, group(folderA).isVisible)
-		assertEquals("$case: folder B", true, group(folderB).isVisible)
-		suffixes.forEach { assertEquals("$case: point $it", visible, app.favoriteFolderVisibility.isShown(findPoint(it))) }
+	@Test
+	fun hidingParentResyncsSubfolderMarkers() {
+		createTree()
+		val markersHelper = app.mapMarkersHelper
+		val markersGroup = markersHelper.addOrEnableGroup(group(folderB))
+		waitUntil("markers of $folderB not synced") { markersGroup.markers.isNotEmpty() }
+		assertTrue(markersGroup.isVisible)
+
+		helper.updateFolderVisibility(folderA, false, false)
+
+		waitUntil("markers of $folderB not resynced") { !markersGroup.isVisible && markersGroup.markers.isEmpty() }
+
+		helper.deleteGroup(group(folderA), false)
+
+		waitUntil("markers of $folderB not restored") { markersGroup.isVisible && markersGroup.markers.isNotEmpty() }
 	}
 
 	@Test
@@ -446,6 +457,20 @@ class FavoriteFolderVisibilityTest {
 		assertTrue(group(parent).points.none { app.favoriteFolderVisibility.isShown(it) })
 		assertTrue(group(child).points.none { app.favoriteFolderVisibility.isShown(it) })
 		assertFalse(app.favoriteFolderVisibility.isVisible(child))
+	}
+
+	private fun waitUntil(message: String, condition: () -> Boolean) {
+		val deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(15)
+		while (!condition() && System.currentTimeMillis() < deadline) {
+			Thread.sleep(100)
+		}
+		assertTrue(message, condition())
+	}
+
+	private fun assertImportedFlag(case: String, visible: Boolean, vararg suffixes: String) {
+		assertEquals("$case: folder A", visible, group(folderA).isVisible)
+		assertEquals("$case: folder B", true, group(folderB).isVisible)
+		suffixes.forEach { assertEquals("$case: point $it", visible, app.favoriteFolderVisibility.isShown(findPoint(it))) }
 	}
 
 	private fun createTree() {
