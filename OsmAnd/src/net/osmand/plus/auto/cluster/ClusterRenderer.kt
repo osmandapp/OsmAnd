@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.Surface
 import androidx.car.app.AppManager
@@ -16,8 +15,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import net.osmand.Location
+import net.osmand.PlatformUtil
 import net.osmand.StateChangedListener
-import net.osmand.core.android.MapRendererContext.MapSettingsListener
 import net.osmand.data.ValueHolder
 import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.OsmandApplication
@@ -26,11 +25,11 @@ import net.osmand.plus.routing.IRouteInformationListener
 import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.backend.OsmandSettings
 import net.osmand.plus.settings.enums.MapPosition
-import net.osmand.plus.views.corenative.NativeCoreContext
+import net.osmand.plus.views.secondarymap.SecondaryMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Shows [ClusterMap] on the instrument cluster surface.
+ * Shows a [SecondaryMap] on the instrument cluster surface.
  */
 class ClusterRenderer(
 	private val carContext: CarContext,
@@ -44,14 +43,8 @@ class ClusterRenderer(
 	private var surface: Surface? = null
 	private var surfaceContainer: SurfaceContainer? = null
 	private var visibleArea: Rect? = null
-	private var map: ClusterMap? = null
-
-	private val journal = ClusterJournal.get(app)
+	private var map: SecondaryMap? = null
 	private var firstFrameDrawn = false
-	private var surfaceTime = 0L
-	private var lastFrameTime = 0L
-	private var framesSinceReport = 0
-	private var lastReportTime = 0L
 
 	private val drawFrame = Runnable {
 		framePending.set(false)
@@ -63,10 +56,6 @@ class ClusterRenderer(
 		if (location != null) {
 			handler.post { follow(location) }
 		}
-	}
-
-	private val mapSettingsListener = MapSettingsListener { forceUpdateProviders ->
-		handler.post { map?.updateMapSettings(forceUpdateProviders) }
 	}
 
 	// Preferences keep weak references to their listeners, so these live in fields
@@ -96,44 +85,22 @@ class ClusterRenderer(
 
 	private val surfaceCallback = object : SurfaceCallback {
 		override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
-			journal.log("Cluster surface available ${surfaceContainer.width}x${surfaceContainer.height} dpi=${surfaceContainer.dpi}")
 			releaseMap()
-			surfaceTime = SystemClock.uptimeMillis()
 			this@ClusterRenderer.surfaceContainer = surfaceContainer
 			surface = surfaceContainer.surface
 			createMap(surfaceContainer)
 		}
 
 		override fun onVisibleAreaChanged(visibleArea: Rect) {
-			journal.log("Cluster visible area $visibleArea")
 			this@ClusterRenderer.visibleArea = visibleArea
 			followLastLocation()
 		}
 
-		override fun onStableAreaChanged(stableArea: Rect) {
-			journal.log("Cluster stable area $stableArea")
-		}
-
-		override fun onScroll(distanceX: Float, distanceY: Float) {
-			journal.log("Cluster scroll $distanceX, $distanceY")
-		}
-
-		override fun onFling(velocityX: Float, velocityY: Float) {
-			journal.log("Cluster fling $velocityX, $velocityY")
-		}
-
 		override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
-			journal.log("Cluster scale $scaleFactor at $focusX, $focusY")
 			map?.scaleBy(scaleFactor)
-			followLastLocation()
-		}
-
-		override fun onClick(x: Float, y: Float) {
-			journal.log("Cluster click $x, $y")
 		}
 
 		override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
-			journal.log("Cluster surface destroyed after ${SystemClock.uptimeMillis() - surfaceTime} ms")
 			releaseMap()
 			surface = null
 			this@ClusterRenderer.surfaceContainer = null
@@ -145,57 +112,33 @@ class ClusterRenderer(
 	}
 
 	override fun onCreate(owner: LifecycleOwner) {
-		journal.log("Cluster session created, journal ${app.getAppPath("aa_cluster.log")}")
 		try {
 			carContext.getCarService(AppManager::class.java).setSurfaceCallback(surfaceCallback)
 		} catch (e: SecurityException) {
-			journal.log("Cluster setSurfaceCallback failed: $e")
+			LOG.error("Cluster surface is not available", e)
 		} catch (e: HostException) {
-			journal.log("Cluster setSurfaceCallback failed: $e")
+			LOG.error("Cluster surface is not available", e)
 		}
 	}
 
-	override fun onStart(owner: LifecycleOwner) {
-		journal.log("Cluster session started")
-	}
-
-	override fun onResume(owner: LifecycleOwner) {
-		journal.log("Cluster session resumed")
-	}
-
-	override fun onPause(owner: LifecycleOwner) {
-		journal.log("Cluster session paused")
-	}
-
-	override fun onStop(owner: LifecycleOwner) {
-		journal.log("Cluster session stopped")
-	}
-
 	override fun onDestroy(owner: LifecycleOwner) {
-		journal.log("Cluster session destroyed")
 		releaseMap()
 	}
 
 	private fun createMap(container: SurfaceContainer) {
 		val density = container.dpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT
-		val map = ClusterMap.create(app, container.width, container.height, density)
+		val map = SecondaryMap.create(app, container.width, container.height, density)
 		if (map == null) {
 			if (app.appInitializer.isAppInitializing) {
-				journal.log("Cluster map waits for the app to initialize")
 				app.appInitializer.addOnFinishListener {
 					if (surfaceContainer === container && this.map == null) {
 						createMap(container)
 					}
 				}
-			} else {
-				journal.log("Cluster map is not available: the OpenGL core is not initialized")
 			}
 			return
 		}
-		journal.log("Cluster map created ${SystemClock.uptimeMillis() - surfaceTime} ms after the surface, density $density")
 		firstFrameDrawn = false
-		framesSinceReport = 0
-		lastReportTime = SystemClock.uptimeMillis()
 		map.setNightMode(carContext.isDarkMode)
 		map.setFrameListener { requestFrame() }
 		map.updateRoute()
@@ -219,7 +162,6 @@ class ClusterRenderer(
 
 	private fun addSettingsListeners() {
 		val settings = app.settings
-		NativeCoreContext.getMapRendererContext()?.addMapSettingsListener(mapSettingsListener)
 		settings.APPLICATION_MODE.addListener(appModeListener)
 		settings.NAVIGATION_ICON.addListener(navigationIconListener)
 		settings.ICON_COLOR.addListener(iconColorListener)
@@ -232,7 +174,6 @@ class ClusterRenderer(
 
 	private fun removeSettingsListeners() {
 		val settings = app.settings
-		NativeCoreContext.getMapRendererContext()?.removeMapSettingsListener(mapSettingsListener)
 		settings.APPLICATION_MODE.removeListener(appModeListener)
 		settings.NAVIGATION_ICON.removeListener(navigationIconListener)
 		settings.ICON_COLOR.removeListener(iconColorListener)
@@ -244,9 +185,7 @@ class ClusterRenderer(
 	}
 
 	private fun updateElevationAngle() {
-		val elevation = getClusterElevation()
-		journal.log("Cluster tilt $elevation")
-		map?.setElevationAngle(elevation, true)
+		map?.setElevationAngle(getClusterElevation(), true)
 	}
 
 	/**
@@ -254,7 +193,6 @@ class ClusterRenderer(
 	 */
 	private fun onMainMapTilted(elevation: Float) {
 		if (!hasOwnElevation()) {
-			journal.log("Cluster tilt follows the main map: $elevation")
 			map?.setElevationAngle(elevation, true)
 		}
 	}
@@ -277,6 +215,7 @@ class ClusterRenderer(
 	private fun onProfileChanged() {
 		handler.post {
 			map?.updateProfile()
+			map?.updateRoute()
 			followLastLocation()
 		}
 	}
@@ -328,49 +267,27 @@ class ClusterRenderer(
 		val surface = surface?.takeIf { it.isValid } ?: return
 		val bitmap = map?.bitmap ?: return
 		val canvas = try {
-			surface.lockCanvas(null)
+			surface.lockHardwareCanvas()
 		} catch (e: RuntimeException) {
 			// The host may still hold the surface for a process that died, e.g. after a reinstall
-			journal.log("Cluster surface can't be drawn: $e")
+			LOG.error("Cluster surface can't be drawn", e)
 			return
 		}
 		try {
 			canvas.drawColor(Color.BLACK)
 			canvas.drawBitmap(bitmap, 0f, 0f, null)
-		} catch (e: Exception) {
-			journal.log("Cluster frame failed: $e")
 		} finally {
 			surface.unlockCanvasAndPost(canvas)
 		}
-		reportFrame()
 		if (!firstFrameDrawn) {
 			// Placing my location and the tilt needs the renderer to have drawn once
 			firstFrameDrawn = true
-			journal.log("Cluster first frame ${SystemClock.uptimeMillis() - surfaceTime} ms after the surface")
 			map?.setElevationAngle(getClusterElevation(), false)
 			followLastLocation()
 		}
 	}
 
-	/**
-	 * Notes pauses between drawn frames and the frame rate, to match them with what the cluster showed.
-	 */
-	private fun reportFrame() {
-		val now = SystemClock.uptimeMillis()
-		if (lastFrameTime > 0 && now - lastFrameTime > FRAME_GAP_MS) {
-			journal.log("Cluster frame gap ${now - lastFrameTime} ms")
-		}
-		lastFrameTime = now
-		framesSinceReport++
-		if (now - lastReportTime >= FRAME_REPORT_INTERVAL_MS) {
-			journal.log("Cluster frames $framesSinceReport in ${now - lastReportTime} ms, zoom ${map?.zoom}, tilt ${map?.elevationAngle}")
-			framesSinceReport = 0
-			lastReportTime = now
-		}
-	}
-
 	companion object {
-		private const val FRAME_GAP_MS = 3000L
-		private const val FRAME_REPORT_INTERVAL_MS = 60_000L
+		private val LOG = PlatformUtil.getLog(ClusterRenderer::class.java)
 	}
 }

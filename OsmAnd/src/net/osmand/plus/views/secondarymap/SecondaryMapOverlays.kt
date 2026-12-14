@@ -1,4 +1,4 @@
-package net.osmand.plus.auto.cluster
+package net.osmand.plus.views.secondarymap
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -30,10 +30,10 @@ import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.NativeUtilities
 
 /**
- * My location and the route ahead, drawn by the cluster's own renderer.
- * The map layers of the app are bound to the renderer of the main screen and can't draw here.
+ * My location and the route ahead, drawn by the renderer of a [SecondaryMap].
+ * The map layers of the app are bound to the renderer of the main map and can't draw here.
  */
-class ClusterMapOverlays(
+class SecondaryMapOverlays(
 	private val app: OsmandApplication,
 	private val view: MapRendererView,
 	private val density: Float
@@ -114,6 +114,7 @@ class ClusterMapOverlays(
 
 	fun updateRoute() {
 		routeStartIndex = -1
+		routeLine?.setFillColor(NativeUtilities.createFColorARGB(getRouteColor()))
 		updateRouteStart()
 	}
 
@@ -154,16 +155,23 @@ class ClusterMapOverlays(
 	}
 
 	private fun createRouteLine(points: QVectorPointI): VectorLine {
-		val color = ContextCompat.getColor(app, R.color.nav_track)
 		val line = VectorLineBuilder()
 			.setBaseOrder(app.osmandMap.mapLayers.routeLayer.baseOrder)
 			.setLineId(ROUTE_LINE_ID)
 			.setLineWidth((ROUTE_LINE_WIDTH_DP * density).toDouble())
-			.setFillColor(NativeUtilities.createFColorARGB(color))
+			.setFillColor(NativeUtilities.createFColorARGB(getRouteColor()))
 			.setPoints(points)
 			.buildAndAddToCollection(lines)
 		routeLine = line
 		return line
+	}
+
+	/**
+	 * The color the route layer of the main map uses, from the route appearance of the profile.
+	 */
+	private fun getRouteColor(): Int {
+		val routeLayerColor = app.osmandMap.mapLayers.routeLayer.routeLineColor
+		return if (routeLayerColor != 0) routeLayerColor else ContextCompat.getColor(app, R.color.nav_track)
 	}
 
 	/**
@@ -220,7 +228,7 @@ class ClusterMapOverlays(
 	}
 
 	/**
-	 * The flat icon in the cluster's own density: the drawable comes in the phone's.
+	 * The flat icon in the map's own density: the drawable comes in the phone's.
 	 */
 	private fun createMyLocationIcon(profileColor: Int): Bitmap? {
 		val iconName = app.settings.applicationMode.navigationIcon

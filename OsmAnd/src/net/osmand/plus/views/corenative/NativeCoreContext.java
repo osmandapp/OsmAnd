@@ -110,17 +110,16 @@ public class NativeCoreContext {
 		return mapRendererContext;
 	}
 
-	@Nullable
-	public static Map<ProviderType, ObfsCollection> getObfsCollections() {
-		return obfsCollectionsByProviderType;
-	}
-
 	public static void setMapRendererContext(@NonNull OsmandApplication app, float density) {
 		if (mapRendererContext != null && mapRendererContext.getDensity() == density) {
 			return;
 		}
+		MapRendererContext previousContext = mapRendererContext;
 		mapRendererContext = new MapRendererContext(app, density);
 		mapRendererContext.setupObfMap(new MapStylesCollection(), obfsCollectionsByProviderType);
+		if (previousContext != null) {
+			previousContext.moveSecondaryContextsTo(mapRendererContext);
+		}
 	}
 
 	public static void updateContourLinesDirectory(@NonNull OsmandApplication app, boolean pluginActive) {

@@ -107,7 +107,8 @@ public class MapRendererContext {
 	private float cachedReferenceTileSize;
 	private boolean heightmapsActive;
 
-	private final List<MapSettingsListener> mapSettingsListeners = new CopyOnWriteArrayList<>();
+	// Maps on other screens (the car's instrument cluster): they read the same map files and follow these settings
+	private final List<MapRendererContext> secondaryContexts = new CopyOnWriteArrayList<>();
 
 	public boolean showDebugPrimivitisationTiles = false;
 
@@ -182,21 +183,40 @@ public class MapRendererContext {
 		if (mapPresentationEnvironment != null) {
 			updateMapPresentationEnvironment(forceUpdateProviders);
 		}
-		for (MapSettingsListener listener : mapSettingsListeners) {
-			listener.onMapSettingsUpdated(forceUpdateProviders);
+		for (MapRendererContext context : secondaryContexts) {
+			context.updateMapSettings(forceUpdateProviders);
 		}
 	}
 
-	public void addMapSettingsListener(@NonNull MapSettingsListener listener) {
-		mapSettingsListeners.add(listener);
+	/**
+	 * Creates a context for a map on another screen. It reads the map files of this context, and the style
+	 * and map settings reach it together with this one, until {@link #releaseSecondaryContext} is called.
+	 */
+	@NonNull
+	public MapRendererContext createSecondaryContext(float density) {
+		MapRendererContext context = new MapRendererContext(app, density);
+		context.setupObfMap(new MapStylesCollection(), obfsCollections);
+		secondaryContexts.add(context);
+		return context;
 	}
 
-	public void removeMapSettingsListener(@NonNull MapSettingsListener listener) {
-		mapSettingsListeners.remove(listener);
+	public void releaseSecondaryContext(@NonNull MapRendererContext context) {
+		secondaryContexts.remove(context);
+		context.releaseMapRendererView(null);
 	}
 
-	public interface MapSettingsListener {
-		void onMapSettingsUpdated(boolean forceUpdateProviders);
+	/**
+	 * Hands the secondary contexts over to the context that replaces this one, e.g. for the density of a car screen.
+	 */
+	public void moveSecondaryContextsTo(@NonNull MapRendererContext context) {
+		context.secondaryContexts.addAll(secondaryContexts);
+		secondaryContexts.clear();
+	}
+
+	private void recreateSecondaryProviders() {
+		for (MapRendererContext context : secondaryContexts) {
+			context.recreateRasterAndSymbolsProvider(context.providerType);
+		}
 	}
 
 	public void setupObfMap(@NonNull MapStylesCollection mapStylesCollection,
@@ -410,6 +430,7 @@ public class MapRendererContext {
 			obfsCollection.removeDirectory(dirPath);
 		}
 		recreateRasterAndSymbolsProvider(this.providerType);
+		recreateSecondaryProviders();
 	}
 
 	public void addDirectory(String dirPath) {
@@ -418,6 +439,7 @@ public class MapRendererContext {
 			obfsCollection.addDirectory(dirPath);
 		}
 		recreateRasterAndSymbolsProvider(this.providerType);
+		recreateSecondaryProviders();
 	}
 
 	public void recreateRasterAndSymbolsProvider(@NonNull ProviderType providerType) {

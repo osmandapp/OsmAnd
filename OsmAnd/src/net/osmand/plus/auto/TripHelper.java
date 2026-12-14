@@ -52,7 +52,6 @@ public class TripHelper {
 	private TravelEstimate lastStepTravelEstimate;
 	private CharSequence lastCurrentRoad;
 	private AnnounceTimeDistances timeDistances;
-	private String lastClusterDiag;
 
 	public TripHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -158,7 +157,6 @@ public class TripHelper {
 				Bitmap lanesBitmap = createLanesBitmap(stepBuilder, lanes, locimminent, leftSide, density);
 				stepBuilder.setLanesImage(new CarIcon.Builder(IconCompat.createWithBitmap(lanesBitmap)).build());
 			}
-			logClusterDiag(turnType, maneuver, lanes);
 		}
 
 		if (deviatedFromRoute) {
@@ -228,17 +226,6 @@ public class TripHelper {
 			Step nextStep = nextStepBuilder.build();
 			TravelEstimate nextStepTravelEstimate = nextStepTravelEstimateBuilder.build();
 			tripBuilder.addStep(nextStep, nextStepTravelEstimate);
-		}
-	}
-
-	// Collect with: adb logcat -s AACluster
-	private void logClusterDiag(@Nullable TurnType turnType, @NonNull Maneuver maneuver, @Nullable int[] lanes) {
-		String diag = "turn=" + (turnType != null ? turnType.toXmlString() + " (" + turnType + ")" : "null")
-				+ " maneuverType=" + maneuver.getType()
-				+ " lanes=" + (lanes != null ? TurnType.lanesToString(lanes) : "none");
-		if (!diag.equals(lastClusterDiag)) {
-			lastClusterDiag = diag;
-			android.util.Log.i("AACluster", diag);
 		}
 	}
 
