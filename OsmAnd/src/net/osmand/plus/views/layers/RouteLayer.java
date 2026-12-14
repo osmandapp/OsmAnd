@@ -202,15 +202,11 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 		}
 	}
 
-	private void drawLocations(@Nullable Canvas canvas, @NonNull RotatedTileBox tileBox) {
-		QuadRect bounds = getRouteBounds(tileBox);
-		drawLocations(tileBox, canvas, bounds.top, bounds.left, bounds.bottom, bounds.right);
-	}
-
 	/**
 	 * Draws the route into the route geometry of another map, such as the car's instrument cluster, the way this
 	 * layer draws it on the main map: the same style, simplification, direction and turn arrows. The other map
-	 * keeps its own geometry, bound to its renderer, and its own render state.
+	 * keeps its own geometry, bound to its renderer, and its own render state. A geometry drawn by a renderer
+	 * takes the whole route, so no bounds are passed.
 	 */
 	public void drawRoute(@NonNull RouteGeometryWay geometry, @NonNull RouteRenderState state,
 			@NonNull RotatedTileBox tileBox) {
@@ -225,12 +221,10 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			context.updatePaints(nightMode, attrs, attrsW);
 		}
 		geometry.baseOrder = getBaseOrder();
-		QuadRect bounds = getRouteBounds(tileBox);
-		drawRoute(geometry, state, tileBox, null, bounds.top, bounds.left, bounds.bottom, bounds.right, false);
+		drawRoute(geometry, state, tileBox, null, 0, 0, 0, 0, false);
 	}
 
-	@NonNull
-	private QuadRect getRouteBounds(@NonNull RotatedTileBox tileBox) {
+	private void drawLocations(@Nullable Canvas canvas, @NonNull RotatedTileBox tileBox) {
 		int w = tileBox.getPixWidth();
 		int h = tileBox.getPixHeight();
 		Location lastProjection = helper.getLastProjection();
@@ -242,7 +236,10 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 		} else {
 			cp = tileBox;
 		}
-		return getCorrectedQuadRect(cp.getLatLonBounds());
+		QuadRect latlonRect = cp.getLatLonBounds();
+		QuadRect correctedQuadRect = getCorrectedQuadRect(latlonRect);
+		drawLocations(tileBox, canvas, correctedQuadRect.top, correctedQuadRect.left,
+				correctedQuadRect.bottom, correctedQuadRect.right);
 	}
 
 	@Nullable
