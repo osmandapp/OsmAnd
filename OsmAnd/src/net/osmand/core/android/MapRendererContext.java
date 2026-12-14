@@ -27,6 +27,7 @@ import net.osmand.data.BaseDetailsObject;
 import net.osmand.data.LatLon;
 import net.osmand.data.QuadRect;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.util.CollectionUtils;
 import net.osmand.plus.R;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.srtm.building.Buildings3DColorType;
@@ -56,7 +57,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Context container and utility class for MapRendererView and derivatives.
@@ -108,7 +108,7 @@ public class MapRendererContext {
 	private boolean heightmapsActive;
 
 	// Maps on other screens (the car's instrument cluster): they read the same map files and follow these settings
-	private final List<MapRendererContext> secondaryContexts = new CopyOnWriteArrayList<>();
+	private List<MapRendererContext> secondaryContexts = new ArrayList<>();
 
 	public boolean showDebugPrimivitisationTiles = false;
 
@@ -196,12 +196,12 @@ public class MapRendererContext {
 	public MapRendererContext createSecondaryContext(float density) {
 		MapRendererContext context = new MapRendererContext(app, density);
 		context.setupObfMap(new MapStylesCollection(), obfsCollections);
-		secondaryContexts.add(context);
+		secondaryContexts = CollectionUtils.addToList(secondaryContexts, context);
 		return context;
 	}
 
 	public void releaseSecondaryContext(@NonNull MapRendererContext context) {
-		secondaryContexts.remove(context);
+		secondaryContexts = CollectionUtils.removeFromList(secondaryContexts, context);
 		context.releaseMapRendererView(null);
 	}
 
@@ -209,8 +209,8 @@ public class MapRendererContext {
 	 * Hands the secondary contexts over to the context that replaces this one, e.g. for the density of a car screen.
 	 */
 	public void moveSecondaryContextsTo(@NonNull MapRendererContext context) {
-		context.secondaryContexts.addAll(secondaryContexts);
-		secondaryContexts.clear();
+		context.secondaryContexts = CollectionUtils.addAllToList(context.secondaryContexts, secondaryContexts);
+		secondaryContexts = new ArrayList<>();
 	}
 
 	private void recreateSecondaryProviders() {
