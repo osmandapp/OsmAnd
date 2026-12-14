@@ -16,7 +16,6 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentManager;
 
-import net.osmand.data.QuadRect;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment;
@@ -108,6 +107,12 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 	public boolean resolveNightMode() {
 		// Follow the current profile like MapRouteInfoMenu, which paints the rest of this view
 		return app.getDaynightHelper().isNightMode(settings.getApplicationMode(), getThemeUsageContext());
+	}
+
+	@Override
+	public void onCreate(@Nullable Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+		app.getMapViewTrackingUtilities().getRouteMapFit().attach(this, false);
 	}
 
 	@Override
@@ -222,7 +227,7 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust, int previousMenuState, int newMenuState, int dZoom, boolean animated) {
 		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
 		if (needMapAdjust) {
-			adjustMapPosition(y);
+			app.getMapViewTrackingUtilities().getRouteMapFit().onScreenMoved(this);
 		}
 		return y;
 	}
@@ -286,33 +291,6 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 			menuTitleHeight += badgesView != null ? badgesView.getBottom() + paddingHeight : 0;
 		}
 		super.calculateLayout(view, initLayout);
-	}
-
-	/**
-	 * Fits the route into the map part above the menu in the state the menu is in or is moving to, the same
-	 * way as when the user moves the menu.
-	 *
-	 * @return false when there is no route to fit
-	 */
-	public boolean fitRouteToMap() {
-		return adjustMapPosition(getMenuStatePosY(getCurrentMenuState()));
-	}
-
-	private boolean adjustMapPosition(int y) {
-		MapActivity mapActivity = getMapActivity();
-		if (menu == null || menu.isSelectFromMap() || mapActivity == null || mapActivity.getMapView().getView() == null) {
-			return false;
-		}
-
-		RoutingHelper rh = app.getRoutingHelper();
-		if (rh.isRoutePlanningMode()) {
-			QuadRect r = menu.getRouteRect(mapActivity);
-			if (r.left != 0 && r.right != 0) {
-				fitRectAboveMenu(r, menu.getRoutePoints(mapActivity), y);
-				return true;
-			}
-		}
-		return false;
 	}
 
 	public void setBottomShadowVisible(boolean visible) {

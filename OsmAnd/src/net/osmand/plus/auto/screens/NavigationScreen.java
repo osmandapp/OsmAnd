@@ -442,7 +442,7 @@ public final class NavigationScreen extends BaseAndroidAutoScreen implements Sur
 		}
 		map.refreshMap();
 		if (newRoute && rh.isRoutePlanningMode() && map.getMapView().isCarView()) {
-			app.runInUIThread(() -> getApp().getOsmandMap().fitCurrentRouteToMap(false, 0), 300);
+			app.runInUIThread(() -> getApp().getOsmandMap().fitCurrentRouteToMap(), 300);
 		}
 	}
 

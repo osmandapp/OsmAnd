@@ -21,11 +21,7 @@ import androidx.fragment.app.FragmentManager;
 import net.osmand.CallbackWithObject;
 import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
-import net.osmand.data.LatLon;
-import net.osmand.data.QuadRect;
-import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
-import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuScrollFragment;
@@ -45,7 +41,6 @@ import net.osmand.plus.routepreparationmenu.cards.SelectedTrackToFollowCard;
 import net.osmand.plus.routepreparationmenu.cards.TrackEditCard;
 import net.osmand.plus.routepreparationmenu.cards.TracksToFollowCard;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
-import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.settings.enums.TracksSortByMode;
 import net.osmand.plus.track.SelectTrackTabsFragment;
 import net.osmand.plus.track.data.GPXInfo;
@@ -133,6 +128,7 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
+		app.getMapViewTrackingUtilities().getRouteMapFit().attach(this, true);
 		importHelper = app.getImportHelper();
 
 		GPXRouteParamsBuilder routeParamsBuilder = app.getRoutingHelper().getCurrentGPXRoute();
@@ -258,50 +254,9 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 	protected int applyPosY(int currentY, boolean needCloseMenu, boolean needMapAdjust, int previousMenuState, int newMenuState, int dZoom, boolean animated) {
 		int y = super.applyPosY(currentY, needCloseMenu, needMapAdjust, previousMenuState, newMenuState, dZoom, animated);
 		if (needMapAdjust) {
-			adjustMapPosition(y);
+			app.getMapViewTrackingUtilities().getRouteMapFit().onScreenMoved(this);
 		}
 		return y;
-	}
-
-	/**
-	 * Fits the route and the track into the map part above the menu in the state the menu is in or is moving
-	 * to, the same way as when the user moves the menu.
-	 *
-	 * @return false when there is nothing to fit
-	 */
-	public boolean fitRouteToMap() {
-		return adjustMapPosition(getMenuStatePosY(getCurrentMenuState()));
-	}
-
-	private boolean adjustMapPosition(int y) {
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity == null) {
-			return false;
-		}
-
-		RoutingHelper rh = app.getRoutingHelper();
-		if (rh.isRoutePlanningMode()) {
-			MapRouteInfoMenu menu = mapActivity.getMapRouteInfoMenu();
-			QuadRect rect = menu.getRouteRect(mapActivity);
-			List<LatLon> points = new ArrayList<>(menu.getRoutePoints(mapActivity));
-
-			if (gpxFile != null) {
-				KQuadRect gpxRect = gpxFile.getRect();
-
-				rect.left = Math.min(rect.left, gpxRect.getLeft());
-				rect.right = Math.max(rect.right, gpxRect.getRight());
-				rect.top = Math.max(rect.top, gpxRect.getTop());
-				rect.bottom = Math.min(rect.bottom, gpxRect.getBottom());
-				for (WptPt point : gpxFile.getAllSegmentsPoints()) {
-					points.add(new LatLon(point.getLat(), point.getLon()));
-				}
-			}
-			if (rect.left != 0 && rect.right != 0) {
-				fitRectAboveMenu(rect, points, y);
-				return true;
-			}
-		}
-		return false;
 	}
 
 	@Override

@@ -36,6 +36,7 @@ import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.development.OsmandDevelopmentPlugin;
 import net.osmand.plus.resources.DetectRegionTask;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
+import net.osmand.plus.routepreparationmenu.RouteMapFit;
 import net.osmand.plus.routing.NextDirectionInfo;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.RoutingHelperUtils;
@@ -73,6 +74,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	private final MapDisplayPositionManager mapDisplayPositionManager;
 	private final AutoZoomBySpeedHelper autoZoomBySpeedHelper;
 	private final TrackMapSync trackMapSync;
+	private final RouteMapFit routeMapFit;
 
 	private OsmandMapTileView mapView;
 	private DashboardOnMap dashboard;
@@ -105,6 +107,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		mapDisplayPositionManager = new MapDisplayPositionManager(app);
 		autoZoomBySpeedHelper = new AutoZoomBySpeedHelper(app);
 		trackMapSync = new TrackMapSync(app);
+		routeMapFit = new RouteMapFit(app);
 		myLocation = app.getLocationProvider().getLastKnownLocation();
 		app.getLocationProvider().addLocationListener(this);
 		app.getLocationProvider().addCompassListener(this);
@@ -121,6 +124,11 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	@NonNull
 	public TrackMapSync getTrackMapSync() {
 		return trackMapSync;
+	}
+
+	@NonNull
+	public RouteMapFit getRouteMapFit() {
+		return routeMapFit;
 	}
 
 	public void resetDrivingRegionUpdate() {
@@ -156,6 +164,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		mapDisplayPositionManager.setMapView(mapView);
 		autoZoomBySpeedHelper.setMapView(mapView);
 		trackMapSync.setMapView(mapView);
+		routeMapFit.setMapView(mapView);
 		if (mapView != null) {
 			Display display = AndroidUtils.getDisplay(app);
 			int orientation = 0;
@@ -616,6 +625,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		this.isMapLinkedToLocation = isMapLinkedToLocation;
 		if (linked) {
 			trackMapSync.onMapLinkedToLocation();
+			routeMapFit.onMapLinkedToLocation();
 		}
 		if (!isMapLinkedToLocation) {
 			movingToMyLocation = false;
