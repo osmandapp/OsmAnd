@@ -58,8 +58,11 @@ class ClusterRenderer(
 		drawFrame()
 	}
 
-	private val locationListener = OsmAndLocationListener { location ->
-		handler.post { follow(location) }
+	// The provider reports null when the GPS signal is lost: keep the last position then
+	private val locationListener = OsmAndLocationListener { location: Location? ->
+		if (location != null) {
+			handler.post { follow(location) }
+		}
 	}
 
 	private val mapSettingsListener = MapSettingsListener { forceUpdateProviders ->
