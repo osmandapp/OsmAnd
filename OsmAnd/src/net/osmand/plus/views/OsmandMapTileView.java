@@ -114,6 +114,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	private static final long ANIMATION_PREVIEW_TIME = 1500;
 	private static final float ZOOM_STEP_TO_FIT = 0.05f;
 	private static final float MARGIN_PERCENT_TO_FIT = 0.8f;
+	private static final float MIN_FIT_AREA_PART = 0.2f;
 	private static final int CHANGE_LOCATION_DIFF_METERS = 2;
 
 	private static final int LIMITED_MAX_FRAME_RATE = 20;
@@ -1880,20 +1881,21 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				marginTopPx, marginLeftPx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false);
 	}
 
-	public void fitRectToVisibleMap(double left, double right, double top, double bottom) {
-		fitRectToVisibleMap(left, right, top, bottom, Collections.emptyList(), Collections::emptyList);
+	public boolean fitRectToVisibleMap(double left, double right, double top, double bottom) {
+		return fitRectToVisibleMap(left, right, top, bottom, Collections.emptyList(), Collections::emptyList);
 	}
 
-	public void fitRectToVisibleMap(double left, double right, double top, double bottom,
-	                                @NonNull List<Rect> coveredRects, @NonNull Supplier<List<LatLon>> points) {
-		if (view == null) {
-			return;
+	public boolean fitRectToVisibleMap(double left, double right, double top, double bottom,
+	                                   @NonNull List<Rect> coveredRects, @NonNull Supplier<List<LatLon>> points) {
+		if (view == null || !view.isShown() || view.getWidth() == 0 || view.getHeight() == 0) {
+			return false;
 		}
 		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
 		displayPositionManager.updateMapDisplayPosition(true);
 		Rect box = calculateFitArea(coveredRects);
-		if (box == null || box.isEmpty()) {
-			return;
+		if (box == null || box.width() < view.getWidth() * MIN_FIT_AREA_PART
+				|| box.height() < view.getHeight() * MIN_FIT_AREA_PART) {
+			return false;
 		}
 		MapRendererView renderer = getMapRenderer();
 		if (renderer != null) {
@@ -1904,7 +1906,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			List<LatLon> fitPoints = elevationAngle < DEFAULT_ELEVATION_ANGLE ? points.get() : null;
 			if (fitRectToRendererMap(renderer, left, right, top, bottom, fitPoints, box.centerX() - halfWidth,
 					box.centerY() - halfHeight, box.centerX() + halfWidth, box.centerY() + halfHeight)) {
-				return;
+				return true;
 			}
 		}
 		PointF ratio = displayPositionManager.getMapRatio();
@@ -1914,6 +1916,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		boolean ignoreRouteMenu = true;
 		fitRectToMap(tb, left, right, top, bottom, box.width(), box.height(),
 				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, null, ignoreRouteMenu);
+		return true;
 	}
 
 	private void applyMapRatio(@NonNull MapRendererView renderer, @NonNull PointF ratio) {
