@@ -106,6 +106,7 @@ Many resources (icons, fonts, voice files) are not in the main `res` folder but 
 - **Follow existing style:** OsmAnd has a long history, so consistency with existing code is crucial.
 - **Resource handling:** Be aware that many resources are dynamically collected; check `OsmAnd/build-common.gradle` for details.
 - **Android API compatibility** The app must work on every supported Android version starting from minSdk. Do not call newer platform APIs unless they are guarded by an SDK-version check or accessed through a compatible AndroidX/helper API.
+- **Android Auto:** A car action that sends the driver to the phone (activity, permission, purchase, sign-in) must use `ParkedOnlyOnClickListener.create(...)`, or Google Play rejects the release ("Visual info on phone"). Check it in the Desktop Head Unit with `restrict all` (driving) and `restrict none` (parked).
 
 ## 8. Common Tasks for Agents
 - **Adding a new Setting:** Register it in `OsmandSettings` and add it to the relevant settings fragment.
@@ -113,6 +114,7 @@ Many resources (icons, fonts, voice files) are not in the main `res` folder but 
 - **Modifying Map UI:** Look into `net.osmand.plus.views.OsmandMapTileView` and its layers.
 - **Extending Search:** Check `net.osmand.plus.search` and `net.osmand.search.core`.
 - **Updating Plugins:** Most plugin-specific code is in `net.osmand.plus.plugins`.
+- **Release notes / "What's new":** format and where they are used (app sheet, Google Play upload) — `releases/RELEASE_NOTES.md`.
 
 ## 9. Restrictions
 - **Building Gradle project:** You may run Gradle build tasks to verify that a change compiles (see section 6). Prefer the narrowest task that proves the point (a module `assembleDebug` or a targeted `compile*` task over a full build), and when a build is not needed use fast checks instead - `git diff --check`, XML/resource syntax validation, or an isolated test with an already-available runtime.

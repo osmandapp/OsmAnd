@@ -30,6 +30,8 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -70,7 +72,6 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		implements CardListener, IExternalPaletteListener, OnIconsPaletteListener<String> {
 
 	private static final String COLOR_KEY = "editor_color";
-	private static final String COLOR_SELECTED_KEY = "editor_color_selected";
 	private static final String ICON_NAME_KEY = "editor_icon_name";
 	private static final String BACKGROUND_TYPE_KEY = "editor_background_type";
 
@@ -84,9 +85,12 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	private OnGlobalLayoutListener onGlobalLayoutListener;
 
 	private int color;
-	private boolean colorSelected;
+	protected final ManualAppearanceChanges manualChanges = new ManualAppearanceChanges();
+	private boolean selectingIconInPalette;
 	private String iconName = DEFAULT_ICON_NAME;
 	private BackgroundType backgroundType = DEFAULT_BACKGROUND_TYPE;
+	private EditorColorController colorController;
+	private EditorIconController iconController;
 
 	private int scrollViewY;
 	private int layoutHeightPrevious;
@@ -101,10 +105,6 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 
 	public void setColor(@ColorInt int color) {
 		this.color = color;
-	}
-
-	protected void setColorSelected(boolean colorSelected) {
-		this.colorSelected = colorSelected;
 	}
 
 	public String getIconName() {
@@ -163,7 +163,7 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	public void onSaveInstanceState(@NonNull Bundle outState) {
 		super.onSaveInstanceState(outState);
 		outState.putInt(COLOR_KEY, color);
-		outState.putBoolean(COLOR_SELECTED_KEY, colorSelected);
+		manualChanges.saveState(outState);
 		outState.putString(ICON_NAME_KEY, iconName);
 		outState.putString(BACKGROUND_TYPE_KEY, backgroundType.getTypeName());
 	}
@@ -175,7 +175,7 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	protected void restoreEditorState(@NonNull Bundle savedInstanceState) {
 		if (savedInstanceState.containsKey(COLOR_KEY)) {
 			setColor(savedInstanceState.getInt(COLOR_KEY));
-			setColorSelected(savedInstanceState.getBoolean(COLOR_SELECTED_KEY));
+			manualChanges.restoreState(savedInstanceState);
 			setIconName(savedInstanceState.getString(ICON_NAME_KEY));
 			setBackgroundType(savedInstanceState.getString(BACKGROUND_TYPE_KEY, DEFAULT_BACKGROUND_TYPE.getTypeName()));
 		}
@@ -253,11 +253,6 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		if (mediaCardBuilder != null) {
 			mediaCardBuilder.detach();
 			mediaCardBuilder = null;
-		}
-		FragmentActivity activity = getActivity();
-		if (activity != null && !activity.isChangingConfigurations()) {
-			EditorColorController.onDestroy(app);
-			EditorIconController.onDestroy(app);
 		}
 	}
 
@@ -424,6 +419,7 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	@Override
 	public void onCardPressed(@NonNull BaseCard card) {
 		if (card instanceof ShapesCard) {
+			manualChanges.onShapeChanged();
 			setBackgroundType(shapesCard.getSelectedShape());
 			updateSelectedShapeText();
 		}
@@ -432,7 +428,7 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	@Override
 	public void onPaletteItemSelected(@NonNull PaletteItem item) {
 		if (item instanceof PaletteItem.Solid solidItem) {
-			colorSelected = true;
+			manualChanges.onColorChanged();
 			setColor(solidItem.getColorInt());
 			updateContent();
 		}
@@ -444,18 +440,64 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 
 	@Override
 	public void onIconSelectedFromPalette(@Nullable String icon) {
+		if (!selectingIconInPalette) {
+			manualChanges.onIconChanged();
+		}
 		setIconName(icon);
 		updateContent();
 	}
 
-	@NonNull
-	private SolidPaletteController getColorController() {
-		return EditorColorController.getInstance(app, this, getColor());
+	/**
+	 * Shows the current icon as selected in the palette. It is not a choice of the user.
+	 */
+	protected void selectIconInPalette(@Nullable String categoryKey) {
+		selectingIconInPalette = true;
+		try {
+			getIconController().onIconSelectedFromPalette(getIconName(), categoryKey);
+		} finally {
+			selectingIconInPalette = false;
+		}
 	}
 
 	@NonNull
-	protected EditorIconController getIconController() {
-		return EditorIconController.getInstance(app, this, iconName);
+	private SolidPaletteController getColorController() {
+		if (colorController == null) {
+			PaletteControllers controllers = getPaletteControllers();
+			if (controllers.colorController == null) {
+				controllers.colorController = new EditorColorController(app, getColor());
+			}
+			colorController = controllers.colorController;
+			colorController.setTargetFragment(this);
+			colorController.setPaletteListener(this);
+		}
+		return colorController;
+	}
+
+	@NonNull
+	public EditorIconController getIconController() {
+		if (iconController == null) {
+			PaletteControllers controllers = getPaletteControllers();
+			if (controllers.iconController == null) {
+				EditorIconController controller = new EditorIconController(app);
+				controller.setSelectedIconKey(iconName);
+				controller.setOriginalIconKey(getOriginalIconKey());
+				controller.init();
+				controllers.iconController = controller;
+			}
+			iconController = controllers.iconController;
+			iconController.setTargetFragment(this);
+		}
+		return iconController;
+	}
+
+	@NonNull
+	private PaletteControllers getPaletteControllers() {
+		return new ViewModelProvider(this).get(PaletteControllers.class);
+	}
+
+	@Nullable
+	protected String getOriginalIconKey() {
+		return null;
 	}
 
 	protected void updateContent() {
@@ -538,7 +580,7 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	}
 
 	protected void savePressed() {
-		if (colorSelected) {
+		if (manualChanges.isColorChanged()) {
 			getColorController().renewLastUsedTime();
 		}
 		save(true);
@@ -616,5 +658,14 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	public void exitEditing() {
 		cancelled = true;
 		dismiss();
+	}
+
+	/**
+	 * Keeps the palette controllers of the editor over a rotation: an open "All colors" or
+	 * "All icons" screen keeps the same controller, so what is picked there reaches the new editor.
+	 */
+	public static class PaletteControllers extends ViewModel {
+		private EditorColorController colorController;
+		private EditorIconController iconController;
 	}
 }
