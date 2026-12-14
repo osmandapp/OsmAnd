@@ -87,8 +87,9 @@ public class MultiColoringGeometryWayDrawer<T extends MultiColoringGeometryWayCo
 	                              @NonNull GeometryWayStyle<?> style,
 	                              @NonNull List<DrawPathData31> pathsData) {
 		Paint borderPaint = getContext().getBorderPaint();
-		int borderColor = coloringType.isGradient() ? borderPaint.getColor() : 0;
-		float borderWidth = coloringType.isGradient() ? borderPaint.getStrokeWidth() : 0;
+		boolean drawBorder = DRAW_BORDER && requireDrawingBorder();
+		int borderColor = drawBorder ? borderPaint.getColor() : 0;
+		float borderWidth = drawBorder ? borderPaint.getStrokeWidth() : 0;
 
 		Bitmap pointBitmap = getArrowBitmap(style, false);
 		Bitmap specialPointBitmap = getArrowBitmap(style, true);
