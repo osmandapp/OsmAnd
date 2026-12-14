@@ -12,6 +12,7 @@ object WikiHelper {
 
     private const val WIKIPEDIA_PREFIX = ".wikipedia.org/wiki/"
     private const val WIKIPEDIA_TAG_PREFIX = "wikipedia:"
+    private val LANGUAGE_REGEX = Regex("[a-z]{2,3}(-[a-z0-9]+)*")
     private const val WIKIMEDIA_FILE_PREFIX = "File:"
     private const val WIKIMEDIA_CATEGORY_PREFIX = "Category:"
     private const val OSMAND_IMAGES_BASE_URL = "https://data.osmand.net/wikimedia/images-1280"
@@ -19,10 +20,12 @@ object WikiHelper {
     private const val IMAGE_THUMB_SIZE = 480
     private const val IMAGE_ICON_SIZE = 160
 
-    fun extractWikiTagData(tags: Map<String, String>?): WikiTagData {
+    fun extractWikiTagData(tags: Map<String, String>?): WikiTagData = extractWikiTagData(tags, emptyList())
+
+    fun extractWikiTagData(tags: Map<String, String>?, preferredLangs: List<String>): WikiTagData {
         val wikiImages = mutableListOf<WikiImage>()
         val wikidataId = tags?.get("wikidata") ?: ""
-        val wikiTitle = extractWikiTitle(tags)
+        val wikiTitle = extractWikiTitle(tags, preferredLangs)
         val wikiCategory = extractWikiCategory(tags)
 
         tags?.get("wikimedia_commons")?.let {
@@ -34,12 +37,28 @@ object WikiHelper {
         return WikiTagData(wikiImages, wikidataId, wikiCategory, wikiTitle)
     }
 
-    private fun extractWikiTitle(tags: Map<String, String>?): String? {
+    private fun extractWikiTitle(tags: Map<String, String>?, preferredLangs: List<String>): String? {
         val directTitle = tags?.get("wikipedia")?.let { parseWikipediaUrl(it) }
         if (!directTitle.isNullOrEmpty()) return directTitle
 
-        return tags?.entries?.firstOrNull { it.key.startsWith(WIKIPEDIA_TAG_PREFIX) }
-            ?.let { it.key.removePrefix(WIKIPEDIA_TAG_PREFIX) + ":" + it.value }
+        return getLocalizedWikipediaTitle(tags, preferredLangs)?.let { parseWikipediaUrl(it) }
+    }
+
+    /** Title of a `wikipedia:<lang>` tag as `lang:title`: preferred languages first, then English, then the first by language. */
+    fun getLocalizedWikipediaTitle(tags: Map<String, String>?, preferredLangs: List<String>): String? {
+        val titles = tags.orEmpty().entries
+            .filter { it.key.startsWith(WIKIPEDIA_TAG_PREFIX) && it.value.isNotBlank() }
+            .associate { it.key.removePrefix(WIKIPEDIA_TAG_PREFIX).lowercase() to it.value }
+            .filterKeys { LANGUAGE_REGEX.matches(it) }
+        if (titles.isEmpty()) return null
+
+        val langs = preferredLangs
+            .map { it.replace('_', '-').lowercase() }
+            .filter { it.isNotEmpty() }
+            .flatMap { listOf(it, it.substringBefore('-')) }
+        val lang = (langs + "en").firstOrNull { titles.containsKey(it) } ?: titles.keys.minOf { it }
+        val title = titles.getValue(lang)
+        return if (title.startsWith("$lang:", ignoreCase = true) || title.contains(WIKIPEDIA_PREFIX)) title else "$lang:$title"
     }
 
     private fun extractWikiCategory(tags: Map<String, String>?): String? {

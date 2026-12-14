@@ -218,6 +218,6 @@ public class FavouritePointMenuBuilder extends MenuBuilder {
 	@NonNull
 	public Map<String, String> getAdditionalImageParams() {
 		Map<String, String> extensions = amenity != null ? sourceAmenityExtensions : mergedAmenityExtensions;
-		return AmenityExtensionsHelper.getImagesParams(extensions);
+		return AmenityExtensionsHelper.getImagesParams(app, extensions);
 	}
 }
