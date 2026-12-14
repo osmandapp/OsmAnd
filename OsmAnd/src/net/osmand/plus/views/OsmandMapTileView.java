@@ -88,6 +88,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 public class OsmandMapTileView implements IMapDownloaderCallback {
 
@@ -1880,14 +1881,31 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	}
 
 	public void fitRectToVisibleMap(double left, double right, double top, double bottom) {
+		fitRectToVisibleMap(left, right, top, bottom, Collections.emptyList(), Collections::emptyList);
+	}
+
+	public void fitRectToVisibleMap(double left, double right, double top, double bottom,
+	                                @NonNull List<Rect> coveredRects, @NonNull Supplier<List<LatLon>> points) {
 		if (view == null) {
 			return;
 		}
 		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
 		displayPositionManager.updateMapDisplayPosition(true);
-		Rect box = calculateFitArea();
+		Rect box = calculateFitArea(coveredRects);
 		if (box == null || box.isEmpty()) {
 			return;
+		}
+		MapRendererView renderer = getMapRenderer();
+		if (renderer != null) {
+			animatedDraggingThread.stopAnimatingSync();
+			applyMapRatio(renderer, displayPositionManager.getMapRatio());
+			float halfWidth = box.width() * MARGIN_PERCENT_TO_FIT / 2;
+			float halfHeight = box.height() * MARGIN_PERCENT_TO_FIT / 2;
+			List<LatLon> fitPoints = elevationAngle < DEFAULT_ELEVATION_ANGLE ? points.get() : null;
+			if (fitRectToRendererMap(renderer, left, right, top, bottom, fitPoints, box.centerX() - halfWidth,
+					box.centerY() - halfHeight, box.centerX() + halfWidth, box.centerY() + halfHeight)) {
+				return;
+			}
 		}
 		PointF ratio = displayPositionManager.getMapRatio();
 		int dx = box.centerX() - (int) (ratio.x * view.getWidth());
@@ -1896,6 +1914,14 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		boolean ignoreRouteMenu = true;
 		fitRectToMap(tb, left, right, top, bottom, box.width(), box.height(),
 				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, null, ignoreRouteMenu);
+	}
+
+	private void applyMapRatio(@NonNull MapRendererView renderer, @NonNull PointF ratio) {
+		PointI target = new PointI((int) (ratio.x * view.getWidth()), (int) (ratio.y * view.getHeight()));
+		PointI current = renderer.getState().getFixedPixel();
+		if (current.getX() != target.getX() || current.getY() != target.getY()) {
+			renderer.setMapTarget(target, renderer.getTarget());
+		}
 	}
 
 	@Nullable
@@ -1954,7 +1980,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (points != null && !rotate && renderer != null && elevationAngle < DEFAULT_ELEVATION_ANGLE) {
 			float centerX = tb.getCenterPixelX() + dx;
 			float boxTop = tb.getCenterPixelY() + dy - tbh / 2f + tbh * (1 - border) / 2;
-			if (fitRectToTiltedMap(renderer, left, right, top, bottom, points, centerX - tbw * border / 2, boxTop,
+			if (fitRectToRendererMap(renderer, left, right, top, bottom, points, centerX - tbw * border / 2, boxTop,
 					centerX + tbw * border / 2, boxTop + tbh * border)) {
 				return;
 			}
@@ -1995,15 +2021,15 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	}
 
 	/**
-	 * Fits the points, or the rect corners, into a screen box of a tilted map. The tile box math of
+	 * Fits the points, or the rect corners, into a screen box of the renderer. The tile box math of
 	 * fitRectToMap() is flat, while on a tilted map the ground above the map target is squeezed towards the
 	 * horizon: see TiltedMapFit.
 	 *
 	 * @return false if they could not be fitted, e.g. the box is over the horizon
 	 */
-	private boolean fitRectToTiltedMap(@NonNull MapRendererView renderer, double left, double right,
-	                                   double top, double bottom, @Nullable List<LatLon> points,
-	                                   float boxLeft, float boxTop, float boxRight, float boxBottom) {
+	private boolean fitRectToRendererMap(@NonNull MapRendererView renderer, double left, double right,
+	                                     double top, double bottom, @Nullable List<LatLon> points,
+	                                     float boxLeft, float boxTop, float boxRight, float boxBottom) {
 		// The renderer has to show the map as startMoving() will move it, not in the middle of an animation
 		animatedDraggingThread.stopAnimatingSync();
 		if (Algorithms.isEmpty(points)) {
