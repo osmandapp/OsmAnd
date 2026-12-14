@@ -72,6 +72,7 @@ public abstract class BaseMapButtonsFragment extends BaseFullScreenFragment impl
 		ImageView backButton = toolbar.findViewById(R.id.back_button);
 		backButton.setOnClickListener(v -> dismiss());
 		backButton.setImageDrawable(getContentIcon(AndroidUtils.getNavigationIconResId(app)));
+		backButton.setContentDescription(getString(R.string.access_shared_string_navigate_up));
 	}
 
 	protected void setupContent(@NonNull View view) {
