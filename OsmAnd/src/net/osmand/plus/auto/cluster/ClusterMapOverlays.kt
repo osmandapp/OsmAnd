@@ -2,7 +2,6 @@ package net.osmand.plus.auto.cluster
 
 import android.graphics.PointF
 import android.os.SystemClock
-import androidx.car.app.CarContext
 import net.osmand.Location
 import net.osmand.core.jni.PointI
 import net.osmand.core.jni.TimingFunction
@@ -24,14 +23,11 @@ import kotlin.math.max
  * The map on the car's instrument cluster: it follows my location heading up, with the zoom by speed, the
  * location prediction and the camera timing of the main map, and draws my location and the route.
  *
- * Users can't change the cluster map yet, so [Settings] holds fixed values or those of the main map. The map
- * style, its settings, my location icon and the route look are those of the main map. Of the map layers only
- * my location and the route are drawn: no destination and intermediate points, tracks, favorites or POI.
+ * Users can't change the cluster map yet, so [Settings] holds fixed values. The map style, its settings,
+ * my location icon and the route look are those of the main map. Of the map layers only my location and
+ * the route are drawn: no destination and intermediate points, tracks, favorites or POI.
  */
-class ClusterMapOverlays(
-	map: SecondaryMap,
-	private val carContext: CarContext
-) : SecondaryMapOverlays(map) {
+class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 
 	/**
 	 * What the cluster map shows its own way. It is compared with the values shown on every update and only
@@ -57,16 +53,17 @@ class ClusterMapOverlays(
 	private var zoomSet = false
 
 	/**
-	 * The fixed values and those taken from the main map:
-	 * - day or night: as the car says;
-	 * - my location: at the bottom, as the cluster map always turns with the heading;
-	 * - tilt: that of the main map.
+	 * The fixed values, whatever the main map shows:
+	 * - always night, like the instruments around it;
+	 * - my location at the bottom, as the cluster map always turns with the heading;
+	 * - always in 3D, tilted like the 3D button of the main map tilts it at the zoom of the cluster map.
+	 * The map is also drawn larger than the screen density asks, see [MAP_SCALE].
 	 */
 	private fun getSettings(): Settings {
 		return Settings(
-			nightMode = carContext.isDarkMode,
+			nightMode = true,
 			myLocationRatioY = MapPosition.BOTTOM.ratioY,
-			elevationAngle = app.osmandMap.mapView.elevationAngle
+			elevationAngle = app.osmandMap.mapView.getAdjustedTiltAngle(view.zoomLevel.swigValue(), true).toFloat()
 		)
 	}
 
@@ -215,6 +212,11 @@ class ClusterMapOverlays(
 	}
 
 	companion object {
+		/**
+		 * The cluster is read at a glance from farther away than the phone, so labels and icons are drawn larger.
+		 */
+		const val MAP_SCALE = 1.5f
+
 		private const val MIN_PREDICTION_TIME_MS = 100L
 	}
 }

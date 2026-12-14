@@ -88,9 +88,9 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 	}
 
 	private fun createMap(container: SurfaceContainer) {
-		val density = container.dpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT
+		val density = container.dpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT * ClusterMapOverlays.MAP_SCALE
 		val map = SecondaryMap.create(app, container.width, container.height, density,
-			{ map -> ClusterMapOverlays(map, carContext) }, ::requestFrame)
+			::ClusterMapOverlays, ::requestFrame)
 		if (map == null) {
 			if (app.appInitializer.isAppInitializing) {
 				app.appInitializer.addOnFinishListener {
@@ -124,8 +124,9 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 	private fun drawFrame() {
 		val surface = surface?.takeIf { it.isValid } ?: return
 		val bitmap = map?.bitmap ?: return
+		// A hardware canvas aborts the process when the host takes the surface away, this one throws
 		val canvas = try {
-			surface.lockHardwareCanvas()
+			surface.lockCanvas(null)
 		} catch (e: RuntimeException) {
 			// The host may still hold the surface for a process that died, e.g. after a reinstall
 			LOG.error("Cluster surface can't be drawn", e)
