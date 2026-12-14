@@ -23,12 +23,11 @@ import androidx.lifecycle.LifecycleOwner
 import net.osmand.PlatformUtil
 import net.osmand.plus.R
 import net.osmand.plus.OsmandApplication
-import net.osmand.plus.settings.enums.MapPosition
-import net.osmand.plus.views.secondarymap.SecondaryMap
+import net.osmand.plus.views.corenative.SecondaryMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The Android Auto session of the instrument cluster: shows a [SecondaryMap] on its surface.
+ * The Android Auto session of the instrument cluster: shows a [SecondaryMap] with [ClusterMapOverlays] on its surface.
  */
 class ClusterSession : Session(), DefaultLifecycleObserver {
 
@@ -90,7 +89,8 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 
 	private fun createMap(container: SurfaceContainer) {
 		val density = container.dpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT
-		val map = SecondaryMap.create(app, container.width, container.height, density, ::getMapSettings, ::requestFrame)
+		val map = SecondaryMap.create(app, container.width, container.height, density,
+			{ map -> ClusterMapOverlays(map, carContext) }, ::requestFrame)
 		if (map == null) {
 			if (app.appInitializer.isAppInitializing) {
 				app.appInitializer.addOnFinishListener {
@@ -110,20 +110,6 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 		handler.removeCallbacks(drawFrame)
 		framePending.set(false)
 		map.release()
-	}
-
-	/**
-	 * Users can't change the cluster map yet:
-	 * - day or night: as the car says;
-	 * - my location: at the bottom, as the cluster map always turns with the heading;
-	 * - tilt: that of the main map.
-	 */
-	private fun getMapSettings(): SecondaryMap.Settings {
-		return SecondaryMap.Settings(
-			nightMode = carContext.isDarkMode,
-			myLocationRatioY = MapPosition.BOTTOM.ratioY,
-			elevationAngle = app.osmandMap.mapView.elevationAngle
-		)
 	}
 
 	/**
