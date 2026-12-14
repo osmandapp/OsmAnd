@@ -202,7 +202,7 @@ public class AddPOIAction extends SelectMapLocationAction {
 						OsmEditingPlugin p = PluginsHelper.getPlugin(OsmEditingPlugin.class);
 						if (p != null && offlineEdit) {
 							if (uploadExpected) {
-								mapActivity.getApp().showToastMessage(R.string.osm_changes_added_to_local_edits);
+								mapActivity.getApp().showToastMessage(R.string.poi_saved_to_osm_edits_upload_later);
 							}
 							List<OpenstreetmapPoint> points = p.getDBPOI().getOpenstreetmapPoints();
 							if (!points.isEmpty()) {
