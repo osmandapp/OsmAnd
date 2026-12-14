@@ -291,6 +291,74 @@ tasks.register('copyPoiCategories', Copy) {
 	into layout.buildDirectory.dir("generated/osmand/assets")
 }
 
+// Settings search index: every preference of res/xml/*.xml with its screen and string keys.
+// Keys, not texts, so the app shows them in the current locale.
+tasks.register('generateSettingsSearchIndex') {
+	def xmlDir = file("res/xml")
+	def configureMapMenu = file("src/net/osmand/plus/configmap/ConfigureMapMenu.java")
+	def renderStyle = file("../../resources/rendering_styles/default.render.xml")
+	def screenCards = fileTree("src/net/osmand/plus/views/mapwidgets/configure/dialogs/cards") { include "*.java" }
+	def widgetTypes = file("src/net/osmand/plus/views/mapwidgets/WidgetType.java")
+	def outFile = layout.buildDirectory.file("generated/osmand/assets/settings_search_index.json")
+	inputs.dir(xmlDir)
+	inputs.files(configureMapMenu, renderStyle, screenCards, widgetTypes)
+	outputs.file(outFile)
+	doLast {
+		def ns = new groovy.xml.Namespace("http://schemas.android.com/apk/res/android")
+		def appNs = new groovy.xml.Namespace("http://schemas.android.com/apk/res-auto")
+		def strKey = { v -> v?.toString()?.startsWith("@string/") ? v.toString().substring(8) : null }
+		def items = []
+		xmlDir.listFiles().findAll { it.name.endsWith(".xml") }.sort { it.name }.each { f ->
+			def root = new groovy.xml.XmlParser(false, true).parse(f)
+			if (!root.name().toString().contains("PreferenceScreen")) return
+			def screen = f.name - ".xml"
+			def screenTitle = strKey(root.attribute(ns.title))
+			root.depthFirst().each { Node n ->
+				def title = strKey(n.attribute(ns.title))
+				def summary = strKey(n.attribute(ns.summary))
+				// info, warning and description rows are not settings
+				def selectable = n.attribute(ns.selectable) != "false" &&
+						!(n.attribute(ns.layout) in ["@layout/preference_info", "@layout/preference_permission", "@layout/preference_description"])
+				if (n != root && selectable && (title || summary)) {
+					items << [screen: screen, screenTitle: screenTitle, key: n.attribute(ns.key), title: title,
+							  summary: summary, fragment: n.attribute(appNs.fragment)]
+				}
+			}
+		}
+		// Configure map is built in code: take its items (new ContextMenuItem(ID).setTitleId(R.string.x)) ...
+		def menuItems = configureMapMenu.text =~ /new ContextMenuItem\((\w+)\)\s*\.setTitleId\(R\.string\.(\w+)/
+		menuItems.each { m ->
+			items << [screen: "configure_map", screenTitle: "configure_map", key: m[1], title: m[2]]
+		}
+		// ... and the map style properties shown in its Details / Hide / Transport / Routes dialogs
+		new groovy.xml.XmlParser(false, false).parse(renderStyle).depthFirst()
+				.findAll { it instanceof Node && it.name() == "renderingProperty" }
+				.findAll { it.@category in ["details", "hide", "transport", "routes", "other"] }
+				.each { Node n ->
+					def category = n.@category == "other" ? "others" : n.@category
+					items << [screen: "configure_map", screenTitle: "configure_map", category: "rendering_category_" + category,
+							  key: n.@attr, title: "rendering_attr_" + n.@attr + "_name", summary: "rendering_attr_" + n.@attr + "_description"]
+				}
+		// Configure screen is built in code too: the titles of its cards ...
+		def skip = ["shared_string_on", "shared_string_off", "ltr_or_rtl_combine_via_slash",
+					"configure_screen_widgets_descr", "map_screen_layout_descr", "shared_string_actions",
+					"shared_string_other", "shared_string_appearance", "copy_from_other_profile", "reset_to_default"]
+		screenCards.files.sort { it.name }.collectMany { (it.text =~ /R\.string\.(\w+)/).collect { m -> m[1] } }
+				.unique().findAll { !(it in skip) }.each { title ->
+			items << [screen: "configure_screen", screenTitle: "layer_map_appearance", key: title, title: title]
+		}
+		// ... and every widget: NEXT_TURN("next_turn", R.string.title, R.string.description, ...)
+		(widgetTypes.text =~ /(?m)^\t(\w+)\("[^"]+",\s*R\.string\.(\w+),\s*R\.string\.(\w+)/).each { m ->
+			items << [screen: "configure_screen", screenTitle: "layer_map_appearance", category: "shared_string_widgets",
+					  key: m[1], title: m[2], summary: m[3]]
+		}
+		def out = outFile.get().asFile
+		out.parentFile.mkdirs()
+		out.text = groovy.json.JsonOutput.toJson(items)
+		println "Settings search index: ${items.size()} preferences -> ${out}"
+	}
+}
+
 tasks.register('copyRouteActivities', Copy) {
 	from("../../resources/poi") {
 		include "activities.json"
@@ -333,6 +401,7 @@ tasks.register('collectExternalResources') {
 			copyColorPalettes,
 			copyPoiCategories,
 			copyRouteActivities,
+			generateSettingsSearchIndex,
 			downloadWorldMiniBasemap,
 			downloadStarsDb,
 			collectTestResources,

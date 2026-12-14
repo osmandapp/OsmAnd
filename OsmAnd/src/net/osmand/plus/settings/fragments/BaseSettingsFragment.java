@@ -33,6 +33,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.preference.*;
 import androidx.preference.Preference.OnPreferenceChangeListener;
 import androidx.preference.Preference.OnPreferenceClickListener;
+import androidx.preference.PreferenceGroup;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.AppBarLayout;
@@ -65,6 +66,7 @@ import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.settings.preferences.ListPreferenceEx;
 import net.osmand.plus.settings.preferences.MultiSelectBooleanPreference;
 import net.osmand.plus.settings.preferences.SwitchPreferenceEx;
+import net.osmand.plus.settings.fragments.search.SearchResultHighlight;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
@@ -88,6 +90,8 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 
 	public static final String OPEN_CONFIG_PROFILE = "openConfigProfile";
 	public static final String OPEN_SETTINGS = "openSettings";
+	public static final String SCROLL_TO_PREFERENCE_KEY = "scroll_to_preference_key";
+	private static final long HIGHLIGHT_DELAY_MS = 300;
 	public static final String OPEN_CONFIG_ON_MAP = "openConfigOnMap";
 	public static final String MAP_CONFIG = "openMapConfigMenu";
 	public static final String SCREEN_CONFIG = "screenConfig";
@@ -165,6 +169,25 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		super.onViewCreated(view, savedInstanceState);
 		updateToolbar();
 		InsetsUtils.processInsets(this, view, null);
+		Bundle args = getArguments();
+		String scrollKey = args != null ? args.getString(SCROLL_TO_PREFERENCE_KEY) : null;
+		if (scrollKey != null) {
+			args.remove(SCROLL_TO_PREFERENCE_KEY);
+			scrollToPreference(scrollKey);
+			view.postDelayed(() -> highlightPreference(scrollKey), HIGHLIGHT_DELAY_MS);
+		}
+	}
+
+	private void highlightPreference(@NonNull String key) {
+		RecyclerView listView = getListView();
+		if (listView != null && listView.getAdapter() instanceof PreferenceGroup.PreferencePositionCallback callback) {
+			int position = callback.getPreferenceAdapterPosition(key);
+			RecyclerView.ViewHolder holder = position != RecyclerView.NO_POSITION
+					? listView.findViewHolderForAdapterPosition(position) : null;
+			if (holder != null) {
+				new SearchResultHighlight(app, isNightMode()).highlight(holder.itemView);
+			}
+		}
 	}
 
 	@Override

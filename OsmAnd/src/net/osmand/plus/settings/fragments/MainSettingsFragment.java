@@ -8,7 +8,10 @@ import static net.osmand.plus.profiles.SelectProfileBottomSheet.PROFILE_KEY_ARG;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
@@ -29,10 +32,12 @@ import net.osmand.plus.profiles.SelectProfileBottomSheet.OnSelectProfileCallback
 import net.osmand.plus.profiles.data.ProfileDataUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.fragments.profileappearance.ProfileAppearanceFragment;
+import net.osmand.plus.settings.fragments.search.SettingsSearchFragment;
 import net.osmand.plus.settings.preferences.SwitchPreferenceEx;
 import net.osmand.plus.settings.purchase.PurchasesFragment;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
+import net.osmand.plus.utils.UiUtilities;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
@@ -114,6 +119,22 @@ public class MainSettingsFragment extends BaseSettingsFragment implements OnSele
 			}
 		}
 		return super.onPreferenceChange(preference, newValue);
+	}
+
+	@Override
+	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
+		super.createToolbar(inflater, view);
+		ViewGroup container = view.findViewById(R.id.actions_container);
+		if (container != null) {
+			ImageButton searchButton = (ImageButton) UiUtilities.getInflater(view.getContext(), isNightMode())
+					.inflate(R.layout.action_button, container, false);
+			int color = AndroidUtils.getColorFromAttr(view.getContext(), R.attr.app_bar_primary_item_color);
+			searchButton.setImageDrawable(getPaintedIcon(R.drawable.ic_action_search_dark, color));
+			searchButton.setContentDescription(getString(R.string.search_settings));
+			searchButton.setOnClickListener(v -> callActivity(activity ->
+					SettingsSearchFragment.showInstance(activity.getSupportFragmentManager())));
+			container.addView(searchButton);
+		}
 	}
 
 	@Override
