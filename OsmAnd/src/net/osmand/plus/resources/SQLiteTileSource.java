@@ -31,12 +31,16 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 
 public class SQLiteTileSource implements ITileSource {
 
 	public static final String EXT = IndexConstants.SQLITE_EXT;
 	private static final Log LOG = PlatformUtil.getLog(SQLiteTileSource.class);
+	// One thread, so that two cleanups of a file never run at once
+	private static final ExecutorService CLEAR_OLD_EXECUTOR = Executors.newSingleThreadExecutor();
 
 	private static final String MIN_ZOOM = "minzoom";
 	private static final String MAX_ZOOM = "maxzoom";
@@ -608,7 +612,12 @@ public class SQLiteTileSource implements ITileSource {
 		if(db == null || db.isReadOnly()){
 			return;
 		}
-		db.execSQL("DELETE FROM tiles WHERE x = ? AND y = ? AND z = ?", new String[] {x+"", y+"", getFileZoom(zoom)+""});    //$NON-NLS-1$//$NON-NLS-2$//$NON-NLS-3$//$NON-NLS-4$
+		try {
+			db.execSQL("DELETE FROM tiles WHERE x = ? AND y = ? AND z = ?", new String[] {x+"", y+"", getFileZoom(zoom)+""});    //$NON-NLS-1$//$NON-NLS-2$//$NON-NLS-3$//$NON-NLS-4$
+		} catch (SQLException e) {
+			// Busy while closeDB() of another instance clears the expired tiles of the file
+			LOG.error("Failed to delete tile in " + file, e);
+		}
 	}
 
 	private static final int BUF_SIZE = 1024;
@@ -632,8 +641,14 @@ public class SQLiteTileSource implements ITileSource {
 		if (db == null || db.isReadOnly() || onlyReadonlyAvailable) {
 			return;
 		}
-		db.execSQL("DELETE FROM tiles");
-		db.execSQL("VACUUM");
+		try {
+			db.execSQL("DELETE FROM tiles");
+			db.execSQL("VACUUM");
+		} catch (SQLException e) {
+			// Busy while closeDB() of another instance clears the expired tiles of the file
+			LOG.error("Failed to delete tiles in " + file, e);
+			return;
+		}
 		// In WAL mode VACUUM only rewrites the database into the -wal file, the .sqlitedb
 		// keeps its size until a checkpoint truncates it.
 		checkpointWal(db);
@@ -724,12 +739,22 @@ public class SQLiteTileSource implements ITileSource {
 	
 	public synchronized void closeDB(){
 		LOG.debug("closeDB");
-		if(timeSupported) {
-			clearOld();
+		SQLiteConnection db = timeSupported ? getDatabase() : this.db;
+		this.db = null;
+		if (db == null) {
+			return;
 		}
-		if(db != null){
+		long expiration = getExpirationTimeMillis();
+		if (timeSupported && !db.isReadOnly() && expiration > 0) {
+			long expiredBefore = System.currentTimeMillis() - expiration;
+			// DELETE and VACUUM read and rewrite the whole file, seconds for a big source, and
+			// MapLayers.updateMapSource() closes the source on the main thread on every map resume
+			CLEAR_OLD_EXECUTOR.execute(() -> {
+				clearOld(db, expiredBefore);
+				db.close();
+			});
+		} else {
 			db.close();
-			db = null;
 		}
 	}
 
@@ -740,14 +765,8 @@ public class SQLiteTileSource implements ITileSource {
 		}
 	}
 
-	public void clearOld() {
-		SQLiteConnection db = getDatabase();
-		long expiration = getExpirationTimeMillis();
-		if(db == null || db.isReadOnly() || expiration <= 0){
-			return;
-		}
-		String sql = "DELETE FROM tiles WHERE time < "+
-				(System.currentTimeMillis() - expiration);
+	private void clearOld(@NonNull SQLiteConnection db, long expiredBefore) {
+		String sql = "DELETE FROM tiles WHERE time < " + expiredBefore;
 		LOG.debug(sql);
 		try {
 			db.execSQL(sql);
@@ -756,6 +775,9 @@ public class SQLiteTileSource implements ITileSource {
 			// Removing expired tiles is only a cleanup, a failed one must not crash the app
 			LOG.error("Failed to clear expired tiles in " + file, e);
 		}
+		// The next instance has the file open already, so closing this connection no longer
+		// checkpoints and deletes the -wal that VACUUM wrote the whole file into
+		checkpointWal(db);
 	}
 
 	@Override
