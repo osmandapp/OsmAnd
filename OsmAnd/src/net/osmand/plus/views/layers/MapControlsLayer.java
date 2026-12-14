@@ -373,15 +373,12 @@ public class MapControlsLayer extends OsmandMapLayer {
 		boolean nightMode = isNightModeForMapControls(drawSettings);
 
 		boolean isRoutePlanningMode = isInRoutePlanningMode();
-		boolean isRouteFollowingMode = !isRoutePlanningMode && app.getRoutingHelper().isFollowingMode();
-
-		boolean shouldShowRouteCalculationControls = isRoutePlanningMode || isRouteFollowingMode;
-		boolean isRouteDialogOpened = mapRouteInfoMenu.isVisible() || (shouldShowRouteCalculationControls && mapRouteInfoMenu.needShowMenu());
+		boolean isRouteDialogOpened = mapRouteInfoMenu.isVisible() || (isRoutePlanningMode && mapRouteInfoMenu.needShowMenu());
 		boolean showBottomMenuButtons = visibilityHelper.shouldShowBottomMenuButtons();
 
 		mapTransparencyHelper.updateTransparencySliderUi();
 
-		mapRouteInfoMenu.setVisible(shouldShowRouteCalculationControls);
+		mapRouteInfoMenu.setVisible(isRoutePlanningMode);
 
 		for (MapButton mapButton : getAllMapButtons()) {
 			mapButton.setNightMode(nightMode);
