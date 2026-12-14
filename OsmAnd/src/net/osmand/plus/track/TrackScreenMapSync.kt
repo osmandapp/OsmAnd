@@ -2,6 +2,7 @@ package net.osmand.plus.track
 
 import android.graphics.Rect
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.fragment.app.Fragment
@@ -13,12 +14,9 @@ import net.osmand.data.LatLon
 import net.osmand.data.QuadRect
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
-import net.osmand.plus.base.BaseOsmAndFragment
 import net.osmand.plus.helpers.AndroidUiHelper
 import net.osmand.plus.mapcontextmenu.other.ChartMapFollower
 import net.osmand.plus.mapcontextmenu.other.TrackDetailsMenu
-import net.osmand.plus.settings.enums.ThemeUsageContext
-import net.osmand.plus.utils.UiUtilities
 import net.osmand.plus.views.controls.MapHudLayout
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
 import net.osmand.shared.data.KQuadRect
@@ -241,8 +239,7 @@ class TrackScreenMapSync private constructor(
 
 	private fun addMapHudButton() {
 		val hud = fragment?.activity?.findViewById<MapHudLayout>(R.id.map_hud_layout) ?: return
-		val inflater = UiUtilities.getInflater(hud.context, isNightMode())
-		val container = inflater.inflate(R.layout.track_map_sync_button, hud, false)
+		val container = LayoutInflater.from(hud.context).inflate(R.layout.track_map_sync_button, hud, false)
 		val hudButton = container.findViewById<TrackMapSyncButton>(R.id.map_center_on_track) ?: return
 		hudLayout = hud
 		hudButtonContainer = container
@@ -361,7 +358,7 @@ class TrackScreenMapSync private constructor(
 	private fun bindButton(button: TrackMapSyncButton, available: BooleanSupplier?) {
 		this.button = button
 		buttonAvailable = available
-		sync.bindButton(button, isNightMode())
+		sync.bindButton(button)
 		updateButtonVisibility()
 	}
 
@@ -374,12 +371,6 @@ class TrackScreenMapSync private constructor(
 	private fun updateButtonVisibility() {
 		val button = button ?: return
 		AndroidUiHelper.updateVisibility(button, shown && sync.hasTarget(this) && buttonAvailable?.asBoolean != false)
-	}
-
-	private fun isNightMode(): Boolean {
-		val baseFragment = fragment as? BaseOsmAndFragment
-		return baseFragment?.isNightMode
-			?: app.daynightHelper.isNightMode(app.settings.applicationMode, ThemeUsageContext.MAP)
 	}
 
 	companion object {

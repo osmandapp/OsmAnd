@@ -263,8 +263,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 		requestUpdate()
 	}
 
-	fun bindButton(button: TrackMapSyncButton, nightMode: Boolean) {
-		button.setNightMode(nightMode)
+	fun bindButton(button: TrackMapSyncButton) {
 		button.contentDescription = app.getString(R.string.track_map_sync)
 		button.setOnClickListener { turnOn() }
 		mapView?.mapActivity?.mapLayers?.mapControlsLayer?.addCustomizedDefaultMapButton(button)

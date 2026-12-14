@@ -34,7 +34,6 @@ import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
-import net.osmand.plus.views.layers.MapControlsLayer.MapControlsThemeProvider;
 import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.util.MapUtils;
@@ -43,7 +42,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class TrackDetailsMenuFragment extends BaseFullScreenFragment
-		implements OsmAndLocationListener, MapControlsThemeProvider {
+		implements OsmAndLocationListener {
 
 	public static final String TAG = "TrackDetailsMenuFragment";
 
@@ -172,10 +171,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		}
 		startLocationUpdate();
 		updateBoundsChangeListener(true);
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null) {
-			mapActivity.getMapLayers().getMapControlsLayer().addThemeInfoProviderTag(TAG);
-		}
 	}
 
 	@Override
@@ -183,15 +178,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		super.onPause();
 		stopLocationUpdate();
 		updateBoundsChangeListener(false);
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null) {
-			mapActivity.getMapLayers().getMapControlsLayer().removeThemeInfoProviderTag(TAG);
-		}
-	}
-
-	@Override
-	public boolean isNightModeForMapControls() {
-		return nightMode;
 	}
 
 	@NonNull

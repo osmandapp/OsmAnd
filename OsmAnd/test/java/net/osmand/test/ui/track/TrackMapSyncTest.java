@@ -121,7 +121,7 @@ public class TrackMapSyncTest extends AndroidTest {
 			button = new TrackMapSyncButton(app);
 			button.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 			client = createClient(SHIFT_PART);
-			mapSync.bindButton(button, false);
+			mapSync.bindButton(button);
 		});
 	}
 
