@@ -8,7 +8,10 @@ import net.osmand.Location;
 import net.osmand.shared.routing.ColoringType;
 import net.osmand.util.MapUtils;
 
-class RouteRenderState {
+/**
+ * What a route was last drawn with, to rebuild it only when that changes.
+ */
+public class RouteRenderState {
 
 	private Location lastProjection = null;
 	private int startLocationIndex = -1;
