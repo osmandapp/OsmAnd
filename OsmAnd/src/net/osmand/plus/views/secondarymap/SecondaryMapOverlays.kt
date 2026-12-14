@@ -14,24 +14,23 @@ import net.osmand.core.jni.MapMarkerBuilder
 import net.osmand.core.jni.MapMarkersCollection
 import net.osmand.core.jni.Model3D
 import net.osmand.core.jni.PointI
-import net.osmand.core.jni.QVectorPointI
 import net.osmand.core.jni.SWIGTYPE_p_void
 import net.osmand.core.jni.SwigUtilities
 import net.osmand.core.jni.TimingFunction
 import net.osmand.core.jni.Utilities
-import net.osmand.core.jni.VectorLine
-import net.osmand.core.jni.VectorLineBuilder
-import net.osmand.core.jni.VectorLinesCollection
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.profiles.LocationIcon
-import net.osmand.plus.routing.RouteCalculationResult
-import net.osmand.plus.views.layers.geometry.GeometryWayDrawer
 import net.osmand.plus.utils.AndroidUtils
+import net.osmand.data.RotatedTileBox
 import net.osmand.plus.utils.NativeUtilities
+import net.osmand.plus.views.layers.RouteRenderState
+import net.osmand.plus.views.layers.geometry.RouteGeometryWay
+import net.osmand.plus.views.layers.geometry.RouteGeometryWayContext
 
 /**
- * My location and the route ahead, drawn by the renderer of a [SecondaryMap].
- * The map layers of the app are bound to the renderer of the main map and can't draw here.
+ * My location and the route, drawn by the renderer of a [SecondaryMap]. The map layers of the app are bound to
+ * the renderer of the main map, so my location is drawn here, and the route layer draws the route into a route
+ * geometry of this renderer.
  */
 class SecondaryMapOverlays(
 	private val app: OsmandApplication,
@@ -40,12 +39,12 @@ class SecondaryMapOverlays(
 ) {
 
 	private val markers = MapMarkersCollection()
-	private val lines = VectorLinesCollection()
+	private val routeGeometry = RouteGeometryWay(object : RouteGeometryWayContext(app, density) {
+		override fun getMapRenderer(): MapRendererView = view
+	})
+	private val routeRenderState = RouteRenderState()
 	private var myLocationMarker: MapMarker? = null
 	private var myLocationIconKey: SWIGTYPE_p_void? = null
-	private var routeLine: VectorLine? = null
-	private var route: RouteCalculationResult? = null
-	private var routeStartIndex = -1
 	private var settings: SecondaryMap.Settings? = null
 	private var profileKey: List<Any>? = null
 	private var lastLocation: Location? = null
@@ -54,22 +53,18 @@ class SecondaryMapOverlays(
 	private val handler = Handler(Looper.getMainLooper())
 
 	init {
-		view.addSymbolsProvider(lines)
 		view.addSymbolsProvider(markers)
 	}
 
 	fun updateSettings(settings: SecondaryMap.Settings) {
-		val oldSettings = this.settings
 		this.settings = settings
-		val line = routeLine
-		if (line != null && oldSettings != null) {
-			if (oldSettings.routeColor != settings.routeColor) {
-				line.setFillColor(NativeUtilities.createFColorARGB(settings.routeColor))
-			}
-			if (oldSettings.routeWidthDp != settings.routeWidthDp) {
-				line.setLineWidth(getRouteLineWidth(settings))
-			}
-		}
+	}
+
+	/**
+	 * Draws the route like the main map does, for the part of the map [tileBox] covers.
+	 */
+	fun updateRoute(tileBox: RotatedTileBox) {
+		app.osmandMap.mapLayers.routeLayer.drawRoute(routeGeometry, routeRenderState, tileBox)
 	}
 
 	/**
@@ -78,7 +73,6 @@ class SecondaryMapOverlays(
 	fun updateMyLocation(location: Location, location31: PointI, animationSeconds: Float) {
 		lastLocation = location
 		lastLocation31 = location31
-		updateRoute()
 		val profileKey = getProfileKey()
 		if (this.profileKey != profileKey) {
 			this.profileKey = profileKey
@@ -116,62 +110,11 @@ class SecondaryMapOverlays(
 
 	fun release() {
 		view.removeSymbolsProvider(markers)
-		view.removeSymbolsProvider(lines)
 		markers.removeAllMarkers()
-		lines.removeAllLines()
+		routeGeometry.clearRoute()
+		routeGeometry.resetSymbolProviders()
 		myLocationMarker = null
-		routeLine = null
-		route = null
 		profileKey = null
-	}
-
-	/**
-	 * Shows the route from the current position on, so the passed part disappears behind the car.
-	 */
-	private fun updateRoute() {
-		val settings = settings ?: return
-		val routingHelper = app.routingHelper
-		val route = routingHelper.route
-		val locations = route.immutableAllLocations
-		val startIndex = route.currentRoute
-		if (!routingHelper.isRouteCalculated || startIndex < 0 || locations.size - startIndex < 2) {
-			routeLine?.setIsHidden(true)
-			this.route = null
-			routeStartIndex = -1
-			return
-		}
-		if (route === this.route && startIndex == routeStartIndex) {
-			return
-		}
-		this.route = route
-		routeStartIndex = startIndex
-		val points = QVectorPointI()
-		for (i in startIndex until locations.size) {
-			val location = locations[i]
-			points.add(NativeUtilities.getPoint31FromLatLon(location.latitude, location.longitude))
-		}
-		val line = routeLine ?: createRouteLine(points, settings)
-		line.setPoints(points)
-		line.setIsHidden(false)
-	}
-
-	private fun createRouteLine(points: QVectorPointI, settings: SecondaryMap.Settings): VectorLine {
-		val line = VectorLineBuilder()
-			.setBaseOrder(app.osmandMap.mapLayers.routeLayer.baseOrder)
-			.setLineId(ROUTE_LINE_ID)
-			.setLineWidth(getRouteLineWidth(settings))
-			.setFillColor(NativeUtilities.createFColorARGB(settings.routeColor))
-			.setPoints(points)
-			.buildAndAddToCollection(lines)
-		routeLine = line
-		return line
-	}
-
-	/**
-	 * Vector lines are drawn at the scale the main map's geometry ways use.
-	 */
-	private fun getRouteLineWidth(settings: SecondaryMap.Settings): Double {
-		return (settings.routeWidthDp * density * GeometryWayDrawer.VECTOR_LINE_SCALE_COEF).toDouble()
 	}
 
 	/**
@@ -266,7 +209,6 @@ class SecondaryMapOverlays(
 
 	companion object {
 		private const val MY_LOCATION_MARKER_ID = 1
-		private const val ROUTE_LINE_ID = 1
 		private const val MODEL_3D_MAX_SIZE_DP = 6f
 	}
 }

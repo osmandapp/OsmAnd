@@ -6,8 +6,9 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import androidx.annotation.ColorInt
 import net.osmand.Location
+import net.osmand.data.RotatedTileBox
+import net.osmand.data.RotatedTileBox.RotatedTileBoxBuilder
 import net.osmand.core.android.AtlasMapRendererView
 import net.osmand.core.android.MapRendererContext
 import net.osmand.core.android.MapRendererView
@@ -44,7 +45,7 @@ class SecondaryMap private constructor(
 	private val view: AtlasMapRendererView,
 	private val width: Int,
 	private val height: Int,
-	density: Float,
+	private val density: Float,
 	private val getSettings: () -> Settings,
 	private val onFrameReady: () -> Unit
 ) {
@@ -134,6 +135,7 @@ class SecondaryMap private constructor(
 			val zoom = (view.zoom + log2(scaleFactor)).coerceIn(mapView.minZoom.toFloat(), mapView.maxZoom.toFloat())
 			cancelCameraAnimations()
 			view.setZoom(zoom)
+			overlays.updateRoute(getTileBox(view.target, zoom, view.azimuth))
 			view.requestRender()
 			lastManualZoomTime = SystemClock.uptimeMillis()
 		}
@@ -192,7 +194,9 @@ class SecondaryMap private constructor(
 			cancelCameraAnimations()
 			view.setZoom(getMainMapZoom())
 			zoomSet = true
-			view.setMapTarget(getMyLocationPixel(), NativeUtilities.getPoint31FromLatLon(mapView.latitude, mapView.longitude))
+			val target31 = NativeUtilities.getPoint31FromLatLon(mapView.latitude, mapView.longitude)
+			view.setMapTarget(getMyLocationPixel(), target31)
+			overlays.updateRoute(getTileBox(target31, view.zoom, view.azimuth))
 			view.requestRender()
 		}
 	}
@@ -225,6 +229,7 @@ class SecondaryMap private constructor(
 			zoomSet = true
 			view.setMapTarget(pixel, target31)
 			overlays.updateMyLocation(target, target31, 0f)
+			overlays.updateRoute(getTileBox(target31, view.zoom, view.azimuth))
 			view.requestRender()
 			return
 		}
@@ -244,6 +249,8 @@ class SecondaryMap private constructor(
 		}
 		view.resumeMapAnimation()
 		overlays.updateMyLocation(target, target31, seconds)
+		// Where the camera goes: the route is simplified and cut for that view
+		overlays.updateRoute(getTileBox(target31, zoom?.fullZoom() ?: view.zoom, azimuth ?: view.azimuth))
 		renderAnimationFrames()
 	}
 
@@ -289,6 +296,22 @@ class SecondaryMap private constructor(
 		)
 	}
 
+	/**
+	 * The view of this map for the code of the main map that works with tile boxes, such as the route layer.
+	 */
+	private fun getTileBox(target31: PointI, zoom: Float, azimuth: Float): RotatedTileBox {
+		val pixel = getMyLocationPixel()
+		val baseZoom = zoom.toInt()
+		return RotatedTileBoxBuilder()
+			.setLocation(MapUtils.get31LatitudeY(target31.y), MapUtils.get31LongitudeX(target31.x))
+			.setZoom(baseZoom)
+			.setZoomFloatPart((zoom - baseZoom).toDouble())
+			.setRotate(-azimuth)
+			.setPixelDimensions(width, height, pixel.x.toFloat() / width, pixel.y.toFloat() / height)
+			.density(density)
+			.build()
+	}
+
 	private fun getMainMapZoom(): Float {
 		val mapView = app.osmandMap.mapView
 		return mapView.mapRenderer?.zoom ?: (mapView.zoom + mapView.zoomFloatPart)
@@ -325,22 +348,20 @@ class SecondaryMap private constructor(
 	}
 
 	/**
-	 * Everything a the [SecondaryMap] shows its own way, in one place. Users can't choose these for a secondary map yet:
-	 * the screen that shows the map fills them with fixed values or with those of the main map. The map compares
-	 * them with the ones it shows on every update and changes only what differs.
+	 * Everything the [SecondaryMap] shows its own way, in one place. Users can't choose these for a secondary map
+	 * yet: the screen that shows the map fills them with fixed values or with those of the main map. The map
+	 * compares them with the ones it shows on every update and changes only what differs.
 	 *
-	 * The map style, its settings and my location icon are always those of the main map. Of the map layers only
-	 * my location and the route are drawn: no destination and intermediate points, tracks, favorites, POI, turn
-	 * arrows on the route or other layers of the main map.
+	 * The map style, its settings, my location icon and the route look are always those of the main map. Of the
+	 * map layers only my location and the route are drawn: no destination and intermediate points, tracks,
+	 * favorites, POI or other layers of the main map.
 	 */
 	data class Settings(
 		val nightMode: Boolean,
 		/** Where my location is kept, as a ratio of the visible area height. */
 		val myLocationRatioY: Float,
 		/** The tilt of the map, 90 degrees shows it flat. */
-		val elevationAngle: Float,
-		@ColorInt val routeColor: Int,
-		val routeWidthDp: Float
+		val elevationAngle: Float
 	)
 
 	companion object {

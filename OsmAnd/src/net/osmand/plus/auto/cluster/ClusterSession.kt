@@ -18,7 +18,6 @@ import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.NavigationTemplate
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import net.osmand.PlatformUtil
@@ -117,19 +116,13 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 	 * Users can't change the cluster map yet:
 	 * - day or night: as the car says;
 	 * - my location: at the bottom, as the cluster map always turns with the heading;
-	 * - tilt: that of the main map;
-	 * - route color and width: those of the main map, from the route appearance of the profile.
+	 * - tilt: that of the main map.
 	 */
 	private fun getMapSettings(): SecondaryMap.Settings {
-		val mapView = app.osmandMap.mapView
-		val routeLayer = app.osmandMap.mapLayers.routeLayer
-		val routeColor = routeLayer.routeLineColor
 		return SecondaryMap.Settings(
 			nightMode = carContext.isDarkMode,
 			myLocationRatioY = MapPosition.BOTTOM.ratioY,
-			elevationAngle = mapView.elevationAngle,
-			routeColor = if (routeColor != 0) routeColor else ContextCompat.getColor(app, R.color.nav_track),
-			routeWidthDp = routeLayer.routeLineWidthDp
+			elevationAngle = app.osmandMap.mapView.elevationAngle
 		)
 	}
 

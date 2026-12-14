@@ -34,7 +34,7 @@ import java.util.List;
 public class GeometryWayDrawer<T extends GeometryWayContext> {
 
 	protected static final int LINE_ID = 1;
-	public static final float VECTOR_LINE_SCALE_COEF = 2.0f;
+	private static final float VECTOR_LINE_SCALE_COEF = 2.0f;
 	private static final Log log = PlatformUtil.getLog(GeometryWayDrawer.class);
 
 	private final T context;
