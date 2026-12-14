@@ -7,17 +7,13 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
-import com.google.android.material.snackbar.Snackbar;
-
-import net.osmand.plus.R;
 import net.osmand.plus.mapmarkers.adapters.FavouritesGroupsAdapter;
 import net.osmand.plus.mapmarkers.adapters.GroupsAdapter;
-import net.osmand.plus.myplaces.favorites.FavoriteFolderFormatter;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavoritesListener;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
+import net.osmand.plus.myplaces.favorites.dialogs.FavoriteFolderAppearance;
 import net.osmand.plus.utils.AndroidUtils;
-import net.osmand.plus.utils.UiUtilities;
 
 public class AddFavouritesGroupBottomSheetDialogFragment extends AddGroupBottomSheetDialogFragment {
 
@@ -60,23 +56,14 @@ public class AddFavouritesGroupBottomSheetDialogFragment extends AddGroupBottomS
 		FavoriteGroup favoriteGroup = favouritesHelper.getFavoriteGroups().get(position - 1);
 		if (!app.getFavoriteFolderVisibility().isVisible(favoriteGroup.getName())) {
 			String shownParent = favouritesHelper.updateFolderVisibility(favoriteGroup.getName(), true, true, false);
-			if (shownParent != null) {
-				showParentShownSnackbar(shownParent);
+			Fragment fragment = getParentFragment();
+			View view = fragment != null ? fragment.getView() : null;
+			if (shownParent != null && view != null) {
+				new FavoriteFolderAppearance(app).showParentShownSnackbar(view, shownParent, nightMode);
 			}
 		}
 		app.getMapMarkersHelper().addOrEnableGroup(favoriteGroup);
 		dismiss();
-	}
-
-	private void showParentShownSnackbar(@NonNull String parentPath) {
-		Fragment fragment = getParentFragment();
-		View view = fragment != null ? fragment.getView() : null;
-		if (view != null) {
-			String folderName = FavoriteFolderFormatter.getBreadcrumb(app, parentPath);
-			Snackbar snackbar = Snackbar.make(view, getString(R.string.favorite_parent_folder_shown, folderName), Snackbar.LENGTH_LONG);
-			UiUtilities.setupSnackbar(snackbar, nightMode);
-			snackbar.show();
-		}
 	}
 
 	public static void showInstance(@NonNull FragmentManager childFragmentManager) {

@@ -1,8 +1,5 @@
 package net.osmand.plus.myplaces.favorites.dialogs;
 
-import static net.osmand.plus.utils.ColorUtilities.getColor;
-
-import android.graphics.Typeface;
 import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
@@ -19,16 +16,14 @@ import net.osmand.plus.myplaces.favorites.FavoriteFolder;
 import net.osmand.plus.myplaces.favorites.FavoriteFolderFormatter;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.dialogs.FavoriteFoldersAdapter.FavoriteAdapterListener;
-import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.utils.ColorUtilities;
-import net.osmand.plus.utils.FontCache;
-import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.UiUtilities;
 
 public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 
 	protected final OsmandApplication app;
 	protected final UiUtilities uiUtilities;
+	private final FavoriteFolderAppearance appearance;
 
 	protected final TextView title;
 	protected final TextView description;
@@ -46,6 +41,7 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		this.nightMode = nightMode;
 		app = (OsmandApplication) view.getContext().getApplicationContext().getApplicationContext();
 		uiUtilities = app.getUIUtilities();
+		appearance = new FavoriteFolderAppearance(app);
 
 		title = view.findViewById(R.id.title);
 		description = view.findViewById(R.id.description);
@@ -75,8 +71,9 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		menuButton.setOnClickListener(v -> listener.onActionButtonClick(group, menuButton));
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, group.getName()));
-		description.setText(GpxUiHelper.getFavoriteFolderDescription(app, group));
-		bindAppearance(group, app.getFavoriteFolderVisibility().isVisible(group.getName()));
+		boolean visible = app.getFavoriteFolderVisibility().isVisible(group.getName());
+		description.setText(appearance.getDescription(group.getTimeModified(), group.getPoints().size(), visible));
+		bindAppearance(group, visible);
 		AndroidUiHelper.updateVisibility(divider, showDivider);
 		AndroidUiHelper.updateVisibility(fullDivider, showFullDivider);
 
@@ -106,44 +103,13 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 	}
 
 	private void bindAppearance(@Nullable FavoriteGroup group, boolean visible) {
-		title.setMaxLines(2);
-		if (visible) {
-			title.setTypeface(FontCache.getNormalFont());
-		} else {
-			title.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
-		}
-		int color = group == null || group.getColor() == 0 ? getColor(app, R.color.color_favorite) : group.getColor();
-		int hiddenColor = ColorUtilities.getDefaultIconColor(app, nightMode);
-		if (group != null && group.isPinned()) {
-			icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_folder_pin, visible ? color : hiddenColor));
-		} else if (visible) {
-			icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_folder, color));
-		} else {
-			icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_folder_hidden, hiddenColor));
-		}
+		appearance.bindTitleAndIcon(title, icon, group, visible, nightMode);
 	}
 
 	@NonNull
 	private String getFolderDescription(@NonNull FavoriteFolder folder) {
-		long lastModified = folder.getSubtreeLastModified();
-		int pointsCount = folder.getSubtreePointsCount();
-
-		String empty = app.getString(R.string.shared_string_empty);
-		String numberOfPoints = pointsCount > 0
-				? app.getString(R.string.gpx_selection_number_of_points, String.valueOf(pointsCount))
-				: empty;
-		String description;
-		if (lastModified > 0) {
-			String formattedDate = OsmAndFormatter.getFormattedDate(app, lastModified);
-			description = app.getString(R.string.ltr_or_rtl_combine_via_comma, formattedDate, numberOfPoints);
-		} else {
-			description = numberOfPoints;
-		}
-		if (!app.getFavoriteFolderVisibility().isVisible(folder.getFullPath())) {
-			String hidden = app.getString(R.string.shared_string_hidden);
-			return app.getString(R.string.ltr_or_rtl_combine_via_bold_point, hidden, description);
-		}
-		return description;
+		boolean visible = app.getFavoriteFolderVisibility().isVisible(folder.getFullPath());
+		return appearance.getDescription(folder.getSubtreeLastModified(), folder.getSubtreePointsCount(), visible);
 	}
 
 	public void bindSelectionMode(boolean selectionMode, @NonNull FavoriteAdapterListener listener, @NonNull FavoriteGroup favoriteFolder) {
