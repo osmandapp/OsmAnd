@@ -5442,4 +5442,6 @@
     <string name="storage_unavailable_cloud_description">A felhőszinkronizálás szünetel, mivel elinduláskor az adatmappa nem volt elérhető. Állítsa helyre a hozzáférést, majd indítsa újra az OsmAnd alkalmazást.</string>
     <string name="gps_status_reset_app_choice">Megjegyzett alkalmazás visszaállítása</string>
     <string name="vessel_parameters">Hajóméretek</string>
+    <string name="poi_saved_to_osm_edits_upload_later">A POI el lett mentve az OSM-szerkesztésekbe. Később feltöltheti az OSM-re.</string>
+    <string name="astro_city_time_utc_offset">%1$s idő (%2$s)</string>
 </resources>
