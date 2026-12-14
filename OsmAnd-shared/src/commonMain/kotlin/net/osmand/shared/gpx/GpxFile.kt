@@ -743,6 +743,32 @@ class GpxFile : GpxExtensions {
 		getExtensionsToWrite()["split_type"] = gpxSplitType
 	}
 
+	/** Ordered data types shown above each split label, e.g. "altitude,speed"; null means the plain label. */
+	fun getSplitLabels(): String? {
+		return extensions?.get("split_labels")
+	}
+
+	fun setSplitLabels(splitLabels: String?) {
+		if (splitLabels.isNullOrEmpty()) {
+			getExtensionsToWrite().remove("split_labels")
+		} else {
+			getExtensionsToWrite()["split_labels"] = splitLabels
+		}
+	}
+
+	/** What the coloured split label itself shows, e.g. "number"; null means the default of the split type. */
+	fun getSplitLabelMain(): String? {
+		return extensions?.get("split_label_main")
+	}
+
+	fun setSplitLabelMain(labelMain: String?) {
+		if (labelMain.isNullOrEmpty()) {
+			getExtensionsToWrite().remove("split_label_main")
+		} else {
+			getExtensionsToWrite()["split_label_main"] = labelMain
+		}
+	}
+
 	fun getSplitInterval(): Double {
 		val splitIntervalStr = extensions?.get("split_interval")
 		return splitIntervalStr?.toDoubleOrNull() ?: 0.0

@@ -38,6 +38,8 @@ enum class GpxParameter(
 	FILE_CREATION_TIME("fileCreationTime", "bigint", Long::class, -1L, false),
 	SPLIT_TYPE("splitType", "int", Int::class, 0, false),
 	SPLIT_INTERVAL("splitInterval", "double", Double::class, 0.0, false),
+	SPLIT_LABELS("splitLabels", "TEXT", String::class, null, false),
+	SPLIT_LABEL_MAIN("splitLabelMain", "TEXT", String::class, null, false),
 	API_IMPORTED("apiImported", "int", Boolean::class, false, false),
 	WPT_CATEGORY_NAMES("wptCategoryNames", "TEXT", String::class, null, true),
 	SHOW_AS_MARKERS("showAsMarkers", "int", Boolean::class, false, false),
@@ -180,7 +182,7 @@ enum class GpxParameter(
 
 		private val APPEARANCE_PARAMETERS = listOf(
 			COLOR, WIDTH, COLORING_TYPE, SHOW_ARROWS, LINE_STYLE,
-			SHOW_START_FINISH, SPLIT_TYPE, SPLIT_INTERVAL,
+			SHOW_START_FINISH, SPLIT_TYPE, SPLIT_INTERVAL, SPLIT_LABELS, SPLIT_LABEL_MAIN,
 			TRACK_3D_LINE_POSITION_TYPE, TRACK_VISUALIZATION_TYPE, TRACK_3D_WALL_COLORING_TYPE, COLOR_PALETTE
 		)
 

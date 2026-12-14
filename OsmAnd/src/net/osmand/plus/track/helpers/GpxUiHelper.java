@@ -768,6 +768,8 @@ public class GpxUiHelper {
 		gpxFile.setShowStartFinish(helper.requireParameter(item, SHOW_START_FINISH));
 		gpxFile.setSplitInterval(helper.requireParameter(item, SPLIT_INTERVAL));
 		gpxFile.setSplitType(GpxSplitType.getSplitTypeByTypeId(helper.requireParameter(item, SPLIT_TYPE)).getTypeName());
+		gpxFile.setSplitLabels(helper.getParameter(item, SPLIT_LABELS));
+		gpxFile.setSplitLabelMain(helper.getParameter(item, SPLIT_LABEL_MAIN));
 		String visualizationType = helper.getParameter(item, TRACK_VISUALIZATION_TYPE);
 		if (visualizationType != null) {
 			gpxFile.set3DVisualizationType(visualizationType);

@@ -241,7 +241,7 @@ object GpxDbUtils {
 		if (oldVersion < 33) {
 			db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
 		}
-		if (oldVersion < 37) {
+		if (oldVersion < 39) { // 38-39: splitLabels and splitLabelMain joined the appearance columns
 			db.execSQL("DROP TRIGGER IF EXISTS $GPX_APPEARANCE_TRIGGER")
 			db.execSQL("DROP TRIGGER IF EXISTS $GPX_DIR_APPEARANCE_TRIGGER")
 			db.execSQL(getCreateAppearanceTriggerQuery(GPX_TABLE_NAME, GPX_APPEARANCE_TRIGGER))

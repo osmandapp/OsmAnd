@@ -15,6 +15,8 @@ import static net.osmand.shared.gpx.GpxParameter.LINE_STYLE;
 import static net.osmand.shared.gpx.GpxParameter.SHOW_ARROWS;
 import static net.osmand.shared.gpx.GpxParameter.SHOW_START_FINISH;
 import static net.osmand.shared.gpx.GpxParameter.SPLIT_INTERVAL;
+import static net.osmand.shared.gpx.GpxParameter.SPLIT_LABELS;
+import static net.osmand.shared.gpx.GpxParameter.SPLIT_LABEL_MAIN;
 import static net.osmand.shared.gpx.GpxParameter.SPLIT_TYPE;
 import static net.osmand.shared.gpx.GpxParameter.TRACK_3D_LINE_POSITION_TYPE;
 import static net.osmand.shared.gpx.GpxParameter.TRACK_3D_WALL_COLORING_TYPE;
@@ -65,6 +67,8 @@ public class TrackDrawInfo {
 	private static final String TRACK_COLORING_TYPE = "track_coloring_type";
 	private static final String TRACK_COLOR = "track_color";
 	private static final String TRACK_SPLIT_TYPE = "track_split_type";
+	private static final String TRACK_SPLIT_LABELS = "track_split_labels";
+	private static final String TRACK_SPLIT_LABEL_MAIN = "track_split_label_main";
 	private static final String TRACK_SPLIT_INTERVAL = "track_split_interval";
 	private static final String TRACK_JOIN_SEGMENTS = "track_join_segments";
 	private static final String TRACK_SHOW_ARROWS = "track_show_arrows";
@@ -87,6 +91,10 @@ public class TrackDrawInfo {
 	private Integer color;
 	private int splitType;
 	private double splitInterval;
+	@Nullable
+	private String splitLabels;
+	@Nullable
+	private String splitLabelMain;
 	private boolean joinSegments;
 	private boolean showArrows;
 	private GpxLineStyleType lineStyleType = GpxLineStyleType.SOLID;
@@ -158,6 +166,8 @@ public class TrackDrawInfo {
 		routeInfoAttribute = ColoringType.Companion.getRouteInfoAttribute(type);
 		splitType = helper.requireParameter(item, SPLIT_TYPE);
 		splitInterval = helper.requireParameter(item, SPLIT_INTERVAL);
+		splitLabels = helper.getParameter(item, SPLIT_LABELS);
+		splitLabelMain = helper.getParameter(item, SPLIT_LABEL_MAIN);
 		joinSegments = helper.requireParameter(item, JOIN_SEGMENTS);
 		showArrows = helper.requireParameter(item, SHOW_ARROWS);
 		lineStyleType = GpxLineStyleType.Companion.getLineStyleType(helper.requireParameter(item, LINE_STYLE));
@@ -253,6 +263,24 @@ public class TrackDrawInfo {
 
 	public void setSplitType(int splitType) {
 		this.splitType = splitType;
+	}
+
+	@Nullable
+	public String getSplitLabels() {
+		return splitLabels;
+	}
+
+	public void setSplitLabels(@Nullable String splitLabels) {
+		this.splitLabels = splitLabels;
+	}
+
+	@Nullable
+	public String getSplitLabelMain() {
+		return splitLabelMain;
+	}
+
+	public void setSplitLabelMain(@Nullable String splitLabelMain) {
+		this.splitLabelMain = splitLabelMain;
 	}
 
 	public double getSplitInterval() {
@@ -404,6 +432,8 @@ public class TrackDrawInfo {
 			showStartFinish = gpxFile.isShowStartFinish();
 			splitInterval = gpxFile.getSplitInterval();
 			splitType = GpxSplitType.getSplitTypeByName(gpxFile.getSplitType()).getType();
+			splitLabels = gpxFile.getSplitLabels();
+			splitLabelMain = gpxFile.getSplitLabelMain();
 			coloringType = ColoringType.Companion.requireValueOf(TRACK, gpxFile.getColoringType());
 			String savedGradientColorName = gpxFile.getGradientColorPalette();
 			gradientColorName = !Algorithms.isEmpty(savedGradientColorName) ? savedGradientColorName : PaletteConstants.DEFAULT_NAME ;
@@ -422,6 +452,8 @@ public class TrackDrawInfo {
 		color = bundle.containsKey(TRACK_COLOR) ? bundle.getInt(TRACK_COLOR) : null;
 		splitType = bundle.getInt(TRACK_SPLIT_TYPE);
 		splitInterval = bundle.getDouble(TRACK_SPLIT_INTERVAL);
+		splitLabels = bundle.getString(TRACK_SPLIT_LABELS);
+		splitLabelMain = bundle.getString(TRACK_SPLIT_LABEL_MAIN);
 		joinSegments = bundle.getBoolean(TRACK_JOIN_SEGMENTS);
 		showArrows = bundle.getBoolean(TRACK_SHOW_ARROWS);
 		lineStyleType = AndroidUtils.getSerializable(bundle, TRACK_LINE_STYLE, GpxLineStyleType.class);
@@ -443,6 +475,8 @@ public class TrackDrawInfo {
 		bundle.putString(TRACK_COLORING_TYPE, coloringType != null ? coloringType.getName(routeInfoAttribute) : "");
 		bundle.putInt(TRACK_SPLIT_TYPE, splitType);
 		bundle.putDouble(TRACK_SPLIT_INTERVAL, splitInterval);
+		bundle.putString(TRACK_SPLIT_LABELS, splitLabels);
+		bundle.putString(TRACK_SPLIT_LABEL_MAIN, splitLabelMain);
 		bundle.putBoolean(TRACK_JOIN_SEGMENTS, joinSegments);
 		bundle.putBoolean(TRACK_SHOW_ARROWS, showArrows);
 		bundle.putSerializable(TRACK_LINE_STYLE, getLineStyleType());
