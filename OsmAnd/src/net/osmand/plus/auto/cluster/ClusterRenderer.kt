@@ -18,14 +18,13 @@ import androidx.core.content.ContextCompat
 import net.osmand.PlatformUtil
 import net.osmand.plus.R
 import net.osmand.plus.OsmandApplication
-import net.osmand.plus.settings.backend.OsmandSettings
 import net.osmand.plus.settings.enums.MapPosition
 import net.osmand.plus.views.secondarymap.SecondaryMap
 import net.osmand.plus.views.secondarymap.SecondaryMapSettings
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Shows a [SecondaryMap] on the instrument cluster surface, with the cluster's own tilt and position of my location.
+ * Shows a [SecondaryMap] on the instrument cluster surface.
  */
 class ClusterRenderer(
 	private val carContext: CarContext,
@@ -113,20 +112,18 @@ class ClusterRenderer(
 	/**
 	 * Users can't change the cluster map yet:
 	 * - day or night: as the car says;
-	 * - my location: at the bottom, as the cluster map always turns with the heading, or in the center when
-	 *   [OsmandSettings.CLUSTER_POSITION_PLACEMENT_ON_MAP] says so (it follows the main map until it is set);
-	 * - tilt: [OsmandSettings.CLUSTER_MAP_ELEVATION], the tilt of the Android Auto map until it is set;
+	 * - my location: at the bottom, as the cluster map always turns with the heading;
+	 * - tilt: that of the main map;
 	 * - route color and width: those of the main map, from the route appearance of the profile.
 	 */
 	private fun getMapSettings(): SecondaryMapSettings {
-		val settings = app.settings
-		val center = settings.CLUSTER_POSITION_PLACEMENT_ON_MAP.get() == OsmandSettings.POSITION_PLACEMENT_CENTER
+		val mapView = app.osmandMap.mapView
 		val routeLayer = app.osmandMap.mapLayers.routeLayer
 		val routeColor = routeLayer.routeLineColor
 		return SecondaryMapSettings(
 			nightMode = carContext.isDarkMode,
-			myLocationRatioY = (if (center) MapPosition.CENTER else MapPosition.BOTTOM).ratioY,
-			elevationAngle = settings.CLUSTER_MAP_ELEVATION.get(),
+			myLocationRatioY = MapPosition.BOTTOM.ratioY,
+			elevationAngle = mapView.elevationAngle,
 			routeColor = if (routeColor != 0) routeColor else ContextCompat.getColor(app, R.color.nav_track),
 			routeWidthDp = routeLayer.routeLineWidthDp
 		)
