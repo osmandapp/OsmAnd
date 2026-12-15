@@ -729,7 +729,7 @@ public class FavouritesHelper {
 			if (old != null) {
 				old.getPoints().remove(p);
 			}
-			FavoriteGroup pg = getOrCreateMoveTargetGroup(p, old);
+			FavoriteGroup pg = getOrCreateMoveTargetGroup(p);
 			p.setVisible(pg.isVisible());
 			if (SpecialPointType.PARKING == p.getSpecialPointType()) {
 				p.setColor(ContextCompat.getColor(app, R.color.parking_icon_background));
@@ -760,7 +760,7 @@ public class FavouritesHelper {
 					old.getPoints().remove(point);
 				}
 				point.setCategory(newCategory);
-				FavoriteGroup pg = getOrCreateMoveTargetGroup(point, old);
+				FavoriteGroup pg = getOrCreateMoveTargetGroup(point);
 				// IMPORTANT: Move may change colour and shape, never the icon (#16507)
 				point.setVisible(pg.isVisible());
 				if (SpecialPointType.PARKING == point.getSpecialPointType()) {
@@ -1473,10 +1473,10 @@ public class FavouritesHelper {
 	}
 
 	@NonNull
-	private FavoriteGroup getOrCreateMoveTargetGroup(@NonNull FavouritePoint point, @Nullable FavoriteGroup source) {
+	private FavoriteGroup getOrCreateMoveTargetGroup(@NonNull FavouritePoint point) {
 		String category = point.getCategory();
 		if (!flatGroups.containsKey(category)) {
-			point.setVisible(folderVisibility.getOwnFlagForNewFolder(category, source));
+			point.setVisible(folderVisibility.getOwnFlagForNewFolder(category, point.isVisible()));
 		}
 		return getOrCreateGroup(point);
 	}

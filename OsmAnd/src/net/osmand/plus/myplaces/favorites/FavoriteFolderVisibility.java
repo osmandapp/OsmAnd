@@ -158,16 +158,16 @@ public final class FavoriteFolderVisibility {
 		helper.updateLastModifiedTime();
 	}
 
-	boolean getOwnFlagForNewFolder(@NonNull String category, @Nullable FavoriteGroup source) {
+	boolean getOwnFlagForNewFolder(@NonNull String category, boolean ownFlag) {
 		String path = normalize(category);
 		FavoriteGroup variant = getFolderGroups().byPath().get(path);
 		if (variant != null) {
 			return variant.isVisible();
 		}
-		if (!path.isEmpty() && helper.getFavoriteFolder(path) != null) {
+		if (!Algorithms.isEmpty(path) && helper.getFavoriteFolder(path) != null) {
 			return true;
 		}
-		return source == null || source.isVisible();
+		return ownFlag;
 	}
 
 	@NonNull

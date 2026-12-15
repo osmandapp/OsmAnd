@@ -159,6 +159,33 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
+	fun movedFavoriteKeepsItsOwnFlagUnlessTheFolderHasOne() {
+		addPoint("alpha", "$prefix/Mix")
+		addPoint("bravo", "$prefix/Mix")
+		findPoint("bravo").isVisible = false
+		helper.editFavouritesGroup(listOf(findPoint("bravo")), "$prefix/New")
+		assertPointOwnVisible("bravo", false)
+		assertOwnVisible("$prefix/New", false)
+		assertPointVisible("alpha", true)
+
+		addPoint("h", "$prefix/H")
+		helper.updateFolderVisibility("$prefix/H", false, false)
+		addPoint("q", "$prefix/V/Q")
+		helper.editFavouritesGroup(listOf(findPoint("h")), "$prefix/V")
+		assertOwnVisible("$prefix/V", true)
+		assertPointsVisible(true, "h", "q")
+
+		helper.addFavoriteGroup("$prefix/T/", 0)
+		addPoint("t", "$prefix/T/")
+		addPoint("x", "$prefix/T/X")
+		helper.updateFolderVisibility("$prefix/T", false, false)
+		addPoint("m", "$prefix/M")
+		helper.editFavouritesGroup(listOf(findPoint("m")), "$prefix/T")
+		assertOwnVisible("$prefix/T", false)
+		assertPointsVisible(false, "m", "x")
+	}
+
+	@Test
 	fun importedFolderFlagAppliesToItsFavoritesAfterRestart() {
 		createTree()
 		for (visible in listOf(false, true)) {
@@ -302,27 +329,12 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
-	fun addedAndMovedFavoritesTakeVisibilityOfTheirFolder() {
+	fun addedFavoriteTakesVisibilityOfItsFolder() {
 		createTree()
-		addPoint("a2", folderA)
-		addPoint("q", "$prefix/V/Q")
 		helper.updateFolderVisibility(folderA, false, false)
 
 		val point = addPoint("new", folderB)
 		assertFalse(app.favoriteFolderVisibility.isShown(point))
-
-		// Into a new folder: a favorite hidden only by a parent stays visible, one of a hidden folder stays hidden
-		helper.editFavouritesGroup(listOf(findPoint("d")), "$prefix/W")
-		assertOwnVisible("$prefix/W", true)
-		assertPointVisible("d", true)
-		helper.editFavouritesGroup(listOf(findPoint("a")), "$prefix/H")
-		assertOwnVisible("$prefix/H", false)
-		assertPointVisible("a", false)
-
-		// Into a folder that has only subfolders: it gets a visible group, so the subfolders stay visible
-		helper.editFavouritesGroup(listOf(findPoint("a2")), "$prefix/V")
-		assertOwnVisible("$prefix/V", true)
-		assertPointsVisible(true, "a2", "q")
 
 		helper.updateFolderVisibility(folderA, true, false)
 		assertTrue(app.favoriteFolderVisibility.isShown(point))
@@ -389,13 +401,6 @@ class FavoriteFolderVisibilityTest {
 		helper.updateFolderVisibility("$prefix/T", true, false)
 		assertPointsVisible(true, "t", "x")
 		assertNull(helper.getGroup("$prefix/T"))
-
-		// A favorite moved into the same folder takes its flag
-		helper.updateFolderVisibility("$prefix/T", false, false)
-		addPoint("m", "$prefix/M")
-		helper.editFavouritesGroup(listOf(findPoint("m")), "$prefix/T")
-		assertOwnVisible("$prefix/T", false)
-		assertPointsVisible(false, "m", "x")
 	}
 
 	@Test
