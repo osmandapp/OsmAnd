@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.OrganizedTracksViewHolder;
 import net.osmand.shared.gpx.TrackItem;
 import net.osmand.plus.configmap.tracks.viewholders.EmptyFolderLoadingTracksViewHolder;
@@ -49,6 +50,7 @@ import net.osmand.plus.utils.UpdateLocationUtils.UpdateLocationViewCache;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 
@@ -67,6 +69,8 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	public static final int TYPE_EMPTY_FOLDER_LOADING = 11;
 	public static final int TYPE_ORGANIZED_TRACKS = 12;
 	public static final int TYPE_FREE_BACKUP_CARD = 13;
+
+	private static final float DISABLED_ITEM_ALPHA = 0.5f;
 
 	private final OsmandApplication app;
 	private final FragmentActivity activity;
@@ -93,6 +97,8 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	private TracksSortMode sortMode;
 	private boolean selectionMode;
 	private boolean shouldShowFolder;
+	@Nullable
+	private Predicate<Object> itemEnabledFilter;
 
 	public TrackFoldersAdapter(@NonNull FragmentActivity activity, boolean nightMode, @Nullable TrackFolder selectedFolder) {
 		this.activity = activity;
@@ -121,6 +127,13 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 
 	public void setShouldShowFolder(boolean shouldShowFolder) {
 		this.shouldShowFolder = shouldShowFolder;
+	}
+
+	/**
+	 * Rows the filter rejects are dimmed and do not react to taps; every row then also hides its options button.
+	 */
+	public void setItemEnabledFilter(@Nullable Predicate<Object> itemEnabledFilter) {
+		this.itemEnabledFilter = itemEnabledFilter;
 	}
 
 	public void setSortTracksListener(@Nullable SortTracksListener sortListener) {
@@ -291,6 +304,12 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 			viewHolder.bindView((SmartFolder) items.get(position), lastItem);
 		} else if (holder instanceof TrackFreeBackupCardViewHolder viewHolder) {
 			viewHolder.bindView();
+		}
+		if (itemEnabledFilter != null) {
+			boolean enabled = itemEnabledFilter.test(items.get(position));
+			holder.itemView.setEnabled(enabled);
+			holder.itemView.setAlpha(enabled ? 1f : DISABLED_ITEM_ALPHA);
+			AndroidUiHelper.updateVisibility(holder.itemView.findViewById(R.id.menu_button), false);
 		}
 	}
 

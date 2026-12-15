@@ -42,6 +42,6 @@ enum TrackFolderOption {
 
 	@NonNull
 	public static TrackFolderOption[] getAvailableOptions() {
-		return new TrackFolderOption[] {SHOW_ALL_TRACKS, shared_string_rename, CHANGE_APPEARANCE, EXPORT, DELETE_FOLDER};
+		return new TrackFolderOption[] {SHOW_ALL_TRACKS, shared_string_rename, CHANGE_APPEARANCE, EXPORT, MOVE, DELETE_FOLDER};
 	}
 }
