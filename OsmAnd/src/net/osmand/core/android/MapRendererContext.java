@@ -57,6 +57,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.function.Consumer;
 
 /**
  * Context container and utility class for MapRendererView and derivatives.
@@ -197,6 +198,10 @@ public class MapRendererContext {
 	@NonNull
 	public MapRendererContext createSecondaryContext(float density) {
 		MapRendererContext context = new MapRendererContext(app, density);
+		// Online tiles are a layer of the main map only: the other screens show the offline map instead of nothing
+		context.providerType = ProviderType.MAIN;
+		context.geoTiffCollection = getGeoTiffCollection();
+		context.highlight3dObjects.putAll(highlight3dObjects);
 		context.setupObfMap(new MapStylesCollection(), obfsCollections);
 		secondaryContexts = CollectionUtils.addToList(secondaryContexts, context);
 		return context;
@@ -218,6 +223,16 @@ public class MapRendererContext {
 	private void recreateSecondaryProviders() {
 		for (MapRendererContext context : secondaryContexts) {
 			context.recreateRasterAndSymbolsProvider(context.providerType);
+		}
+	}
+
+	/**
+	 * Applies a change of the relief, 3D or sun settings to this map and to the maps on other screens.
+	 */
+	private void applyToAll(@NonNull Consumer<MapRendererContext> change) {
+		change.accept(this);
+		for (MapRendererContext context : secondaryContexts) {
+			change.accept(context);
 		}
 	}
 
@@ -319,7 +334,7 @@ public class MapRendererContext {
 			setMapBackgroundColor();
 		}
 		setSkyAndFogColors();
-		updateShadows();
+		applyShadows();
 		PluginsHelper.updateMapPresentationEnvironment(this);
 	}
 
@@ -448,7 +463,7 @@ public class MapRendererContext {
 		if (updateMapPrimitivesProvider(providerType)) {
 			updateObfMapRasterLayerProvider(mapPrimitivesProvider, providerType);
 			updateOrRemoveObfMapSymbolsProvider(mapPrimitivesProvider, providerType);
-			recreate3DObjectsProvider();
+			setup3DObjectsProvider();
 			this.providerType = providerType;
 		}
 	}
@@ -518,6 +533,10 @@ public class MapRendererContext {
 	}
 
 	public void recreateHeightmapProvider() {
+		applyToAll(MapRendererContext::setupHeightmapProvider);
+	}
+
+	private void setupHeightmapProvider() {
 		MapRendererView mapRendererView = this.mapRendererView;
 		if (mapRendererView != null) {
 			SRTMPlugin srtmPlugin = PluginsHelper.getActivePlugin(SRTMPlugin.class);
@@ -536,10 +555,12 @@ public class MapRendererContext {
 	}
 
 	public void resetHeightmapProvider() {
-		MapRendererView mapRendererView = this.mapRendererView;
-		if (mapRendererView != null) {
-			mapRendererView.resetElevationDataProvider();
-		}
+		applyToAll(context -> {
+			MapRendererView mapRendererView = context.mapRendererView;
+			if (mapRendererView != null) {
+				mapRendererView.resetElevationDataProvider();
+			}
+		});
 	}
 
 	private void updateObfMapRasterLayerProvider(@NonNull MapPrimitivesProvider mapPrimitivesProvider,
@@ -612,24 +633,28 @@ public class MapRendererContext {
 			cachedReferenceTileSize = getReferenceTileSize();
 			((AtlasMapRendererView) mapRendererView).setReferenceTileSizeOnScreenInPixels(cachedReferenceTileSize);
 		}
-		updateElevationConfiguration();
-		updateSunPosition();
-		updateShadows();
+		applyElevationConfiguration();
+		applySunPosition();
+		applyShadows();
 
 		if (obfMapRasterLayerProvider != null) {
 			mapRendererView.resetMapLayerProvider(providerType.layerIndex);
 			mapRendererView.setMapLayerProvider(providerType.layerIndex, obfMapRasterLayerProvider);
 		}
 
-		recreate3DObjectsProvider();
+		setup3DObjectsProvider();
 		if (obfMapSymbolsProvider != null) {
 			mapRendererView.addSymbolsProvider(providerType.symbolsSectionIndex, obfMapSymbolsProvider);
 		}
-		recreateHeightmapProvider();
+		setupHeightmapProvider();
 		setMapBackgroundColor();
 	}
 
 	public void recreate3DObjectsProvider() {
+		applyToAll(MapRendererContext::setup3DObjectsProvider);
+	}
+
+	private void setup3DObjectsProvider() {
 		MapRendererView mapRendererView = this.mapRendererView;
 		if (mapRendererView != null) {
 			if (mapPrimitivesProvider == null) {
@@ -663,11 +688,13 @@ public class MapRendererContext {
 	}
 
 	public void reset3DObjectsProvider() {
-		MapRendererView mapRendererView = this.mapRendererView;
-		if (mapRendererView != null) {
-			mapRendererView.resetMap3DObjectsProvider();
-		}
-		map3DObjectsProvider = null;
+		applyToAll(context -> {
+			MapRendererView mapRendererView = context.mapRendererView;
+			if (mapRendererView != null) {
+				mapRendererView.resetMap3DObjectsProvider();
+			}
+			context.map3DObjectsProvider = null;
+		});
 	}
 
 	@Nullable
@@ -682,6 +709,10 @@ public class MapRendererContext {
 	}
 
 	public void add3DObjectColor(@NonNull LatLon latLon, int color) {
+		applyToAll(context -> context.addOwn3DObjectColor(latLon, color));
+	}
+
+	private void addOwn3DObjectColor(@NonNull LatLon latLon, int color) {
 		MapRendererView mapRenderer = this.mapRendererView;
 		if (mapRenderer != null && add3DObjectColor(mapRenderer, latLon, color)) {
 			highlight3dObjects.put(latLon, color);
@@ -689,6 +720,10 @@ public class MapRendererContext {
 	}
 
 	public void remove3DObjectColor(@NonNull LatLon latLon) {
+		applyToAll(context -> context.removeOwn3DObjectColor(latLon));
+	}
+
+	private void removeOwn3DObjectColor(@NonNull LatLon latLon) {
 		MapRendererView mapRenderer = this.mapRendererView;
 		if (mapRenderer != null) {
 			PointI pointI = NativeUtilities.getPoint31FromLatLon(latLon);
@@ -699,6 +734,10 @@ public class MapRendererContext {
 	}
 
 	public void updateShadows() {
+		applyToAll(MapRendererContext::applyShadows);
+	}
+
+	private void applyShadows() {
 		MapRendererView mapRendererView = this.mapRendererView;
 		if (mapRendererView != null) {
 			// as Terrain shadows, sun shadows are off while the Hillshade layer shades the relief
@@ -713,6 +752,10 @@ public class MapRendererContext {
 	 * computes it for a moment and follows the map; Manual gives it the angles.
 	 */
 	public void updateSunPosition() {
+		applyToAll(MapRendererContext::applySunPosition);
+	}
+
+	private void applySunPosition() {
 		MapRendererView mapRendererView = this.mapRendererView;
 		SRTMPlugin plugin = PluginsHelper.getPlugin(SRTMPlugin.class);
 		if (mapRendererView == null || plugin == null) {
@@ -733,6 +776,10 @@ public class MapRendererContext {
 	}
 
 	public void updateElevationConfiguration() {
+		applyToAll(MapRendererContext::applyElevationConfiguration);
+	}
+
+	private void applyElevationConfiguration() {
 		MapRendererView mapRendererView = this.mapRendererView;
 		if (mapRendererView == null) {
 			return;
@@ -752,10 +799,14 @@ public class MapRendererContext {
 	}
 
 	public void updateVerticalExaggerationScale() {
-		MapRendererView mapRendererView = this.mapRendererView;
 		SRTMPlugin plugin = PluginsHelper.getPlugin(SRTMPlugin.class);
-		if (mapRendererView != null && plugin != null) {
-			mapRendererView.setElevationScaleFactor(plugin.getVerticalExaggerationScale());
+		if (plugin != null) {
+			applyToAll(context -> {
+				MapRendererView mapRendererView = context.mapRendererView;
+				if (mapRendererView != null) {
+					mapRendererView.setElevationScaleFactor(plugin.getVerticalExaggerationScale());
+				}
+			});
 		}
 	}
 

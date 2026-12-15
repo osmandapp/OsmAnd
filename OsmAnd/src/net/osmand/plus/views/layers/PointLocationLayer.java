@@ -134,10 +134,24 @@ public class PointLocationLayer extends OsmandMapLayer
 		NONE,
 	}
 
-	private static class CoreMapMarker {
+	/**
+	 * My location on an OpenGL map: as a 3D model or as a flat icon, with the key of the icon to turn it.
+	 * Also used by the maps on other screens, such as the car's instrument cluster.
+	 */
+	public static class CoreMapMarker {
 		private MapMarker marker;
 		private SWIGTYPE_p_void onSurfaceIconKey;
 		private SWIGTYPE_p_void onSurfaceHeadingIconKey;
+
+		@NonNull
+		public MapMarker getMarker() {
+			return marker;
+		}
+
+		@Nullable
+		public SWIGTYPE_p_void getOnSurfaceIconKey() {
+			return onSurfaceIconKey;
+		}
 
 		public static CoreMapMarker createAndAddToCollection(@NonNull Context ctx, @Nullable MapMarkersCollection markersCollection,
 		                                                     int id, int baseOrder, @Nullable LayerDrawable icon, @Nullable Model3D model3D,
@@ -958,39 +972,46 @@ public class PointLocationLayer extends OsmandMapLayer
 
 	@NonNull
 	private String getLocationIconName(@NonNull ApplicationMode appMode) {
-		boolean hasMapRenderer = hasMapRenderer();
 		String locationIconName = appMode.getLocationIcon();
-		if (hasMapRenderer && LocationIcon.isModelRepresented(locationIconName)) {
-			locationIconName = LocationIcon.fromName(locationIconName).getRepresented3DModelKey();
-		}
-		if (!locationIconName.equals(brokenLocationModelName)) {
+		if (!getModelName(locationIconName, hasMapRenderer()).equals(brokenLocationModelName)) {
 			brokenLocationModelName = null;
 		}
-		boolean forceUseDefault = LocationIcon.isModel(locationIconName)
-				&& (!hasMapRenderer || locationIconName.equals(brokenLocationModelName));
-		return forceUseDefault
-				? getDefaultIcon(locationIconName, LocationIcon.STATIC_DEFAULT.name())
-				: locationIconName;
+		return getIconName(locationIconName, LocationIcon.STATIC_DEFAULT, hasMapRenderer(), brokenLocationModelName);
 	}
 
 	@NonNull
 	private String getNavigationIconName(@NonNull ApplicationMode appMode) {
-		boolean hasMapRenderer = hasMapRenderer();
 		String navigationIconName = appMode.getNavigationIcon();
-		if (hasMapRenderer && LocationIcon.isModelRepresented(navigationIconName)) {
-			navigationIconName = LocationIcon.fromName(navigationIconName).getRepresented3DModelKey();
-		}
-		if (!navigationIconName.equals(brokenNavigationModelName)) {
+		if (!getModelName(navigationIconName, hasMapRenderer()).equals(brokenNavigationModelName)) {
 			brokenNavigationModelName = null;
 		}
-		boolean forceUseDefault = LocationIcon.isModel(navigationIconName)
-				&& (!hasMapRenderer || navigationIconName.equals(brokenNavigationModelName));
-		return forceUseDefault
-				? getDefaultIcon(navigationIconName, LocationIcon.MOVEMENT_DEFAULT.name())
-				: navigationIconName;
+		return getIconName(navigationIconName, LocationIcon.MOVEMENT_DEFAULT, hasMapRenderer(), brokenNavigationModelName);
 	}
 
-	private String getDefaultIcon(@NonNull String iconName, @NonNull String defaultIconName) {
+	/**
+	 * What my location is drawn with for the profile's {@code iconName}: the 3D model an icon stands for on an
+	 * OpenGL map, or a flat icon instead of a model that can't be drawn: without OpenGL or when it is
+	 * {@code brokenModelName}.
+	 */
+	@NonNull
+	public static String getIconName(@NonNull String iconName, @NonNull LocationIcon defaultIcon,
+	                                 boolean hasMapRenderer, @Nullable String brokenModelName) {
+		String modelName = getModelName(iconName, hasMapRenderer);
+		boolean forceUseDefault = LocationIcon.isModel(modelName)
+				&& (!hasMapRenderer || modelName.equals(brokenModelName));
+		return forceUseDefault ? getDefaultIcon(modelName, defaultIcon.name()) : modelName;
+	}
+
+	@NonNull
+	private static String getModelName(@NonNull String iconName, boolean hasMapRenderer) {
+		if (hasMapRenderer && LocationIcon.isModelRepresented(iconName)) {
+			return LocationIcon.fromName(iconName).getRepresented3DModelKey();
+		}
+		return iconName;
+	}
+
+	@NonNull
+	private static String getDefaultIcon(@NonNull String iconName, @NonNull String defaultIconName) {
 		String defaultIcon = defaultIconName;
 		if (LocationIcon.isDefaultModel(iconName)) {
 			String iconForDefaultModel = LocationIcon.getIconForDefaultModel(iconName);
