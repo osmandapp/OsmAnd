@@ -78,6 +78,7 @@ import net.osmand.plus.download.IndexItem;
 import net.osmand.plus.feedback.RateUsState;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.OsmandBackupAgent;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.inapp.InAppPurchases.InAppPurchase.PurchaseOrigin;
 import net.osmand.plus.inapp.InAppPurchases.InAppSubscription.SubscriptionState;
 import net.osmand.plus.keyevent.InputDevicePreferences;
@@ -991,7 +992,7 @@ public class OsmandSettings {
 	public final CommonPreference<DataSourceType> WIKI_DATA_SOURCE_TYPE = new EnumStringPreference<>(this, "wiki_data_source_type", DataSourceType.ONLINE, DataSourceType.values()) {
 		@Override
 		public DataSourceType getProfileDefaultValue(@Nullable ApplicationMode mode) {
-			boolean paidVersion = Version.isPaidVersion(getContext());
+			boolean paidVersion = InAppPurchaseUtils.isPaidVersion(getContext());
 			return paidVersion ? DataSourceType.OFFLINE : DataSourceType.ONLINE;
 		}
 	}.makeGlobal().makeShared();

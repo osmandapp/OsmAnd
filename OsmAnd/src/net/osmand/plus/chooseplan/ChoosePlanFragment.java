@@ -261,10 +261,7 @@ public class ChoosePlanFragment extends BasePurchaseDialogFragment implements Ca
 
 		boolean osmandPlusApp = !Version.isFreeVersion(app);
 		boolean subscribedToMaps = InAppPurchaseUtils.isMapsPlusAvailable(app, false);
-		boolean fullVersionInAppPurchased = InAppPurchaseUtils.isFullVersionAvailable(app, false);
-
-		boolean hasFullVersion = osmandPlusApp || fullVersionInAppPurchased;
-		boolean mapsPlusPurchased = subscribedToMaps || hasFullVersion;
+		boolean mapsPlusPurchased = subscribedToMaps || InAppPurchaseUtils.hasFullVersion(app);
 		boolean available = !mapsPlusPurchased && selectedFeature.isAvailableInMapsPlus() && Version.isInAppPurchaseSupported();
 
 		iconId = available ? R.drawable.ic_action_osmand_maps_plus : R.drawable.ic_action_osmand_maps_plus_desaturated;
