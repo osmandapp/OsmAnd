@@ -177,11 +177,11 @@
     <string name="shared_string_accessibility">Προσβασιμότητα</string>
     <string name="rendering_out_of_memory">Δεν υπάρχει αρκετή υπολογιστική μνήμη για να εμφανιστεί η επιλεγμένη περιοχή</string>
     <string name="offline_edition">Επεξεργασία χωρίς διαδίκτυο</string>
-    <string name="offline_edition_descr">Αν η επεξεργασία έκτος σύνδεσης είναι ενεργοποιημένη, οι αλλαγές σας θα αποθηκεύτουν τοπικά πρώτα και μεταφωρτοθούν με αίτημα, διαφορετικά οι αλλαγές θα μεταφωρτοθούν άμεσα.</string>
+    <string name="offline_edition_descr">Αν η επεξεργασία έκτος σύνδεσης είναι ενεργοποιημένη, οι αλλαγές σας θα αποθηκεύτουν τοπικά πρώτα και θα μεταφορτωθούν με αίτημα, διαφορετικά οι αλλαγές θα μεταφορτωθούν άμεσα.</string>
     <string name="local_openstreetmap_uploading">Γίνεται μεταφόρτωση…</string>
-    <string name="local_openstreetmap_were_uploaded">{0} ΣΕ/Οι σημειώσεις απεστάλησαν</string>
-    <string name="local_openstreetmap_uploadall">Αποστολή όλων</string>
-    <string name="local_openstreetmap_upload">Αποστολή επεξεργασίας στο OSM</string>
+    <string name="local_openstreetmap_were_uploaded">{0} ΣΕ/σημειώσεις ανέβηκαν</string>
+    <string name="local_openstreetmap_uploadall">Ανέβασμα όλων</string>
+    <string name="local_openstreetmap_upload">Ανέβασμα επεξεργασίας στο OSM</string>
     <string name="live_monitoring_interval_descr">Καθορίστε το διάστημα της ιχνηλάτησης στο διαδίκτυο.</string>
     <string name="live_monitoring_interval">Διάστημα ιχνογράφησης με διαδίκτυο</string>
     <string name="live_monitoring_url">Διαδικτυακή διεύθυνση ιχνηλάτησης με διαδίκτυο</string>
@@ -237,7 +237,7 @@
     <string name="context_menu_item_search">Αναζήτηση στην περιοχή</string>
     <string name="route_successfully_saved_at">Η διαδρομή αποθηκεύτηκε ως \'%1$s\'.</string>
     <string name="file_with_name_already_exist">Υπάρχει ήδη αρχείο με το ίδιο όνομα.</string>
-    <string name="local_index_items_uploaded">%1$d από %2$d αντικείμενο(α) απεστάλησαν.</string>
+    <string name="local_index_items_uploaded">%1$d από %2$d αντικείμενο(α) ανέβηκαν.</string>
     <string name="favorite_delete_multiple">Διαγραφή %1$d Αγαπημένα και %2$d ομάδες Αγαπημένων;</string>
     <string name="shared_string_name">Όνομα</string>
     <string name="favourites_edit_dialog_category">Κατηγορία</string>
@@ -401,8 +401,8 @@
     <string name="shared_string_ok">Εντάξει</string>
     <string name="hello">Εφαρμογή πλοήγησης OsmAnd</string>
     <string name="favorite">Αγαπημένο</string>
-    <string name="uploading_data">Αποστολή δεδομένων…</string>
-    <string name="uploading">Αποστολή…</string>
+    <string name="uploading_data">Γίνεται μεταφόρτωση δεδομένων…</string>
+    <string name="uploading">Γίνεται μεταφόρτωση…</string>
     <string name="search_nothing_found">Δε βρέθηκε τίποτα</string>
     <string name="searching">Αναζήτηση…</string>
     <string name="searching_address">Αναζήτηση διεύθυνσης…</string>
@@ -1317,7 +1317,7 @@
     <string name="routing_attr_allow_motorway_description">Να επιτρέπονται οι αυτοκινητόδρομοι.</string>
     <string name="search_map_hint">Πόλη ή περιοχή</string>
     <string name="route_roundabout_short">Πάρτε την %1$d έξοδο και πηγαίνετε</string>
-    <string name="upload_poi">Ανεβάστε ΣΕ</string>
+    <string name="upload_poi">Ανέβασμα ΣΕ</string>
     <string name="route_calculation">Υπολογισμός διαδρομής</string>
     <string name="gpx_no_tracks_title">Δεν έχετε ακόμα αρχεία ιχνών</string>
     <string name="gpx_no_tracks_title_folder">Μπορείτε επίσης να προσθέσετε αρχεία ιχνών στον φάκελο</string>
@@ -1461,8 +1461,8 @@
     <string name="shared_string_read_more">Περισσότερα</string>
     <string name="select_voice_provider_descr">Επιλέξτε ή λάβετε φωνητική καθοδήγηση στη γλώσσα σας.</string>
     <string name="shared_string_upload">Ανέβασμα</string>
-    <string name="failed_to_upload">Αδυναμία αποστολής</string>
-    <string name="poi_deleted_localy">Τα ΣΕ θα διαγραφούν μόλις στείλετε τις αλλαγές σας</string>
+    <string name="failed_to_upload">Αδυναμία ανεβάσματος</string>
+    <string name="poi_deleted_localy">Τα ΣΕ θα διαγραφούν μόλις ανεβάσετε τις αλλαγές σας</string>
     <string name="only_download_over_wifi">Λήψη μόνο με Wi-Fi</string>
     <string name="add_time_span">Προσθήκη χρονικού διαστήματος</string>
     <string name="road_blocked">Αποκλεισμένος δρόμος</string>
@@ -1725,7 +1725,7 @@
     <string name="user_hates_app_get_feedback">Πείτε μας γιατί.</string>
     <string name="user_hates_app_get_feedback_long">Παρακαλούμε, πέστε μας τις προτάσεις σας.</string>
     <string name="delete_change">Διαγραφή αλλαγής</string>
-    <string name="successfully_uploaded_pattern">Ανέβασμα {0}/{1}</string>
+    <string name="successfully_uploaded_pattern">Ανέβηκαν {0}/{1}</string>
     <string name="try_again">Ξαναδοκιμάστε</string>
     <string name="error_message_pattern">Σφάλμα: {0}</string>
     <string name="dahboard_options_dialog_title">Διαμόρφωση πίνακα εργαλείων</string>
@@ -2359,7 +2359,7 @@
     <string name="accessibility_announce">Αναγγελία</string>
     <string name="plugin_global_prefs_info">Αυτές οι ρυθμίσεις πρόσθετου είναι καθολικές, και εφαρμόζονται σε όλα τα προφίλ</string>
     <string name="osm_editing">Επεξεργασία OSM</string>
-    <string name="osm_edits_view_descr">Προβολή όλων των επεξεργασιών σας ή των σφαλμάτων OSM που δεν έχουν αποσταλεί ακόμα στο %1$s. Οι σταλμένες αλλαγές δεν θα εμφανίζονται πια.</string>
+    <string name="osm_edits_view_descr">Προβολή όλων των επεξεργασιών σας ή των σφαλμάτων OSM που δεν έχουν ανέβει ακόμα στο %1$s. Οι ήδη ανεβασμένες αλλαγές δεν θα εμφανίζονται πια.</string>
     <string name="app_mode_osm">OSM</string>
     <string name="live_monitoring_adress">Ηλ. διεύθυνση</string>
     <string name="monitoring_notification">Εμφάνιση κουμπιού \'Εγγραφή\' στις Ειδοποιήσεις</string>
@@ -2740,7 +2740,7 @@
     <string name="show_gpx">Ίχνη</string>
     <string name="simulation_constant_mode_title">Σταθερή ταχύτητα</string>
     <string name="points_selection_descr">Κλείσιμο και απώλεια όλων των αλλαγών;</string>
-    <string name="upload_to_openstreetmap">Μεταφόρτωση στο OpenStreetMap</string>
+    <string name="upload_to_openstreetmap">Ανέβασμα στο OpenStreetMap</string>
     <string name="edit_track">Επεξεργασία ίχνους</string>
     <string name="select_folder_descr">Επιλογή φακέλου ή δημιουργία νέου</string>
     <string name="use_dev_url">Χρήση dev.openstreetmap.org</string>
@@ -3595,7 +3595,7 @@
     <string name="redeem_promo_code">Εξαργύρωση προωθητικού κωδικού</string>
     <string name="backup_data">Αντίγραφο ασφαλείας δεδομένων</string>
     <string name="delete_all_confirmation">Ναι, διαγραφή όλων</string>
-    <string name="upload_all">Μεταφόρτωση όλων</string>
+    <string name="upload_all">Ανέβασμα όλων</string>
     <string name="cloud_recent_changes">Αλλαγές</string>
     <string name="routing_attr_freeride_policy_only_if_necessary_name">Μόνο αν είναι απαραίτητο</string>
     <string name="set_up_backup">Διαμόρφωση αντίγραφου ασφαλείας</string>
@@ -5358,4 +5358,6 @@
     <string name="storage_unavailable_title">Φάκελος δεδομένων μη διαθέσιμος</string>
     <string name="gps_status_reset_app_choice">Επαναφορά απομνημονευμένης εφαρμογής</string>
     <string name="vessel_parameters">Παράμετροι σκάφους</string>
+    <string name="poi_saved_to_osm_edits_upload_later">Το ΣΕ αποθηκεύτηκε στις επεξεργασίες OSM. Μπορείτε να το ανεβάσετε αργότερα.</string>
+    <string name="astro_city_time_utc_offset">Ώρα %1$s (%2$s)</string>
 </resources>
