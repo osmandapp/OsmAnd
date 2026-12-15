@@ -204,7 +204,7 @@ Short means up to about 120 characters (2–3 lines). The summary shows the expl
 
 ### Profile settings
 
-- A setting about the user, not the vehicle or activity (languages, images, notifications, storage), is global: no profile in the app bar, no question.
+- A global setting (dialogs and notifications, storage, history) has no profile in the app bar and asks nothing.
 - A profile setting is saved to the profile shown in the app bar. Nothing asks which profile before saving.
 - After a single change (switch, list choice), a snackbar names the profile and offers **Apply to all profiles**. After a slider or typed value, no snackbar.
 - The ⋮ menu of every profile screen has **Apply this screen to all profiles**, so a missed snackbar is not a dead end.
