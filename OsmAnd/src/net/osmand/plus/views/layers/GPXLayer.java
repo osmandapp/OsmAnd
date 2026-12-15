@@ -316,6 +316,13 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 
 	@Override
 	public void onDraw(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
+		LatLon highlightedPoint = trackChartPoints != null ? trackChartPoints.getHighlightedPoint() : null;
+		if (!hasMapRenderer() && highlightedPoint != null && tileBox.getZoom() >= START_ZOOM) {
+			// Drawn over the buffer image, so it stays above favorites and other icons
+			canvas.rotate(-tileBox.getRotate(), tileBox.getCenterPixelX(), tileBox.getCenterPixelY());
+			chartPointsHelper.drawHighlightedPoint(highlightedPoint, canvas, tileBox);
+			canvas.rotate(tileBox.getRotate(), tileBox.getCenterPixelX(), tileBox.getCenterPixelY());
+		}
 	}
 
 	@Override
@@ -1036,10 +1043,6 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 					int pointColor = selected ? getPointColor(wpt, fileColor) : disabledColor;
 					drawBigPoint(canvas, wpt, pointColor, x, y, pair.second, textScale);
 				}
-			}
-			if (trackChartPoints != null && trackChartPoints.getHighlightedPoint() != null) {
-				LatLon highlightedPoint = trackChartPoints.getHighlightedPoint();
-				chartPointsHelper.drawHighlightedPoint(highlightedPoint, canvas, tileBox);
 			}
 			this.fullObjectsLatLon = fullObjectsLatLon;
 			this.smallObjectsLatLon = smallObjectsLatLon;
