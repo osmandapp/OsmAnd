@@ -146,6 +146,20 @@ public class SelectedPointBottomSheetDialogFragment extends MenuBottomSheetDialo
 				.create();
 		items.add(trimRouteAfter);
 
+		BaseBottomSheetItem cutAfter = new SimpleBottomSheetItem.Builder()
+				.setIcon(getContentIcon(R.drawable.ic_action_trim_right))
+				.setTitle(getString(R.string.plan_route_cut_after))
+				.setLayoutId(R.layout.bottom_sheet_item_simple_pad_32dp)
+				.setOnClickListener(v -> {
+					if (getTargetFragment() instanceof SelectedPointFragmentListener listener) {
+						listener.onCutAfter();
+					}
+					dismiss();
+				})
+				.setDisabled(editingCtx.getSelectedPointPosition() > editingCtx.getPointsCount() - 3)
+				.create();
+		items.add(cutAfter);
+
 		if (editingCtx.isFirstPointSelected(true)) {
 			// skip
 		} else if (editingCtx.isLastPointSelected(true)) {
@@ -335,6 +349,8 @@ public class SelectedPointBottomSheetDialogFragment extends MenuBottomSheetDialo
 		void onTrimRouteBefore();
 
 		void onTrimRouteAfter();
+
+		void onCutAfter();
 
 		void onSplitPointsAfter();
 

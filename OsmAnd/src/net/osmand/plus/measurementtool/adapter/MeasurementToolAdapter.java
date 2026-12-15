@@ -34,6 +34,8 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 	private List<WptPt> points;
 	private MeasurementAdapterListener listener;
 	private boolean nightMode;
+	private int cutStartPosition = -1;
+	private int cutEndPosition = -1;
 	private static final String BULLET = "   •   ";
 
 	public MeasurementToolAdapter(MapActivity mapActivity, List<WptPt> points) {
@@ -122,8 +124,18 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 		} else {
 			holder.speed.setText("");
 		}
-		holder.deleteBtn.setImageDrawable(iconsCache.getIcon(R.drawable.ic_action_remove_dark,
-				ColorUtilities.getDefaultIconColorId(nightMode)));
+		if (cutStartPosition != -1) {
+			boolean selectable = pos > cutStartPosition && pos < points.size() - 1;
+			boolean selected = pos > cutStartPosition && pos < cutEndPosition;
+			holder.deleteBtn.setVisibility(selectable ? View.VISIBLE : View.INVISIBLE);
+			holder.deleteBtn.setImageDrawable(selected
+					? iconsCache.getIcon(R.drawable.ic_check_box_dark, ColorUtilities.getActiveColorId(nightMode))
+					: iconsCache.getIcon(R.drawable.ic_check_box_outline_dark, ColorUtilities.getDefaultIconColorId(nightMode)));
+		} else {
+			holder.deleteBtn.setVisibility(View.VISIBLE);
+			holder.deleteBtn.setImageDrawable(iconsCache.getIcon(R.drawable.ic_action_remove_dark,
+					ColorUtilities.getDefaultIconColorId(nightMode)));
+		}
 		holder.deleteBtn.setOnClickListener(view -> listener.onRemoveClick(holder.getAdapterPosition()));
 		holder.itemView.setOnClickListener(view -> listener.onItemClick(holder.getAdapterPosition()));
 	}
@@ -133,6 +145,11 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 		l.setLatitude(lat);
 		l.setLongitude(lon);
 		return l;
+	}
+
+	public void setCutRange(int cutStartPosition, int cutEndPosition) {
+		this.cutStartPosition = cutStartPosition;
+		this.cutEndPosition = cutEndPosition;
 	}
 
 	public void setPoints(@NonNull List<WptPt> points) {
