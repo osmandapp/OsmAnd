@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver.OnGlobalLayoutListener;
 
 import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
@@ -123,8 +124,26 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	private void setupCategoryNameEditText() {
 		if (Algorithms.isEmpty(groupName) || isCategoryExists(groupName)) {
 			nameEdit.requestFocus();
-			AndroidUtils.softKeyboardDelayed(requireActivity(), nameEdit);
+			showKeyboardOnOpen();
 		}
+	}
+
+	/**
+	 * The name field is connected to the input method only after its first layout in the window.
+	 * showSoftInput() posted from onCreateView() runs before that and is dropped
+	 * ("Ignoring showSoftInput() as view is not served"), so the keyboard never opened.
+	 */
+	private void showKeyboardOnOpen() {
+		nameEdit.getViewTreeObserver().addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
+			@Override
+			public void onGlobalLayout() {
+				nameEdit.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+				FragmentActivity activity = getActivity();
+				if (activity != null && nameEdit.hasFocus()) {
+					AndroidUtils.softKeyboardDelayed(activity, nameEdit);
+				}
+			}
+		});
 	}
 
 	protected abstract void addNewGroup();
