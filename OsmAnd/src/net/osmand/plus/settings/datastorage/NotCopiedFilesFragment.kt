@@ -56,7 +56,7 @@ class NotCopiedFilesFragment : BaseFullScreenDialogFragment() {
 
 		val groups: ViewGroup = view.findViewById(R.id.groups)
 		val iconColor = AndroidUtils.getColorFromAttr(view.context, R.attr.colorOnSurfaceVariant)
-		val folders = files.sortedBy { it.path.lowercase() }.groupBy { it.folder }
+		val folders = files.sortedWith(compareBy({ it.folder.lowercase() }, { it.name.lowercase() })).groupBy { it.folder }
 		for ((folder, folderFiles) in folders) {
 			val header = GroupHeaderView(view.context)
 			header.setTitle(folder.ifEmpty { "/" })
