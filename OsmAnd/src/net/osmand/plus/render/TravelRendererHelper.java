@@ -29,6 +29,7 @@ import net.osmand.plus.render.RendererRegistry.RendererEventListener;
 import net.osmand.plus.resources.ResourceManager;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
+import net.osmand.plus.views.OsmandMap;
 import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.render.RenderingRule;
 import net.osmand.render.RenderingRulesStorage;
@@ -39,6 +40,7 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class TravelRendererHelper implements RendererEventListener {
 
@@ -68,7 +71,7 @@ public class TravelRendererHelper implements RendererEventListener {
 	private final Map<String, CommonPreference<Boolean>> filesVisibilityProperties = new LinkedHashMap<>();
 	private StateChangedListener<Boolean> fileVisibilityPropertiesListener;
 	private final List<OnFileVisibilityChangeListener> fileVisibilityListeners = new ArrayList<>();
-	private final Map<String, CommonPreference<Boolean>> routeTypesProps = new LinkedHashMap<>();
+	private final Map<String, CommonPreference<Boolean>> routeTypesProps = new ConcurrentHashMap<>();
 	private final Map<String, CommonPreference<Boolean>> routePointCategoriesProps = new LinkedHashMap<>();
 
 	private PoiUIFilter routeArticleFilter;
@@ -160,6 +163,57 @@ public class TravelRendererHelper implements RendererEventListener {
 		}
 		if (renderedChanged) {
 			app.getRendererRegistry().updateRenderer(renderer);
+		}
+		updateMapRendererStyle();
+	}
+
+	/**
+	 * The OpenGL renderer loads its style from XML and never sees the rules that
+	 * {@link #updateRouteTypeVisibility} adds to the Java {@link RenderingRulesStorage}.
+	 * This builds the same rules as a style that depends on the selected one,
+	 * or returns null when no travel route type is hidden.
+	 */
+	@Nullable
+	public String createHiddenRouteTypesStyle(@NonNull String name, @NonNull String parentStyle) {
+		List<String> hiddenTypes = new ArrayList<>();
+		if (getRouteTracksProperty().get()) {
+			for (Map.Entry<String, CommonPreference<Boolean>> entry : routeTypesProps.entrySet()) {
+				if (!entry.getValue().get()) {
+					hiddenTypes.add(entry.getKey().replace(ROUTE_ACTIVITY_TYPE + "_", ""));
+				}
+			}
+			if (hiddenTypes.isEmpty()) {
+				return null;
+			}
+			Collections.sort(hiddenTypes);
+		}
+		StringBuilder cases = new StringBuilder();
+		for (String value : new String[] {"segment", "point"}) {
+			if (hiddenTypes.isEmpty()) {
+				appendHiddenRouteCase(cases, value, null);
+			} else {
+				for (String type : hiddenTypes) {
+					appendHiddenRouteCase(cases, value, type);
+				}
+			}
+		}
+		return "<renderingStyle name=\"" + name + "\" depends=\"" + parentStyle + "\" version=\"1\">\n"
+				+ "<order>\n<switch>\n" + cases + "</switch>\n</order>\n"
+				+ "</renderingStyle>\n";
+	}
+
+	private void appendHiddenRouteCase(@NonNull StringBuilder cases, @NonNull String value, @Nullable String type) {
+		cases.append("<case tag=\"route\" value=\"").append(value).append('"');
+		if (type != null) {
+			cases.append(" additional=\"").append(ROUTE_ACTIVITY_TYPE).append('=').append(type).append('"');
+		}
+		cases.append(" order=\"-1\"/>\n");
+	}
+
+	private void updateMapRendererStyle() {
+		OsmandMap osmandMap = app.getOsmandMap();
+		if (osmandMap != null && osmandMap.getMapView().hasMapRenderer()) {
+			osmandMap.getMapView().updateMapSettings(true, null);
 		}
 	}
 
@@ -378,6 +432,7 @@ public class TravelRendererHelper implements RendererEventListener {
 
 		if (changed && cloneStorage) {
 			app.getRendererRegistry().updateRenderer(storage);
+			updateMapRendererStyle();
 		}
 		return changed;
 	}
