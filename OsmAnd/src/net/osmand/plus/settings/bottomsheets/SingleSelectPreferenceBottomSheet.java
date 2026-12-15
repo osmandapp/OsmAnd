@@ -83,7 +83,7 @@ public class SingleSelectPreferenceBottomSheet extends BasePreferenceBottomSheet
 						@Override
 						public void onClick(View v) {
 							selectedEntryIndex = (int) preferenceItem[0].getTag();
-							updateItems();
+							applySelectedValue();
 						}
 					})
 					.create();
@@ -109,19 +109,14 @@ public class SingleSelectPreferenceBottomSheet extends BasePreferenceBottomSheet
 		return R.string.shared_string_cancel;
 	}
 
-	@Override
-	protected int getRightBottomButtonTextId() {
-		return R.string.shared_string_apply;
-	}
-
-	@Override
-	protected void onRightBottomButtonClick() {
+	private void applySelectedValue() {
 		if (listPreference == null) {
 			dismiss();
 			return;
 		}
 		Object[] entryValues = listPreference.getEntryValues();
-		if (entryValues != null && selectedEntryIndex >= 0) {
+		int currentIndex = listPreference.findIndexOfValue(listPreference.getValue());
+		if (entryValues != null && selectedEntryIndex >= 0 && selectedEntryIndex != currentIndex) {
 			Object value = entryValues[selectedEntryIndex];
 			if (listPreference.callChangeListener(value)) {
 				listPreference.setValue(value);
