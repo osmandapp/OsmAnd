@@ -448,7 +448,7 @@ public class GeneralProfileSettingsFragment extends BaseSettingsFragment {
 				};
 
 		b.setAdapter(singleChoiceAdapter, (dialog, which) -> {
-			onConfirmPreferenceChange(settings.DRIVING_REGION.getId(), drs.get(which), ApplyQueryType.BOTTOM_SHEET);
+			onConfirmPreferenceChange(settings.DRIVING_REGION.getId(), drs.get(which), getApplyQueryType());
 		});
 
 		b.setNegativeButton(R.string.shared_string_cancel, null);

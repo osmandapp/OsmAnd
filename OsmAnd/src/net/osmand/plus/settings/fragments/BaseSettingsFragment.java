@@ -56,7 +56,6 @@ import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.bottomsheets.BooleanPreferenceBottomSheet;
-import net.osmand.plus.settings.bottomsheets.ChangeGeneralProfilesPrefBottomSheet;
 import net.osmand.plus.settings.bottomsheets.CustomizableSingleSelectionBottomSheet;
 import net.osmand.plus.settings.bottomsheets.EditTextPreferenceBottomSheet;
 import net.osmand.plus.settings.bottomsheets.MultiSelectPreferencesBottomSheet;
@@ -337,13 +336,6 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 			if (applyQueryType == ApplyQueryType.SNACK_BAR) {
 				applyPreferenceWithSnackBar(prefId, (Serializable) newValue);
 				return true;
-			} else if (applyQueryType == ApplyQueryType.BOTTOM_SHEET) {
-				FragmentManager fragmentManager = getFragmentManager();
-				if (fragmentManager != null) {
-					ChangeGeneralProfilesPrefBottomSheet.showInstance(fragmentManager, prefId,
-							(Serializable) newValue, this, false, getSelectedAppMode());
-				}
-				return false;
 			} else if (applyQueryType == ApplyQueryType.NONE) {
 				onApplyPreferenceChange(prefId, false, newValue);
 				return true;
