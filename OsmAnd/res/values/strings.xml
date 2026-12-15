@@ -12,6 +12,9 @@
 	Thx - Hardy
 -->
 	<string name="not_copied_files">Not copied files</string>
+	<string name="files_not_copied_title">%1$d files were not copied (%2$s)</string>
+	<string name="files_not_copied_descr">They stay in “%1$s”. After the restart OsmAnd will not show them.</string>
+	<string name="show_files">Show files</string>
 	<string name="not_copied_files_descr">These files stay in the old folder %1$s. OsmAnd no longer shows them.</string>
 	<string name="file_name_not_allowed_chars">The storage does not allow %1$s in file names</string>
 	<string name="poi_saved_to_osm_edits_upload_later">POI saved to OSM edits. You can upload it later.</string>
