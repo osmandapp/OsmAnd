@@ -186,6 +186,38 @@ Native `MaterialAlertDialogBuilder` — title, buttons, corners and paddings com
 
 Figma: [Dialog](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2401-11323)
 
+## Changing a setting
+
+A setting is saved the moment the user picks the value. A settings screen has no Apply or Save button.
+
+| The setting is | Control | Saved when |
+|---|---|---|
+| On or off | Switch in the row; a tap anywhere on the row toggles it | The tap |
+| One of 2–4 short options, shown in place | Connected button group | The tap |
+| One of a few options | Dialog with radio buttons, no OK button | The option is tapped; the dialog closes |
+| One of many options, or options with pictures or long descriptions | Child screen with radio rows | The tap; Back returns |
+| A typed value (text, number), or a slider in a dialog | Dialog with Cancel / OK | OK |
+| A destructive action (reset, clear, move data) | Confirmation dialog; the button names the action | The action button |
+
+A switch that needs a long explanation gets a child screen with a `MainSwitchView` and a `ScreenDescriptionView`, not a dialog of its own.
+
+### Profile settings
+
+- A change is saved to the profile shown in the app bar.
+- After the change, a snackbar names the profile and offers **Apply to all profiles**. Nothing asks which profile before saving.
+- A global setting (no profile in the app bar) shows no snackbar.
+
+### Back and Save
+
+- A screen without a Save button has nothing to save: Back only goes back.
+- Only editors have Save: screens that change several fields together with a live preview, e.g. track or profile appearance. Back with unsaved changes there asks to discard them.
+
+### Don't
+
+- Don't add Apply or Save to a single setting.
+- Don't open one thing from a row's text and another from its switch.
+- Don't ask "this profile or all profiles?" before saving.
+
 ## Don't
 
 - Don't wrap a `SegmentedList` in another card — double containment.
