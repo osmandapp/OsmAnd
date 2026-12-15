@@ -192,20 +192,22 @@ A setting is saved the moment the user picks the value. A settings screen has no
 
 | The setting is | Control | Saved when |
 |---|---|---|
-| On or off | Switch in the row; a tap anywhere on the row toggles it | The tap |
+| On or off, short explanation | Switch in the row, explanation as the row summary; a tap anywhere on the row toggles it | The tap |
+| On or off, long explanation | Switch and an info icon; the row opens the explanation, the switch toggles | The tap on the switch |
 | One of 2–4 short options, shown in place | Connected button group | The tap |
-| One of a few options | Dialog with radio buttons, no OK button | The option is tapped; the dialog closes |
+| One of a few options | Bottom sheet with radio buttons, no Apply button | The option is tapped; the sheet closes |
 | One of many options, or options with pictures or long descriptions | Child screen with radio rows | The tap; Back returns |
 | A typed value (text, number), or a slider in a dialog | Dialog with Cancel / OK | OK |
 | A destructive action (reset, clear, move data) | Confirmation dialog; the button names the action | The action button |
 
-A switch that needs a long explanation gets a child screen with a `MainSwitchView` and a `ScreenDescriptionView`, not a dialog of its own.
+Short means up to about 120 characters (2–3 lines). The summary shows the explanation, not "Enabled" / "Disabled": the switch already shows the state.
 
 ### Profile settings
 
-- A change is saved to the profile shown in the app bar.
-- After the change, a snackbar names the profile and offers **Apply to all profiles**. Nothing asks which profile before saving.
-- A global setting (no profile in the app bar) shows no snackbar.
+- A setting about the user, not the vehicle or activity (languages, images, notifications, storage), is global: no profile in the app bar, no question.
+- A profile setting is saved to the profile shown in the app bar. Nothing asks which profile before saving.
+- After a single change (switch, list choice), a snackbar names the profile and offers **Apply to all profiles**. After a slider or typed value, no snackbar.
+- The ⋮ menu of every profile screen has **Apply this screen to all profiles**, so a missed snackbar is not a dead end.
 
 ### Back and Save
 
@@ -215,7 +217,6 @@ A switch that needs a long explanation gets a child screen with a `MainSwitchVie
 ### Don't
 
 - Don't add Apply or Save to a single setting.
-- Don't open one thing from a row's text and another from its switch.
 - Don't ask "this profile or all profiles?" before saving.
 
 ## Don't
