@@ -21,6 +21,8 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask.Status;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -132,6 +134,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MeasurementToolFragment extends BaseFullScreenFragment implements RouteBetweenPointsFragmentListener,
 		OptionsFragmentListener, GpxApproximationFragmentListener, SelectedPointFragmentListener,
@@ -1369,20 +1372,43 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private void updateCutText() {
 		callMapActivity(mapActivity -> {
 			PlanRoutePoint start = new PlanRoutePoint(cutStartPosition);
-			String text;
-			if (cutEndPosition == -1) {
-				text = getString(R.string.plan_route_cut_select_end, start.getTitle(mapActivity));
-			} else {
-				String first = new PlanRoutePoint(cutStartPosition + 1).getTitle(mapActivity);
-				String last = new PlanRoutePoint(cutEndPosition - 1).getTitle(mapActivity);
-				String range = cutEndPosition - cutStartPosition == 2 ? first
-						: getString(R.string.ltr_or_rtl_combine_via_dash, first, last);
+			String text = start.getTitle(mapActivity);
+			if (cutEndPosition != -1) {
+				List<WptPt> points = editingCtx.getPoints();
+				String range;
+				if (TextUtils.isEmpty(points.get(cutStartPosition).getName()) && TextUtils.isEmpty(points.get(cutEndPosition).getName())) {
+					range = getString(R.string.ltr_or_rtl_combine_via_dash, getString(R.string.plugin_distance_point),
+							(cutStartPosition + 1) + "–" + (cutEndPosition + 1));
+				} else {
+					range = getString(R.string.ltr_or_rtl_combine_via_dash, text, new PlanRoutePoint(cutEndPosition).getTitle(mapActivity));
+				}
 				String distance = OsmAndFormatter.getFormattedDistance(start.getDistanceTo(editingCtx, cutEndPosition), app);
 				text = getString(R.string.ltr_or_rtl_combine_via_colon, range, distance);
 			}
 			((TextView) mainView.findViewById(R.id.add_point_before_after_text)).setText(text);
 			mainView.findViewById(R.id.apply_point_before_after_point_button).setEnabled(cutEndPosition != -1);
 		});
+		getMeasurementLayer().setCutPreviewPoints(getCutPreviewPoints());
+	}
+
+	@Nullable
+	private List<WptPt> getCutPreviewPoints() {
+		if (cutEndPosition == -1) {
+			return null;
+		}
+		List<WptPt> points = editingCtx.getPoints();
+		Map<Pair<WptPt, WptPt>, RoadSegmentData> roadSegmentData = editingCtx.getRoadSegmentData();
+		List<WptPt> result = new ArrayList<>();
+		for (int i = cutStartPosition + 1; i <= cutEndPosition; i++) {
+			RoadSegmentData data = roadSegmentData.get(new Pair<>(points.get(i - 1), points.get(i)));
+			if (data != null && !Algorithms.isEmpty(data.getPoints())) {
+				result.addAll(data.getPoints());
+			} else {
+				result.add(points.get(i - 1));
+				result.add(points.get(i));
+			}
+		}
+		return result;
 	}
 
 	private void applyCutMode() {
@@ -1403,12 +1429,15 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			cutEndPosition = -1;
 		}
 		AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.add_point_before_after_button), !enable);
+		UiUtilities.setupDialogButton(nightMode, mainView.findViewById(R.id.apply_point_before_after_point_button),
+				DialogButtonType.PRIMARY, enable ? R.string.plan_route_cut : R.string.shared_string_apply);
 		mainIcon.setImageDrawable(getActiveIcon(R.drawable.ic_action_trim_right));
 		switchAddPointBeforeAfterMode(enable);
 		if (enable) {
 			updateCutText();
 		} else {
 			mainView.findViewById(R.id.apply_point_before_after_point_button).setEnabled(true);
+			getMeasurementLayer().setCutPreviewPoints(null);
 		}
 		updateInfoView(pointsCard);
 		getMeasurementLayer().refreshMap();
