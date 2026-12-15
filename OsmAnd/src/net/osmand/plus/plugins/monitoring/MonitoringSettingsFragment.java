@@ -538,7 +538,7 @@ public class MonitoringSettingsFragment extends BaseSettingsFragment implements 
 			FragmentManager fm = getFragmentManager();
 			if (fm != null) {
 				ApplicationMode appMode = getSelectedAppMode();
-				SingleSelectPreferenceBottomSheet.showInstance(fm, prefId, this, false, appMode, true, true);
+				SingleSelectPreferenceBottomSheet.showInstance(fm, prefId, this, false, appMode, true);
 			}
 		} else {
 			super.onDisplayPreferenceDialog(preference);
