@@ -114,6 +114,7 @@ public class OsmandInAppPurchaseActivity extends AppCompatActivity implements In
 					OsmandInAppPurchaseActivity activity = activityRef.get();
 					if (!activityDestroyed && AndroidUtils.isActivityNotDestroyed(activity)) {
 						purchaseHelper.setUiActivity(activity);
+						purchaseHelper.showInAppMessages(activity);
 						if (purchaseHelper.needRequestInventory()) {
 							purchaseHelper.requestInventory(false);
 						}
