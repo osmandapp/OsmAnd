@@ -1061,6 +1061,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 					setHighlightedPointMarkerVisibility(true);
 				}
 			} else {
+				highlightedPointLocationCached = null;
 				setHighlightedPointMarkerVisibility(false);
 			}
 
