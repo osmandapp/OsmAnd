@@ -24,6 +24,8 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -76,7 +78,10 @@ import net.osmand.util.Algorithms;
 import org.apache.commons.logging.Log;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -529,6 +534,62 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 			});
 			switchProfile.setVisibility(View.GONE);
 		}
+
+		View overflowButton = toolbarContainer == null ? null : toolbarContainer.findViewById(R.id.action_overflow);
+		if (overflowButton != null && isProfileDependent() && getApplyQueryType() != null) {
+			overflowButton.setVisibility(View.VISIBLE);
+			overflowButton.setOnClickListener(this::showOverflowMenu);
+		}
+	}
+
+	private void showOverflowMenu(@NonNull View anchor) {
+		PopupMenu popupMenu = new PopupMenu(anchor.getContext(), anchor);
+		popupMenu.getMenu().add(R.string.apply_screen_to_all_profiles);
+		popupMenu.setOnMenuItemClickListener(item -> {
+			showApplyScreenToAllProfilesDialog();
+			return true;
+		});
+		popupMenu.show();
+	}
+
+	private void showApplyScreenToAllProfilesDialog() {
+		Context context = UiUtilities.getThemedContext(requireActivity(), isNightMode());
+		String profileName = getSelectedAppMode().toHumanString();
+		new AlertDialog.Builder(context)
+				.setTitle(R.string.apply_screen_to_all_profiles)
+				.setMessage(getString(R.string.apply_screen_to_all_profiles_descr, profileName))
+				.setNegativeButton(R.string.shared_string_cancel, null)
+				.setPositiveButton(R.string.shared_string_apply, (dialog, which) -> applyScreenToAllProfiles())
+				.show();
+	}
+
+	private void applyScreenToAllProfiles() {
+		PreferenceScreen screen = getPreferenceScreen();
+		if (screen == null) {
+			return;
+		}
+		ApplicationMode mode = getSelectedAppMode();
+		for (String prefId : collectPreferenceIds(screen, new ArrayList<>())) {
+			if (settings.getPreference(prefId) instanceof CommonPreference<?> preference && !preference.isGlobal()) {
+				applyPreference(prefId, true, preference.getModeValue(mode));
+			}
+		}
+		updateAllSettings();
+	}
+
+	@NonNull
+	private List<String> collectPreferenceIds(@NonNull PreferenceGroup group, @NonNull List<String> ids) {
+		for (int i = 0; i < group.getPreferenceCount(); i++) {
+			Preference preference = group.getPreference(i);
+			if (preference instanceof MultiSelectBooleanPreference multiSelect) {
+				ids.addAll(Arrays.asList(multiSelect.getPrefsIds()));
+			} else if (preference instanceof PreferenceGroup subGroup) {
+				collectPreferenceIds(subGroup, ids);
+			} else if (preference.getKey() != null) {
+				ids.add(preference.getKey());
+			}
+		}
+		return ids;
 	}
 
 	protected void updateToolbar() {

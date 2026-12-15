@@ -11,6 +11,8 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="apply_screen_to_all_profiles">Apply this screen to all profiles</string>
+	<string name="apply_screen_to_all_profiles_descr">All settings on this screen will be copied from the profile \"%1$s\" to every other profile.</string>
 	<string name="poi_saved_to_osm_edits_upload_later">POI saved to OSM edits. You can upload it later.</string>
 	<string name="astro_city_time_utc_offset">%1$s time (%2$s)</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>

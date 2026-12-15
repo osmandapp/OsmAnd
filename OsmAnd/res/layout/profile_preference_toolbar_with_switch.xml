@@ -71,6 +71,17 @@
 					tools:text="Some description" />
 			</LinearLayout>
 
+			<ImageButton
+				android:id="@+id/action_overflow"
+				style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
+				android:layout_width="@dimen/toolbar_height"
+				android:layout_height="@dimen/toolbar_height"
+				android:contentDescription="@string/shared_string_options"
+				android:visibility="gone"
+				app:srcCompat="@drawable/ic_overflow_menu_white"
+				app:tint="?attr/default_icon_color"
+				tools:visibility="visible" />
+
 			<include
 				android:id="@+id/toolbar_icon_container"
 				layout="@layout/profile_button_small"
