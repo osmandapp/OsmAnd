@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -32,8 +33,8 @@ import java.io.File
 
 /**
  * Full screen destination picker for moving tracks and track folders in My Places.
- * The list shows the folder being browsed; a tap on a subfolder opens it, back goes to the parent,
- * and "Move here" moves the items shown at the bottom into the browsed folder.
+ * The list shows the folder being browsed; a tap on a subfolder opens it, back (and the toolbar arrow) goes to the parent,
+ * close (✕) leaves the screen from any level, and "Move here" moves the items shown at the bottom into the browsed folder.
  */
 class MoveTracksFragment : BaseTrackFolderFragment() {
 
@@ -41,6 +42,7 @@ class MoveTracksFragment : BaseTrackFolderFragment() {
 	private var tracksGroups: Set<TracksGroup> = emptySet()
 
 	private var moveButton: DialogButton? = null
+	private var closingTarget = false
 
 	override fun getFragmentTag(): String = TAG
 
@@ -134,6 +136,20 @@ class MoveTracksFragment : BaseTrackFolderFragment() {
 
 	override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
 		menu.clear()
+		if (!isBrowsingRoot()) {
+			// in a subfolder the navigation icon goes up, so closing needs its own button
+			menu.add(Menu.NONE, CLOSE_ITEM_ID, Menu.NONE, R.string.shared_string_close)
+				.setIcon(R.drawable.ic_action_close)
+				.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+		}
+	}
+
+	override fun onOptionsItemSelected(item: MenuItem): Boolean {
+		if (item.itemId == CLOSE_ITEM_ID) {
+			dismiss()
+			return true
+		}
+		return super.onOptionsItemSelected(item)
 	}
 
 	override fun onDestroy() {
@@ -146,8 +162,8 @@ class MoveTracksFragment : BaseTrackFolderFragment() {
 	override fun onDestroyView() {
 		myActivity?.supportActionBar?.let { actionBar ->
 			actionBar.subtitle = null
-			// the selection screen styles the action bar itself when it comes back
-			if (targetFragment !is TracksSelectionFragment) {
+			// the selection screen styles the action bar itself when it comes back, but not when it is closed too
+			if (targetFragment !is TracksSelectionFragment || closingTarget) {
 				val colorId = ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode)
 				actionBar.setHomeAsUpIndicator(uiUtilities.getIcon(AndroidUtils.getNavigationIconResId(app), colorId))
 				actionBar.setBackgroundDrawable(ColorDrawable(ContextCompat.getColor(app, ColorUtilities.getAppBarColorId(nightMode))))
@@ -185,6 +201,7 @@ class MoveTracksFragment : BaseTrackFolderFragment() {
 		val target = targetFragment
 		foldersHelper.moveTracks(trackItems, tracksGroups, destDir) {
 			foldersHelper.reloadTracks(true)
+			closingTarget = target is TracksSelectionFragment
 			dismiss()
 			if (target is TracksSelectionFragment) {
 				target.dismiss()
@@ -193,10 +210,14 @@ class MoveTracksFragment : BaseTrackFolderFragment() {
 		}
 	}
 
-	private fun onBackPressed() {
+	private fun isBrowsingRoot(): Boolean {
 		val folder = selectedFolder
-		val parent = folder?.getParentFolder()
-		if (folder == null || folder == rootFolder || parent == null) {
+		return folder == null || folder == rootFolder || folder.getParentFolder() == null
+	}
+
+	private fun onBackPressed() {
+		val parent = selectedFolder?.getParentFolder()
+		if (isBrowsingRoot() || parent == null) {
 			dismiss()
 		} else {
 			setSelectedFolder(parent)
@@ -252,22 +273,26 @@ class MoveTracksFragment : BaseTrackFolderFragment() {
 
 	private fun setupToolbar() {
 		myActivity?.supportActionBar?.let { actionBar ->
-			actionBar.setHomeAsUpIndicator(R.drawable.ic_action_close)
 			actionBar.setBackgroundDrawable(ColorDrawable(ColorUtilities.getToolbarActiveColor(app, nightMode)))
 		}
 	}
 
 	private fun updateToolbar() {
-		myActivity?.supportActionBar?.let { actionBar ->
+		val activity = myActivity ?: return
+		activity.supportActionBar?.let { actionBar ->
+			val root = isBrowsingRoot()
+			actionBar.setHomeAsUpIndicator(if (root) R.drawable.ic_action_close else AndroidUtils.getNavigationIconResId(app))
 			actionBar.title = getString(R.string.shared_string_move)
-			val folder = selectedFolder
-			actionBar.subtitle = if (folder == null || folder.isRootFolder) null else folder.relativePath
+			actionBar.subtitle = if (root) null else selectedFolder?.relativePath
 		}
+		activity.invalidateOptionsMenu()
 	}
 
 	companion object {
 
 		val TAG: String = MoveTracksFragment::class.java.simpleName
+
+		private const val CLOSE_ITEM_ID = 1
 
 		@JvmStatic
 		fun showInstance(
@@ -282,8 +307,11 @@ class MoveTracksFragment : BaseTrackFolderFragment() {
 				fragment.trackItems = HashSet(trackItems)
 				fragment.tracksGroups = HashSet(tracksGroups)
 				fragment.retainInstance = true
-				fragment.setRootFolder(rootFolder)
-				fragment.setSelectedFolder(rootFolder)
+				// take the root of the tree the items were picked from, it is the tree shown on screen
+				val shownFolder = tracksGroups.firstOrNull { it is TrackFolder } as? TrackFolder ?: target.selectedFolder
+				val root = shownFolder?.getRootFolder() ?: rootFolder
+				fragment.setRootFolder(root)
+				fragment.setSelectedFolder(root)
 				fragment.setTargetFragment(target, 0)
 				manager.beginTransaction()
 					.replace(R.id.fragmentContainer, fragment, TAG)
