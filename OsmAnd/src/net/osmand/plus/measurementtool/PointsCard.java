@@ -25,6 +25,7 @@ public class PointsCard extends MapBaseCard implements OnUpdateInfoListener {
 	@Override
 	public void onUpdateInfo() {
 		if (adapter != null) {
+			adapter.setPoints(fragment.getEditingCtx().getPoints());
 			adapter.notifyDataSetChanged();
 		}
 	}
