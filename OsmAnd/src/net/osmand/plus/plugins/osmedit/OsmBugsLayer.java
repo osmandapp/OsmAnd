@@ -13,6 +13,7 @@ import android.widget.EditText;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.PlatformUtil;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.core.jni.PointI;
@@ -324,7 +325,7 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		b.append(",").append(topLatitude);
 		try {
 			log.info("Loading bugs " + b);
-			URLConnection connection = NetworkUtils.getHttpURLConnection(b.toString());
+			URLConnection connection = NetworkUtils.getHttpURLConnection(b.toString(), DataUsageGroup.OSM_CONTRIBUTIONS);
 			BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
 			XmlPullParser parser = Xml.newPullParser();
 			parser.setInput(reader);

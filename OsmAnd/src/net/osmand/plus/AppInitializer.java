@@ -76,6 +76,7 @@ import net.osmand.plus.search.QuickSearchHelper;
 import net.osmand.plus.search.history.SearchHistoryHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.settings.datausage.DataUsage;
 import net.osmand.plus.settings.backend.backup.FileSettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsHelper.ImportListener;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
@@ -328,6 +329,8 @@ public class AppInitializer implements IProgress {
 		startTime = System.currentTimeMillis();
 		getLazyRoutingConfig();
 		app.applyTheme(app);
+		app.dataUsage = startupInit(new DataUsage(app), DataUsage.class);
+		net.osmand.shared.util.PlatformUtil.INSTANCE.getNetworkAPI().setTrafficMeter(app.dataUsage);
 		app.importHelper = startupInit(new ImportHelper(app), ImportHelper.class);
 		app.backupHelper = startupInit(new BackupHelper(app), BackupHelper.class);
 		app.inAppPurchaseHelper = startupInit(new InAppPurchaseHelperImpl(app), InAppPurchaseHelperImpl.class);

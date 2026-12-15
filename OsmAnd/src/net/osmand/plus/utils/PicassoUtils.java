@@ -13,6 +13,8 @@ import com.squareup.picasso.OkHttp3Downloader;
 import com.squareup.picasso.Picasso;
 import com.squareup.picasso.RequestCreator;
 
+import net.osmand.shared.api.MeteredOkHttpInterceptor;
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.PlatformUtil;
 import net.osmand.plus.BuildConfig;
 import net.osmand.plus.OsmandApplication;
@@ -50,7 +52,10 @@ public class PicassoUtils {
 		diskCache = new Cache(cacheDir, calculateDiskCacheSize(cacheDir));
 		memoryCache = new LruCache(app);
 
-		okHttpClient = new OkHttpClient.Builder().cache(diskCache).build();
+		okHttpClient = new OkHttpClient.Builder()
+				.cache(diskCache)
+				.addNetworkInterceptor(new MeteredOkHttpInterceptor(DataUsageGroup.IMAGES))
+				.build();
 		Picasso picasso = new Picasso.Builder(app)
 				.downloader(new OkHttp3Downloader(okHttpClient))
 				.memoryCache(memoryCache)

@@ -764,7 +764,7 @@ public class AndroidNetworkUtils {
 			LOG.info("Start uploading file to " + urlText + " " + fileName);
 			URL url = new URL(urlText);
 
-			HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+			HttpURLConnection conn = NetworkUtils.getHttpURLConnection(url);
 			conn.setDoInput(true);
 			conn.setDoOutput(true);
 			conn.setChunkedStreamingMode(0);

@@ -93,6 +93,14 @@
 		tools:icon="@drawable/ic_action_history" />
 
 	<Preference
+		android:key="data_usage"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:title="@string/data_usage"
+		app:fragment="net.osmand.plus.settings.datausage.DataUsageFragment"
+		tools:icon="@drawable/ic_action_data" />
+
+	<Preference
 		android:key="enable_proxy"
 		android:layout="@layout/preference_with_descr"
 		android:title="@string/proxy_pref_title"

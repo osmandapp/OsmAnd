@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URLConnection;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
 import net.osmand.data.RotatedTileBox;
@@ -52,7 +53,7 @@ public class YandexTrafficAdapter  extends MapTileAdapter {
 		if (mTimestamp == null || (System.currentTimeMillis() - lastTimestampUpdated) > DELTA) {
 			log.info("Updating timestamp"); //$NON-NLS-1$
 			try {
-				URLConnection connection = NetworkUtils.getHttpURLConnection(YANDEX_BASE_URL + "/trf/stat.js");
+				URLConnection connection = NetworkUtils.getHttpURLConnection(YANDEX_BASE_URL + "/trf/stat.js", DataUsageGroup.ONLINE_MAPS);
 				BufferedInputStream in = new BufferedInputStream(connection.getInputStream(), 1024); //$NON-NLS-1$
 				ByteArrayOutputStream dataStream = new ByteArrayOutputStream();
 				BufferedOutputStream out = new BufferedOutputStream(dataStream, 1024);

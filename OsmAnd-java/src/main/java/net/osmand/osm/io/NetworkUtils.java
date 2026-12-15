@@ -4,8 +4,11 @@ import com.github.scribejava.core.model.OAuthRequest;
 import com.github.scribejava.core.model.Verb;
 
 import net.osmand.osm.oauth.OsmOAuthAuthorizationClient;
+import net.osmand.shared.api.DataUsageBlockedException;
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.shared.api.NetworkAPI;
 import net.osmand.shared.api.NetworkAPI.NetworkResponse;
+import net.osmand.shared.api.NetworkTrafficMeter;
 import net.osmand.shared.util.PlatformUtil;
 import net.osmand.util.Algorithms;
 
@@ -271,13 +274,29 @@ public class NetworkUtils {
 	}
 
 	public static HttpURLConnection getHttpURLConnection(String url) throws MalformedURLException, IOException {
+		return getHttpURLConnection(url, null);
+	}
+
+	/**
+	 * @param group data usage group of the request; null puts it into one by its URL
+	 * @throws DataUsageBlockedException if the user turned this group (or all online access) off
+	 */
+	public static HttpURLConnection getHttpURLConnection(String url, DataUsageGroup group) throws MalformedURLException, IOException {
 		NetworkAPI networkAPI = PlatformUtil.INSTANCE.getNetworkAPI();
+		NetworkTrafficMeter meter = networkAPI.getTrafficMeter();
+		DataUsageGroup usageGroup = group != null ? group : DataUsageGroup.Companion.ofUrl(url);
+		if (meter != null && !meter.isAllowed(usageGroup)) {
+			throw new DataUsageBlockedException(usageGroup);
+		}
 		String proxyHost = networkAPI.getProxyHost();
 		int proxyPort = networkAPI.getProxyPort();
+		HttpURLConnection connection;
 		if (!Algorithms.isEmpty(proxyHost) && proxyPort > 0) {
 			Proxy proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress(proxyHost, proxyPort));
-			return (HttpURLConnection) new URL(url).openConnection(proxy);
+			connection = (HttpURLConnection) new URL(url).openConnection(proxy);
+		} else {
+			connection = (HttpURLConnection) new URL(url).openConnection();
 		}
-		return (HttpURLConnection) new URL(url).openConnection();
+		return meter != null ? new MeteredHttpURLConnection(connection, usageGroup, meter) : connection;
 	}
 }

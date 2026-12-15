@@ -1,5 +1,6 @@
 package net.osmand.plus.poi;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.PlatformUtil;
 import net.osmand.ResultMatcher;
 import net.osmand.binary.ObfConstants;
@@ -100,7 +101,7 @@ public class NominatimPoiFilter extends PoiUIFilter {
 				urlq += "&bounded=1&" + viewbox;
 			}
 			log.info("Online search: " + urlq);
-			URLConnection connection = NetworkUtils.getHttpURLConnection(urlq); //$NON-NLS-1$
+			URLConnection connection = NetworkUtils.getHttpURLConnection(urlq, DataUsageGroup.ROUTING_SEARCH); //$NON-NLS-1$
 			connection.setRequestProperty("User-Agent", Version.getFullVersion(app));
 
 			InputStream stream = connection.getInputStream();

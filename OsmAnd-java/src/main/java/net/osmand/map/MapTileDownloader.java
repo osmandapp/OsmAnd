@@ -1,5 +1,6 @@
 package net.osmand.map;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.PlatformUtil;
 import net.osmand.osm.io.NetworkUtils;
 import net.osmand.util.Algorithms;
@@ -241,7 +242,7 @@ public class MapTileDownloader {
 				request.setError(false);
 				HttpURLConnection connection = null;
 				try {
-					connection = NetworkUtils.getHttpURLConnection(request.url);
+					connection = NetworkUtils.getHttpURLConnection(request.url, DataUsageGroup.ONLINE_MAPS);
 					connection.setRequestProperty("User-Agent", Algorithms.isEmpty(request.userAgent) ? USER_AGENT : request.userAgent); 
 					if (request.referer != null)
 						connection.setRequestProperty("Referer", request.referer); 

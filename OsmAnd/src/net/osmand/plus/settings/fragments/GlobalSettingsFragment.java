@@ -17,6 +17,8 @@ import androidx.preference.SwitchPreferenceCompat;
 
 import net.osmand.core.android.MapRendererView;
 import net.osmand.plus.R;
+import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.settings.datausage.DataUsage;
 import net.osmand.plus.activities.RestartActivity;
 import net.osmand.plus.dialogs.LocationSourceBottomSheet;
 import net.osmand.plus.dialogs.MapRenderingEngineDialog;
@@ -43,6 +45,7 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 	public static final String TAG = GlobalSettingsFragment.class.getSimpleName();
 
 	private static final String HISTORY_PREF_ID = "history";
+	private static final String DATA_USAGE_PREF_ID = "data_usage";
 	private static final String MAP_RENDERING_ENGINE_ID = "map_rendering_engine";
 	private static final String SEND_ANONYMOUS_DATA_PREF_ID = "send_anonymous_data";
 	private static final String DIALOGS_AND_NOTIFICATIONS_PREF_ID = "dialogs_and_notifications";
@@ -63,6 +66,7 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 		setupSendUniqueIdentifiersPreference();
 		setupDialogsAndNotificationsPref();
 		setupHistoryPref();
+		setupDataUsagePref();
 		setupEnableProxyPref();
 		setupLocationSourcePref();
 		setupAutoBackupPref();
@@ -337,6 +341,22 @@ public class GlobalSettingsFragment extends BaseSettingsFragment
 	private void setupHistoryPref() {
 		Preference enableProxy = findPreference(HISTORY_PREF_ID);
 		enableProxy.setIcon(getPersistentPrefIcon(R.drawable.ic_action_history));
+	}
+
+	private void setupDataUsagePref() {
+		Preference preference = findPreference(DATA_USAGE_PREF_ID);
+		if (preference != null) {
+			DataUsage dataUsage = app.getDataUsage();
+			preference.setIcon(getPersistentPrefIcon(R.drawable.ic_action_data));
+			if (dataUsage.OFFLINE_MODE.get()) {
+				preference.setSummary(R.string.data_usage_offline_mode);
+			} else {
+				long month = dataUsage.getUsage(null, 30).getTotal();
+				preference.setSummary(getString(R.string.data_usage_period_summary,
+						AndroidUtils.formatSize(app, dataUsage.getUsage(null, 7).getTotal()),
+						AndroidUtils.formatSize(app, month)));
+			}
+		}
 	}
 
 	private void setupAutoBackupPref() {

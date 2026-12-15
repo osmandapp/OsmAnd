@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import com.github.scribejava.core.exceptions.OAuthException;
 import com.github.scribejava.core.model.Response;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.PlatformUtil;
 import net.osmand.osm.io.Base64;
 import net.osmand.osm.io.NetworkUtils;
@@ -140,7 +141,7 @@ public class OsmBugsRemoteUtil implements OsmBugsUtil {
 	private OsmBugResult performBasicRequest(String url, String requestMethod, String userOperation, boolean anonymous)
 			throws IOException {
 		OsmBugResult result = new OsmBugResult();
-		HttpURLConnection connection = NetworkUtils.getHttpURLConnection(url);
+		HttpURLConnection connection = NetworkUtils.getHttpURLConnection(url, DataUsageGroup.OSM_CONTRIBUTIONS);
 		log.info(userOperation + " " + url);
 		connection.setConnectTimeout(AndroidNetworkUtils.CONNECT_TIMEOUT);
 		connection.setReadTimeout(AndroidNetworkUtils.READ_TIMEOUT);
