@@ -10,6 +10,7 @@ import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -241,8 +242,78 @@ public class StorageMigrationFragment extends BaseFullScreenDialogFragment imple
 
 		setupFilesTitle();
 		setupFilesDescr();
+		setupCopyResult();
 		updateProgress(generalProgress);
 		AndroidUiHelper.updateVisibility(copyFilesDescr.findViewById(android.R.id.icon), false);
+	}
+
+	private void setupCopyResult() {
+		boolean hasErrors = copyFinished && !Algorithms.isEmpty(errors);
+		AndroidUiHelper.updateVisibility(copyFilesDescr, !copyFinished);
+		AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.copy_files_divider), !copyFinished);
+		AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.copy_result), copyFinished);
+		AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.not_copied_card), hasErrors);
+		if (!copyFinished) {
+			return;
+		}
+		long failedSize = 0;
+		for (Pair<String, Long> pair : errors.values()) {
+			failedSize += pair.second;
+		}
+		long existingSize = 0;
+		for (File file : existingFiles) {
+			existingSize += file.length();
+		}
+		int copiedCount = filesCount - errors.size() - existingFiles.size();
+		long copiedSize = Math.max(0, filesSize.first - failedSize - existingSize);
+
+		TextView filesValue = mainView.findViewById(R.id.files_value);
+		filesValue.setText(copiedCount + " / " + filesCount);
+		TextView sizeValue = mainView.findViewById(R.id.size_value);
+		sizeValue.setText(formatSizeOfTotal(copiedSize, filesSize.first));
+
+		TextView fromTo = mainView.findViewById(R.id.from_to);
+		SpannableStringBuilder fromToText = new SpannableStringBuilder(getFromToText());
+		if (!Algorithms.isEmpty(existingFiles)) {
+			fromToText.append("\n").append(getString(R.string.migration_files_present,
+					existingFiles.size(), AndroidUtils.formatSize(app, existingSize), selectedStorage.getTitle()));
+		}
+		fromTo.setText(fromToText);
+
+		if (hasErrors) {
+			ImageView icon = mainView.findViewById(R.id.not_copied_icon);
+			icon.setImageDrawable(getIcon(R.drawable.ic_action_alert, R.color.icon_color_warning));
+			ImageView arrow = mainView.findViewById(R.id.show_files_arrow);
+			arrow.setImageDrawable(getIcon(R.drawable.ic_action_arrow_forward_16, ColorUtilities.getActiveColorId(nightMode)));
+
+			String formattedSize = AndroidUtils.formatSize(app, failedSize);
+			String title = getString(R.string.files_not_copied_title, errors.size(), formattedSize);
+			String size = "(" + formattedSize + ")";
+			SpannableString spannable = new SpannableString(title);
+			int index = Math.max(0, title.indexOf(size));
+			spannable.setSpan(new CustomTypefaceSpan(FontCache.getMediumFont()), 0, index, 0);
+			spannable.setSpan(new ForegroundColorSpan(ColorUtilities.getSecondaryTextColor(app, nightMode)), index, index + size.length(), 0);
+			TextView titleView = mainView.findViewById(R.id.not_copied_title);
+			titleView.setText(spannable);
+
+			TextView descr = mainView.findViewById(R.id.not_copied_descr);
+			descr.setText(getString(R.string.files_not_copied_descr, currentStorage.getTitle()));
+
+			mainView.findViewById(R.id.show_files).setOnClickListener(v -> NotCopiedFilesFragment.showInstance(
+					getChildFragmentManager(), currentStorage.getDirectory(), errors));
+		}
+	}
+
+	/** "254.2 / 254.9 MB" when both sizes have the same unit. */
+	@NonNull
+	private String formatSizeOfTotal(long size, long total) {
+		AndroidUtils.FormattedSize formattedSize = AndroidUtils.formatSize(size, false);
+		AndroidUtils.FormattedSize formattedTotal = AndroidUtils.formatSize(total, false);
+		if (formattedSize != null && formattedTotal != null
+				&& Algorithms.stringsEqual(formattedSize.numSuffix, formattedTotal.numSuffix)) {
+			return formattedSize.num + " / " + AndroidUtils.formatSize(app, total);
+		}
+		return AndroidUtils.formatSize(app, size) + " / " + AndroidUtils.formatSize(app, total);
 	}
 
 	private void updateProgress(int progress) {
@@ -288,12 +359,16 @@ public class StorageMigrationFragment extends BaseFullScreenDialogFragment imple
 	}
 
 	private void setupFilesDescr() {
+		TextView summary = copyFilesDescr.findViewById(android.R.id.summary);
+		summary.setText(getFromToText());
+	}
+
+	@NonNull
+	private CharSequence getFromToText() {
 		String currentStorageName = "\"" + currentStorage.getTitle() + "\"";
 		String selectedStorageName = "\"" + selectedStorage.getTitle() + "\"";
 		String description = getString(R.string.from_to_with_params, currentStorageName, selectedStorageName);
-
-		TextView summary = copyFilesDescr.findViewById(android.R.id.summary);
-		summary.setText(UiUtilities.createCustomFontSpannable(FontCache.getMediumFont(), description, currentStorageName, selectedStorageName));
+		return UiUtilities.createCustomFontSpannable(FontCache.getMediumFont(), description, currentStorageName, selectedStorageName);
 	}
 
 	private void setupRestartDescr() {
@@ -302,6 +377,11 @@ public class StorageMigrationFragment extends BaseFullScreenDialogFragment imple
 		title.setText(R.string.restart_is_required);
 		AndroidUiHelper.updateVisibility(container, copyFinished && sharedStorageMigration);
 		AndroidUiHelper.updateVisibility(container.findViewById(android.R.id.icon), false);
+		if (copyFinished) {
+			mainView.setBackgroundColor(ColorUtilities.getActivityBgColor(app, nightMode));
+			container.setBackground(null);
+			title.setTextColor(ColorUtilities.getSecondaryTextColor(app, nightMode));
+		}
 	}
 
 	private void setupRemainingFiles() {

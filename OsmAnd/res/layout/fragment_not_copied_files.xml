@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+	Files that a move of the OsmAnd data folder could not copy, one group per folder.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:id="@+id/root"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="?attr/colorSurface"
+	android:orientation="vertical">
+
+	<include layout="@layout/ui_material_app_bar" />
+
+	<ScrollView
+		android:id="@+id/scroll_view"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent">
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical"
+			android:paddingBottom="@dimen/content_padding">
+
+			<net.osmand.plus.widgets.ui.ScreenDescriptionView
+				android:id="@+id/description"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content" />
+
+			<LinearLayout
+				android:id="@+id/groups"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical" />
+		</LinearLayout>
+	</ScrollView>
+</LinearLayout>

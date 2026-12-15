@@ -10,6 +10,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
 import net.osmand.IProgress;
+import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.OsmandActionBarActivity;
@@ -26,6 +27,8 @@ import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FileUtils;
 import net.osmand.util.Algorithms;
 
+import org.apache.commons.logging.Log;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -38,6 +41,8 @@ import java.util.List;
 import java.util.Map;
 
 public class MoveFilesTask extends AsyncTask<Void, Object, Map<String, Pair<String, Long>>> {
+
+	private static final Log LOG = PlatformUtil.getLog(MoveFilesTask.class);
 
 	protected WeakReference<OsmandActionBarActivity> activity;
 	private final OsmandApplication app;
@@ -132,7 +137,8 @@ public class MoveFilesTask extends AsyncTask<Void, Object, Map<String, Pair<Stri
 				File outputDirectory = new File(newDirectory);
 				String error = copyFile(from.getDirectory(), to.getDirectory(), filePathWithoutStorage, fileName, outputDirectory, fileCopyListener);
 				if (error != null) {
-					errors.put(fileName, new Pair<>(error, fileLength));
+					LOG.error("Storage move: cannot copy " + file.getAbsolutePath() + ": " + error);
+					errors.put(filePathWithoutStorage, new Pair<>(error, fileLength));
 				} else {
 					file.delete();
 				}
