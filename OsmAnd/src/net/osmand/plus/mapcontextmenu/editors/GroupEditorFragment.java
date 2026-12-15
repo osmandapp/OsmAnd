@@ -38,6 +38,7 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	protected CategorySelectionListener listener;
 
 	protected boolean saved;
+	private boolean nameCheckedOnOpen;
 
 	@Override
 	protected int getLayoutId() {
@@ -107,7 +108,9 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	@Nullable
 	@Override
 	public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+		nameCheckedOnOpen = false;
 		super.onCreateView(inflater, container, savedInstanceState);
+		nameCheckedOnOpen = true;
 
 		SegmentedList.apply(view.findViewById(R.id.appearance_group));
 		setupCategoryNameTextBox();
@@ -183,7 +186,8 @@ public abstract class GroupEditorFragment extends EditorFragment {
 		String trimmedName = name.trim();
 		String invalidNameError = getInvalidNameError(trimmedName);
 		if (trimmedName.isEmpty()) {
-			nameCaption.setError(app.getString(R.string.please_provide_point_name_error));
+			// an empty name on open only disables Save; the error is shown once the user clears the name
+			nameCaption.setError(nameCheckedOnOpen ? app.getString(R.string.please_provide_point_name_error) : null);
 			saveButton.setEnabled(false);
 		} else if (invalidNameError != null) {
 			nameCaption.setError(invalidNameError);
