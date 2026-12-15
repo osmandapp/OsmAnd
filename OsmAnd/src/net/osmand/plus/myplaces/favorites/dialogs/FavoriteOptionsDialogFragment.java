@@ -109,7 +109,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		boolean visible = app.getFavoriteFolderVisibility().isVisible(folderPath);
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, folderPath));
-		description.setText(group != null && !folder.hasOnlySubFolders()
+		description.setText(group != null && !folder.countsSubtreePoints()
 				? appearance.getDescription(group.getTimeModified(), group.getPoints().size(), visible)
 				: appearance.getDescription(0, folder.getSubtreePointsCount(), visible));
 		appearance.bindTitleAndIcon(title, icon, group, visible, nightMode);
