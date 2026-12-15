@@ -377,6 +377,11 @@ public class StorageMigrationFragment extends BaseFullScreenDialogFragment imple
 		title.setText(R.string.restart_is_required);
 		AndroidUiHelper.updateVisibility(container, copyFinished && sharedStorageMigration);
 		AndroidUiHelper.updateVisibility(container.findViewById(android.R.id.icon), false);
+		if (copyFinished) {
+			mainView.setBackgroundColor(ColorUtilities.getActivityBgColor(app, nightMode));
+			container.setBackground(null);
+			title.setTextColor(ColorUtilities.getSecondaryTextColor(app, nightMode));
+		}
 	}
 
 	private void setupRemainingFiles() {
