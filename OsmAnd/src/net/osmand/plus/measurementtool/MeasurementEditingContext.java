@@ -253,6 +253,9 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 		for (List<WptPt> points : Arrays.asList(before.getPoints(), after.getPoints())) {
 			for (int i = 0; i < points.size() - 1; i++) {
 				Pair<WptPt, WptPt> pair = new Pair<>(points.get(i), points.get(i + 1));
+				if (pair.first.isGap()) {
+					continue;
+				}
 				RoadSegmentData data = this.roadSegmentData.get(pair);
 				if (data == null) {
 					if (appMode != DEFAULT_APP_MODE || !pair.first.getLastPoint() || !pair.second.getFirstPoint()) {
