@@ -11,6 +11,9 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="not_copied_files">Not copied files</string>
+	<string name="not_copied_files_descr">These files stay in the old folder %1$s. OsmAnd no longer shows them.</string>
+	<string name="file_name_not_allowed_chars">The storage does not allow %1$s in file names</string>
 	<string name="poi_saved_to_osm_edits_upload_later">POI saved to OSM edits. You can upload it later.</string>
 	<string name="astro_city_time_utc_offset">%1$s time (%2$s)</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>

@@ -214,7 +214,17 @@ public class StorageMigrationFragment extends BaseFullScreenDialogFragment imple
 	}
 
 	private void setupButtons() {
-		DialogButton actionButton = mainView.findViewById(R.id.dismiss_button);
+		boolean showFailedFiles = copyFinished && !Algorithms.isEmpty(errors);
+		DialogButton detailsButton = mainView.findViewById(R.id.dismiss_button);
+		DialogButton actionButton = showFailedFiles ? mainView.findViewById(R.id.right_bottom_button) : detailsButton;
+		if (showFailedFiles) {
+			detailsButton.setButtonType(DialogButtonType.SECONDARY);
+			detailsButton.setTitleId(R.string.shared_string_show_details);
+			detailsButton.setOnClickListener(v -> NotCopiedFilesFragment.showInstance(getChildFragmentManager(),
+					currentStorage.getDirectory(), errors));
+			AndroidUiHelper.updateVisibility(detailsButton, true);
+			AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.buttons_divider), true);
+		}
 		actionButton.setOnClickListener(v -> {
 			if (sharedStorageMigration) {
 				FragmentActivity activity = getActivity();
