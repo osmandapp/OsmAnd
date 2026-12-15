@@ -54,9 +54,8 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 
 	private lateinit var helper: FavouritesHelper
 	private var showFavoritesBefore = true
-	// Unique folder names: a folder of the same name elsewhere on the device would match the same rows
 	private val token = UUID.randomUUID().toString().take(6)
-	private val root = "ui26433-$token"
+	private val root = "0ui26433-$token"
 	private val nameA = "A-$token"
 	private val nameB = "B-$token"
 	private val nameD = "D-$token"
@@ -70,6 +69,7 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 		helper = app.favoritesHelper
 		showFavoritesBefore = settings.SHOW_FAVORITES.get()
 		settings.SHOW_FAVORITES.set(true)
+		addPoint("a", folderA)
 		addPoint("b", folderB)
 		addPoint("d", folderD)
 		helper.saveCurrentPointsIntoFile(false)
