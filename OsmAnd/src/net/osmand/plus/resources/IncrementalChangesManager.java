@@ -2,6 +2,7 @@ package net.osmand.plus.resources;
 
 import androidx.annotation.Nullable;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
 import net.osmand.binary.BinaryMapIndexReader;
@@ -309,7 +310,7 @@ public class IncrementalChangesManager {
 		fileName = Algorithms.getFileNameWithoutExtensionAndRoadSuffix(fileName);
 		String url = URL + "?aosmc=true&timestamp=" + timestamp + "&file=" + URLEncoder.encode(fileName);
 
-		HttpURLConnection conn = NetworkUtils.getHttpURLConnection(url);
+		HttpURLConnection conn = NetworkUtils.getHttpURLConnection(url, DataUsageGroup.LIVE_UPDATES);
 		conn.setUseCaches(false);
 		XmlPullParser parser = PlatformUtil.newXMLPullParser();
 		InputStream is = conn.getInputStream();

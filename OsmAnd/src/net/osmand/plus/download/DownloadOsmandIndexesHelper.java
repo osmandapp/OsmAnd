@@ -14,6 +14,7 @@ import android.content.pm.PackageManager.NameNotFoundException;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
 import net.osmand.osm.io.NetworkUtils;
@@ -296,7 +297,7 @@ public class DownloadOsmandIndexesHelper {
 				}
 				log.info(strUrl);
 				XmlPullParser parser = XmlPullParserFactory.newInstance().newPullParser();
-				URLConnection connection = NetworkUtils.getHttpURLConnection(strUrl);
+				URLConnection connection = NetworkUtils.getHttpURLConnection(strUrl, DataUsageGroup.MAP_DOWNLOADS);
 				InputStream in = connection.getInputStream();
 				GZIPInputStream gzin = new GZIPInputStream(in);
 				parser.setInput(gzin, "UTF-8");

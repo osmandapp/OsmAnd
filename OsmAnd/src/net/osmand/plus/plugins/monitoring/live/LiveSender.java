@@ -7,6 +7,8 @@ import android.os.AsyncTask;
 
 import androidx.annotation.NonNull;
 
+import net.osmand.osm.io.NetworkUtils;
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.utils.AndroidNetworkUtils;
@@ -85,7 +87,7 @@ class LiveSender extends AsyncTask<Void, Void, Void> {
 		try {
 			// Parse the URL and let the URI constructor handle proper encoding of special characters such as spaces
 			URL url = new URL(urlStr);
-			HttpURLConnection urlConnection = (HttpURLConnection) url.openConnection();
+			HttpURLConnection urlConnection = NetworkUtils.getHttpURLConnection(urlStr, DataUsageGroup.LIVE_TRACKING);
 			URI uri = new URI(url.getProtocol(), url.getUserInfo(), url.getHost(), url.getPort(),
 					url.getPath(), url.getQuery(), url.getRef());
 			urlConnection.setConnectTimeout(AndroidNetworkUtils.CONNECT_TIMEOUT);

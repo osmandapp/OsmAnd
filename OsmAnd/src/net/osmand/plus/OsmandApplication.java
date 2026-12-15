@@ -106,6 +106,7 @@ import net.osmand.plus.search.history.SearchHistoryHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.settings.datausage.DataUsage;
 import net.osmand.plus.settings.backend.backup.FileSettingsHelper;
 import net.osmand.plus.settings.enums.DrivingRegion;
 import net.osmand.plus.settings.enums.LocationSource;
@@ -221,6 +222,7 @@ public class OsmandApplication extends MultiDexApplication {
 	MeasurementEditingContext measurementEditingContext;
 	OnlineRoutingHelper onlineRoutingHelper;
 	BackupHelper backupHelper;
+	DataUsage dataUsage;
 	AutoBackupHelper autoBackupHelper;
 	ImportHelper importHelper;
 	TravelRendererHelper travelRendererHelper;
@@ -692,6 +694,10 @@ public class OsmandApplication extends MultiDexApplication {
 
 	public BackupHelper getBackupHelper() {
 		return backupHelper;
+	}
+
+	public DataUsage getDataUsage() {
+		return dataUsage;
 	}
 
 	public AutoBackupHelper getAutoBackupHelper() {

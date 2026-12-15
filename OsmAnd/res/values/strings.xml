@@ -11,6 +11,27 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="data_usage">Data usage</string>
+	<string name="data_usage_descr">How much internet traffic each online feature of OsmAnd used, and which features may go online. A feature that is turned off does not use the internet; the offline maps keep working.</string>
+	<string name="data_usage_online_access">Online access</string>
+	<string name="data_usage_offline_mode">Offline mode</string>
+	<string name="data_usage_offline_mode_descr">Offline mode is on: OsmAnd does not use the internet. Turn it off to choose the features one by one.</string>
+	<string name="data_usage_period_summary">7 days: %1$s · 30 days: %2$s</string>
+	<string name="data_usage_mobile_part">mobile: %1$s</string>
+	<string name="data_usage_counted_by_osmand">Counted by OsmAnd</string>
+	<string name="data_usage_counted_by_android">Counted by Android</string>
+	<string name="data_usage_not_counted">Not counted per feature</string>
+	<string name="data_usage_not_counted_descr">%1$s since %2$s: headers, encryption, map engine, web pages.</string>
+	<string name="data_usage_not_used">Not used</string>
+	<string name="data_usage_not_available">Android does not give this number on this device.</string>
+	<string name="data_usage_features">Online features</string>
+	<string name="data_usage_reset">Reset statistics</string>
+	<string name="data_usage_map_downloads">Map downloads</string>
+	<string name="data_usage_online_maps">Online maps and overlays</string>
+	<string name="data_usage_images">Images and online photos</string>
+	<string name="data_usage_wikipedia_travel">Wikipedia and travel articles</string>
+	<string name="data_usage_routing_search">Online routing and search</string>
+	<string name="data_usage_osm_contributions">OpenStreetMap editing and notes</string>
 	<string name="poi_saved_to_osm_edits_upload_later">POI saved to OSM edits. You can upload it later.</string>
 	<string name="astro_city_time_utc_offset">%1$s time (%2$s)</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>

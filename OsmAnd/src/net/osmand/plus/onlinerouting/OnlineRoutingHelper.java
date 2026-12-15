@@ -3,6 +3,7 @@ package net.osmand.plus.onlinerouting;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.PlatformUtil;
 import net.osmand.data.LatLon;
 import net.osmand.osm.io.NetworkUtils;
@@ -135,7 +136,7 @@ public class OnlineRoutingHelper {
 			throws IOException {
 		long tm = System.currentTimeMillis();
 		LOG.info("Calling online routing: " + url);
-		HttpURLConnection connection = NetworkUtils.getHttpURLConnection(url);
+		HttpURLConnection connection = NetworkUtils.getHttpURLConnection(url, DataUsageGroup.ROUTING_SEARCH);
 		connection.setRequestProperty("User-Agent", Version.getFullVersion(app));
 		connection.setRequestMethod(method);
 		connection.setConnectTimeout(AndroidNetworkUtils.CONNECT_TIMEOUT);

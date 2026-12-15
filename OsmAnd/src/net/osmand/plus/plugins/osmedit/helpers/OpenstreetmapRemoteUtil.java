@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import com.github.scribejava.core.model.Response;
 
+import net.osmand.shared.api.DataUsageGroup;
 import net.osmand.NativeLibrary;
 import net.osmand.PlatformUtil;
 import net.osmand.binary.ObfConstants;
@@ -153,7 +154,7 @@ public class OpenstreetmapRemoteUtil implements OpenstreetmapUtil {
 
 	private String performBasicAuthRequest(String url, String requestMethod, String requestBody,
 			String userOperation) throws IOException {
-		HttpURLConnection connection = NetworkUtils.getHttpURLConnection(url);
+		HttpURLConnection connection = NetworkUtils.getHttpURLConnection(url, DataUsageGroup.OSM_CONTRIBUTIONS);
 		connection.setConnectTimeout(AndroidNetworkUtils.CONNECT_TIMEOUT);
 		connection.setReadTimeout(AndroidNetworkUtils.READ_TIMEOUT);
 		connection.setRequestMethod(requestMethod);

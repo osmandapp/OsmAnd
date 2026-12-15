@@ -15,6 +15,8 @@ import coil3.request.allowHardware
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.toBitmap
+import net.osmand.shared.api.DataUsageGroup
+import net.osmand.shared.api.MeteredOkHttpInterceptor
 import kotlin.random.Random
 
 class NetworkImageLoader(private val context: Context, useDiskCache: Boolean = false) {
@@ -40,6 +42,7 @@ class NetworkImageLoader(private val context: Context, useDiskCache: Boolean = f
 
     private val okHttp = okhttp3.OkHttpClient.Builder()
         .dispatcher(okDispatcher)
+        .addNetworkInterceptor(MeteredOkHttpInterceptor(DataUsageGroup.IMAGES))
         .addInterceptor { chain ->
             android.net.TrafficStats.setThreadStatsTag(android.os.Process.myTid() and 0xFFFFF)
             try {

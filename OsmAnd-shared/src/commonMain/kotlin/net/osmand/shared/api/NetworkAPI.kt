@@ -40,6 +40,9 @@ open class NetworkAPI internal constructor(
 
 	private val proxyState = NetworkProxyState()
 
+	/** Counts traffic per [DataUsageGroup] and blocks switched-off groups; set by the app. */
+	var trafficMeter: NetworkTrafficMeter? = null
+
 	val proxyHost: String?
 		get() = proxyState.proxyHost
 
@@ -60,6 +63,11 @@ open class NetworkAPI internal constructor(
 		useGzip: Boolean = false,
 		userAgent: String = USER_AGENT
 	): NetworkResponse {
+		val group = DataUsageGroup.ofUrl(url)
+		val meter = trafficMeter
+		if (meter != null && !meter.isAllowed(group)) {
+			return NetworkResponse(null, DataUsageBlockedException(group).message)
+		}
 		val client = createClient(useGzip)
 		return try {
 			LOG.info("GET : $url")
@@ -79,7 +87,9 @@ open class NetworkAPI internal constructor(
 					val error = response.status.description.ifBlank { "HTTP Error ${response.status.value}" }
 					NetworkResponse(null, error)
 				} else {
-					NetworkResponse(response.bodyAsText(), null)
+					val body = response.bodyAsText()
+					meter?.onTraffic(group, body.length.toLong(), 0)
+					NetworkResponse(body, null)
 				}
 			}
 		} catch (e: Throwable) {

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	android:key="data_usage"
+	android:title="@string/data_usage">
+
+	<Preference
+		android:key="data_usage_info"
+		android:layout="@layout/preference_info"
+		android:persistent="false"
+		android:selectable="false"
+		android:title="@string/data_usage_descr" />
+
+	<Preference
+		android:key="data_usage_counted_by_osmand"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:selectable="false"
+		android:title="@string/data_usage_counted_by_osmand" />
+
+	<Preference
+		android:key="data_usage_counted_by_android"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:selectable="false"
+		android:title="@string/data_usage_counted_by_android" />
+
+	<Preference
+		android:key="data_usage_not_counted"
+		android:layout="@layout/preference_with_descr"
+		android:persistent="false"
+		android:selectable="false"
+		android:title="@string/data_usage_not_counted" />
+
+	<Preference
+		android:layout="@layout/simple_divider_item"
+		android:selectable="false" />
+
+	<PreferenceCategory
+		android:key="data_usage_features"
+		android:layout="@layout/preference_category_with_descr"
+		android:title="@string/data_usage_features" />
+
+</PreferenceScreen>
