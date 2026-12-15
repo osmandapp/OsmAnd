@@ -5520,4 +5520,6 @@
     <string name="storage_unavailable_cloud_description">Sinhronizacija u oblaku je pauzirana jer vaš folder sa podacima nije bio dostupan pri pokretanju. Omogućite ponovo pristup i ponovo pokrenite OsmAnd.</string>
     <string name="gps_status_reset_app_choice">Resetuj zapamćenu aplikaciju</string>
     <string name="vessel_parameters">Parametri plovila</string>
+    <string name="poi_saved_to_osm_edits_upload_later">TOI je sačuvano u OSM izmenama. Možete ga kasnije otpremiti.</string>
+    <string name="astro_city_time_utc_offset">%1$s vreme (%2$s)</string>
 </resources>
