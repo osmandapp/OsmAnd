@@ -60,6 +60,17 @@
 
 		</LinearLayout>
 
+		<androidx.appcompat.widget.AppCompatImageView
+			android:id="@+id/info_icon"
+			android:layout_width="@dimen/standard_icon_size"
+			android:layout_height="@dimen/standard_icon_size"
+			android:layout_gravity="center_vertical"
+			android:layout_marginEnd="@dimen/content_padding"
+			android:src="@drawable/ic_action_info_outlined"
+			android:visibility="gone"
+			app:tint="?attr/default_icon_color"
+			tools:visibility="visible" />
+
 		<View
 			android:layout_width="1dp"
 			android:layout_height="match_parent"
