@@ -1,5 +1,11 @@
 package net.osmand.plus.measurementtool.adapter;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -10,12 +16,15 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.Location;
+import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.OsmandApplication;
@@ -34,6 +43,10 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 	private List<WptPt> points;
 	private MeasurementAdapterListener listener;
 	private boolean nightMode;
+	private int cutStartPosition = -1;
+	private int cutFromPosition = -1;
+	private int cutToPosition = -1;
+	private Drawable cutBoundaryBackground;
 	private static final String BULLET = "   •   ";
 
 	public MeasurementToolAdapter(MapActivity mapActivity, List<WptPt> points) {
@@ -122,8 +135,23 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 		} else {
 			holder.speed.setText("");
 		}
-		holder.deleteBtn.setImageDrawable(iconsCache.getIcon(R.drawable.ic_action_remove_dark,
-				ColorUtilities.getDefaultIconColorId(nightMode)));
+		if (cutStartPosition != -1) {
+			boolean selected = cutFromPosition != -1;
+			if (selected && pos >= cutFromPosition && pos <= cutToPosition) {
+				int cutColor = ContextCompat.getColor(app, R.color.deletion_color_warning);
+				holder.itemView.setBackgroundColor(ColorUtils.setAlphaComponent(cutColor, 0x33));
+			} else if (pos == cutStartPosition || selected && (pos == cutFromPosition - 1 || pos == cutToPosition + 1)) {
+				holder.itemView.setBackground(getCutBoundaryBackground());
+			} else {
+				holder.itemView.setBackground(null);
+			}
+			holder.deleteBtn.setVisibility(View.INVISIBLE);
+		} else {
+			holder.itemView.setBackground(null);
+			holder.deleteBtn.setVisibility(View.VISIBLE);
+			holder.deleteBtn.setImageDrawable(iconsCache.getIcon(R.drawable.ic_action_remove_dark,
+					ColorUtilities.getDefaultIconColorId(nightMode)));
+		}
 		holder.deleteBtn.setOnClickListener(view -> listener.onRemoveClick(holder.getAdapterPosition()));
 		holder.itemView.setOnClickListener(view -> listener.onItemClick(holder.getAdapterPosition()));
 	}
@@ -133,6 +161,31 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 		l.setLatitude(lat);
 		l.setLongitude(lon);
 		return l;
+	}
+
+	@NonNull
+	private Drawable getCutBoundaryBackground() {
+		if (cutBoundaryBackground == null) {
+			int size = AndroidUtils.dpToPx(mapActivity, 8);
+			Bitmap tile = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+			Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+			paint.setColor(ColorUtils.setAlphaComponent(ColorUtilities.getActiveColor(mapActivity, nightMode), 0x40));
+			paint.setStrokeWidth(size / 4f);
+			Canvas canvas = new Canvas(tile);
+			for (int i = 0; i <= 2; i++) {
+				canvas.drawLine(-size, (i + 1) * size, (i + 1) * size, -size, paint);
+			}
+			BitmapDrawable drawable = new BitmapDrawable(mapActivity.getResources(), tile);
+			drawable.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+			cutBoundaryBackground = drawable;
+		}
+		return cutBoundaryBackground.getConstantState().newDrawable().mutate();
+	}
+
+	public void setCutRange(int cutStartPosition, int cutFromPosition, int cutToPosition) {
+		this.cutStartPosition = cutStartPosition;
+		this.cutFromPosition = cutFromPosition;
+		this.cutToPosition = cutToPosition;
 	}
 
 	public void setPoints(@NonNull List<WptPt> points) {

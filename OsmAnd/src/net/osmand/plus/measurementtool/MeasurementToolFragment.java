@@ -21,6 +21,12 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask.Status;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -132,6 +138,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MeasurementToolFragment extends BaseFullScreenFragment implements RouteBetweenPointsFragmentListener,
 		OptionsFragmentListener, GpxApproximationFragmentListener, SelectedPointFragmentListener,
@@ -198,6 +205,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private InfoType currentInfoType;
 
+	private int cutStartPosition = -1;
+	private int cutEndPosition = -1;
 	private boolean progressBarVisible;
 	private boolean infoExpanded;
 	private boolean showTrackMenuAfterSave;
@@ -404,7 +413,13 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 		mainView.findViewById(R.id.cancel_move_point_button).setOnClickListener(v -> cancelMovePointMode());
 
-		mainView.findViewById(R.id.cancel_point_before_after_button).setOnClickListener(v -> cancelAddPointBeforeOrAfterMode());
+		mainView.findViewById(R.id.cancel_point_before_after_button).setOnClickListener(v -> {
+			if (isInCutMode()) {
+				switchCutMode(false);
+			} else {
+				cancelAddPointBeforeOrAfterMode();
+			}
+		});
 
 		View upDownRow = mainView.findViewById(R.id.up_down_row);
 		upDownRow.setOnClickListener(v -> {
@@ -425,7 +440,13 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		UiUtilities.setupDialogButton(nightMode, applyPointBeforeAfterButton,
 				DialogButtonType.PRIMARY, R.string.shared_string_apply);
 		applyPointBeforeAfterButton.setMinimumWidth(btnWidth);
-		applyPointBeforeAfterButton.setOnClickListener(v -> applyAddPointBeforeAfterMode());
+		applyPointBeforeAfterButton.setOnClickListener(v -> {
+			if (isInCutMode()) {
+				applyCutMode();
+			} else {
+				applyAddPointBeforeAfterMode();
+			}
+		});
 
 		View addPointBeforeAfterButton = mainView.findViewById(R.id.add_point_before_after_button);
 		UiUtilities.setupDialogButton(nightMode, addPointBeforeAfterButton,
@@ -471,11 +492,17 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		measurementLayer.setOnSingleTapListener(new MeasurementToolLayer.OnSingleTapListener() {
 			@Override
 			public void onAddPoint() {
-				addPoint();
+				if (!isInCutMode()) {
+					addPoint();
+				}
 			}
 
 			@Override
 			public void onSelectPoint(int selectedPointPos) {
+				if (isInCutMode()) {
+					selectCutEnd(selectedPointPos);
+					return;
+				}
 				if (selectedPointPos != -1) {
 					callMapActivity(mapActivity -> openSelectedPointMenu(mapActivity));
 				}
@@ -483,7 +510,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 			@Override
 			public void onSelectProfileIcon(int startPointPos) {
-				if (startPointPos != -1) {
+				if (startPointPos != -1 && !isInCutMode()) {
 					onChangeRouteTypeAfter();
 				}
 			}
@@ -1316,6 +1343,135 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		updateDistancePointsText();
 	}
 
+	@Override
+	public void onCut() {
+		cutStartPosition = editingCtx.getSelectedPointPosition();
+		cutEndPosition = -1;
+		editingCtx.setSelectedPointPosition(-1);
+		switchCutMode(true);
+		if (!infoExpanded || !isCurrentInfoType(InfoType.POINTS)) {
+			setInfoType(InfoType.POINTS);
+		}
+	}
+
+	int getCutStartPosition() {
+		return cutStartPosition;
+	}
+
+	private boolean isInCutMode() {
+		return cutStartPosition != -1;
+	}
+
+	int getCutFromPosition() {
+		if (cutEndPosition == -1) {
+			return -1;
+		}
+		return cutEndPosition > cutStartPosition ? cutStartPosition + 1 : cutEndPosition;
+	}
+
+	int getCutToPosition() {
+		if (cutEndPosition == -1) {
+			return -1;
+		}
+		return cutEndPosition > cutStartPosition ? cutEndPosition : cutStartPosition - 1;
+	}
+
+	private void selectCutEnd(int position) {
+		if (position >= 0 && position < editingCtx.getPointsCount() && position != cutStartPosition) {
+			cutEndPosition = position;
+		}
+		editingCtx.setSelectedPointPosition(-1);
+		updateCutText();
+		updateInfoView(pointsCard);
+	}
+
+	private void updateCutText() {
+		callMapActivity(mapActivity -> {
+			String text = new PlanRoutePoint(cutStartPosition).getTitle(mapActivity);
+			if (cutEndPosition != -1) {
+				int from = getCutFromPosition();
+				int to = getCutToPosition();
+				List<WptPt> points = editingCtx.getPoints();
+				String range;
+				if (from == to) {
+					range = new PlanRoutePoint(from).getTitle(mapActivity);
+				} else if (TextUtils.isEmpty(points.get(from).getName()) && TextUtils.isEmpty(points.get(to).getName())) {
+					range = getString(R.string.ltr_or_rtl_combine_via_dash, getString(R.string.plugin_distance_point),
+							(from + 1) + "–" + (to + 1));
+				} else {
+					range = getString(R.string.ltr_or_rtl_combine_via_dash, new PlanRoutePoint(from).getTitle(mapActivity),
+							new PlanRoutePoint(to).getTitle(mapActivity));
+				}
+				float distance = new PlanRoutePoint(Math.max(from - 1, 0))
+						.getDistanceTo(editingCtx, Math.min(to + 1, points.size() - 1));
+				text = getString(R.string.ltr_or_rtl_combine_via_colon, range, OsmAndFormatter.getFormattedDistance(distance, app));
+			}
+			String hint = getString(R.string.plan_route_cut_hint);
+			SpannableStringBuilder title = new SpannableStringBuilder(text).append('\n').append(hint);
+			int hintStart = title.length() - hint.length();
+			title.setSpan(new ForegroundColorSpan(ColorUtilities.getSecondaryTextColor(mapActivity, nightMode)),
+					hintStart, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+			title.setSpan(new RelativeSizeSpan(0.875f), hintStart, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+			((TextView) mainView.findViewById(R.id.add_point_before_after_text)).setText(title);
+			mainView.findViewById(R.id.apply_point_before_after_point_button).setEnabled(cutEndPosition != -1);
+		});
+		getMeasurementLayer().setCutPreviewPoints(getCutPreviewPoints());
+	}
+
+	@Nullable
+	private List<WptPt> getCutPreviewPoints() {
+		if (cutEndPosition == -1) {
+			return null;
+		}
+		List<WptPt> points = editingCtx.getPoints();
+		Map<Pair<WptPt, WptPt>, RoadSegmentData> roadSegmentData = editingCtx.getRoadSegmentData();
+		List<WptPt> result = new ArrayList<>();
+		int last = Math.min(getCutToPosition() + 1, points.size() - 1);
+		for (int i = Math.max(getCutFromPosition(), 1); i <= last; i++) {
+			RoadSegmentData data = roadSegmentData.get(new Pair<>(points.get(i - 1), points.get(i)));
+			if (data != null && !Algorithms.isEmpty(data.getPoints())) {
+				result.addAll(data.getPoints());
+			} else {
+				result.add(points.get(i - 1));
+				result.add(points.get(i));
+			}
+		}
+		return result;
+	}
+
+	private void applyCutMode() {
+		if (cutEndPosition != -1) {
+			MeasurementToolLayer measurementLayer = getMeasurementLayer();
+			editingCtx.getCommandManager().execute(new ClearPointsCommand(measurementLayer,
+					getCutFromPosition() - 1, getCutToPosition() + 1));
+			updateInfoView();
+			updateUndoRedoButton(false, redoBtn);
+			updateUndoRedoButton(true, undoBtn);
+		}
+		switchCutMode(false);
+		updateDistancePointsText();
+	}
+
+	private void switchCutMode(boolean enable) {
+		if (!enable) {
+			cutStartPosition = -1;
+			cutEndPosition = -1;
+		}
+		AndroidUiHelper.updateVisibility(mainView.findViewById(R.id.add_point_before_after_button), !enable);
+		UiUtilities.setupDialogButton(nightMode, mainView.findViewById(R.id.apply_point_before_after_point_button),
+				DialogButtonType.PRIMARY, enable ? R.string.plan_route_cut : R.string.shared_string_apply);
+		mainIcon.setImageDrawable(getActiveIcon(R.drawable.ic_action_trim_right));
+		switchAddPointBeforeAfterMode(enable);
+		if (enable) {
+			updateCutText();
+		} else {
+			mainView.findViewById(R.id.apply_point_before_after_point_button).setEnabled(true);
+			getMeasurementLayer().setCutPreviewPoints(null);
+		}
+		updateInfoView(pointsCard);
+		getMeasurementLayer().refreshMap();
+	}
+
 	private void trimRoute(ClearCommandMode before) {
 		MeasurementToolLayer measurementLayer = getMeasurementLayer();
 		editingCtx.getCommandManager().execute(new ClearPointsCommand(measurementLayer, before));
@@ -1500,12 +1656,18 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 			@Override
 			public void onRemoveClick(int position) {
-				removePoint(measurementLayer, position);
+				if (isInCutMode()) {
+					selectCutEnd(position);
+				} else {
+					removePoint(measurementLayer, position);
+				}
 			}
 
 			@Override
 			public void onItemClick(int position) {
-				if (mapActivity != null) {
+				if (isInCutMode()) {
+					selectCutEnd(position);
+				} else if (mapActivity != null) {
 					collapseInfoViewIfExpanded();
 					updateMapDisplayPosition();
 					measurementLayer.moveMapToPoint(position);
@@ -1665,6 +1827,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			cancelMovePointMode();
 		} else if (editingCtx.isInAddPointMode()) {
 			cancelAddPointBeforeOrAfterMode();
+		} else if (isInCutMode()) {
+			switchCutMode(false);
 		}
 	}
 
@@ -2147,6 +2311,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			return;
 		} else if (editingCtx.isInAddPointMode()) {
 			cancelAddPointBeforeOrAfterMode();
+			return;
+		} else if (isInCutMode()) {
+			switchCutMode(false);
 			return;
 		}
 		if (isFollowTrackMode()) {
