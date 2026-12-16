@@ -48,6 +48,7 @@ import net.osmand.plus.download.local.BaseLocalItem;
 import net.osmand.plus.download.local.LocalIndexHelper;
 import net.osmand.plus.download.local.LocalItem;
 import net.osmand.plus.download.local.LocalItemType;
+import net.osmand.plus.download.local.LocalItemUtils;
 import net.osmand.plus.download.local.LocalOperationTask;
 import net.osmand.plus.download.local.LocalOperationTask.OperationListener;
 import net.osmand.plus.download.local.OperationType;
@@ -222,7 +223,7 @@ public class MapDataMenuController extends MenuController {
 		double mb = 0;
 		if (backuped) {
 			if (localItem != null) {
-				mb = localItem.getSize();
+				mb = ((double) localItem.getSize()) / (1 << 20);
 			} else if (indexItem != null) {
 				mb = indexItem.getArchiveSizeMB();
 			}
@@ -340,7 +341,7 @@ public class MapDataMenuController extends MenuController {
 			}
 			StringBuilder sizeStr = new StringBuilder();
 			if (localItem.getSize() >= 0) {
-				sizeStr.append(AndroidUtils.formatSize(mapActivity, localItem.getSize() * 1024L));
+				sizeStr.append(localItem.getSizeDescription(mapActivity));
 			}
 			if (backuped) {
 				if (sizeStr.length() > 0) {
@@ -500,8 +501,17 @@ public class MapDataMenuController extends MenuController {
 				AlertDialog.Builder confirm = new AlertDialog.Builder(getMapActivity());
 				confirm.setPositiveButton(R.string.shared_string_yes, (dialog, which) -> {
 					MapActivity activity = getMapActivity();
-					if (activity != null) {
-						OsmAndTaskManager.executeTask(new DeleteFileTask(activity, file));
+					LocalItemType itemType = LocalItemUtils.getItemType(app, file);
+					if (activity != null && itemType != null) {
+						activity.getContextMenu().close();
+						OperationListener listener = new OperationListener() {
+							@Override
+							public void onOperationFinished(@NonNull OperationType type, @NonNull String result) {
+								app.getOsmandMap().refreshMap();
+							}
+						};
+						OsmAndTaskManager.executeTask(new LocalOperationTask(app, DELETE_OPERATION, listener),
+								new LocalItem(file, itemType));
 					}
 				});
 				confirm.setNegativeButton(R.string.shared_string_no, null);
@@ -526,7 +536,8 @@ public class MapDataMenuController extends MenuController {
 		boolean fileExists = downloaded || backuped;
 		List<PopUpMenuItem> items = new ArrayList<>();
 		OperationType activation = backuped ? RESTORE_OPERATION : BACKUP_OPERATION;
-		if (fileExists) {
+		LocalItem currentItem = getCurrentLocalItem();
+		if (backuped || (downloaded && currentItem != null && currentItem.getType().isBackupSupported())) {
 			items.add(new PopUpMenuItem.Builder(mapActivity)
 					.setTitleId(activation.getTitleId())
 					.setIcon(getIcon(activation.getIconId()))
@@ -599,10 +610,11 @@ public class MapDataMenuController extends MenuController {
 	}
 
 	private void deleteCurrentFile() {
-		if (indexItem != null) {
-			deleteItem(backuped ? indexItem.getBackupFile(app) : indexItem.getTargetFile(app));
-		} else if (localItem != null) {
+		// updateData() sets indexItem to the standard map also in a menu for a local file
+		if (localItem != null) {
 			deleteItem(new File(localItem.getPath()));
+		} else if (indexItem != null) {
+			deleteItem(backuped ? indexItem.getBackupFile(app) : indexItem.getTargetFile(app));
 		}
 	}
 
@@ -761,45 +773,6 @@ public class MapDataMenuController extends MenuController {
 			}
 		}
 		return null;
-	}
-
-	private static class DeleteFileTask extends AsyncTask<Void, Void, Void> {
-
-		private final File file;
-		private final WeakReference<MapActivity> mapActivityRef;
-		private final OsmandApplication app;
-
-		DeleteFileTask(@NonNull MapActivity mapActivity, @NonNull File file) {
-			this.file = file;
-			this.mapActivityRef = new WeakReference<>(mapActivity);
-			this.app = mapActivity.getApp();
-		}
-
-		@Override
-		protected void onPreExecute() {
-			MapActivity mapActivity = mapActivityRef.get();
-			if (mapActivity != null) {
-				mapActivity.getContextMenu().close();
-			}
-		}
-
-		@Override
-		protected Void doInBackground(Void... params) {
-			boolean successfull = Algorithms.removeAllFiles(file.getAbsoluteFile());
-			if (successfull) {
-				app.getResourceManager().closeFile(file.getName());
-			}
-			app.getDownloadThread().updateLoadedFiles();
-			return null;
-		}
-
-		protected void onPostExecute(Void result) {
-			MapActivity mapActivity = mapActivityRef.get();
-			if (mapActivity != null) {
-				mapActivity.refreshMap();
-			}
-		}
-
 	}
 
 	private static class RestoreFromBackupTask extends AsyncTask<Void, Void, Void> {
