@@ -31,6 +31,7 @@ import net.osmand.data.TransportStop;
 import net.osmand.osm.PoiType;
 import net.osmand.osm.edit.Entity;
 import net.osmand.osm.edit.Node;
+import net.osmand.osm.edit.Way;
 import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
@@ -133,7 +134,7 @@ public class OsmEditingPlugin extends OsmandPlugin {
 	private static final int MODIFY_POI_ITEM_ORDER = 7300;
 	private static final int MODIFY_OSM_CHANGE_ITEM_ORDER = 7300;
 	private static final int COPY_POI_ITEM_ORDER = 7400;
-	private static final int PASTE_POI_ITEM_ORDER = 7400;
+	private static final int PASTE_POI_ITEM_ORDER = 7500;
 	private static final int OPEN_OSM_NOTE_ITEM_ORDER = 7600;
 	private static final int MODIFY_OSM_NOTE_ITEM_ORDER = 7600;
 
@@ -143,6 +144,8 @@ public class OsmEditingPlugin extends OsmandPlugin {
 			"addr:door", "addr:floor", "addr:flats", "addr:conscriptionnumber", "addr:streetnumber",
 			"wikidata", "wikipedia", "wikimedia_commons", "image", "mapillary", "panoramax",
 			"survey:date", "start_date", "note", "fixme", "FIXME");
+	// Tags of the building or area a POI is mapped as, which a copy pasted as a node must not keep
+	private static final Set<String> AREA_POI_TAGS = Set.of("building", "area", "indoor", "height", "min_height");
 
 	private OpenstreetmapsDbHelper dbpoi;
 	private OsmBugsDbHelper dbbug;
@@ -363,18 +366,14 @@ public class OsmEditingPlugin extends OsmandPlugin {
 		} else if (selectedObj instanceof MapObject) {
 			isEditable = ObfConstants.isOsmUrlAvailable((MapObject) selectedObj);
 		}
+		boolean isOsmChange = selectedObj instanceof OpenstreetmapPoint point && point.getAction() != Action.DELETE;
 		if (isEditable) {
 			adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_CREATE_POI)
 					.setTitleId(R.string.poi_context_menu_modify, mapActivity)
 					.setIcon(R.drawable.ic_action_edit_dark)
 					.setOrder(MODIFY_POI_ITEM_ORDER)
 					.setListener(listener));
-			adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_COPY_POI)
-					.setTitleId(R.string.copy_poi, mapActivity)
-					.setIcon(R.drawable.ic_action_copy)
-					.setOrder(COPY_POI_ITEM_ORDER)
-					.setListener(listener));
-		} else if (selectedObj instanceof OpenstreetmapPoint && ((OpenstreetmapPoint) selectedObj).getAction() != Action.DELETE) {
+		} else if (isOsmChange) {
 			adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_CREATE_POI)
 					.setTitleId(R.string.poi_context_menu_modify_osm_change, mapActivity)
 					.setIcon(R.drawable.ic_action_edit_dark)
@@ -386,13 +385,20 @@ public class OsmEditingPlugin extends OsmandPlugin {
 					.setIcon(R.drawable.ic_action_plus_dark)
 					.setOrder(CREATE_POI_ITEM_ORDER)
 					.setListener(listener));
-			if (copiedPoiTags != null) {
+			if (copiedPoiTags != null || configureMenu) {
 				adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_PASTE_POI)
 						.setTitleId(R.string.paste_poi, mapActivity)
 						.setIcon(R.drawable.ic_action_clipboard_notes)
 						.setOrder(PASTE_POI_ITEM_ORDER)
 						.setListener(listener));
 			}
+		}
+		if (isEditable || isOsmChange || configureMenu) {
+			adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_COPY_POI)
+					.setTitleId(R.string.copy_poi, mapActivity)
+					.setIcon(R.drawable.ic_action_copy)
+					.setOrder(COPY_POI_ITEM_ORDER)
+					.setListener(listener));
 		}
 		if (selectedObj instanceof OsmNotesPoint) {
 			adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_OPEN_OSM_NOTE)
@@ -410,6 +416,10 @@ public class OsmEditingPlugin extends OsmandPlugin {
 	}
 
 	private void copyPoi(@NonNull MapActivity mapActivity, @Nullable Object selectedObj) {
+		if (selectedObj instanceof OpenstreetmapPoint point) {
+			onPoiCopied(mapActivity, point.getEntity());
+			return;
+		}
 		Amenity amenity = selectedObj != null ? getAmenity(selectedObj) : null;
 		MapObject mapObject = amenity != null ? amenity
 				: selectedObj instanceof MapObject object ? object : null;
@@ -421,9 +431,7 @@ public class OsmEditingPlugin extends OsmandPlugin {
 				return true;
 			}
 			if (entity != null) {
-				copiedPoiTags = getCopyableTags(entity);
-				mapActivity.getContextMenu().close();
-				showPastePoiSnackbar(mapActivity);
+				onPoiCopied(mapActivity, entity);
 			} else {
 				app.showToastMessage(R.string.poi_cannot_be_found);
 			}
@@ -432,12 +440,20 @@ public class OsmEditingPlugin extends OsmandPlugin {
 		OsmAndTaskManager.executeTask(task);
 	}
 
+	private void onPoiCopied(@NonNull MapActivity mapActivity, @NonNull Entity entity) {
+		copiedPoiTags = getCopyableTags(entity);
+		mapActivity.getContextMenu().close();
+		showPastePoiSnackbar(mapActivity);
+	}
+
 	@NonNull
 	private Map<String, String> getCopyableTags(@NonNull Entity entity) {
+		boolean isWay = entity instanceof Way;
 		Map<String, String> tags = new LinkedHashMap<>();
 		for (Map.Entry<String, String> entry : entity.getTags().entrySet()) {
 			String key = entry.getKey();
-			if (!key.startsWith(Entity.REMOVE_TAG_PREFIX) && !isNotCopyableTag(key)) {
+			if (!key.startsWith(Entity.REMOVE_TAG_PREFIX) && !isNotCopyableTag(key)
+					&& !(isWay && isAreaTag(key))) {
 				tags.put(key, entry.getValue());
 			}
 		}
@@ -446,6 +462,10 @@ public class OsmEditingPlugin extends OsmandPlugin {
 
 	private boolean isNotCopyableTag(@NonNull String key) {
 		return NOT_COPYABLE_POI_TAGS.contains(key) || key.startsWith("check_date");
+	}
+
+	private boolean isAreaTag(@NonNull String key) {
+		return AREA_POI_TAGS.contains(key) || key.startsWith("building:") || key.startsWith("roof:");
 	}
 
 	private void showPastePoiSnackbar(@NonNull MapActivity mapActivity) {
