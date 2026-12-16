@@ -1044,7 +1044,7 @@
     <string name="shared_string_sunrise">日出</string>
     <string name="map_widget_group_sunrise_sunset_desc">這些小工具顯示有關下一次日出和日落的資訊。</string>
     <string name="rendering_attr_depthContourColorScheme_name">等深線配色方案</string>
-    <string name="rendering_attr_depthContourWidth_name">線條寬度</string>
+    <string name="rendering_attr_depthContourWidth_name">線寬</string>
     <string name="depth_contour_lines">等深線</string>
     <string name="turn_on_nautical_depth_description">開啟以檢視海圖深度資訊。</string>
     <string name="weather_plugin_description">提供 \n- 五個圖層的24小時與7天天氣預報 \n- 以位置為基礎的小工具 \n- 等溫線/等壓線 \n \n天氣資料由全球預報系統 (GFS，%1$s) 提供。</string>
@@ -1339,7 +1339,7 @@
     <string name="routing_attr_freeride_policy_do_not_go_offpiste_name">不要離開指定雪道</string>
     <string name="routing_attr_freeride_policy_only_if_necessary_name">只在必要時</string>
     <string name="routing_attr_freeride_policy_allow_name">准許</string>
-    <string name="routing_attr_freeride_policy_prefer_offpiste_name">優先選擇越野滑雪道</string>
+    <string name="routing_attr_freeride_policy_prefer_offpiste_name">越野滑雪道優先</string>
     <string name="routing_attr_difficulty_preference_no_preference_name">無特別要求</string>
     <string name="routing_attr_difficulty_preference_beginner_name">初級</string>
     <string name="routing_attr_difficulty_preference_intermediate_name">中等</string>
@@ -1547,7 +1547,7 @@
     <string name="exit_pan_mode_descr">按選擇退出平移模式</string>
     <string name="upload_gpx_description_hint">留空，軌跡名稱將用作描述。輸入的描述將會套用於每個軌跡。</string>
     <string name="search_title">搜尋：%1$s</string>
-    <string name="routing_attr_prefer_tactile_paving_name">優先無障礙路面</string>
+    <string name="routing_attr_prefer_tactile_paving_name">無障礙路面優先</string>
     <string name="routing_attr_prefer_tactile_paving_description">優先選擇無障礙路面</string>
     <string name="routing_attr_allow_gate_name">容許通過閘門</string>
     <string name="routing_attr_allow_gate_description">容許通過閘門</string>
@@ -1555,7 +1555,7 @@
     <string name="routing_attr_only_permitted_streets_description">僅使用明確准許的街道</string>
     <string name="routing_attr_only_permitted_ways_name">僅限准許路徑</string>
     <string name="routing_attr_only_permitted_ways_description">僅使用明確准許的路徑（走道、小徑等）</string>
-    <string name="routing_attr_prefer_horse_routes_name">優先騎馬路線</string>
+    <string name="routing_attr_prefer_horse_routes_name">騎馬路線優先</string>
     <string name="routing_attr_prefer_horse_routes_description">優先選擇騎馬路線</string>
     <string name="horseback_riding">騎馬</string>
     <string name="shared_string_mini">迷你</string>
@@ -1798,7 +1798,7 @@
     <string name="restart">重新啟動</string>
     <string name="snap_to_road_descr">目前位置圖示將會貼齊到目前導航的路線</string>
     <string name="routing_attr_driving_style_description">根據駕駛需求，選擇最適合的路線：最短、最快或最安全</string>
-    <string name="routing_attr_short_way_description">路線優化：選擇較短且省油的路徑</string>
+    <string name="routing_attr_short_way_description">路線優化：選擇較短且慳油的路線</string>
     <string name="temporary_conditional_routing_descr">使用道路限制目前在地圖上已啟用</string>
     <string name="activity_type_car_name">汽車</string>
     <string name="activity_type_motorbike_name">電單車</string>
@@ -1878,7 +1878,7 @@
     <string name="routing_attr_allow_intermittent_description">容許經過間歇性水道</string>
     <string name="routing_attr_allow_streams_name">容許溪流及水溝</string>
     <string name="routing_attr_allow_streams_description">容許經過溪流及水溝</string>
-    <string name="routing_attr_prefer_hiking_routes_name">優先行山路線</string>
+    <string name="routing_attr_prefer_hiking_routes_name">行山路線優先</string>
     <string name="routing_attr_prefer_hiking_routes_description">優先選擇行山路線</string>
     <string name="shared_string_last_used">上次使用</string>
     <string name="profile_by_default_description">選擇應用程式啟動時預設使用的設定檔</string>
@@ -2348,14 +2348,14 @@
     <string name="layer_osm_edits">OSM 編輯</string>
     <string name="quick_action_contour_lines_descr">在地圖上顯示或隱藏等高線的按鈕。</string>
     <string name="apply_preference_to_all_profiles">套用此更改到所有或選定的設定檔。</string>
-    <string name="routing_attr_driving_style_prefer_unpaved_name">優先選擇未鋪設路段</string>
+    <string name="routing_attr_driving_style_prefer_unpaved_name">未鋪設路段優先</string>
     <string name="routing_attr_driving_style_prefer_unpaved_description">路線規劃時，較傾向選擇未鋪設道路，而非鋪設道路</string>
     <string name="release_3_5">• 更新的應用程式與設定檔設定。方便地按照類型排列，並可自訂每個設定檔 \n \n • 新的在瀏覽時建議下載地圖的對話框 \n \n • 夜間模式修復 \n \n • 修復世界各地的路徑規劃問題 \n \n • 更新有更詳細路網的底圖 \n \n • 修復世界各地淹水的地方 \n \n • 滑雪路徑：新增海拔設定檔與路徑複雜度到路徑詳細資訊中 \n \n • 其他臭蟲修復</string>
     <string name="shared_string_memory_used_tb_desc">已用 %1$s TB</string>
     <string name="shared_string_memory_used_gb_desc">已用 %1$s GB</string>
     <string name="shared_string_memory_used_mb_desc">已用 %1$s MB</string>
     <string name="shared_string_memory_used_kb_desc">已用 %1$s kB</string>
-    <string name="routing_attr_prefer_unpaved_name">優先選擇未鋪設路段</string>
+    <string name="routing_attr_prefer_unpaved_name">未鋪設路段優先</string>
     <string name="routing_attr_prefer_unpaved_description">優先選擇未鋪設的道路路線</string>
     <string name="update_all_maps">更新所有地圖</string>
     <string name="update_all_maps_q">更新所有 (%1$d) 地圖？</string>
@@ -2783,7 +2783,7 @@
     <string name="south_abbreviation">南</string>
     <string name="north_abbreviation">北</string>
     <string name="optional_point_name">任意的標點名稱</string>
-    <string name="transport_nearby_routes_within">在附近的路線</string>
+    <string name="transport_nearby_routes_within">附近其他路線，距離</string>
     <string name="transport_nearby_routes">範圍內</string>
     <string name="map_import_error">地圖匯入錯誤</string>
     <string name="map_imported_successfully">地圖已匯入</string>
@@ -3010,7 +3010,7 @@
     <string name="routing_attr_relief_smoothness_factor_more_plains_name">平坦路線</string>
     <string name="routing_attr_driving_style_speed_name">最快路線</string>
     <string name="routing_attr_driving_style_balance_name">均衡模式</string>
-    <string name="routing_attr_driving_style_safety_name">較安全路線</string>
+    <string name="routing_attr_driving_style_safety_name">次要道路優先</string>
     <string name="shared_string_slope">坡度</string>
     <string name="add_new_folder">新增資料夾</string>
     <string name="points_delete_multiple">是否刪除 %1$d 個點？</string>
@@ -3101,10 +3101,10 @@
     <string name="give_permission">授予權限</string>
     <string name="update_all_maps_now">是否立即更新所有地圖？</string>
     <string name="clear_tile_data">移除所有圖磚</string>
-    <string name="routing_attr_short_way_name">省油導航</string>
+    <string name="routing_attr_short_way_name">慳油導航</string>
     <string name="replace_favorite_confirmation">取代「%1$s」收藏？</string>
     <string name="shared_string_change">更換</string>
-    <string name="route_stops_before">此前 %1$s 站</string>
+    <string name="route_stops_before">上 %1$s 個站</string>
     <string name="coords_search">坐標查詢</string>
     <string name="advanced_coords_search">進階坐標查詢</string>
     <string name="back_to_search">返回查詢</string>
@@ -3319,7 +3319,7 @@
     <string name="rendering_value_defaultMedium_name">預設 (中間)</string>
     <string name="rendering_attr_currentTrackColor_name">GPX 路線顏色</string>
     <string name="rendering_attr_currentTrackColor_description">GPX 的顏色</string>
-    <string name="rendering_attr_currentTrackWidth_name">GPX 路線寬度</string>
+    <string name="rendering_attr_currentTrackWidth_name">GPX 線寬</string>
     <string name="rendering_attr_currentTrackWidth_description">GPX 的寬度</string>
     <string name="rendering_value_darkyellow_name">暗黃色</string>
     <string name="rendering_value_red_name">紅</string>
@@ -3554,9 +3554,9 @@
     <string name="rendering_value_default_name">預設</string>
     <string name="rendering_value_germanRoadAtlas_name">德國道路地圖集</string>
     <string name="rendering_value_highContrastRoads_name">高對比道路</string>
-    <string name="traffic_warning_railways">鐵路平交道</string>
+    <string name="traffic_warning_railways">鐵路過路處</string>
     <string name="traffic_warning_pedestrian">行人過路處</string>
-    <string name="show_pedestrian_warnings">行人穿越道提示</string>
+    <string name="show_pedestrian_warnings">行人過路處提示</string>
     <string name="rendering_value_americanRoadAtlas_name">美國道路地圖集</string>
     <string name="routing_attr_no_new_routing_name">不使用 v1.9 路徑規則</string>
     <string name="routing_attr_no_new_routing_description">不採用 v1.9 的路徑規則導航</string>
@@ -3763,7 +3763,7 @@
     <string name="keep_and_add_destination_point">增設為下一個目的地</string>
     <string name="route_descr_select_destination">設定目的地</string>
     <string name="route_info">路線資訊</string>
-    <string name="routing_attr_prefer_motorway_name">優先高速公路</string>
+    <string name="routing_attr_prefer_motorway_name">高速公路優先</string>
     <string name="routing_attr_prefer_motorway_description">優先選擇高速公路</string>
     <string name="routing_attr_avoid_toll_name">避開收費路段</string>
     <string name="routing_attr_avoid_toll_description">避開收費道路</string>
@@ -3779,8 +3779,8 @@
     <string name="routing_attr_avoid_borders_description">避開跨越國界</string>
     <string name="routing_attr_weight_name">車輛重量</string>
     <string name="routing_attr_weight_description">指定道路允許的車輛最大重量限制。</string>
-    <string name="routing_attr_width_name">寬度</string>
-    <string name="routing_attr_width_description">在路線當指定允許的車輛寬度限制。</string>
+    <string name="routing_attr_width_name">闊度</string>
+    <string name="routing_attr_width_description">在路線當指定允許的車輛闊度限制。</string>
     <string name="routing_attr_height_name">高度</string>
     <string name="routing_attr_height_description">指定道路准許的車輛最大高度限制</string>
     <string name="android_19_location_disabled">從 Android 4.4 (KitKat) 開始，舊的儲存資料夾 (%s) 已被棄用。您是否要將所有 OsmAnd 檔案複製到新的儲存位置？ \n注意 1：您舊的檔案將保持不變（但可以手動刪除）。 \n注意 2：新的儲存位置無法在 OsmAnd 和 OsmAnd+ 兩者之間共用檔案。</string>
@@ -4210,7 +4210,7 @@
     <string name="amenity_type_education">教育機構</string>
     <string name="amenity_type_emergency">緊急服務</string>
     <string name="amenity_type_entertainment">娛樂場所</string>
-    <string name="amenity_type_finance">金融服務</string>
+    <string name="amenity_type_finance">金融機構</string>
     <string name="amenity_type_geocache">地理尋寶</string>
     <string name="amenity_type_healthcare">醫療服務</string>
     <string name="amenity_type_historic">文化遺址</string>
@@ -4249,7 +4249,7 @@
     <string name="daynight_mode_sensor">光感器</string>
     <string name="daynight">日/夜間模式</string>
     <string name="fast_route_mode">最快路線</string>
-    <string name="fast_route_mode_descr">開啟後將優先計算最快路徑，而非最省油的行駛路線。</string>
+    <string name="fast_route_mode_descr">開啟後將優先計算最快路徑，而非最慳油的行駛路線。</string>
     <string name="shared_string_download_map">下載地圖</string>
     <string name="maps_could_not_be_downloaded">此地圖無法下載</string>
     <string name="rendering_exception">無法繪製選定的地區。</string>

@@ -1316,7 +1316,7 @@
     <string name="dist_away_from_my_location">查詢 %1$s 路徑</string>
     <string name="coords_search">座標查詢</string>
     <string name="advanced_coords_search">進階座標查詢</string>
-    <string name="route_stops_before">此前 %1$s 站</string>
+    <string name="route_stops_before">上 %1$s 個站</string>
     <string name="rendering_attr_hideOverground_name">地上的物件</string>
     <string name="routing_attr_short_way_name">節能導航</string>
     <string name="replace_favorite_confirmation">取代「%1$s」收藏？</string>
@@ -1741,7 +1741,7 @@
     <string name="make_as_start_point">設定起點</string>
     <string name="map_import_error">地圖匯入錯誤</string>
     <string name="map_imported_successfully">地圖已匯入</string>
-    <string name="transport_nearby_routes_within">在附近的路徑</string>
+    <string name="transport_nearby_routes_within">附近其他路線，距離</string>
     <string name="transport_nearby_routes">範圍內</string>
     <string name="enter_lon">輸入經度</string>
     <string name="enter_lat">輸入緯度</string>
@@ -5353,7 +5353,7 @@
     <string name="plugin_panoramax_descr">顯示來自 Panoramax（一個聯邦式且採用開放授權的相片測繪平台）的街景影像，並將其作為地圖疊加層。此功能有助於檢查現有覆蓋範圍，並規劃尚待記錄的區域。</string>
     <string name="public_transport_route_out_of_memory">這條大眾運輸路線過長，無法在此裝置上進行計算。請選擇較近的目的地。</string>
     <string name="route_calculation_out_of_memory">此路線過長，無法在此裝置上進行計算。請新增中途點，或選擇更鄰近的目的地。</string>
-    <string name="release_5_5">• 預設啟用空間搜尋：可搜尋某地點周邊資訊、更佳的排名、同義詞支援、容許拼寫錯誤\n\n • 3D 建築物會投射陰影，並可調整陽光方向\n\n • Panoramax 外掛程式：地圖上顯示街道級影像\n\n • 多媒體資料庫：所有照片、影片和語音筆記集中管理\n\n • 虛線與點線軌跡標示，各軌跡資料夾預設樣式\n\n • 路線規劃與抵達時間的行駛速度設定\n\n • Android Auto：最近目的地、自動「搭便車」模式、Google 助理與 Gemini\n\n • 快速操作以顯示或隱藏軌跡\n\n • 等高線標籤朝向上坡方向</string>
+    <string name="release_5_5">• 🗺️ 免費版本：一個地區 (國家或地區) 的所有地圖\n\n • 🚗 Android Auto 如今免費，；最近目的地，Google 助理與 Gemini\n\n • 🔍 搜尋附近地方，更好的排序、別名與錯別字容忍\n\n • 🏙️ 3D 建築會有陰影，可調整的太陽方向\n\n • 📷 Panoramax：地圖上顯示街景照片\n\n • 🖼️ 媒體檔案庫：照片、影片與語音註記全在一處\n\n • 🛤️ 虛線與點線路徑線條；導航時的旅程速度設定</string>
     <string name="city_type_boundary">區域</string>
     <string name="file_name_containes_illegal_char">名稱不能包含：%1$s</string>
     <string name="attach_to_track">附加至軌跡</string>
@@ -5383,4 +5383,6 @@
     <string name="tiles_failed">失敗</string>
     <string name="download_complete_with_errors">下載完成但有錯誤發生</string>
     <string name="tiles_server_not_responding">伺服器無回應，重試中…</string>
+    <string name="poi_saved_to_osm_edits_upload_later">興趣點已經存到 OSM 編輯，您可以之後上傳。</string>
+    <string name="astro_city_time_utc_offset">%1$s 時間 %2$s</string>
 </resources>

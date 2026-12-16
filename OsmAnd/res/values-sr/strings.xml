@@ -5519,4 +5519,6 @@
     <string name="storage_unavailable_cloud_description">Синхронизација у облаку је паузирана јер ваш фолдер са подацима није био доступан при покретању. Омогућите поново приступ и поново покрените ОсмАнд.</string>
     <string name="gps_status_reset_app_choice">Ресетуј запамћену апликацију</string>
     <string name="vessel_parameters">Параметри пловила</string>
+    <string name="poi_saved_to_osm_edits_upload_later">ТОИ је сачувано у ОСМ изменама. Можете га касније отпремити.</string>
+    <string name="astro_city_time_utc_offset">%1$s време (%2$s)</string>
 </resources>
