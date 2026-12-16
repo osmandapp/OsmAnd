@@ -6,8 +6,10 @@ import static net.osmand.search.core.SearchCoreFactory.SEARCH_AMENITY_TYPE_PRIOR
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -21,6 +23,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 
@@ -28,15 +31,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.viewpager.widget.ViewPager;
 
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.shape.MaterialShapeDrawable;
+import com.google.android.material.shape.ShapeAppearanceModel;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.tabs.TabLayout;
 
 import net.osmand.Location;
 import net.osmand.PlatformUtil;
@@ -57,6 +61,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenDialogFragment;
 import net.osmand.plus.download.DownloadActivity;
 import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
+import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.exploreplaces.ExplorePlacesFragment;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
@@ -87,6 +92,7 @@ import net.osmand.plus.settings.enums.HistorySource;
 import net.osmand.plus.settings.fragments.HistorySettingsDialogFragment;
 import net.osmand.plus.settings.fragments.OnPreferenceChanged;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTargetsCollection;
 import net.osmand.plus.utils.OsmAndFormatter;
@@ -148,6 +154,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	private static final String SEARCH_AROUND_CHIP_ID = "search_around";
 	private static final double MIN_COMPASS_DEGREES_TO_UPDATE_CONTENT = 5.0;
 	private static final int EXPLORE_HISTORY_CARD_ITEMS_LIMIT = 25;
+	// in the order of the SearchFragmentPagerAdapter pages
+	private static final int[] TAB_BUTTON_IDS = {R.id.tab_explore, R.id.tab_categories, R.id.tab_address};
 
 	private Toolbar toolbar;
 	private LockableViewPager viewPager;
@@ -398,10 +406,10 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 		view.findViewById(R.id.buttonToolbar).setClickable(false);
 
+		Context materialContext = UiUtilities.getThemedContext(mapActivity, nightMode,
+				R.style.OsmandMaterialLightTheme, R.style.OsmandMaterialDarkTheme);
 		toolbar = view.findViewById(R.id.toolbar);
-		if (nightMode) {
-			toolbar.setBackgroundColor(ContextCompat.getColor(mapActivity, R.color.app_bar_main_dark));
-		}
+		toolbar.setBackground(createSearchBarBackground(materialContext));
 		Drawable icBack = iconsCache.getThemedIcon(AndroidUtils.getNavigationIconResId(app));
 		toolbar.setNavigationIcon(icBack);
 		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up);
@@ -452,8 +460,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				break;
 		}
 
-		TabLayout tabLayout = view.findViewById(R.id.tab_layout);
-		tabLayout.setupWithViewPager(viewPager);
+		MaterialButtonToggleGroup tabsGroup = setupTabsGroup(materialContext, pagerAdapter);
 		viewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
 			@Override
 			public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
@@ -461,6 +468,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 			@Override
 			public void onPageSelected(int position) {
+				tabsGroup.check(TAB_BUTTON_IDS[position]);
 				hideKeyboard();
 				addressSearch = position == 2;
 				updateClearButtonAndHint();
@@ -579,10 +587,47 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		return view;
 	}
 
+	@NonNull
+	private Drawable createSearchBarBackground(@NonNull Context materialContext) {
+		ShapeAppearanceModel shape = ShapeAppearanceModel.builder()
+				.setAllCornerSizes(ShapeAppearanceModel.PILL)
+				.build();
+		MaterialShapeDrawable background = new MaterialShapeDrawable(shape);
+		background.setFillColor(ColorStateList.valueOf(AndroidUtils.getColorFromAttr(materialContext,
+				com.google.android.material.R.attr.colorSurfaceContainerHighest)));
+		return background;
+	}
+
+	@NonNull
+	private MaterialButtonToggleGroup setupTabsGroup(@NonNull Context materialContext,
+	                                                 @NonNull SearchFragmentPagerAdapter pagerAdapter) {
+		ViewGroup container = (ViewGroup) tabToolbarView;
+		MaterialButtonToggleGroup tabsGroup = (MaterialButtonToggleGroup) LayoutInflater.from(materialContext)
+				.inflate(R.layout.search_dialog_tabs, container, false);
+		container.addView(tabsGroup);
+		for (int i = 0; i < TAB_BUTTON_IDS.length; i++) {
+			TextView button = tabsGroup.findViewById(TAB_BUTTON_IDS[i]);
+			button.setText(pagerAdapter.getPageTitle(i));
+		}
+		tabsGroup.check(TAB_BUTTON_IDS[viewPager.getCurrentItem()]);
+		tabsGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+			if (!isChecked) {
+				return;
+			}
+			for (int position = 0; position < TAB_BUTTON_IDS.length; position++) {
+				if (TAB_BUTTON_IDS[position] == checkedId && viewPager.getCurrentItem() != position) {
+					viewPager.setCurrentItem(position);
+				}
+			}
+		});
+		return tabsGroup;
+	}
+
 	@Override
 	public InsetTargetsCollection getInsetTargets() {
 		InsetTargetsCollection targetsCollection = super.getInsetTargets();
-		targetsCollection.replace(InsetTarget.createHorizontalLandscape(R.id.tab_toolbar_layout, R.id.toolbar, R.id.toolbar_edit, R.id.button_toolbar_layout));
+		// the whole app bar, so the rounded search bar moves away from the cutout instead of padding its text
+		targetsCollection.replace(InsetTarget.createHorizontalLandscape(R.id.appbar));
 		targetsCollection.replace(InsetTarget.createFab(R.id.fabs_container));
 		return targetsCollection;
 	}
@@ -1774,8 +1819,18 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	}
 
 	@Override
+	protected int getStatusBarColorId() {
+		return ColorUtilities.getActivityBgColorId(nightMode);
+	}
+
+	@Override
 	public void onStart() {
 		super.onStart();
+		Dialog dialog = getDialog();
+		Window window = dialog != null ? dialog.getWindow() : null;
+		if (window != null) {
+			AndroidUiHelper.setStatusBarContentColor(window.getDecorView(), nightMode);
+		}
 		if (isSearchHidden()) {
 			hide();
 			restoreToolbar();
