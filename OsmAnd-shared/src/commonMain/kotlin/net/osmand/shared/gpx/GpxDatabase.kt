@@ -12,8 +12,10 @@ import net.osmand.shared.gpx.GpxParameter.*
 import net.osmand.shared.io.KFile
 import net.osmand.shared.routing.ColoringType
 import net.osmand.shared.util.DbUtils
+import net.osmand.shared.util.KLock
 import net.osmand.shared.util.LoggerFactory
 import net.osmand.shared.util.PlatformUtil
+import net.osmand.shared.util.synchronized
 
 class GpxDatabase {
 
@@ -84,25 +86,42 @@ class GpxDatabase {
 		}
 	}
 
-	fun openConnection(readonly: Boolean): SQLiteConnection? {
-		var conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly)
-		if (conn == null) return null
+	private val schemaLock = KLock()
+	private var columnsChecked = false
 
-		if (conn.getVersion() < DB_VERSION) {
+	fun openConnection(readonly: Boolean): SQLiteConnection? {
+		val conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly) ?: return null
+		if (columnsChecked && conn.getVersion() >= DB_VERSION) {
+			return conn
+		}
+		// Other threads wait here until the tables and columns they are about to query exist
+		return synchronized(schemaLock) { updateSchemaIfNeeded(conn, readonly) }
+	}
+
+	private fun updateSchemaIfNeeded(connection: SQLiteConnection, readonly: Boolean): SQLiteConnection? {
+		val upgradeNeeded = connection.getVersion() < DB_VERSION
+		val repairNeeded = !upgradeNeeded && !columnsChecked && GpxDbUtils.hasMissingColumns(connection)
+		var conn = connection
+		if (upgradeNeeded || repairNeeded) {
 			if (readonly) {
 				conn.close()
-				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false)
+				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false) ?: return null
 			}
-			if (conn == null) return null
-			val version = conn.getVersion()
-			conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
-			if (version == 0) {
-				GpxDbUtils.onCreate(conn)
+			if (upgradeNeeded) {
+				val version = conn.getVersion()
+				conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
+				if (version == 0) {
+					GpxDbUtils.onCreate(conn)
+				} else {
+					GpxDbUtils.onUpgrade(this, conn, version, DB_VERSION)
+				}
+				//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
 			} else {
-				GpxDbUtils.onUpgrade(this, conn, version, DB_VERSION)
+				log.error("GPX database of version $DB_VERSION has missing columns, restoring them")
+				GpxDbUtils.repairSchema(conn)
 			}
-			//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
 		}
+		columnsChecked = true
 		return conn
 	}
 
