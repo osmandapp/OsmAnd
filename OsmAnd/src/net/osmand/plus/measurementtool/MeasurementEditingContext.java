@@ -621,7 +621,7 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 
 	public void cutBetween(int start, int end) {
 		List<WptPt> points = before.getPoints();
-		if (start >= 0 && end < points.size() && end - start > 1) {
+		if (start >= -1 && end <= points.size() && end - start > 1) {
 			points.subList(start + 1, end).clear();
 			updateSegmentsForSnap(false);
 		}

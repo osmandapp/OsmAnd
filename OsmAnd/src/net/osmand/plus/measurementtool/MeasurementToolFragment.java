@@ -21,7 +21,11 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask.Status;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -1340,8 +1344,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	@Override
-	public void onCutAfter() {
+	public void onCut() {
 		cutStartPosition = editingCtx.getSelectedPointPosition();
+		cutEndPosition = -1;
 		editingCtx.setSelectedPointPosition(-1);
 		switchCutMode(true);
 		if (!infoExpanded || !isCurrentInfoType(InfoType.POINTS)) {
@@ -1353,17 +1358,28 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		return cutStartPosition;
 	}
 
-	int getCutEndPosition() {
-		return cutEndPosition;
-	}
-
 	private boolean isInCutMode() {
 		return cutStartPosition != -1;
 	}
 
-	private void selectCutEnd(int lastCutPosition) {
-		boolean valid = lastCutPosition > cutStartPosition && lastCutPosition < editingCtx.getPointsCount() - 1;
-		cutEndPosition = valid ? lastCutPosition + 1 : -1;
+	int getCutFromPosition() {
+		if (cutEndPosition == -1) {
+			return -1;
+		}
+		return cutEndPosition > cutStartPosition ? cutStartPosition + 1 : cutEndPosition;
+	}
+
+	int getCutToPosition() {
+		if (cutEndPosition == -1) {
+			return -1;
+		}
+		return cutEndPosition > cutStartPosition ? cutEndPosition : cutStartPosition - 1;
+	}
+
+	private void selectCutEnd(int position) {
+		if (position >= 0 && position < editingCtx.getPointsCount() && position != cutStartPosition) {
+			cutEndPosition = position;
+		}
 		editingCtx.setSelectedPointPosition(-1);
 		updateCutText();
 		updateInfoView(pointsCard);
@@ -1371,21 +1387,32 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private void updateCutText() {
 		callMapActivity(mapActivity -> {
-			PlanRoutePoint start = new PlanRoutePoint(cutStartPosition);
-			String text = start.getTitle(mapActivity);
+			String text = new PlanRoutePoint(cutStartPosition).getTitle(mapActivity);
 			if (cutEndPosition != -1) {
+				int from = getCutFromPosition();
+				int to = getCutToPosition();
 				List<WptPt> points = editingCtx.getPoints();
 				String range;
-				if (TextUtils.isEmpty(points.get(cutStartPosition).getName()) && TextUtils.isEmpty(points.get(cutEndPosition).getName())) {
+				if (from == to) {
+					range = new PlanRoutePoint(from).getTitle(mapActivity);
+				} else if (TextUtils.isEmpty(points.get(from).getName()) && TextUtils.isEmpty(points.get(to).getName())) {
 					range = getString(R.string.ltr_or_rtl_combine_via_dash, getString(R.string.plugin_distance_point),
-							(cutStartPosition + 1) + "–" + (cutEndPosition + 1));
+							(from + 1) + "–" + (to + 1));
 				} else {
-					range = getString(R.string.ltr_or_rtl_combine_via_dash, text, new PlanRoutePoint(cutEndPosition).getTitle(mapActivity));
+					range = getString(R.string.ltr_or_rtl_combine_via_dash, new PlanRoutePoint(from).getTitle(mapActivity),
+							new PlanRoutePoint(to).getTitle(mapActivity));
 				}
-				String distance = OsmAndFormatter.getFormattedDistance(start.getDistanceTo(editingCtx, cutEndPosition), app);
-				text = getString(R.string.ltr_or_rtl_combine_via_colon, range, distance);
+				float distance = new PlanRoutePoint(Math.max(from - 1, 0))
+						.getDistanceTo(editingCtx, Math.min(to + 1, points.size() - 1));
+				text = getString(R.string.ltr_or_rtl_combine_via_colon, range, OsmAndFormatter.getFormattedDistance(distance, app));
 			}
-			((TextView) mainView.findViewById(R.id.add_point_before_after_text)).setText(text);
+			String hint = getString(R.string.plan_route_cut_hint);
+			SpannableStringBuilder title = new SpannableStringBuilder(text).append('\n').append(hint);
+			int hintStart = title.length() - hint.length();
+			title.setSpan(new ForegroundColorSpan(ColorUtilities.getSecondaryTextColor(mapActivity, nightMode)),
+					hintStart, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+			title.setSpan(new RelativeSizeSpan(0.875f), hintStart, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+			((TextView) mainView.findViewById(R.id.add_point_before_after_text)).setText(title);
 			mainView.findViewById(R.id.apply_point_before_after_point_button).setEnabled(cutEndPosition != -1);
 		});
 		getMeasurementLayer().setCutPreviewPoints(getCutPreviewPoints());
@@ -1399,7 +1426,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		List<WptPt> points = editingCtx.getPoints();
 		Map<Pair<WptPt, WptPt>, RoadSegmentData> roadSegmentData = editingCtx.getRoadSegmentData();
 		List<WptPt> result = new ArrayList<>();
-		for (int i = cutStartPosition + 1; i <= cutEndPosition; i++) {
+		int last = Math.min(getCutToPosition() + 1, points.size() - 1);
+		for (int i = Math.max(getCutFromPosition(), 1); i <= last; i++) {
 			RoadSegmentData data = roadSegmentData.get(new Pair<>(points.get(i - 1), points.get(i)));
 			if (data != null && !Algorithms.isEmpty(data.getPoints())) {
 				result.addAll(data.getPoints());
@@ -1414,7 +1442,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private void applyCutMode() {
 		if (cutEndPosition != -1) {
 			MeasurementToolLayer measurementLayer = getMeasurementLayer();
-			editingCtx.getCommandManager().execute(new ClearPointsCommand(measurementLayer, cutStartPosition, cutEndPosition));
+			editingCtx.getCommandManager().execute(new ClearPointsCommand(measurementLayer,
+					getCutFromPosition() - 1, getCutToPosition() + 1));
 			updateInfoView();
 			updateUndoRedoButton(false, redoBtn);
 			updateUndoRedoButton(true, undoBtn);
