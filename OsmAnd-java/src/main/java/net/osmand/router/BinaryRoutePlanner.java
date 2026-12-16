@@ -363,10 +363,6 @@ public class BinaryRoutePlanner {
 		return null;
 	}
 
-	public float calculatePreciseStartTime(final RoutingContext ctx, int projX, int projY, RouteSegment seg) {
-		return calculatePreciseStartTime(ctx, projX, projY, seg, false);
-	}
-
 	public float calculatePreciseStartTime(final RoutingContext ctx, int projX, int projY, RouteSegment seg, boolean reverseWaySearch) {
 		// compensate first segment difference to mid point (length) https://github.com/osmandapp/OsmAnd/issues/14148
 		double fullTime = calcRoutingSegmentTimeOnlyDist(ctx.getRouter(), seg, reverseWaySearch);

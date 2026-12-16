@@ -546,7 +546,7 @@ public class GeneralRouter implements VehicleRouter {
 	public float defineRoutingSpeed(RouteDataObject road, boolean dir) {
 		Float definedSpd = getCache(RouteDataObjectAttribute.ROAD_SPEED, road, dir);
 		if (definedSpd == null) {
-			float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region, road.types, dir, defaultSpeed);
+			float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, dir, defaultSpeed);
  			definedSpd = Math.max(Math.min(spd, maxSpeed), minSpeed);
 			putCache(RouteDataObjectAttribute.ROAD_SPEED, road, definedSpd, dir);
 		}
@@ -555,25 +555,19 @@ public class GeneralRouter implements VehicleRouter {
 	
 	@Override
 	public float defineVehicleSpeed(RouteDataObject road, boolean dir) {
-		// don't use cache cause max/min is different for routing speed
-		if (maxVehicleSpeed != maxSpeed) {
-			float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region, road.types, dir, defaultSpeed);
-			return Math.max(Math.min(spd, maxVehicleSpeed), minSpeed);
+		if (maxVehicleSpeed == maxSpeed) {
+			return defineRoutingSpeed(road, dir);
 		}
-		Float sp = getCache(RouteDataObjectAttribute.ROAD_SPEED, road, dir);
-		if (sp == null) {
-			float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region, road.types, dir, defaultSpeed);
-			sp = Math.max(Math.min(spd, maxVehicleSpeed), minSpeed);
-			putCache(RouteDataObjectAttribute.ROAD_SPEED, road, sp, dir);
-		}
-		return sp;
+		// not cached: clamped by maxVehicleSpeed, not by maxSpeed
+		float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, dir, defaultSpeed);
+		return Math.max(Math.min(spd, maxVehicleSpeed), minSpeed);
 	}
 	
 	@Override
 	public float defineSpeedPriority(RouteDataObject road, boolean dir) {
 		Float sp = getCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, dir);
 		if(sp == null) {
-			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road.region, road.types, dir, 1f);
+			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road, dir, 1f);
 			putCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, sp, dir);
 		}
 		return sp;
@@ -942,12 +936,8 @@ public class GeneralRouter implements VehicleRouter {
 			return ((Number)o).floatValue();
 		}
 		
-		public float evaluateFloat(RouteRegion region, int[] types, boolean dir, float defValue) {
-			Object o = evaluate(convert(region, types, dir));
-			if (!(o instanceof Number)) {
-				return defValue;
-			}
-			return ((Number) o).floatValue();
+		public float evaluateFloat(RouteDataObject ro, boolean dir, float defValue) {
+			return evaluateFloat(convert(ro.region, ro.types, dir), defValue);
 		}
 
 		public float evaluateFloat(BitSet rawTypes, float defValue) {
@@ -958,33 +948,20 @@ public class GeneralRouter implements VehicleRouter {
 			return ((Number)o).floatValue();
 		}
 		
+		// X:forward=v (X:backward=v) of direction dir replaces general X=*
 		private BitSet convert(RouteRegion reg, int[] types, boolean dir) {
 			BitSet b = convert(reg, types);
-			List<RouteTypeRule> dirRules = null;
+			int dirSign = dir ? 1 : -1;
 			for (int type : types) {
 				RouteTypeRule r = reg.quickGetEncodingRule(type);
-				if (r.isForward() != 0 && (r.isForward() > 0) == dir) {
-					if (dirRules == null) {
-						dirRules = new ArrayList<>();
+				if (r.isForward() == dirSign) {
+					String tag = r.getNonDirectionalTag();
+					BitSet general = tagRuleMask.get(tag);
+					if (general != null) {
+						b.andNot(general);
 					}
-					dirRules.add(r);
+					b.set(registerTagValueAttribute(tag, r.getValue()));
 				}
-			}
-			if (dirRules == null) {
-				return b;
-			}
-			for (int type : types) {
-				RouteTypeRule r = reg.quickGetEncodingRule(type);
-				if (r.isForward() == 0) {
-					for (RouteTypeRule d : dirRules) {
-						if (r.getTag().equals(d.getNonDirectionalTag())) {
-							b.clear(registerTagValueAttribute(r.getTag(), r.getValue()));
-						}
-					}
-				}
-			}
-			for (RouteTypeRule d : dirRules) {
-				b.set(registerTagValueAttribute(d.getNonDirectionalTag(), d.getValue()));
 			}
 			return b;
 		}

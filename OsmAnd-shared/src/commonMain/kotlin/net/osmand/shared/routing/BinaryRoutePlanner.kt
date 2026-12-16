@@ -302,7 +302,7 @@ class BinaryRoutePlanner {
 		return null
 	}
 
-	fun calculatePreciseStartTime(ctx: RoutingContext, projX: Int, projY: Int, seg: RouteSegment, reverseWaySearch: Boolean = false): Float {
+	fun calculatePreciseStartTime(ctx: RoutingContext, projX: Int, projY: Int, seg: RouteSegment, reverseWaySearch: Boolean): Float {
 		// compensate first segment difference to mid point (length) https://github.com/osmandapp/OsmAnd/issues/14148
 		val fullTime = calcRoutingSegmentTimeOnlyDist(ctx.getRouter(), seg, reverseWaySearch).toDouble()
 		val full = squareRootDist(seg.getStartPointX(), seg.getStartPointY(), seg.getEndPointX(), seg.getEndPointY()) + 0.01 // avoid div 0

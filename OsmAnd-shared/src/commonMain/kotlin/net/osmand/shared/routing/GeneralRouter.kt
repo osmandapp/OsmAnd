@@ -468,7 +468,7 @@ class GeneralRouter : VehicleRouter {
 	override fun defineRoutingSpeed(road: RouteDataObject, dir: Boolean): Float {
 		var definedSpd = getCache(RouteDataObjectAttribute.ROAD_SPEED, road, dir)
 		if (definedSpd == null) {
-			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region!!, road.types!!, dir, defaultSpeed)
+			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, dir, defaultSpeed)
 			definedSpd = max(min(spd, maxSpeed), minSpeed)
 			putCache(RouteDataObjectAttribute.ROAD_SPEED, road, definedSpd, dir)
 		}
@@ -476,24 +476,18 @@ class GeneralRouter : VehicleRouter {
 	}
 
 	override fun defineVehicleSpeed(road: RouteDataObject, dir: Boolean): Float {
-		// don't use cache cause max/min is different for routing speed
-		if (maxVehicleSpeed != maxSpeed) {
-			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region!!, road.types!!, dir, defaultSpeed)
-			return max(min(spd, maxVehicleSpeed), minSpeed)
+		if (maxVehicleSpeed == maxSpeed) {
+			return defineRoutingSpeed(road, dir)
 		}
-		var sp = getCache(RouteDataObjectAttribute.ROAD_SPEED, road, dir)
-		if (sp == null) {
-			val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road.region!!, road.types!!, dir, defaultSpeed)
-			sp = max(min(spd, maxVehicleSpeed), minSpeed)
-			putCache(RouteDataObjectAttribute.ROAD_SPEED, road, sp, dir)
-		}
-		return sp
+		// not cached: clamped by maxVehicleSpeed, not by maxSpeed
+		val spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, dir, defaultSpeed)
+		return max(min(spd, maxVehicleSpeed), minSpeed)
 	}
 
 	override fun defineSpeedPriority(road: RouteDataObject, dir: Boolean): Float {
 		var sp = getCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, dir)
 		if (sp == null) {
-			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road.region!!, road.types!!, dir, 1f)
+			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road, dir, 1f)
 			putCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, sp, dir)
 		}
 		return sp
@@ -800,13 +794,8 @@ class GeneralRouter : VehicleRouter {
 			return o.toFloat()
 		}
 
-		fun evaluateFloat(region: RouteRegion, types: IntArray, dir: Boolean, defValue: Float): Float {
-			val o = evaluate(convert(region, types, dir))
-			if (o !is Number) {
-				return defValue
-			}
-			return o.toFloat()
-		}
+		fun evaluateFloat(ro: RouteDataObject, dir: Boolean, defValue: Float): Float =
+			evaluateFloat(convert(ro.region!!, ro.types!!, dir), defValue)
 
 		fun evaluateFloat(rawTypes: KBitSet, defValue: Float): Float {
 			val o = evaluate(rawTypes)
@@ -816,34 +805,17 @@ class GeneralRouter : VehicleRouter {
 			return o.toFloat()
 		}
 
-		/** Like [convert], but for direction [dir] evaluates `X:forward=v` (or `X:backward=v`) as `X=v` in place of a general `X`. */
+		/** Like [convert], but `X:forward=v` (or `X:backward=v`) of direction [dir] replaces a general `X=*`. */
 		private fun convert(reg: RouteRegion, types: IntArray, dir: Boolean): KBitSet {
 			val b = convert(reg, types)
-			var dirRules: MutableList<RouteTypeRule>? = null
+			val dirSign = if (dir) 1 else -1
 			for (type in types) {
 				val r = reg.quickGetEncodingRule(type)!!
-				if (r.isForward() != 0 && (r.isForward() > 0) == dir) {
-					if (dirRules == null) {
-						dirRules = ArrayList()
-					}
-					dirRules.add(r)
+				if (r.isForward() == dirSign) {
+					val tag = r.getNonDirectionalTag()
+					tagRuleMask[tag]?.let { b.andNot(it) }
+					b.set(registerTagValueAttribute(tag, r.getValue()))
 				}
-			}
-			if (dirRules == null) {
-				return b
-			}
-			for (type in types) {
-				val r = reg.quickGetEncodingRule(type)!!
-				if (r.isForward() == 0) {
-					for (d in dirRules) {
-						if (r.getTag() == d.getNonDirectionalTag()) {
-							b.clear(registerTagValueAttribute(r.getTag(), r.getValue()))
-						}
-					}
-				}
-			}
-			for (d in dirRules) {
-				b.set(registerTagValueAttribute(d.getNonDirectionalTag(), d.getValue()))
 			}
 			return b
 		}
