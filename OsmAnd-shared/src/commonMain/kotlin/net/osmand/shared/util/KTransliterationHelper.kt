@@ -24,6 +24,21 @@ object KTransliterationHelper {
 		// character transliteration reads worse than the original
 		return if (japanese) text else toLatin(text)
 	}
+
+	/**
+	 * Like [transliterate], by the official rules of the country of [region] where it has its own:
+	 * the name of the OBF section the text was read from, e.g. "Bulgaria_europe", or the map file name.
+	 */
+	@JvmStatic
+	fun transliterate(text: String, region: String?): String {
+		return if (japanese) text else transliterateByRegion(text, region) ?: toLatin(text)
+	}
+
+	/** The country rules of [region] alone, null when it has none. */
+	@JvmStatic
+	fun transliterateByRegion(text: String, region: String?): String? {
+		return KRegionalTransliteration.transliterate(text, region)
+	}
 }
 
 /**
