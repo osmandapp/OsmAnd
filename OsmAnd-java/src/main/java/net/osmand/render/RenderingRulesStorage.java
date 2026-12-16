@@ -280,6 +280,8 @@ public class RenderingRulesStorage {
 		private int state;
 		private Stack<RenderingRule> stack = new Stack<RenderingRule>();
 		private Stack<String> nodeNamesStack = new Stack<String>();
+		private RenderingRuleProperty lastProperty;
+		private RenderingRuleProperty.ValueGroup lastValueGroup;
 		private final RenderingRulesStorageResolver resolver;
 		private final boolean addon;
 		private RenderingRulesStorage dependsStorage;
@@ -417,6 +419,23 @@ public class RenderingRulesStorage {
 					prop.setPossibleValues(values);
 				}
 				PROPS.registerRule(prop, !addon);
+				lastProperty = prop;
+				lastValueGroup = null;
+			} else if ("renderingPropertyGroup".equals(name)) {
+				if (lastProperty != null) {
+					lastValueGroup = new RenderingRuleProperty.ValueGroup(attrsMap.get("id"),
+							attrsMap.get("name"), attrsMap.get("footer"));
+					lastProperty.addValueGroup(lastValueGroup);
+				}
+			} else if ("renderingPropertyValue".equals(name)) {
+				if (lastProperty != null) {
+					if (lastValueGroup == null) {
+						lastValueGroup = new RenderingRuleProperty.ValueGroup(null, null, null);
+						lastProperty.addValueGroup(lastValueGroup);
+					}
+					lastValueGroup.addValue(new RenderingRuleProperty.PropertyValue(attrsMap.get("value"),
+							attrsMap.get("name"), attrsMap.get("description")));
+				}
 			} else if ("renderingConstant".equals(name)) {
 				if (!renderingConstants.containsKey(attrsMap.get("name"))) {
 					renderingConstants.put(attrsMap.get("name"), attrsMap.get("value"));
@@ -568,6 +587,11 @@ public class RenderingRulesStorage {
 				stack.pop();
 			} else if ("renderingClass".equals(name)) {
 				nodeNamesStack.pop();
+			} else if ("renderingPropertyGroup".equals(name)) {
+				lastValueGroup = null;
+			} else if ("renderingProperty".equals(name)) {
+				lastProperty = null;
+				lastValueGroup = null;
 			}
 		}
 	}

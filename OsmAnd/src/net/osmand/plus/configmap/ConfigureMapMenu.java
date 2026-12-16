@@ -588,12 +588,20 @@ public class ConfigureMapMenu {
 			return createBooleanRenderingProperty(activity, p.getAttrName(), name, id, p, icon, nightMode, null);
 		} else {
 			CommonPreference<String> pref = settings.getCustomRenderProperty(p.getAttrName());
-			String description = AndroidUtils.getRenderingStringPropertyValue(app, p);
+			RenderingPropertyTexts texts = p.hasValueDescriptions() ? new RenderingPropertyTexts(app, p) : null;
+			RenderingRuleProperty.PropertyValue value = texts != null ? texts.getValue(pref.get()) : null;
+			String description = value != null
+					? texts.getName(value)
+					: AndroidUtils.getRenderingStringPropertyValue(app, p);
 			String propertyName = AndroidUtils.getRenderingStringPropertyName(app, p.getAttrName(), p.getName());
 			ContextMenuItem item = new ContextMenuItem(id)
 					.setTitle(propertyName)
 					.setListener((uiAdapter, view, _item, isChecked) -> {
 						if (AndroidUtils.isActivityNotDestroyed(activity)) {
+							if (texts != null) {
+								RenderingPropertyFragment.showInstance(activity, p);
+								return true;
+							}
 							ConfigureMapDialogs.showRenderingPropertyDialog(activity, p, pref, _item, uiAdapter, nightMode);
 						}
 						return false;

@@ -8,6 +8,10 @@ import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 
 public class RenderingRuleProperty {
 	private final static Log log = PlatformUtil.getLog(RenderingRuleProperty.class);
@@ -34,6 +38,8 @@ public class RenderingRuleProperty {
 	protected String defaultValueDescription;
 	protected String[] possibleValues;
 	protected String category;
+	// optional explanation of each value, from <renderingPropertyGroup> / <renderingPropertyValue>
+	protected final List<ValueGroup> valueGroups = new ArrayList<>();
 	
 	protected RenderingRuleProperty(String attrName, int type, boolean input){
 		this.attrName = attrName;
@@ -107,6 +113,57 @@ public class RenderingRuleProperty {
 		return possibleValues;
 	}
 	
+	/**
+	 * Values of the property with a name and an explanation, in the order and the groups of the
+	 * style. Empty when the style only lists possibleValues.
+	 */
+	public List<ValueGroup> getValueGroups() {
+		return Collections.unmodifiableList(valueGroups);
+	}
+
+	public boolean hasValueDescriptions() {
+		return !valueGroups.isEmpty();
+	}
+
+	protected void addValueGroup(ValueGroup group) {
+		valueGroups.add(group);
+	}
+
+	/** A titled group of values; id and name are null for values outside a group. */
+	public static class ValueGroup {
+		public final String id;
+		public final String name;
+		public final String footer;
+		private final List<PropertyValue> values = new ArrayList<>();
+
+		public ValueGroup(String id, String name, String footer) {
+			this.id = id;
+			this.name = name;
+			this.footer = footer;
+		}
+
+		public List<PropertyValue> getValues() {
+			return Collections.unmodifiableList(values);
+		}
+
+		protected void addValue(PropertyValue value) {
+			values.add(value);
+		}
+	}
+
+	/** One value; "" is the default value of the property. */
+	public static class PropertyValue {
+		public final String value;
+		public final String name;
+		public final String description;
+
+		public PropertyValue(String value, String name, String description) {
+			this.value = value == null ? "" : value;
+			this.name = name;
+			this.description = description;
+		}
+	}
+
 	public boolean isBoolean() {
 		return type == BOOLEAN_TYPE;
 	}
