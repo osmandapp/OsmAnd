@@ -268,6 +268,10 @@ public class SyncBackupTask extends AsyncTask<Void, Void, Void> implements OnPre
 		if (syncListener != null) {
 			syncListener.onBackupSyncFinished(error);
 		}
+		if (error != null && new BackupError(error).getCode() == BackupHelper.SERVER_ERROR_CODE_NO_VALID_SUBSCRIPTION) {
+			// the prepared list still holds the paid files the server has just refused
+			backupHelper.prepareBackup();
+		}
 	}
 
 	@Override

@@ -11,6 +11,9 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="backup_pro_not_found">OsmAnd Pro not found</string>
+	<string name="backup_pro_not_found_descr">OsmAnd Pro was not found for the account %1$s. Only favorites, settings, profiles and OSM edits are backed up.</string>
+	<string name="backup_login_another_account">Log in with another account</string>
 	<string name="poi_saved_to_osm_edits_upload_later">POI saved to OSM edits. You can upload it later.</string>
 	<string name="astro_city_time_utc_offset">%1$s time (%2$s)</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>

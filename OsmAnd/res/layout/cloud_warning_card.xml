@@ -99,6 +99,17 @@
 			app:dialogButtonBottomMargin="@dimen/content_padding"
 			tools:dialogButtonTitle="@string/sync_now"/>
 
+		<net.osmand.plus.widgets.dialogbutton.DialogButton
+			android:id="@+id/second_action_button"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginHorizontal="@dimen/content_padding"
+			android:visibility="gone"
+			app:dialogButtonType="secondaryActive"
+			app:dialogButtonBottomMargin="@dimen/content_padding"
+			app:dialogButtonTitle="@string/backup_login_another_account"
+			tools:visibility="visible" />
+
 	</LinearLayout>
 
 </LinearLayout>

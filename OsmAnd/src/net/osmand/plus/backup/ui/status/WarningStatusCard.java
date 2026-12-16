@@ -11,12 +11,16 @@ import androidx.fragment.app.FragmentActivity;
 
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
+import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.activities.RestartActivity;
 import net.osmand.plus.backup.BackupError;
 import net.osmand.plus.backup.BackupHelper;
 import net.osmand.plus.backup.PrepareBackupResult;
+import net.osmand.plus.backup.ui.BackupAuthorizationFragment;
+import net.osmand.plus.backup.ui.BackupCloudFragment;
 import net.osmand.plus.chooseplan.OsmAndProPlanFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.inapp.InAppPurchaseHelper;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
 
@@ -54,7 +58,10 @@ public class WarningStatusCard extends BaseCard {
 
 		TextView title = container.findViewById(R.id.title);
 		TextView description = container.findViewById(R.id.description);
-		if (status.warningTitleRes != -1) {
+		if (status == BackupStatus.PRO_NOT_FOUND) {
+			title.setText(status.warningTitleRes);
+			description.setText(app.getString(status.warningDescriptionRes, backupHelper.getEmail()));
+		} else if (status.warningTitleRes != -1) {
 			title.setText(status.warningTitleRes);
 			description.setText(status.warningDescriptionRes);
 		} else {
@@ -63,7 +70,7 @@ public class WarningStatusCard extends BaseCard {
 		}
 		if (status.warningIconRes != -1) {
 			ImageView icon = container.findViewById(R.id.icon);
-			if (status != BackupStatus.SUBSCRIPTION_EXPIRED) {
+			if (status != BackupStatus.SUBSCRIPTION_EXPIRED && status != BackupStatus.PRO_NOT_FOUND) {
 				icon.setImageDrawable(getContentIcon(status.warningIconRes));
 			} else {
 				icon.setImageDrawable(getIcon(status.warningIconRes));
@@ -90,8 +97,14 @@ public class WarningStatusCard extends BaseCard {
 			actionButton.setOnClickListener(v -> onSupportPressed());
 		} else if (status == BackupStatus.SUBSCRIPTION_EXPIRED) {
 			actionButton.setOnClickListener(v -> onSubscriptionExpired());
+		} else if (status == BackupStatus.PRO_NOT_FOUND) {
+			actionButton.setOnClickListener(v -> onRestorePurchases());
 		}
 		actionButton.setTitleId(status.actionTitleRes);
+
+		DialogButton loginButton = view.findViewById(R.id.second_action_button);
+		loginButton.setOnClickListener(v -> onLoginWithAnotherAccount());
+		AndroidUiHelper.updateVisibility(loginButton, status == BackupStatus.PRO_NOT_FOUND);
 	}
 
 	private void onSupportPressed() {
@@ -110,6 +123,23 @@ public class WarningStatusCard extends BaseCard {
 		} else {
 			PromoCodeBottomSheet.showInstance(activity.getSupportFragmentManager());
 		}
+	}
+
+	private void onRestorePurchases() {
+		settings.BACKUP_FREE_ACCOUNT_TIME.resetToDefault();
+		InAppPurchaseHelper purchaseHelper = app.getInAppPurchaseHelper();
+		if (purchaseHelper != null) {
+			purchaseHelper.requestInventory(true);
+		}
+		onRetryPressed();
+	}
+
+	private void onLoginWithAnotherAccount() {
+		backupHelper.logout();
+		if (activity instanceof MapActivity mapActivity) {
+			mapActivity.getFragmentsHelper().dismissFragment(BackupCloudFragment.TAG);
+		}
+		BackupAuthorizationFragment.showInstance(activity.getSupportFragmentManager());
 	}
 
 	private void onRetryPressed() {
