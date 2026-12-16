@@ -1316,7 +1316,7 @@
     <string name="dist_away_from_my_location">查詢 %1$s 路徑</string>
     <string name="coords_search">座標查詢</string>
     <string name="advanced_coords_search">進階座標查詢</string>
-    <string name="route_stops_before">此前 %1$s 站</string>
+    <string name="route_stops_before">上 %1$s 個站</string>
     <string name="rendering_attr_hideOverground_name">地上的物件</string>
     <string name="routing_attr_short_way_name">節能導航</string>
     <string name="replace_favorite_confirmation">取代「%1$s」收藏？</string>
@@ -1741,7 +1741,7 @@
     <string name="make_as_start_point">設定起點</string>
     <string name="map_import_error">地圖匯入錯誤</string>
     <string name="map_imported_successfully">地圖已匯入</string>
-    <string name="transport_nearby_routes_within">在附近的路徑</string>
+    <string name="transport_nearby_routes_within">附近其他路線，距離</string>
     <string name="transport_nearby_routes">範圍內</string>
     <string name="enter_lon">輸入經度</string>
     <string name="enter_lat">輸入緯度</string>
