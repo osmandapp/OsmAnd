@@ -13,6 +13,7 @@ import android.view.View;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.Lifecycle;
 
 import net.osmand.IndexConstants;
 import net.osmand.StateChangedListener;
@@ -192,10 +193,10 @@ public class SRTMPlugin extends OsmandPlugin {
 		};
 		settings.ENABLE_3D_MAP_OBJECTS.addListener(map3DObjectsListener);
 
-		hillshadeSunAngleListener = change -> app.runInUIThread(this::updateElevationConfiguration);
+		hillshadeSunAngleListener = change -> app.runInUIThread(this::updateSunPosition);
 		HILLSHADE_SUN_ANGLE.addListener(hillshadeSunAngleListener);
 
-		hillshadeSunAzimuthListener = change -> app.runInUIThread(this::updateElevationConfiguration);
+		hillshadeSunAzimuthListener = change -> app.runInUIThread(this::updateSunPosition);
 		HILLSHADE_SUN_AZIMUTH.addListener(hillshadeSunAzimuthListener);
 
 		castShadowsListener = change -> app.runInUIThread(() -> {
@@ -207,12 +208,15 @@ public class SRTMPlugin extends OsmandPlugin {
 		settings.CAST_SHADOWS.addListener(castShadowsListener);
 
 		sunLightModeListener = change -> app.runInUIThread(() -> {
-			sunLight.updateLiveUpdates();
-			updateElevationConfiguration();
+			// A turned off plugin gets no car session stop that would end the updates
+			if (isEnabled()) {
+				sunLight.updateLiveUpdates();
+			}
+			updateSunPosition();
 		});
 		SUN_LIGHT_MODE.addListener(sunLightModeListener);
 
-		sunLightTimeListener = change -> app.runInUIThread(this::updateElevationConfiguration);
+		sunLightTimeListener = change -> app.runInUIThread(this::updateSunPosition);
 		SUN_LIGHT_TIME.addListener(sunLightTimeListener);
 	}
 
@@ -231,6 +235,16 @@ public class SRTMPlugin extends OsmandPlugin {
 		sunLight.setMapVisible(false);
 	}
 
+	@Override
+	public void onCarNavigationSessionStart() {
+		sunLight.updateLiveUpdates();
+	}
+
+	@Override
+	public void onCarNavigationSessionStop() {
+		sunLight.updateLiveUpdates();
+	}
+
 	public void updateElevationConfiguration() {
 		MapRendererContext mapContext = NativeCoreContext.getMapRendererContext();
 		if (mapContext != null) {
@@ -238,10 +252,18 @@ public class SRTMPlugin extends OsmandPlugin {
 		}
 	}
 
+	public void updateSunPosition() {
+		MapRendererContext mapContext = NativeCoreContext.getMapRendererContext();
+		if (mapContext != null) {
+			mapContext.updateSunPosition();
+		}
+	}
+
 	private void updateTerrainRendering() {
 		MapRendererContext mapContext = NativeCoreContext.getMapRendererContext();
 		if (mapContext != null) {
 			mapContext.updateElevationConfiguration();
+			mapContext.updateShadows();
 			if (mapContext.isHeightmapsActive() != is3DMapsEnabled()) {
 				mapContext.recreateHeightmapProvider();
 				// 3D tracks take their heights from the heightmaps, as on an ENABLE_3D_MAPS change in MapLayers
@@ -320,6 +342,7 @@ public class SRTMPlugin extends OsmandPlugin {
 		settings.getCustomRenderProperty(CONTOUR_LINES_ATTR).setDefaultValue("13");
 		MapRendererContext ctx = net.osmand.plus.views.corenative.NativeCoreContext.getMapRendererContext();
 		if (ctx != null) {
+			ctx.updateSunPosition();
 			if (Boolean.TRUE.equals(settings.ENABLE_3D_MAP_OBJECTS.get())) {
 				ctx.recreate3DObjectsProvider();
 			} else {
@@ -327,14 +350,23 @@ public class SRTMPlugin extends OsmandPlugin {
 			}
 		}
 		NativeCoreContext.updateContourLinesDirectory(app, true);
+		app.getResourceManager().updateContourLinesIndexes();
+		// Turned on while a map is on screen: no resume or car session start will follow
+		if (activity instanceof MapActivity mapActivity
+				&& AndroidUtils.isStateAtLeast(mapActivity, Lifecycle.State.RESUMED)) {
+			sunLight.setMapVisible(true);
+		} else {
+			sunLight.updateLiveUpdates();
+		}
 		return true;
 	}
 
 	@Override
 	public void disable(@NonNull OsmandApplication app) {
 		super.disable(app);
-		sunLight.setMapVisible(false);
+		sunLight.stopLiveUpdates();
 		NativeCoreContext.updateContourLinesDirectory(app, false);
+		app.getResourceManager().updateContourLinesIndexes();
 	}
 
 	@Override

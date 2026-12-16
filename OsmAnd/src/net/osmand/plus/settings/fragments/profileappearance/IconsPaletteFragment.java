@@ -46,6 +46,8 @@ public class IconsPaletteFragment<IconData> extends BaseFullScreenDialogFragment
 		controller = (IIconsPaletteController<IconData>) dialogManager.findController(ALL_ICONS_PROCESS_ID);
 		if (controller != null) {
 			controller.bindPalette(this);
+		} else {
+			dismiss();
 		}
 	}
 
@@ -138,6 +140,10 @@ public class IconsPaletteFragment<IconData> extends BaseFullScreenDialogFragment
 	@Override
 	public void onDestroy() {
 		super.onDestroy();
+		if (controller == null) {
+			// Restored after process death without its controller, already dismissed in onCreate()
+			return;
+		}
 		controller.unbindPalette(this);
 		FragmentActivity activity = getActivity();
 		if (activity != null && !activity.isChangingConfigurations()) {

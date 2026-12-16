@@ -1,6 +1,8 @@
 package net.osmand.plus.settings.backend.backup;
 
 import static net.osmand.IndexConstants.OSMAND_SETTINGS_FILE_EXT;
+import static net.osmand.util.CollectionUtils.filterElementsWithCondition;
+import static net.osmand.util.CollectionUtils.removeAllFromList;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -9,6 +11,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupUtils;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
+import net.osmand.plus.settings.backend.backup.items.GlobalSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.util.Algorithms;
 
@@ -31,9 +34,11 @@ import java.util.zip.ZipInputStream;
 class SettingsImporter {
 
 	private final OsmandApplication app;
+	private final SettingsContext settingsContext;
 
-	SettingsImporter(@NonNull OsmandApplication app) {
+	SettingsImporter(@NonNull OsmandApplication app, @NonNull SettingsContext settingsContext) {
 		this.app = app;
+		this.settingsContext = settingsContext;
 	}
 
 	List<SettingsItem> collectItems(@NonNull File file) throws IllegalArgumentException, IOException {
@@ -41,6 +46,12 @@ class SettingsImporter {
 	}
 
 	void importItems(@NonNull File file, @NonNull List<SettingsItem> items) throws IllegalArgumentException, IOException {
+		// Always import global settings first so profiles can resolve references to shared data.
+		List<SettingsItem> globals = filterElementsWithCondition(items, GlobalSettingsItem.class::isInstance);
+		if (!globals.isEmpty() && globals.size() < items.size()) {
+			processItems(file, globals);
+			items = removeAllFromList(items, globals);
+		}
 		processItems(file, items);
 	}
 
@@ -94,24 +105,25 @@ class SettingsImporter {
 			}
 		}
 		Map<FileSettingsItem, Long> foldersSizes = new IdentityHashMap<>();
-		ZipFile zipfile = new ZipFile(file.getPath());
-		Enumeration<? extends ZipEntry> zipEnum = zipfile.entries();
-		while (zipEnum.hasMoreElements()) {
-			ZipEntry zipEntry = zipEnum.nextElement();
-			long size = zipEntry.getSize();
-			String entryName = checkEntryName(zipEntry.getName());
-			for (SettingsItem settingsItem : settingsItemList) {
-				if (settingsItem instanceof FileSettingsItem
-						&& zipEntry.getName().equals(settingsItem.getFileName())) {
-					FileSettingsItem fileSettingsItem = (FileSettingsItem) settingsItem;
-					fileSettingsItem.setSize(size);
-					fileSettingsItem.setLastModifiedTime(zipEntry.getTime());
-					break;
-				}
-				if (settingsItem instanceof FileSettingsItem fileSettingsItem
-						&& entryName.startsWith(foldersPrefixes.get(fileSettingsItem))) {
-					foldersSizes.merge(fileSettingsItem, size, Long::sum);
-					break;
+		try (ZipFile zipfile = new ZipFile(file.getPath())) {
+			Enumeration<? extends ZipEntry> zipEnum = zipfile.entries();
+			while (zipEnum.hasMoreElements()) {
+				ZipEntry zipEntry = zipEnum.nextElement();
+				long size = zipEntry.getSize();
+				String entryName = checkEntryName(zipEntry.getName());
+				for (SettingsItem settingsItem : settingsItemList) {
+					if (settingsItem instanceof FileSettingsItem
+							&& zipEntry.getName().equals(settingsItem.getFileName())) {
+						FileSettingsItem fileSettingsItem = (FileSettingsItem) settingsItem;
+						fileSettingsItem.setSize(size);
+						fileSettingsItem.setLastModifiedTime(zipEntry.getTime());
+						break;
+					}
+					if (settingsItem instanceof FileSettingsItem fileSettingsItem
+							&& entryName.startsWith(foldersPrefixes.get(fileSettingsItem))) {
+						foldersSizes.merge(fileSettingsItem, size, Long::sum);
+						break;
+					}
 				}
 			}
 		}
@@ -126,11 +138,10 @@ class SettingsImporter {
 		if (items.isEmpty()) {
 			throw new IllegalArgumentException("No items");
 		}
-		ZipInputStream zis = new ZipInputStream(new FileInputStream(file));
-		InputStream ois = new BufferedInputStream(zis);
-		try {
-			ZipEntry entry;
-			while ((entry = zis.getNextEntry()) != null) {
+		try (ZipFile zip = new ZipFile(file)) {
+			Enumeration<? extends ZipEntry> entries = zip.entries();
+			while (entries.hasMoreElements()) {
+				ZipEntry entry = entries.nextElement();
 				String fileName = checkEntryName(entry.getName());
 				SettingsItem item = null;
 				for (SettingsItem settingsItem : items) {
@@ -139,10 +150,9 @@ class SettingsImporter {
 						break;
 					}
 				}
-				if (item != null && collecting && item.shouldReadOnCollecting()
-						|| item != null && !collecting && !item.shouldReadOnCollecting()) {
-					try {
-						SettingsItemReader<? extends SettingsItem> reader = item.getReader();
+				if (item != null && item.shouldReadOnCollecting() == collecting) {
+					try (InputStream ois = new BufferedInputStream(zip.getInputStream(entry))) {
+						SettingsItemReader<? extends SettingsItem> reader = item.getReader(settingsContext);
 						if (reader != null) {
 							reader.readFromStream(ois, file, fileName);
 						}
@@ -150,16 +160,9 @@ class SettingsImporter {
 					} catch (IllegalArgumentException | IOException e) {
 						item.getWarnings().add(app.getString(R.string.settings_item_read_error, item.getName()));
 						SettingsHelper.LOG.error("Error reading item data: " + item.getName(), e);
-					} finally {
-						zis.closeEntry();
 					}
 				}
 			}
-		} catch (IOException ex) {
-			SettingsHelper.LOG.error("Failed to read next entry", ex);
-		} finally {
-			Algorithms.closeStream(ois);
-			Algorithms.closeStream(zis);
 		}
 		return items;
 	}

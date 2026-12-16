@@ -143,13 +143,13 @@ public class RoutingHelperUtils {
 		return locationProjection;
 	}
 
-	public static void approximateBearingIfNeeded(@NonNull RoutingHelper routingHelper,
+	public static boolean approximateBearingIfNeeded(@NonNull RoutingHelper routingHelper,
 			@NonNull Location projection, @NonNull Location location, @NonNull Location previousRouteLocation, @NonNull Location currentRouteLocation,
 			@NonNull Location nextRouteLocation, boolean previewNextTurn) {
 		double dist = location.distanceTo(projection);
 		double maxDist = routingHelper.getMaxAllowedProjectDist(currentRouteLocation);
 		if (dist >= maxDist) {
-			return;
+			return false;
 		}
 
 		float projectionOffsetN = (float) MapUtils.getProjectionCoeff(
@@ -174,6 +174,7 @@ public class RoutingHelperUtils {
 		if (setApproximated) {
 			projection.setBearing(approximatedBearing);
 		}
+		return setApproximated;
 	}
 
 	static double getOrthogonalDistance(Location loc, Location from, Location to) {

@@ -200,6 +200,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private boolean progressBarVisible;
 	private boolean infoExpanded;
+	private boolean showTrackMenuAfterSave;
 
 	private int modes;
 
@@ -692,6 +693,12 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		updateInfoView(chartsCard);
 	}
 
+	// the points list shows the points before the split, so it is refreshed at once
+	private void splitSegments(int position) {
+		editingCtx.splitSegments(position);
+		updateInfoView();
+	}
+
 	private void updateInfoView(OnUpdateInfoListener listener) {
 		if (listener != null) {
 			listener.onUpdateInfo();
@@ -793,7 +800,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		callMapActivity(mapActivity -> {
 			if (mapActivity.getMapLayers().hasMapActivity()) {
 				mapActivity.getOnBackPressedDispatcher().addCallback(this, onBackPressedCallback);
-				onBackPressedCallback.setEnabled(true);
+				onBackPressedCallback.setEnabled(!isHidden());
 				detailsMenu.setMapActivity(mapActivity);
 				mapActivity.getMapLayers().getMapControlsLayer().addThemeInfoProviderTag(TAG);
 				mapActivity.getMapLayers().getMapControlsLayer().showMapControlsIfHidden();
@@ -825,6 +832,12 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		if (mapHudLayout != null && measurementButtons != null) {
 			mapHudLayout.removeWidget(measurementButtons);
 		}
+	}
+
+	@Override
+	public void onHiddenChanged(boolean hidden) {
+		super.onHiddenChanged(hidden);
+		onBackPressedCallback.setEnabled(!hidden);
 	}
 
 	@Override
@@ -959,9 +972,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			if (editingCtx.getPointsCount() > 0) {
 				if (editingCtx.isNewData()) {
 					if (showDialog) {
-						openSaveAsNewTrackMenu(mapActivity);
+						openSaveAsNewTrackMenu(mapActivity, false);
 					} else {
-						saveNewGpx("", getSuggestedFileName(), true, false, finalSaveAction);
+						saveNewGpx("", getSuggestedFileName(), true, false, finalSaveAction, false);
 					}
 				} else {
 					addToGpx(finalSaveAction);
@@ -1022,9 +1035,10 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private void onExitDialogResult(int resultCode) {
 		callMapActivity(mapActivity -> {
 			if (resultCode == ExitBottomSheetDialogFragment.EXIT_RESULT_CODE) {
+				showHiddenTrackMenu(mapActivity);
 				dismiss(mapActivity);
 			} else if (resultCode == ExitBottomSheetDialogFragment.SAVE_RESULT_CODE) {
-				openSaveAsNewTrackMenu(mapActivity);
+				openSaveAsNewTrackMenu(mapActivity, true);
 			}
 		});
 	}
@@ -1114,7 +1128,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	@Override
 	public void saveAsNewTrackOnClick() {
-		callMapActivity(this::openSaveAsNewTrackMenu);
+		callMapActivity(mapActivity -> openSaveAsNewTrackMenu(mapActivity, false));
 	}
 
 	@Override
@@ -1227,6 +1241,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	@Override
 	public void onMovePoint() {
 		getMeasurementLayer().enterMovingPointMode();
+		updateInfoView();
 		switchMovePointMode(true);
 	}
 
@@ -1240,7 +1255,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	public void onAddPointAfter() {
 		getMeasurementLayer().moveMapToPoint(editingCtx.getSelectedPointPosition());
 		editingCtx.setInAddPointMode(true, false);
-		editingCtx.splitSegments(editingCtx.getSelectedPointPosition() + 1);
+		splitSegments(editingCtx.getSelectedPointPosition() + 1);
 
 		((TextView) mainView.findViewById(R.id.add_point_before_after_text)).setText(mainView.getResources().getString(R.string.add_point_after));
 		mainIcon.setImageDrawable(getActiveIcon(R.drawable.ic_action_addpoint_above));
@@ -1251,7 +1266,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	public void onAddPointBefore() {
 		getMeasurementLayer().moveMapToPoint(editingCtx.getSelectedPointPosition());
 		editingCtx.setInAddPointMode(true, true);
-		editingCtx.splitSegments(editingCtx.getSelectedPointPosition());
+		splitSegments(editingCtx.getSelectedPointPosition());
 
 		((TextView) mainView.findViewById(R.id.add_point_before_after_text)).setText(mainView.getResources().getString(R.string.add_point_before));
 		mainIcon.setImageDrawable(getActiveIcon(R.drawable.ic_action_addpoint_below));
@@ -1306,7 +1321,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		editingCtx.getCommandManager().execute(new ClearPointsCommand(measurementLayer, before));
 		collapseInfoViewIfExpanded();
 		editingCtx.setSelectedPointPosition(-1);
-		editingCtx.splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
+		splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
 		updateUndoRedoButton(false, redoBtn);
 		updateUndoRedoButton(true, undoBtn);
 		updateDistancePointsText();
@@ -1470,7 +1485,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	@Override
 	public void onSaveAsNewTrack(@NonNull String folderPath, @NonNull String fileName, boolean showOnMap, boolean simplified) {
-		saveNewGpx(folderPath, fileName, showOnMap, simplified, FinalSaveAction.SHOW_IS_SAVED_FRAGMENT);
+		boolean showTrackMenu = showTrackMenuAfterSave;
+		showTrackMenuAfterSave = false;
+		saveNewGpx(folderPath, fileName, showOnMap, simplified, FinalSaveAction.SHOW_IS_SAVED_FRAGMENT, showTrackMenu);
 	}
 
 	MeasurementAdapterListener createMeasurementAdapterListener(ItemTouchHelper touchHelper) {
@@ -1581,7 +1598,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		SelectedPointBottomSheetDialogFragment.showInstance(mapActivity.getSupportFragmentManager(), this);
 	}
 
-	private void openSaveAsNewTrackMenu(@NonNull MapActivity mapActivity) {
+	private void openSaveAsNewTrackMenu(@NonNull MapActivity mapActivity, boolean afterExitDialog) {
+		showTrackMenuAfterSave = afterExitDialog && editingCtx.getPointsCount() > 0;
 		if (editingCtx.getPointsCount() > 0) {
 			FragmentManager manager = mapActivity.getSupportFragmentManager();
 			SaveAsNewTrackBottomSheetDialogFragment.showInstance(manager, getSuggestedFileName(), this, true, true);
@@ -1638,7 +1656,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		}
 		editingCtx.setOriginalPointToMove(null);
 		editingCtx.setSelectedPointPosition(-1);
-		editingCtx.splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
+		splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
 		getMeasurementLayer().exitMovePointMode();
 	}
 
@@ -1655,7 +1673,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		int pointsCount = editingCtx.getPointsCount();
 		if (addCenterPoint()) {
 			if (selectedPoint == pointsCount) {
-				editingCtx.splitSegments(editingCtx.getPointsCount() - 1);
+				splitSegments(editingCtx.getPointsCount() - 1);
 			} else {
 				editingCtx.setSelectedPointPosition(selectedPoint + 1);
 			}
@@ -1665,7 +1683,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private void applyAddPointBeforeAfterMode() {
 		switchAddPointBeforeAfterMode(false);
-		editingCtx.splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
+		splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
 		editingCtx.setSelectedPointPosition(-1);
 		editingCtx.setInAddPointMode(false, false);
 		useLastPointAppMode();
@@ -1675,7 +1693,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private void cancelAddPointBeforeOrAfterMode() {
 		switchAddPointBeforeAfterMode(false);
-		editingCtx.splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
+		splitSegments(editingCtx.getBeforePoints().size() + editingCtx.getAfterPoints().size());
 		editingCtx.setSelectedPointPosition(-1);
 		editingCtx.setInAddPointMode(false, false);
 		useLastPointAppMode();
@@ -1874,32 +1892,33 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	private void saveNewGpx(String folderPath, String fileName, boolean showOnMap,
-	                        boolean simplified, FinalSaveAction finalSaveAction) {
+	                        boolean simplified, FinalSaveAction finalSaveAction, boolean showTrackMenu) {
 		fileName += GPX_FILE_EXT;
 		File dir = Algorithms.isEmpty(folderPath) ? app.getAppPath(GPX_INDEX_DIR) : new File(folderPath);
-		saveNewGpx(dir, fileName, showOnMap, simplified, finalSaveAction);
+		saveNewGpx(dir, fileName, showOnMap, simplified, finalSaveAction, showTrackMenu);
 	}
 
 	private void saveNewGpx(@NonNull File dir, @NonNull String fileName, boolean showOnMap,
-	                        boolean simplified, FinalSaveAction finalSaveAction) {
-		saveGpx(new File(dir, fileName), null, simplified, false, finalSaveAction, showOnMap);
+	                        boolean simplified, FinalSaveAction finalSaveAction, boolean showTrackMenu) {
+		saveGpx(new File(dir, fileName), null, simplified, false, finalSaveAction, showOnMap, showTrackMenu);
 	}
 
 	private void saveExistingGpx(@NonNull GpxFile gpx, boolean showOnMap,
 	                             boolean simplified, boolean addToTrack, FinalSaveAction finalSaveAction) {
-		saveGpx(new File(gpx.getPath()), gpx, simplified, addToTrack, finalSaveAction, showOnMap);
+		saveGpx(new File(gpx.getPath()), gpx, simplified, addToTrack, finalSaveAction, showOnMap, false);
 	}
 
 	private void saveGpx(@NonNull File outFile, @Nullable GpxFile gpxFile, boolean simplified,
-	                     boolean addToTrack, FinalSaveAction finalSaveAction, boolean showOnMap) {
-		SaveGpxRouteListener listener = (warning, savedGpxFile, backupFile) -> onGpxSaved(warning, savedGpxFile, outFile, backupFile, finalSaveAction, showOnMap);
+	                     boolean addToTrack, FinalSaveAction finalSaveAction, boolean showOnMap, boolean showTrackMenu) {
+		SaveGpxRouteListener listener = (warning, savedGpxFile, backupFile) ->
+				onGpxSaved(warning, savedGpxFile, outFile, backupFile, finalSaveAction, showOnMap, showTrackMenu);
 		SaveGpxRouteAsyncTask saveTask = new SaveGpxRouteAsyncTask(this, outFile, gpxFile, simplified,
 				addToTrack, showOnMap, listener);
 		OsmAndTaskManager.executeTask(saveTask);
 	}
 
 	private void onGpxSaved(Exception warning, GpxFile savedGpxFile, File outFile, File backupFile,
-	                        FinalSaveAction finalSaveAction, boolean showOnMap) {
+	                        FinalSaveAction finalSaveAction, boolean showOnMap, boolean showTrackMenu) {
 		callMapActivity(mapActivity -> {
 			mapActivity.refreshMap();
 			if (warning == null) {
@@ -1910,6 +1929,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 				}
 				if (isInEditMode()) {
 					editingCtx.setChangesSaved();
+					if (showTrackMenu) {
+						showHiddenTrackMenu(mapActivity);
+					}
 					dismiss(mapActivity);
 				} else {
 					switch (finalSaveAction) {
@@ -1920,6 +1942,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 							editingCtx.setChangesSaved();
 							SavedTrackBottomSheetDialogFragment.showInstance(mapActivity.getSupportFragmentManager(),
 									outFile.getAbsolutePath(), true);
+							if (showTrackMenu) {
+								showHiddenTrackMenu(mapActivity);
+							}
 							dismiss(mapActivity);
 							break;
 						case SHOW_TOAST:
@@ -2091,11 +2116,12 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	private void exitMeasurementMode() {
+		// The layer outlives the activity, which is already destroyed when Plan a route is closed with it
+		getMeasurementLayer().setInMeasurementMode(false);
 		callMapActivity(mapActivity -> {
 			if (toolBarController != null) {
 				mapActivity.hideTopToolbar(toolBarController);
 			}
-			getMeasurementLayer().setInMeasurementMode(false);
 			mapActivity.enableDrawer();
 
 			ViewTreeObserver observer = mainView.getViewTreeObserver();
@@ -2123,14 +2149,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			cancelAddPointBeforeOrAfterMode();
 			return;
 		}
-		callMapActivity(activity -> {
-			TrackMenuFragment fragment = activity.getFragmentsHelper().getTrackMenuFragment();
-			if (fragment != null && fragment.isHidden()) {
-				fragment.show();
-			}
-		});
 		if (isFollowTrackMode()) {
 			callMapActivity(mapActivity -> {
+				showHiddenTrackMenu(mapActivity);
 				mapActivity.getMapActions().showRouteInfoControlDialog();
 				dismiss(mapActivity);
 			});
@@ -2146,12 +2167,20 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 				return;
 			}
 			if (!editingCtx.hasChanges()) {
+				showHiddenTrackMenu(mapActivity);
 				dismiss(mapActivity);
 				return;
 			}
 			FragmentManager manager = mapActivity.getSupportFragmentManager();
 			ExitBottomSheetDialogFragment.showInstance(manager, this, getString(R.string.plan_route_exit_dialog_descr));
 		});
+	}
+
+	private void showHiddenTrackMenu(@NonNull MapActivity mapActivity) {
+		TrackMenuFragment fragment = mapActivity.getFragmentsHelper().getTrackMenuFragment();
+		if (fragment != null && fragment.isHidden()) {
+			fragment.show();
+		}
 	}
 
 	private void dismiss(@NonNull MapActivity mapActivity) {

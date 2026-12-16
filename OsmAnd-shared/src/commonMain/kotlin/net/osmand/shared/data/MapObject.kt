@@ -198,8 +198,11 @@ abstract class MapObject : Comparable<MapObject> {
 					if (!KAlgorithms.isEmpty(nm)) {
 						return unzipContent(nm)!!
 					}
-					if (transliterate) {
-						return KTransliterationHelper.transliterate(getName())
+				}
+				if (transliterate) {
+					val enName = getEnName(true)
+					if (enName.isNotEmpty()) {
+						return enName
 					}
 				}
 			}

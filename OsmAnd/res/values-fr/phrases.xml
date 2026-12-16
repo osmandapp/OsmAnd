@@ -127,7 +127,7 @@
     <string name="poi_dog_park">Parc pour chiens;Parc canin</string>
     <string name="poi_dog_racing">Courses de chiens</string>
     <string name="poi_doityourself">Magasin de bricolage;bricolage</string>
-    <string name="poi_drinking_water">Eau potable;PMH</string>
+    <string name="poi_drinking_water">Eau potable ; eau de consommation</string>
     <string name="poi_driving_school">École de conduite;Auto-école</string>
     <string name="poi_dry_cleaning">Pressing;teinturerie;Nettoyage à sec</string>
     <string name="poi_dyke">Digue</string>
@@ -220,7 +220,7 @@
     <string name="poi_historic_mine">Mine abandonnée;Mine historique</string>
     <string name="poi_mineshaft">Puits de mine</string>
     <string name="poi_miniature_golf">Golf miniature;Minigolf</string>
-    <string name="poi_mobile_phone">Magasin de téléphones mobiles;télécentre;portable;GSM;Magasin de téléphonie</string>
+    <string name="poi_mobile_phone">Magasin de téléphones portables ; téléphones mobiles ; portables</string>
     <string name="poi_monastery">Monastère</string>
     <string name="poi_money_lender">Usurier</string>
     <string name="poi_monument">Mémorial monumental</string>
@@ -287,7 +287,7 @@
     <string name="poi_salt_pond">Marais salants</string>
     <string name="poi_sanatorium">Sanatorium</string>
     <string name="poi_sauna">Sauna</string>
-    <string name="poi_school">École;primaire;maternelle;élémentaire;ecole;collège;secondaire;MEDERSA;médersa</string>
+    <string name="poi_school">École ; primaire ; yeshiva</string>
     <string name="poi_scuba_diving">Plongée sous-marine</string>
     <string name="poi_seafood">Poissonnerie;Marché aux poissons</string>
     <string name="poi_second_hand">Magasin de produits d\'occasion;brocki;Boutique d\'objets d\'occasion</string>
@@ -304,7 +304,7 @@
     <string name="poi_slipway">Cale de mise à l\'eau;mise à l\'eau;Rampe de mise à l\'eau</string>
     <string name="poi_soccer">Football</string>
     <string name="poi_social_centre">Centre associatif</string>
-    <string name="poi_social_facility">Service social;EHPAD;Maison de retraite;Établissement de services sociaux</string>
+    <string name="poi_social_facility">Équipement social ; banque alimentaire</string>
     <string name="poi_speed_camera">Radar automatique</string>
     <string name="poi_sports">Magasin de sport;Articles de sport</string>
     <string name="poi_sports_centre">Centre sportif;gymnase</string>
@@ -562,7 +562,7 @@
     <string name="poi_mortuary">Funérarium</string>
     <string name="poi_pile">Tourelle</string>
     <string name="poi_anchor_berth">Zone de mouillage</string>
-    <string name="poi_berth">Zone</string>
+    <string name="poi_berth">Place d\'amarrage</string>
     <string name="poi_seamark_bridge">Pont remarquable (amer)</string>
     <string name="poi_radio_station">Station radio (amer)</string>
     <string name="poi_signal_station_traffic">Sémaphore</string>
@@ -1047,7 +1047,7 @@
     <string name="poi_urban">Urbain</string>
     <string name="poi_rural">Rural</string>
     <string name="poi_seats">Bancs</string>
-    <string name="poi_intermittent">Intermittent: yes</string>
+    <string name="poi_intermittent">Intermittent : oui</string>
     <string name="poi_generator_source_coal">Source d\'énergie : charbon</string>
     <string name="poi_generator_source_gas">Source d\'énergie : gaz</string>
     <string name="poi_generator_source_nuclear">Source d\'énergie : nucléaire</string>
@@ -1752,7 +1752,7 @@
     <string name="poi_trees_coca">Coca</string>
     <string name="poi_trees_nectorine">Nectarinier</string>
     <string name="poi_trees_pomegranate">Grenadier</string>
-    <string name="poi_animal_shelter">Refuge pour animaux;SPCA</string>
+    <string name="poi_animal_shelter">Refuge pour animaux;SPA</string>
     <string name="poi_watering_place">Abreuvoir</string>
     <string name="poi_animal_boarding">Pension animale</string>
     <string name="poi_fuel_wood">Combustible : bois</string>
@@ -3173,7 +3173,7 @@
     <string name="poi_nuclear_explosion_shot_name_en">Nom du tir (anglais)</string>
     <string name="poi_medical_system_sidda_yes">Sidda</string>
     <string name="poi_agrarian">Grossiste en matériel agricole;Magasin d\'agriculture</string>
-    <string name="poi_cannabis">Boutique de cannabis;cannabis;CBD</string>
+    <string name="poi_cannabis">Magasin de cannabis ; cannabis ; marijuana ; CBD</string>
     <string name="poi_denotation">Dénotation</string>
     <string name="poi_rtsa_scale_filter">Catégorie de difficulté</string>
     <string name="poi_nuclear_explosion_series">Série d\'explosions</string>
@@ -5226,4 +5226,23 @@
     <string name="poi_theme_adventure">Aventure</string>
     <string name="poi_theme_steampunk">Steampunk</string>
     <string name="poi_theme_horror">Horreur</string>
+    <string name="poi_internet_access_fee">Frais d\'accès à Internet</string>
+    <string name="poi_service_abbreviation">Service public</string>
+    <string name="poi_historic_building">Bâtiment historique</string>
+    <string name="poi_socket_type2_cable_yes">Câble de type 2</string>
+    <string name="poi_theme_western">Western</string>
+    <string name="poi_payment_cash_xlt_bule_yes">La Bulle</string>
+    <string name="poi_payment_cash_xlt_eusk_yes">Eusko</string>
+    <string name="poi_payment_cash_xlt_flor_yes">Florain</string>
+    <string name="poi_payment_cash_xlt_pive_yes">Pive</string>
+    <string name="poi_payment_cash_xlt_roue_yes">Roue</string>
+    <string name="poi_payment_cash_xlt_valh_yes">Valh</string>
+    <string name="poi_payment_cash_xlt_zinn_yes">Zinn</string>
+    <string name="poi_payment_contactless_xlt_bule_yes">La Bulle sans contact</string>
+    <string name="poi_payment_contactless_xlt_eusk_yes">Eusko sans contact</string>
+    <string name="poi_payment_contactless_xlt_flor_yes">Florain sans contact</string>
+    <string name="poi_hitchhiking_stop">Ligne de fond</string>
+    <string name="poi_zone">Zone</string>
+    <string name="poi_check_date">Vérifier la date</string>
+    <string name="poi_whatsapp">WhatsApp</string>
 </resources>
