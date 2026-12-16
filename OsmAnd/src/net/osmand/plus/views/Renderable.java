@@ -1,6 +1,7 @@
 package net.osmand.plus.views;
 
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -191,8 +192,12 @@ public class Renderable {
                 drawGradient(zoom, points, paint, canvas, tileBox);
             } else {
                 List<Path> paths = createSolidPaths(getPointsForDrawing(), tileBox);
-                drawPaths(canvas, paths, paint);
                 float[] dashIntervals = OsmandDashPathEffect.getIntervals(paint.getPathEffect());
+                // Opaque solid line gets the same border as the gradient one; a translucent or dashed one does not
+                if (DRAW_BORDER && borderPaint != null && dashIntervals == null && Color.alpha(paint.getColor()) == 0xFF) {
+                    drawPaths(canvas, paths, borderPaint);
+                }
+                drawPaths(canvas, paths, paint);
                 if (drawArrows && dashIntervals != null) {
                     pathsForArrows = new DashedPaths(paths, dashIntervals);
                 }
