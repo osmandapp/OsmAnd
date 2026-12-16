@@ -224,7 +224,7 @@ public class MapDataMenuController extends MenuController {
 		double mb = 0;
 		if (backuped) {
 			if (localItem != null) {
-				mb = localItem.getSize();
+				mb = ((double) localItem.getSize()) / (1 << 20);
 			} else if (indexItem != null) {
 				mb = indexItem.getArchiveSizeMB();
 			}
@@ -342,7 +342,7 @@ public class MapDataMenuController extends MenuController {
 			}
 			StringBuilder sizeStr = new StringBuilder();
 			if (localItem.getSize() >= 0) {
-				sizeStr.append(AndroidUtils.formatSize(mapActivity, localItem.getSize() * 1024L));
+				sizeStr.append(localItem.getSizeDescription(mapActivity));
 			}
 			if (backuped) {
 				if (sizeStr.length() > 0) {
