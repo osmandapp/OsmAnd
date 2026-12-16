@@ -78,9 +78,10 @@ import net.osmand.plus.download.IndexItem;
 import net.osmand.plus.feedback.RateUsState;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.OsmandBackupAgent;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.inapp.InAppPurchases.InAppPurchase.PurchaseOrigin;
 import net.osmand.plus.inapp.InAppPurchases.InAppSubscription.SubscriptionState;
-import net.osmand.plus.keyevent.devices.KeyboardDeviceProfile;
+import net.osmand.plus.keyevent.InputDevicePreferences;
 import net.osmand.plus.mapmarkers.CoordinateInputFormats.Format;
 import net.osmand.plus.settings.enums.FavoriteListSortMode;
 import net.osmand.plus.plugins.PluginsHelper;
@@ -466,8 +467,7 @@ public class OsmandSettings {
 						modeTo.setParentAppMode(modeFrom.isCustomProfile() ? modeFrom.getParent() : modeFrom);
 					}
 				} else {
-					Object copiedValue = profilePref.getModeValue(modeFrom);
-					profilePref.setModeValue(modeTo, copiedValue);
+					profilePref.copyModeValue(modeFrom, modeTo);
 				}
 			}
 		}
@@ -494,8 +494,8 @@ public class OsmandSettings {
 		}
 	}
 
-	private boolean prefCanBeCopiedOrReset(OsmandPreference pref) {
-		return pref instanceof CommonPreference && !((CommonPreference) pref).isGlobal()
+	public boolean prefCanBeCopiedOrReset(OsmandPreference<?> pref) {
+		return pref instanceof CommonPreference<?> commonPref && commonPref.canBeCopiedOrReset()
 				&& !APP_MODE_ORDER.getId().equals(pref.getId())
 				&& !APP_MODE_VERSION.getId().equals(pref.getId());
 	}
@@ -992,7 +992,7 @@ public class OsmandSettings {
 	public final CommonPreference<DataSourceType> WIKI_DATA_SOURCE_TYPE = new EnumStringPreference<>(this, "wiki_data_source_type", DataSourceType.ONLINE, DataSourceType.values()) {
 		@Override
 		public DataSourceType getProfileDefaultValue(@Nullable ApplicationMode mode) {
-			boolean paidVersion = Version.isPaidVersion(getContext());
+			boolean paidVersion = InAppPurchaseUtils.isPaidVersion(getContext());
 			return paidVersion ? DataSourceType.OFFLINE : DataSourceType.ONLINE;
 		}
 	}.makeGlobal().makeShared();
@@ -1620,6 +1620,7 @@ public class OsmandSettings {
 
 	public final OsmandPreference<String> BACKUP_PROMOCODE = new StringPreference(this, "backup_promocode", "").makeGlobal();
 	public final OsmandPreference<Boolean> BACKUP_PURCHASE_ACTIVE = new BooleanPreference(this, "backup_promocode_active", false).makeGlobal();
+	public final OsmandPreference<Long> BACKUP_FREE_ACCOUNT_TIME = new LongPreference(this, "backup_free_account_time", 0L).makeGlobal();
 	public final OsmandPreference<Long> BACKUP_PURCHASE_START_TIME = new LongPreference(this, "promo_website_start_time", 0L).makeGlobal();
 	public final OsmandPreference<Long> BACKUP_PURCHASE_EXPIRE_TIME = new LongPreference(this, "promo_website_expire_time", 0L).makeGlobal();
 	public final CommonPreference<SubscriptionState> BACKUP_PURCHASE_STATE = new EnumStringPreference<>(this, "promo_website_state", SubscriptionState.UNDEFINED, SubscriptionState.values()).makeGlobal();
@@ -2223,10 +2224,11 @@ public class OsmandSettings {
 
 	public final OsmandPreference<Boolean> ANIMATE_MY_LOCATION = new BooleanPreference(this, "animate_my_location", true).makeProfile().cache();
 
-	public final OsmandPreference<String> EXTERNAL_INPUT_DEVICE = new StringPreference(this, "selected_external_input_device", KeyboardDeviceProfile.ID).makeProfile();
-	public final CommonPreference<String> CUSTOM_EXTERNAL_INPUT_DEVICES = new StringPreference(this, "custom_external_input_devices_global", "").makeGlobal().makeShared();
+	public final OsmandPreference<String> EXTERNAL_INPUT_DEVICE = InputDevicePreferences.createSelectedDevicePreference(this);
+	public final CommonPreference<String> CUSTOM_EXTERNAL_INPUT_DEVICES = InputDevicePreferences.createGlobalDevicesPreference(this);
 	// Per-profile list used before custom devices became global, still read from old exports and old clients
-	public final CommonPreference<String> LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES = new StringPreference(this, "custom_external_input_devices", "").makeProfile();
+	public final CommonPreference<String> LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES = InputDevicePreferences.createLegacyDevicesPreference(this);
+	public final CommonPreference<String> MERGED_LEGACY_INPUT_DEVICES = new StringPreference(this, "merged_legacy_external_input_devices", "").makeGlobal();
 	public final OsmandPreference<Boolean> EXTERNAL_INPUT_DEVICE_ENABLED = new BooleanPreference(this, "external_input_device_enabled", true).makeProfile();
 
 	public final OsmandPreference<Boolean> ROUTE_MAP_MARKERS_START_MY_LOC = new BooleanPreference(this, "route_map_markers_start_my_loc", false).makeGlobal().makeShared().cache();

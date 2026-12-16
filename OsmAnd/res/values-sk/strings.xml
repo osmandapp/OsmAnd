@@ -5453,5 +5453,9 @@
     <string name="astro_show_eclipse_on_map_loading">Hľadá sa tieň zatmenia…</string>
     <string name="astro_eclipse_map_error">Tieň zatmenia je v tomto čase nedostupný.</string>
     <string name="astro_eclipse_safety_warning">Nikdy nepozerajte priamo do slnka bez vhodnej pozorovacej ochrany očí. Časy zatmení sú odhadované.</string>
-    <string name="release_5_5">• Priestorové vyhľadávanie je predvolene zapnuté: hľadajte okolo miesta, lepšie usporiadanie výsledkov, synonymá, zvláda preklepy\n\n • 3D budovy vrhajú tiene, s možnosťou nastavenia smeru slnka\n\n • Modul Panoramax: snímky z ulice na mape\n\n • Mediálna knižnica: všetky fotografie, videá a audiopoznámky na jednom mieste\n\n • Čiarkované a bodkované čiary stôp, každý priečinok stôp má svoj predvolený vzhľad\n\n • Nastavenie rýchlosti cestovania pre výpočet trasy a času príjazdu\n\n • Android Auto: nedávne ciele, Voľná jazda, Google Assistant a Gemini\n\n • Rýchla akcia pre zobrazenie alebo skrytie stôp\n\n • Popisy vrstevníc smerujú do kopca</string>
+    <string name="release_5_5">• 🗺️ Verzia zdarma: všetky mapy jedného regiónu (krajina alebo štát)\n\n • 🚗 Android Auto je teraz zdarma; nedávne ciele, Google Assistant a Gemini\n\n • 🔍 Hľadanie okolo miesta, lepšie usporiadanie výsledkov, synonymá, zvláda preklepy\n\n • 🏙️ 3D budovy vrhajú tiene, s možnosťou nastavenia smeru slnka\n\n • 📷 Modul Panoramax: snímky z ulice na mape\n\n • 🖼️ Mediálna knižnica: fotografie, videá a audiopoznámky na jednom mieste\n\n • 🛤️ Čiarkované a bodkované čiary stôp; nastavenie rýchlosti cestovania pre výpočet trasy</string>
+    <string name="gps_status_reset_app_choice">Resetovať zapamätanú aplikáciu</string>
+    <string name="vessel_parameters">Parametre plavidla</string>
+    <string name="aidl_permissions_descr">Čo môže %1$s (%2$s) robiť v OsmAnde.</string>
+    <string name="aidl_permissions_request_title">Povoliť %1$s použiť OsmAnd?</string>
 </resources>

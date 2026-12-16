@@ -114,8 +114,12 @@ public class NativeCoreContext {
 		if (mapRendererContext != null && mapRendererContext.getDensity() == density) {
 			return;
 		}
+		MapRendererContext previousContext = mapRendererContext;
 		mapRendererContext = new MapRendererContext(app, density);
 		mapRendererContext.setupObfMap(new MapStylesCollection(), obfsCollectionsByProviderType);
+		if (previousContext != null) {
+			previousContext.moveSecondaryContextsTo(mapRendererContext);
+		}
 	}
 
 	public static void updateContourLinesDirectory(@NonNull OsmandApplication app, boolean pluginActive) {

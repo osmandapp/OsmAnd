@@ -486,9 +486,8 @@ public class DiscountBottomSheet extends BaseMaterialBottomSheetDialogFragment i
 	}
 
 	private boolean isMapsPlusPurchased() {
-		return !Version.isFreeVersion(getApp())
-				|| InAppPurchaseUtils.isMapsPlusAvailable(getApp(), false)
-				|| InAppPurchaseUtils.isFullVersionAvailable(getApp(), false);
+		return InAppPurchaseUtils.hasFullVersion(getApp())
+				|| InAppPurchaseUtils.isMapsPlusAvailable(getApp(), false);
 	}
 
 	private void updatePriceButtons(@NonNull View view) {
