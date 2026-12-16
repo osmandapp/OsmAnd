@@ -5454,4 +5454,6 @@
     <string name="storage_unavailable_cloud_description">La synchronisation dans le cloud est suspendue car votre dossier de données était inaccessible au démarrage. Accordez l\'accès, puis redémarrez OsmAnd.</string>
     <string name="gps_status_reset_app_choice">Réinitialiser l\'application enregistrée</string>
     <string name="vessel_parameters">Paramètres du navire</string>
+    <string name="poi_saved_to_osm_edits_upload_later">POI enregistré dans les modifications OSM locales. Vous pourrez l\'envoyer plus tard.</string>
+    <string name="astro_city_time_utc_offset">%1$s heure (%2$s)</string>
 </resources>
