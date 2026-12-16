@@ -11,7 +11,6 @@ import androidx.annotation.NonNull;
 
 import net.osmand.PlatformUtil;
 import net.osmand.core.android.NativeCore;
-import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 
@@ -167,19 +166,6 @@ public class Version {
 
 	public static boolean isFullVersion(@NonNull OsmandApplication app) {
 		return app.getPackageName().equals(FULL_VERSION_NAME);
-	}
-
-	public static boolean isPaidVersion(@NonNull OsmandApplication app) {
-		return isPaidVersion(app, true);
-	}
-
-	public static boolean isPaidVersion(@NonNull OsmandApplication app, boolean checkDevBuild) {
-		return !isFreeVersion(app)
-				|| InAppPurchaseUtils.isFullVersionAvailable(app, checkDevBuild)
-				|| InAppPurchaseUtils.isLiveUpdatesAvailable(app, checkDevBuild)
-				|| InAppPurchaseUtils.isMapsPlusAvailable(app, checkDevBuild)
-				|| InAppPurchaseUtils.isOsmAndProAvailable(app, checkDevBuild)
-				|| InAppPurchaseUtils.isBrandPromoAvailable(app);
 	}
 
 	public static boolean isDeveloperVersion(@NonNull OsmandApplication app) {

@@ -21,7 +21,6 @@ import net.osmand.data.LatLon;
 import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
-import net.osmand.plus.Version;
 import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.chooseplan.ChoosePlanFragment;
 import net.osmand.plus.chooseplan.OsmAndFeature;
@@ -31,6 +30,7 @@ import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
 import net.osmand.plus.download.DownloadResources;
 import net.osmand.plus.download.DownloadValidationManager;
 import net.osmand.plus.download.IndexItem;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTarget.Type;
 import net.osmand.plus.utils.InsetTargetsCollection;
@@ -169,7 +169,7 @@ public class ExploreTabFragment extends BaseFullScreenFragment implements Downlo
 		FragmentActivity activity = getActivity();
 		OsmandApplication app = activity != null ? (OsmandApplication) activity.getApplication() : null;
 		if (app != null) {
-			if (!Version.isPaidVersion(app) && !OpenBetaTravelCard.isClosed()) {
+			if (!InAppPurchaseUtils.isPaidVersion(app) && !OpenBetaTravelCard.isClosed()) {
 				items.add(new OpenBetaTravelCard(activity, nightMode));
 			}
 			List<TravelArticle> popularArticles = app.getTravelHelper().getPopularArticles();
@@ -290,7 +290,7 @@ public class ExploreTabFragment extends BaseFullScreenFragment implements Downlo
 				@Override
 				public void onIndexItemClick(IndexItem item) {
 					if ((item.getType() == DownloadActivityType.WIKIPEDIA_FILE
-							|| item.getType() == DownloadActivityType.TRAVEL_FILE) && !Version.isPaidVersion(app)) {
+							|| item.getType() == DownloadActivityType.TRAVEL_FILE) && !InAppPurchaseUtils.isPaidVersion(app)) {
 						FragmentActivity activity = getActivity();
 						if (activity != null) {
 							ChoosePlanFragment.showInstance(activity, OsmAndFeature.WIKIPEDIA);
@@ -345,7 +345,7 @@ public class ExploreTabFragment extends BaseFullScreenFragment implements Downlo
 				@Override
 				public void onIndexItemClick(IndexItem item) {
 					if ((item.getType() == DownloadActivityType.WIKIPEDIA_FILE
-							|| item.getType() == DownloadActivityType.TRAVEL_FILE) && !Version.isPaidVersion(app)) {
+							|| item.getType() == DownloadActivityType.TRAVEL_FILE) && !InAppPurchaseUtils.isPaidVersion(app)) {
 						FragmentActivity activity = getActivity();
 						if (activity != null) {
 							ChoosePlanFragment.showInstance(activity, OsmAndFeature.WIKIPEDIA);
@@ -366,7 +366,7 @@ public class ExploreTabFragment extends BaseFullScreenFragment implements Downlo
 	}
 
 	private IndexItem[] getAllItemsForDownload(List<IndexItem> indexItems) {
-		boolean paidVersion = Version.isPaidVersion(app);
+		boolean paidVersion = InAppPurchaseUtils.isPaidVersion(app);
 		ArrayList<IndexItem> res = new ArrayList<>();
 		for (IndexItem item : indexItems) {
 			if (!item.isDownloaded() && (paidVersion || item.getType() != DownloadActivityType.WIKIPEDIA_FILE)) {

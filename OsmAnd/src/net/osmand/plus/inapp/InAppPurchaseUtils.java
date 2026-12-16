@@ -75,6 +75,23 @@ public class InAppPurchaseUtils {
 		return isOsmAndProPurchased(app) || isPromoSubscribed(app) || checkDeveloperBuildIfNeeded(app, checkDevBuild);
 	}
 
+	public static boolean isPaidVersion(@NonNull OsmandApplication app) {
+		return isPaidVersion(app, true);
+	}
+
+	public static boolean isPaidVersion(@NonNull OsmandApplication app, boolean checkDevBuild) {
+		return !Version.isFreeVersion(app)
+				|| isFullVersionAvailable(app, checkDevBuild)
+				|| isLiveUpdatesAvailable(app, checkDevBuild)
+				|| isMapsPlusAvailable(app, checkDevBuild)
+				|| isOsmAndProAvailable(app, checkDevBuild)
+				|| isBrandPromoAvailable(app);
+	}
+
+	public static boolean hasFullVersion(@NonNull OsmandApplication app) {
+		return !Version.isFreeVersion(app) || isFullVersionAvailable(app, false);
+	}
+
 	private static boolean checkDeveloperBuildIfNeeded(@NonNull OsmandApplication app, boolean shouldCheck) {
 		return shouldCheck && Version.isDeveloperBuild(app);
 	}
@@ -116,7 +133,7 @@ public class InAppPurchaseUtils {
 	}
 
 	public static boolean isAstronomyAvailable(@NonNull OsmandApplication app) {
-		return Version.isPaidVersion(app) || checkDeveloperBuildIfNeeded(app, true);
+		return isPaidVersion(app);
 	}
 
 	public static boolean isProWidgetsAvailable(@NonNull OsmandApplication app) {
@@ -149,25 +166,23 @@ public class InAppPurchaseUtils {
 	}
 
 	public static boolean isDepthContoursAvailable(@NonNull OsmandApplication app) {
-		return isDepthContoursPurchased(app) || Version.isPaidVersion(app) ||
-				checkDeveloperBuildIfNeeded(app, true);
+		return isDepthContoursPurchased(app) || isPaidVersion(app);
 	}
 
 	public static boolean isContourLinesAvailable(@NonNull OsmandApplication app) {
-		return isContourLinesPurchased(app) || Version.isPaidVersion(app) ||
-				checkDeveloperBuildIfNeeded(app, true);
+		return isContourLinesPurchased(app) || isPaidVersion(app);
 	}
 
 	public static boolean isGridColorAvailable(@NonNull OsmandApplication app) {
-		return Version.isPaidVersion(app) || checkDeveloperBuildIfNeeded(app, true);
+		return isPaidVersion(app);
 	}
 
 	public static boolean isBuildingsCustomColorAvailable(@NonNull OsmandApplication app) {
-		return Version.isPaidVersion(app) || checkDeveloperBuildIfNeeded(app, true);
+		return isPaidVersion(app);
 	}
 
 	public static boolean isCustomWidgetBackgroundColorAvailable(@NonNull OsmandApplication app) {
-		return Version.isPaidVersion(app);
+		return isPaidVersion(app);
 	}
 
 	public static boolean isGradientEditorAvailable(@NonNull OsmandApplication app) {
@@ -181,7 +196,7 @@ public class InAppPurchaseUtils {
 		long time = System.currentTimeMillis();
 		long installTime = Math.max(Version.getUpdateTime(app), Version.getInstallTime(app));
 		if (time >= installTime + ANDROID_AUTO_START_DATE_MS) {
-			return checkDeveloperBuildIfNeeded(app, true) || Version.isPaidVersion(app);
+			return isPaidVersion(app);
 		}
 		return true;
 	}
