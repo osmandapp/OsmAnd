@@ -3,7 +3,6 @@ package net.osmand.shared.binary
 import net.osmand.shared.api.KStringMatcherMode
 import net.osmand.shared.data.Building
 import net.osmand.shared.data.City
-import net.osmand.shared.data.CityType
 import net.osmand.shared.data.KLatLon
 import net.osmand.shared.data.MapObject
 import net.osmand.shared.data.Street
@@ -40,7 +39,7 @@ class GeocodingUtilities {
 
 		const val DISTANCE_STREET_NAME_PROXIMITY_BY_NAME = 15000
 		const val DISTANCE_STREET_FROM_CLOSEST_WITH_SAME_NAME = 7500f
-		const val DISTANCE_STREET_FROM_ROAD_WITHOUT_BUILDINGS = 5000.0
+		const val DISTANCE_STREET_FROM_CITY_BBOX = 2000.0
 
 		const val THRESHOLD_MULTIPLIER_SKIP_BUILDINGS_AFTER = 1.5f
 		const val DISTANCE_BUILDING_PROXIMITY = 100f
@@ -400,7 +399,9 @@ class GeocodingUtilities {
 		}
 
 		val res = ArrayList<GeocodingResult>()
-		if (streetsList.size > 0) {
+		if (streetsList.size == 0) {
+			res.add(road)
+		} else {
 			streetsList.sortWith(DISTANCE_COMPARATOR)
 			var streetDistance = 0.0
 			var isBuildingFound = knownMinBuildingDistance > 0
@@ -414,9 +415,6 @@ class GeocodingUtilities {
 				street.connectionPoint = road.connectionPoint
 				val streetBuildings = loadStreetBuildings(road, reader, street, cache)
 				streetBuildings.sortWith(DISTANCE_COMPARATOR)
-				if (streetBuildings.isEmpty() && isFarStreet(road, street.street!!)) {
-					continue
-				}
 				if (streetBuildings.size > 0) {
 					val it = streetBuildings.iterator()
 					if (knownMinBuildingDistance == 0.0) {
@@ -436,22 +434,8 @@ class GeocodingUtilities {
 				res.add(street)
 			}
 		}
-		if (res.isEmpty()) {
-			res.add(road)
-		}
 		res.sortWith(DISTANCE_COMPARATOR)
 		return res
-	}
-
-	// a street of the same name far beyond the size of its town or village is another street, not this road (#23101);
-	// a city and its districts are big enough for long streets
-	private fun isFarStreet(road: GeocodingResult, street: Street): Boolean {
-		val type = street.getCity()?.getType()
-		if (type != CityType.TOWN && type != CityType.VILLAGE && type != CityType.HAMLET) {
-			return false
-		}
-		val limit = maxOf(DISTANCE_STREET_FROM_ROAD_WITHOUT_BUILDINGS, 2 * type.getRadius())
-		return KMapUtils.getDistance(street.getLocation()!!, road.getLocation()!!) > limit
 	}
 
 	fun filterDuplicateRegionResults(res: MutableList<GeocodingResult>) {
@@ -563,6 +547,18 @@ class GeocodingUtilities {
 		// double check to support old format
 		if (d >= DISTANCE_STREET_NAME_PROXIMITY_BY_NAME) {
 			return false
+		}
+		// the box of a city holds its boundary and its streets: a road far outside it is another street (#23101)
+		val bbox = street.getCity()?.getBbox31()
+		if (bbox != null) {
+			val location = road.getLocation()!!
+			val x = KMapUtils.get31TileNumberX(location.longitude)
+			val y = KMapUtils.get31TileNumberY(location.latitude)
+			val bx = x.coerceIn(bbox[0], bbox[2])
+			val by = y.coerceIn(bbox[1], bbox[3])
+			if (KMapUtils.measuredDist31(x, y, bx, by) > DISTANCE_STREET_FROM_CITY_BBOX) {
+				return false
+			}
 		}
 		val rs = GeocodingResult(road)
 		rs.street = street
