@@ -740,7 +740,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		if (temporarySelected) {
 			GpxSelectionParams params = GpxSelectionParams.newInstance()
 					.hideFromMap().syncGroup().saveSelection();
-			selectedGpxFile = gpxSelectionHelper.selectGpxFile(selectedGpxFile.getGpxFile(), params);
+			gpxSelectionHelper.selectGpxFile(selectedGpxFile.getGpxFile(), params);
 		}
 	}
 
