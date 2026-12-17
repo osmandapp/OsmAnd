@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 
 public class FavouritePoint implements LocationPoint, Linkable {
@@ -563,6 +564,21 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		return point;
 	}
 
+	/**
+	 * Language of the short Wikipedia text to save along with the English one. It is the app language,
+	 * or another language when the favorite has no other text (the web map saves only one).
+	 */
+	@NonNull
+	private String getWikiTextLanguage(@NonNull OsmandApplication app) {
+		String appLang = app.getLanguage();
+		Set<String> tags = getShortDescriptions().keySet();
+		if (tags.isEmpty() || tags.contains(SHORT_DESCRIPTION) || tags.contains(SHORT_DESCRIPTION + ":en")
+				|| tags.contains(SHORT_DESCRIPTION + ":" + appLang)) {
+			return appLang;
+		}
+		return tags.iterator().next().substring(SHORT_DESCRIPTION.length() + 1);
+	}
+
 	public WptPt toWpt(@NonNull Context ctx) {
 		WptPt point = new WptPt();
 		point.setLat(getLatitude());
@@ -579,7 +595,7 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		}
 		Map<String, String> extensions = point.getExtensionsToWrite();
 		OsmandApplication app = (OsmandApplication) ctx.getApplicationContext();
-		extensions.putAll(Amenity.removeWikiContentTags(getAmenityExtensions(), app.getLanguage()));
+		extensions.putAll(Amenity.removeWikiContentTags(getAmenityExtensions(), getWikiTextLanguage(app)));
 		if (isVisible()) {
 			extensions.remove(HIDDEN);
 		} else {
