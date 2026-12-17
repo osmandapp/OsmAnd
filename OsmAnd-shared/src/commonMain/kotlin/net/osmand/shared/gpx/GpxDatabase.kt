@@ -17,6 +17,9 @@ import net.osmand.shared.util.PlatformUtil
 
 class GpxDatabase {
 
+	@Volatile
+	private var columnsChecked = false
+
 	companion object {
 		val log = LoggerFactory.getLogger("GpxDatabase")
 
@@ -88,22 +91,35 @@ class GpxDatabase {
 		var conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly)
 		if (conn == null) return null
 
-		if (conn.getVersion() < DB_VERSION) {
+		if (conn.getVersion() < DB_VERSION || !columnsChecked) {
 			if (readonly) {
 				conn.close()
 				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false)
 			}
 			if (conn == null) return null
 			val version = conn.getVersion()
-			conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
-			if (version == 0) {
-				GpxDbUtils.onCreate(conn)
+			if (version < DB_VERSION) {
+				conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
+				if (version == 0) {
+					GpxDbUtils.onCreate(conn)
+				} else {
+					GpxDbUtils.onUpgrade(this, conn, version, DB_VERSION)
+				}
+				//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
 			} else {
-				GpxDbUtils.onUpgrade(this, conn, version, DB_VERSION)
+				addMissingColumns(conn)
 			}
-			//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
+			columnsChecked = true
 		}
 		return conn
+	}
+
+	private fun addMissingColumns(conn: SQLiteConnection) {
+		try {
+			GpxDbUtils.addMissingColumns(conn)
+		} catch (e: Exception) {
+			log.error("Failed to add missing columns", e)
+		}
 	}
 
 	fun updateDataItem(item: DataItem): Boolean {

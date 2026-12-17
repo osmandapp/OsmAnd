@@ -249,6 +249,25 @@ object GpxDbUtils {
 		}
 	}
 
+	fun addMissingColumns(db: SQLiteConnection) {
+		addMissingColumns(db, GPX_TABLE_NAME, GpxParameter.entries)
+		addMissingColumns(db, GPX_DIR_TABLE_NAME, GpxParameter.getGpxDirParameters())
+	}
+
+	private fun addMissingColumns(db: SQLiteConnection, tableName: String, parameters: List<GpxParameter>) {
+		val cursor = db.rawQuery("SELECT * FROM $tableName LIMIT 1", null) ?: return
+		val columnNames = try {
+			cursor.getColumnNames().map { it.lowercase() }.toSet()
+		} finally {
+			cursor.close()
+		}
+		parameters.forEach { parameter ->
+			if (!columnNames.contains(parameter.columnName.lowercase())) {
+				addTableColumn(db, tableName, parameter.columnName, parameter.columnType)
+			}
+		}
+	}
+
 	private fun addIfMissingGpxTableColumn(columnNamesLC: MutableSet<String>, db: SQLiteConnection, parameter: GpxParameter) {
 		if (columnNamesLC.contains(parameter.columnName.lowercase())) {
 			return
