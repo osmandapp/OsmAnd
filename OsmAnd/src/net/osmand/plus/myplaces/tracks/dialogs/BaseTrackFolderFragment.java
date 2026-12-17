@@ -546,6 +546,9 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 
 	@Override
 	public void onTrackFolderAdd(String folderName) {
+		if (selectedFolder == null) {
+			return;
+		}
 		File dir = new File(SharedUtil.jFile(selectedFolder.getDirFile()), folderName);
 		if (!dir.exists()) {
 			dir.mkdirs();

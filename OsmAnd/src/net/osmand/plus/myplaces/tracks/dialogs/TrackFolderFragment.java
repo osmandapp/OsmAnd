@@ -135,7 +135,7 @@ public class TrackFolderFragment extends BaseTrackFolderFragment {
 	protected boolean showFolderOptionMenu() {
 		FragmentActivity activity = getActivity();
 		TrackFoldersHelper foldersHelper = getTrackFoldersHelper();
-		if (foldersHelper != null && activity != null) {
+		if (foldersHelper != null && activity != null && selectedFolder != null) {
 			View view = activity.findViewById(R.id.action_folder_menu);
 			foldersHelper.showFolderOptionsMenu(selectedFolder, view, this, isRootFolder());
 			return true;
@@ -268,9 +268,11 @@ public class TrackFolderFragment extends BaseTrackFolderFragment {
 	@Override
 	public ItemsSelectionHelper<TrackItem> getSelectionHelper() {
 		ItemsSelectionHelper<TrackItem> selectionHelper = new ItemsSelectionHelper<>();
-		selectionHelper.setAllItems(selectedFolder.getFlattenedTrackItems());
-		selectionHelper.setSelectedItems(selectedFolder.getFlattenedTrackItems());
-		selectionHelper.setOriginalSelectedItems(selectedFolder.getFlattenedTrackItems());
+		if (selectedFolder != null) {
+			selectionHelper.setAllItems(selectedFolder.getFlattenedTrackItems());
+			selectionHelper.setSelectedItems(selectedFolder.getFlattenedTrackItems());
+			selectionHelper.setOriginalSelectedItems(selectedFolder.getFlattenedTrackItems());
+		}
 		return selectionHelper;
 	}
 
