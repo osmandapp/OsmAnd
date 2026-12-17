@@ -13,6 +13,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.settings.enums.TracksSortMode;
+import net.osmand.shared.gpx.GpxDataItem;
+import net.osmand.shared.gpx.GpxParameter;
+import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.TrackItem;
 import net.osmand.shared.gpx.data.TrackFolder;
 import net.osmand.shared.gpx.filters.TrackFolderAnalysis;
@@ -164,6 +167,45 @@ public class TracksComparatorTest {
 		assertTrue("Tracks are expected to be ordered", comparator.compare(item1, item2) != 0);
 		assertTrue("Stats row must not be equal to a track",
 				comparator.compare(statsRow, item1) != 0 && comparator.compare(statsRow, item2) != 0);
+	}
+
+	/**
+	 * GpxReader analyses tracks in background and writes the new analysis and the creation time
+	 * into the same GpxDataItem the Tracks tabs are sorting, so an already started sort must keep
+	 * the values it has read.
+	 */
+	@Test
+	public void comparisonDoesNotChangeWhileTracksAreAnalysed() throws IOException {
+		List<TrackItem> items = createTrackItems(PAIRWISE_TRACKS_COUNT);
+		for (int i = 0; i < items.size(); i++) {
+			TrackItem item = items.get(i);
+			GpxDataItem dataItem = new GpxDataItem(item.getFile());
+			dataItem.setAnalysis(createAnalysis(i + 1));
+			item.setDataItem(dataItem);
+		}
+		TracksComparator byDistance = new TracksComparator(TracksSortMode.DISTANCE_ASCENDING, app);
+		TracksComparator byDate = new TracksComparator(TracksSortMode.DATE_DESCENDING, app);
+		List<Integer> distanceBefore = compareAllPairs(byDistance, items);
+		List<Integer> dateBefore = compareAllPairs(byDate, items);
+
+		// what GpxReader.updateGpxDataItem() does for every track it analyses
+		for (int i = 0; i < items.size(); i++) {
+			GpxDataItem dataItem = items.get(i).getDataItem();
+			dataItem.setAnalysis(createAnalysis(items.size() - i));
+			dataItem.setParameter(GpxParameter.FILE_CREATION_TIME, 1_000_000L + i * 1000L);
+		}
+
+		assertEquals("Distance comparison changed after the tracks were analysed",
+				distanceBefore, compareAllPairs(byDistance, items));
+		assertEquals("Date comparison changed after the tracks were analysed",
+				dateBefore, compareAllPairs(byDate, items));
+	}
+
+	@NonNull
+	private GpxTrackAnalysis createAnalysis(int kilometers) {
+		GpxTrackAnalysis analysis = new GpxTrackAnalysis();
+		analysis.setTotalDistance(kilometers * 1000f);
+		return analysis;
 	}
 
 	private void createFolderWithTrack(@NonNull File folder, int index) throws IOException {
