@@ -885,11 +885,7 @@ public class PointLocationLayer extends OsmandMapLayer
 				}
 				navigationIcon = null;
 			} else {
-				int navigationIconId = LocationIcon.fromName(navigationIconName, false).getIconId();
-				navigationIcon = (LayerDrawable) AppCompatResources.getDrawable(ctx, navigationIconId);
-				if (navigationIcon != null) {
-					DrawableCompat.setTint(navigationIcon.getDrawable(1), profileColor);
-				}
+				navigationIcon = getNavigationIcon(ctx, navigationIconName, profileColor);
 				navigationModel = null;
 			}
 
@@ -1000,6 +996,20 @@ public class PointLocationLayer extends OsmandMapLayer
 		boolean forceUseDefault = LocationIcon.isModel(modelName)
 				&& (!hasMapRenderer || modelName.equals(brokenModelName));
 		return forceUseDefault ? getDefaultIcon(modelName, defaultIcon.name()) : modelName;
+	}
+
+	/**
+	 * The flat navigation icon {@code iconName}, in the profile color.
+	 */
+	@Nullable
+	public static LayerDrawable getNavigationIcon(@NonNull Context ctx, @NonNull String iconName,
+	                                              @ColorInt int profileColor) {
+		int iconId = LocationIcon.fromName(iconName, false).getIconId();
+		LayerDrawable icon = (LayerDrawable) AppCompatResources.getDrawable(ctx, iconId);
+		if (icon != null) {
+			DrawableCompat.setTint(icon.getDrawable(1), profileColor);
+		}
+		return icon;
 	}
 
 	@NonNull

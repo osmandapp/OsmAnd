@@ -69,7 +69,8 @@ public class AsyncLoadingThread extends Thread {
 					}
 					lastRequestTimestamp = System.currentTimeMillis();
 				}
-				if (tileLoaded || !loadedRenderers.isEmpty()) {
+				// a map on another screen is told by the listener of its request
+				if (tileLoaded || loadedRenderers.contains(resourceManger.getRenderer())) {
 					// use downloader callback
 					resourceManger.getMapTileDownloader().fireLoadCallback(null);
 				}

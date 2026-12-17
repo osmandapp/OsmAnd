@@ -1,10 +1,7 @@
 package net.osmand.plus.views.corenative
 
-import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.graphics.drawable.DrawableCompat
 import net.osmand.Location
 import net.osmand.core.android.MapRendererView
 import net.osmand.core.jni.AnimatedValue
@@ -319,13 +316,15 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 		val profileColor = appMode.getProfileColor(map.isNightMode)
 		val iconName = PointLocationLayer.getIconName(appMode.navigationIcon, LocationIcon.MOVEMENT_DEFAULT,
 			true, brokenModelName)
-		var model: Model3D? = null
-		var icon: LayerDrawable? = null
-		if (LocationIcon.isModel(iconName)) {
-			model = loadModel(iconName)?.also { it.setMainColor(NativeUtilities.createFColorARGB(profileColor)) }
+		val model = if (LocationIcon.isModel(iconName)) loadModel(iconName) else null
+		model?.setMainColor(NativeUtilities.createFColorARGB(profileColor))
+		// While the model loads, the flat icon stands in for it
+		val icon = if (model == null) {
+			val flatIconName = PointLocationLayer.getIconName(appMode.navigationIcon, LocationIcon.MOVEMENT_DEFAULT,
+				false, null)
+			PointLocationLayer.getNavigationIcon(app, flatIconName, profileColor)
 		} else {
-			icon = AppCompatResources.getDrawable(app, LocationIcon.fromName(iconName, false).iconId) as? LayerDrawable
-			icon?.let { DrawableCompat.setTint(it.getDrawable(1), profileColor) }
+			null
 		}
 		val marker = PointLocationLayer.CoreMapMarker.createAndAddToCollection(app, markers, MY_LOCATION_MARKER_ID,
 			app.osmandMap.mapLayers.locationLayer.pointsOrder, icon, model, 0, iconScale, profileColor, false)
