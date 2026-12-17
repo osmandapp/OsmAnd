@@ -227,7 +227,7 @@ public class TransportStopsRouteReader {
 		return new TransportRoute(route, finalList, allWays);
 	}
 
-	private List<TransportStop> findAndDeleteMinDistance(LatLon location, List<List<TransportStop>> mergedSegments,
+	List<TransportStop> findAndDeleteMinDistance(LatLon location, List<List<TransportStop>> mergedSegments,
 			boolean attachToBegin) {
 		int ind = attachToBegin ? 0 : mergedSegments.get(0).size() - 1;
 		double minDist = MapUtils.getDistance(mergedSegments.get(0).get(ind).getLocation(), location);
@@ -237,6 +237,7 @@ public class TransportStopsRouteReader {
 			double dist = MapUtils.getDistance(mergedSegments.get(i).get(ind).getLocation(), location);
 			if (dist < minDist) {
 				minInd = i;
+				minDist = dist;
 			}
 		}
 		return mergedSegments.remove(minInd);

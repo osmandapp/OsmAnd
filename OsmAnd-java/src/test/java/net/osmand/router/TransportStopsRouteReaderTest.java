@@ -1,6 +1,8 @@
 package net.osmand.router;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
@@ -11,6 +13,7 @@ import java.util.List;
 
 import org.junit.Test;
 
+import net.osmand.data.LatLon;
 import net.osmand.data.TransportStop;
 
 /**
@@ -112,5 +115,18 @@ public class TransportStopsRouteReaderTest {
 				stop(2, "Amersfoort", 52.15331, 5.37083)));
 		List<List<TransportStop>> merged = reader.combineSegmentsOfSameRoute(new LinkedList<>(Arrays.asList(a, b)));
 		assertEquals(2, merged.size());
+	}
+
+	@Test
+	public void findAndDeleteMinDistanceTakesTheNearestSegment() {
+		LatLon end = new LatLon(52.0, 5.0);
+		// segment starts 10 km, 5 km and 8 km away: the 5 km one is the nearest
+		List<TransportStop> s10 = Arrays.asList(missing(-1, 52.0 + 10 / 111.2, 5.0), stop(1, "A", 52.2, 5.0));
+		List<TransportStop> s5 = Arrays.asList(missing(-2, 52.0 + 5 / 111.2, 5.0), stop(2, "B", 52.2, 5.1));
+		List<TransportStop> s8 = Arrays.asList(missing(-3, 52.0 + 8 / 111.2, 5.0), stop(3, "C", 52.2, 5.2));
+		List<List<TransportStop>> segments = new ArrayList<>(Arrays.asList(s10, s5, s8));
+		assertSame(s5, reader.findAndDeleteMinDistance(end, segments, true));
+		assertEquals(2, segments.size());
+		assertFalse(segments.contains(s5));
 	}
 }
