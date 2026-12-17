@@ -5522,4 +5522,10 @@
     <string name="vessel_parameters">Parametri plovila</string>
     <string name="poi_saved_to_osm_edits_upload_later">TOI je sačuvano u OSM izmenama. Možete ga kasnije otpremiti.</string>
     <string name="astro_city_time_utc_offset">%1$s vreme (%2$s)</string>
+    <string name="copy_poi">Kopiraj TOI</string>
+    <string name="paste_poi">Nalepi TOI</string>
+    <string name="poi_copied_paste_hint">POI je kopirana. Dugo pritisnite neko drugo mesto na mapi i izaberite „Nalepi POI”.</string>
+    <string name="plan_route_cut_from">Iseci od ove tačke</string>
+    <string name="plan_route_cut">Iseci</string>
+    <string name="plan_route_cut_hint">Dodirnite poslednju tačku da biste uklonili</string>
 </resources>
