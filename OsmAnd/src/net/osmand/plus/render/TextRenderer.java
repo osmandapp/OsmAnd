@@ -408,7 +408,7 @@ public class TextRenderer {
 					return enName;
 				}
 				if (!Algorithms.isBlank(name)) {
-					return TransliterationHelper.transliterate(name);
+					return TransliterationHelper.transliterate(name, obj.getMapIndex().getName());
 				}
 			}
 		}

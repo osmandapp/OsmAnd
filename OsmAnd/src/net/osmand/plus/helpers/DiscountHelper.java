@@ -107,7 +107,7 @@ public class DiscountHelper {
 		if (!settings.INAPPS_READ.get() && !(Version.isDeveloperVersion(app) && forceShowDiscountBottomSheet)) {
 			return;
 		}
-		if (settings.DO_NOT_SHOW_STARTUP_MESSAGES.get() && InAppPurchaseUtils.isPaidVersion(app, false)) {
+		if (settings.DO_NOT_SHOW_STARTUP_MESSAGES.get() && InAppPurchaseUtils.hasPaidVersion(app)) {
 			return;
 		}
 		if (mBannerVisible) {
@@ -413,7 +413,7 @@ public class DiscountHelper {
 	}
 
 	public static boolean shouldShowCurrentSaleInDrawer(@NonNull OsmandApplication app) {
-		return hasCurrentSale() && !InAppPurchaseUtils.isPaidVersion(app, false);
+		return hasCurrentSale() && !InAppPurchaseUtils.hasPaidVersion(app);
 	}
 
 	@DrawableRes
