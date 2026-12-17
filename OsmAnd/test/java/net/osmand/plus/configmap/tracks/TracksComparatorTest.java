@@ -201,6 +201,37 @@ public class TracksComparatorTest {
 				dateBefore, compareAllPairs(byDate, items));
 	}
 
+	/**
+	 * Tracks starting within about a metre of each other ("equal" starts) used to be ordered by
+	 * name and all others by distance, so a third track in between made the order cyclic.
+	 */
+	@Test
+	public void nearestOrdersCloseStartsByDistance() throws IOException {
+		List<TrackItem> items = createTrackItems(3);
+		TracksComparator comparator = new TracksComparator(TracksSortMode.NEAREST_TO_MAP_CENTER, app);
+		double lat = comparator.latLon.getLatitude();
+		double lon = comparator.latLon.getLongitude();
+		double meter = 1 / 111_320d;
+		TrackItem near = items.get(1);
+		TrackItem far = items.get(0); // half a meter further than "near", but first by name
+		TrackItem middle = items.get(2);
+		setStart(near, lat + 1000 * meter, lon);
+		setStart(far, lat + 1000.5 * meter, lon);
+		setStart(middle, lat - 1000.25 * meter, lon);
+
+		assertTrue(comparator.compare(near, middle) < 0);
+		assertTrue(comparator.compare(middle, far) < 0);
+		assertTrue("The nearer of two close starts must come first", comparator.compare(near, far) < 0);
+	}
+
+	private void setStart(@NonNull TrackItem item, double latitude, double longitude) {
+		GpxTrackAnalysis analysis = new GpxTrackAnalysis();
+		analysis.setLatLonStart(latitude, longitude);
+		GpxDataItem dataItem = new GpxDataItem(item.getFile());
+		dataItem.setAnalysis(analysis);
+		item.setDataItem(dataItem);
+	}
+
 	@NonNull
 	private GpxTrackAnalysis createAnalysis(int kilometers) {
 		GpxTrackAnalysis analysis = new GpxTrackAnalysis();

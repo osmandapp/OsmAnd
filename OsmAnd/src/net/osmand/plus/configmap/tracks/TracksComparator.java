@@ -272,12 +272,10 @@ public class TracksComparator implements Comparator<Object> {
 		if (analysis2.getLatLonStart() == null) {
 			return -1;
 		}
-		if (analysis1.getLatLonStart().equals(analysis2.getLatLonStart())) {
-			return compareTrackItemNames(item1, item2);
-		}
 		double distance1 = KMapUtils.INSTANCE.getDistance(latLon, analysis1.getLatLonStart());
 		double distance2 = KMapUtils.INSTANCE.getDistance(latLon, analysis2.getLatLonStart());
-		return Double.compare(distance1, distance2);
+		int result = Double.compare(distance1, distance2);
+		return result != 0 ? result : compareTrackItemNames(item1, item2);
 	}
 
 	private int compareItemFilesByLastModified(@NonNull TrackItem item1, @NonNull TrackItem item2) {
