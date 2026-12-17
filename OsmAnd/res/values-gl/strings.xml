@@ -3573,4 +3573,12 @@
     <string name="panoramax_menu_filter_description_new">Filtrar imaxes por colaborador, data ou tipo.</string>
     <string name="astro_eclipse_column_below_horizon">Por debaixo do horizonte</string>
     <string name="quick_action_add_track">Engadir pista</string>
+    <string name="quick_action_tracks_select_descr">Engadir unha ou máis pistas para amosalas ou agochalas no mapa cun toque.</string>
+    <string name="quick_action_tracks_always_ask_descr">Premer nesta acción abre a lista de pistas, onde podes amosar ou agochar unha ou máis delas.</string>
+    <string name="quick_action_all_tracks">Todas as pistas</string>
+    <string name="public_transport_route_out_of_memory">A ruta de transporte público é demasiado longa para calculala neste dispositivo. Escolle un destino mais próximo.</string>
+    <string name="route_calculation_out_of_memory">A ruta é demasiado longa para calculala neste dispositivo. Engade puntos intermedios ou escolle un destino mais próximo.</string>
+    <string name="java_memory">Memoria Java</string>
+    <string name="ais_load_data_descr">Reproduce mensaxes AIS dun arquivo gravado.</string>
+    <string name="map_rendering">Debuxado do mapa</string>
 </resources>
