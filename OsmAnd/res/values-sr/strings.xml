@@ -5521,4 +5521,10 @@
     <string name="vessel_parameters">Параметри пловила</string>
     <string name="poi_saved_to_osm_edits_upload_later">ТОИ је сачувано у ОСМ изменама. Можете га касније отпремити.</string>
     <string name="astro_city_time_utc_offset">%1$s време (%2$s)</string>
+    <string name="copy_poi">Копирај ТОИ</string>
+    <string name="paste_poi">Налепи ТОИ</string>
+    <string name="poi_copied_paste_hint">ТОИ је копирана. Дуго притисните неко друго место на мапи и изаберите „Налепи ТОИ”.</string>
+    <string name="plan_route_cut_from">Исеци од ове тачке</string>
+    <string name="plan_route_cut">Исеци</string>
+    <string name="plan_route_cut_hint">Додирните последњу тачку да бисте уклонили</string>
 </resources>
