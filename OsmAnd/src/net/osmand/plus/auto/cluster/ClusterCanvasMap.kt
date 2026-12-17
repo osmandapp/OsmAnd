@@ -8,14 +8,11 @@ import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.graphics.drawable.DrawableCompat
 import net.osmand.Location
 import net.osmand.data.RotatedTileBox
 import net.osmand.data.RotatedTileBox.RotatedTileBoxBuilder
 import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.OsmandApplication
-import net.osmand.plus.base.MapViewTrackingUtilities
 import net.osmand.plus.profiles.LocationIcon
 import net.osmand.plus.render.MapRenderRepositories
 import net.osmand.plus.settings.enums.MapPosition
@@ -216,9 +213,7 @@ class ClusterCanvasMap(
 		if (key != myLocationIconKey) {
 			myLocationIconKey = key
 			val iconName = PointLocationLayer.getIconName(appMode.navigationIcon, LocationIcon.MOVEMENT_DEFAULT, false, null)
-			val icon = AppCompatResources.getDrawable(app, LocationIcon.fromName(iconName, false).iconId) as? LayerDrawable
-			icon?.let { DrawableCompat.setTint(it.getDrawable(1), profileColor) }
-			myLocationIcon = icon
+			myLocationIcon = PointLocationLayer.getNavigationIcon(app, iconName, profileColor)
 		}
 		return myLocationIcon
 	}
@@ -243,7 +238,7 @@ class ClusterCanvasMap(
 		lastFollowTime = now
 
 		val current = camera
-		val rotate = if (isMoving(location)) -location.bearing else current?.rotate ?: 0f
+		val rotate = if (ClusterMapOverlays.isMoving(location)) -location.bearing else current?.rotate ?: 0f
 		val zoom = getZoom(current, location)
 		val target = Camera(location.latitude, location.longitude, zoom, rotate)
 		val animate = current != null && settings.ANIMATE_MY_LOCATION.get()
@@ -283,10 +278,7 @@ class ClusterCanvasMap(
 			val mapView = app.osmandMap.mapView
 			return mapView.zoom + mapView.zoomFloatPart
 		}
-		val manualZoomPause = max(settings.AUTO_FOLLOW_ROUTE.get() * 1000L,
-			MapViewTrackingUtilities.AUTO_ZOOM_DEFAULT_CHANGE_ZOOM.toLong())
-		if (!settings.AUTO_ZOOM_MAP.get() || !location.hasSpeed()
-			|| SystemClock.uptimeMillis() - lastManualZoomTime < manualZoomPause) {
+		if (!ClusterMapOverlays.isZoomBySpeedOn(settings, location, lastManualZoomTime)) {
 			return camera.zoom
 		}
 		val tileBox = createTileBox(camera) ?: return camera.zoom
@@ -308,10 +300,6 @@ class ClusterCanvasMap(
 			.density(density)
 			.setMapDensity(OsmandMap.getMapDensitySettings(app) * max(1.0, density.toDouble()))
 			.build()
-	}
-
-	private fun isMoving(location: Location): Boolean {
-		return location.hasBearing() && !MapViewTrackingUtilities.isSmallSpeedForAnimation(location)
 	}
 
 	companion object {

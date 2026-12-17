@@ -82,6 +82,7 @@ public class MapRenderRepositories {
 	private List<MapRenderRepositories> secondaryRenderers = new ArrayList<>();
 	@Nullable
 	private Boolean nightMode;
+	private volatile boolean released;
 	private final Set<String> hiddenFileNames = new HashSet<>();
 	private final Set<String> hiddenFileExtensions = new HashSet<>();
 	private final OsmandRenderer renderer;
@@ -156,6 +157,7 @@ public class MapRenderRepositories {
 
 	public void releaseSecondaryRenderer(@NonNull MapRenderRepositories secondaryRenderer) {
 		secondaryRenderers = CollectionUtils.removeFromList(secondaryRenderers, secondaryRenderer);
+		secondaryRenderer.released = true;
 		secondaryRenderer.interruptLoadingMap();
 	}
 
@@ -688,7 +690,20 @@ public class MapRenderRepositories {
 		return checkedRenderedState;
 	}
 
-	public synchronized void loadMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader) {
+	public void loadMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader) {
+		if (filesOwner == null) {
+			loadOwnMap(tileRect, mapTileDownloader);
+			return;
+		}
+		// The map files belong to the main renderer: it doesn't close them while this one reads them
+		synchronized (filesOwner) {
+			if (!released) {
+				loadOwnMap(tileRect, mapTileDownloader);
+			}
+		}
+	}
+
+	private synchronized void loadOwnMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader) {
 		boolean prevInterrupted = interrupted;
 		interrupted = false;
 		// added to avoid zoomAnimation != 0 which produces wrong map position on the screen

@@ -476,7 +476,7 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 
 	/**
 	 * The flags and the caption paint for a map on another screen that has no OpenGL renderer, {@code scale}
-	 * times as large as on this map.
+	 * times as large as on the phone.
 	 */
 	public record TargetPointIcons(@NonNull ShiftedBitmap start, @NonNull ShiftedBitmap intermediate,
 	                               @NonNull ShiftedBitmap target, @NonNull Paint textPaint) {
@@ -484,11 +484,12 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 
 	@NonNull
 	public TargetPointIcons createTargetPointIcons(float scale) {
+		float layerScale = getOtherMapScale(scale);
 		Paint textPaint = new Paint(mTextPaint);
-		textPaint.setTextSize(mTextPaint.getTextSize() * scale);
-		return new TargetPointIcons(getShiftedBitmap(scaleIcon(mStartPoint, scale)),
-				getShiftedBitmap(scaleIcon(mIntermediatePoint, scale)),
-				getShiftedBitmap(scaleIcon(mTargetPoint, scale)), textPaint);
+		textPaint.setTextSize(mTextPaint.getTextSize() * layerScale);
+		return new TargetPointIcons(getShiftedBitmap(scaleIcon(mStartPoint, layerScale)),
+				getShiftedBitmap(scaleIcon(mIntermediatePoint, layerScale)),
+				getShiftedBitmap(scaleIcon(mTargetPoint, layerScale)), textPaint);
 	}
 
 	/**

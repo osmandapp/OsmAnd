@@ -280,15 +280,19 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 	}
 
 	protected void setTurnArrowPaintsColor(@ColorInt int color) {
-		setTurnArrowPaintsColor(attrs, color);
-	}
-
-	protected void setTurnArrowPaintsColor(@NonNull RenderingLineAttributes attrs, @ColorInt int color) {
 		attrs.paint3.setColor(color);
 		paintIconAction.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
 	}
 
 	protected void drawTurnArrow(Canvas canvas, Matrix matrix, float x, float y, float px, float py) {
+		drawTurnArrow(canvas, matrix, x, y, px, py, attrs.paint3.getStrokeWidth(), paintIconAction);
+	}
+
+	/**
+	 * Draws the head of a turn arrow whose line is {@code lineWidth} wide with {@code paint}.
+	 */
+	protected void drawTurnArrow(@NonNull Canvas canvas, @NonNull Matrix matrix, float x, float y, float px, float py,
+			float lineWidth, @NonNull Paint paint) {
 		double angleRad = Math.atan2(y - py, x - px);
 		double angle = (angleRad * 180 / Math.PI) + 90f;
 		double distSegment = Math.sqrt((y - py) * (y - py) + (x - px) * (x - px));
@@ -298,7 +302,7 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 
 		float pdx = x - px;
 		float pdy = y - py;
-		float scale = attrs.paint3.getStrokeWidth() / (actionArrow.getWidth() / 2.25f);
+		float scale = lineWidth / (actionArrow.getWidth() / 2.25f);
 		float scaledWidth = actionArrow.getWidth();
 		matrix.reset();
 		matrix.postTranslate(0, -actionArrow.getHeight() / 2f);
@@ -308,7 +312,7 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 			scaledWidth *= scale;
 		}
 		matrix.postTranslate(px + pdx - scaledWidth / 2f, py + pdy);
-		canvas.drawBitmap(actionArrow, matrix, paintIconAction);
+		canvas.drawBitmap(actionArrow, matrix, paint);
 	}
 
 	protected void drawIcon(Canvas canvas, Drawable drawable, int locationX, int locationY) {

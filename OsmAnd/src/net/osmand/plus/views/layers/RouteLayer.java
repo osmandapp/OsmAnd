@@ -513,6 +513,8 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			@ColorInt int turnArrowColor) {
 		if (actionPoints.size() > 0) {
 			RenderingLineAttributes attrs = geometry.getContext().getAttrs();
+			// a map on another screen draws on another thread, so the arrow heads take a paint of their own
+			Paint iconPaint = new Paint(paintIconAction);
 			canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 			try {
 				float routeWidth = geometry.getDefaultWayStyle().getWidth(0);
@@ -543,13 +545,14 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 					}
 
 					int styleTurnArrowColor = attrs.paint3.getColor();
-					setTurnArrowPaintsColor(attrs, arrowColor);
+					attrs.paint3.setColor(arrowColor);
+					iconPaint.setColorFilter(new PorterDuffColorFilter(arrowColor, PorterDuff.Mode.MULTIPLY));
 					if (routeWidth != 0) {
 						attrs.paint3.setStrokeWidth(routeWidth / 2);
 					}
 					canvas.drawPath(path, attrs.paint3);
-					drawTurnArrow(canvas, matrix, x, y, px, py);
-					setTurnArrowPaintsColor(attrs, styleTurnArrowColor);
+					drawTurnArrow(canvas, matrix, x, y, px, py, attrs.paint3.getStrokeWidth(), iconPaint);
+					attrs.paint3.setColor(styleTurnArrowColor);
 				}
 			} finally {
 				canvas.rotate(tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
