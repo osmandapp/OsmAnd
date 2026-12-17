@@ -5031,4 +5031,13 @@
     <string name="free_region_banner_descr">%1$s-en mapa guztiak doakoak dira.</string>
     <string name="free_region_other_title">%1$s ez da zure doako eskualdea</string>
     <string name="free_region_other_descr">Doako bertsioak eskualde bateko mapak biltzen ditu. %1$s deskargatzeko, beste eskualdeetako mapak ezabatu egingo dira.</string>
+    <string name="gps_status_reset_app_choice">Berrezarri gogoratutako aplikazioa</string>
+    <string name="storage_unavailable_title">Datuen karpeta ez dago erabilgarri</string>
+    <string name="tiles_failed">Huts egin du</string>
+    <string name="download_complete_with_errors">Deskarga akatsekin osatuta</string>
+    <string name="fullscreen_mode_also_hide">Ezkutatu ere</string>
+    <string name="fullscreen_mode_status_bar">Egoera barra</string>
+    <string name="fullscreen_mode_status_bar_descr">Erlojua, jakinarazpenak, bateria</string>
+    <string name="fullscreen_mode_navigation_bar">Nabigazio-barra</string>
+    <string name="fullscreen_mode_navigation_bar_descr">Atzera, Hasiera, Duela gutxikoak</string>
 </resources>

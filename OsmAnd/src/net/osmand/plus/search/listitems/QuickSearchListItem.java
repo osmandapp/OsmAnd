@@ -23,6 +23,7 @@ import net.osmand.plus.helpers.AmenityExtensionsHelper;
 import net.osmand.plus.helpers.MapMarkerDialogHelper;
 import net.osmand.plus.search.QuickSearchHelper.SearchHistoryAPI.HistorySearchResult;
 import net.osmand.plus.search.history.HistoryEntry;
+import net.osmand.plus.mapcontextmenu.controllers.AmenityMenuController;
 import net.osmand.plus.mapcontextmenu.controllers.NetworkRouteDrawable;
 import net.osmand.plus.mapmarkers.MapMarker;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
@@ -137,6 +138,10 @@ public class QuickSearchListItem {
 				return ctx.getString(R.string.city_type_district);
 			case NEIGHBOURHOOD:
 				return ctx.getString(R.string.city_type_neighbourhood);
+			case BOROUGH:
+				return ctx.getString(R.string.poi_borough);
+			case BOUNDARY:
+				return ctx.getString(R.string.city_type_boundary);
 			default:
 				return ctx.getString(R.string.city_type_city);
 		}
@@ -196,17 +201,10 @@ public class QuickSearchListItem {
 				LatLon latLon = searchResult.location;
 				return PointDescription.getLocationNamePlain(app, latLon.getLatitude(), latLon.getLongitude());
 			case POI:
-				SearchSettings settings = searchResult.requiredSearchPhrase.getSettings();
 				Amenity amenity = (Amenity) searchResult.object;
-				String name = amenity.getName(settings.getLang(), settings.isTransliterate());
-				if (Algorithms.isEmpty(name)) {
-					if (amenity.isRouteTrack()) {
-						return amenity.getRouteActivityType();
-					}
-					return amenity.getSubTypeStr();
-				} else {
-					return name;
-				}
+				SearchSettings settings = searchResult.requiredSearchPhrase.getSettings();
+				String name = AmenityMenuController.getNameStr(amenity, settings.getLang(), settings.isTransliterate());
+				return Algorithms.isEmpty(name) ? amenity.getSubTypeStr() : name;
 		}
 		return searchResult.localeName;
 	}

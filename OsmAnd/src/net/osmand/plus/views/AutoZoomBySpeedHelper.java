@@ -122,6 +122,23 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 	                                                 @NonNull Location myLocation,
 	                                                 @Nullable Float rotationToAnimate,
 	                                                 @Nullable NextDirectionInfo nextTurn) {
+		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
+		float rotation = rotationToAnimate != null ? rotationToAnimate : mapView.getRotate();
+		return calculateZoomBySpeedToAnimate(mapRenderer, myLocation, rotation, nextTurn, getFocusRatio(),
+				mapView.getMinZoom(), mapView.getMaxZoom(), mapView.getZoom());
+	}
+
+	/**
+	 * The zoom by speed for any map renderer: the rotation, the focus point as a ratio of the window
+	 * and the zoom bounds are those of that map, not of the main map.
+	 */
+	@Nullable
+	public ComplexZoom calculateZoomBySpeedToAnimate(@NonNull MapRendererView mapRenderer,
+	                                                 @NonNull Location myLocation,
+	                                                 float rotation,
+	                                                 @Nullable NextDirectionInfo nextTurn,
+	                                                 @NonNull PointF focusRatio,
+	                                                 int minZoom, int maxZoom, int currentBaseZoom) {
 		float speed = myLocation.getSpeed();
 		if (speed < MIN_AUTO_ZOOM_SPEED) {
 			return null;
@@ -132,7 +149,6 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 			return null;
 		}
 
-		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
 		AutoZoomMap autoZoomScale = settings.AUTO_ZOOM_MAP_SCALE.get();
 
 		LatLon myLocationLatLon = new LatLon(myLocation.getLatitude(), myLocation.getLongitude());
@@ -141,13 +157,12 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 		PointI myLocationPixel = mapRenderer.getState().getFixedPixel();
 
 		float showDistanceToDrive = getShowDistanceToDrive(autoZoomScale, nextTurn, filteredSpeed);
-		float rotation = rotationToAnimate != null ? rotationToAnimate : mapView.getRotate();
 		LatLon anotherLatLon = MapUtils.rhumbDestinationPoint(myLocationLatLon, showDistanceToDrive, rotation);
 
 		PointI anotherLocation31 = NativeUtilities.getPoint31FromLatLon(anotherLatLon);
 		float anotherLocationHeight = NativeUtilities.getLocationHeightOrZero(mapRenderer, anotherLocation31, anotherLatLon, true);
 		PointI windowSize = mapRenderer.getState().getWindowSize();
-		PointI anotherPixel = getFocusPixel(windowSize.getX(), windowSize.getY());
+		PointI anotherPixel = getFocusPixel(focusRatio, windowSize.getX(), windowSize.getY());
 
 		float expectedSurfaceZoom = mapRenderer.getSurfaceZoomAfterPinch(
 				myLocation31, myLocationHeight, myLocationPixel,
@@ -156,10 +171,8 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 			return null;
 		}
 
-		int minZoom = mapView.getMinZoom();
-		int maxZoom = mapView.getMaxZoom();
 		Zoom boundedZoom = Zoom.checkZoomBounds(mapRenderer, expectedSurfaceZoom, minZoom, maxZoom);
-		return ComplexZoom.fromPreferredBase(boundedZoom.getBaseZoom() + boundedZoom.getZoomFloatPart(), mapView.getZoom());
+		return ComplexZoom.fromPreferredBase(boundedZoom.getBaseZoom() + boundedZoom.getZoomFloatPart(), currentBaseZoom);
 	}
 
 	@Nullable
@@ -254,12 +267,30 @@ public class AutoZoomBySpeedHelper implements MapZoomChangeListener, TouchListen
 
 	@NonNull
 	private PointI getFocusPixel(int pixWidth, int pixHeight) {
+		return getFocusPixel(getFocusRatio(), pixWidth, pixHeight);
+	}
+
+	/**
+	 * Where the main map wants to see the road ahead, as a ratio of its window.
+	 */
+	@NonNull
+	private PointF getFocusRatio() {
 		MapDisplayPositionManager displayPositionManager = app.getMapViewTrackingUtilities().getMapDisplayPositionManager();
-		PointF originalRatio = new PointF(FOCUS_PIXEL_RATIO_X, FOCUS_PIXEL_RATIO_Y);
+		PointF originalRatio = getDefaultFocusRatio();
 		PointF ratio = displayPositionManager.projectRatioToVisibleMapRect(originalRatio);
-		if (ratio == null) {
-			ratio = originalRatio;
-		}
+		return ratio != null ? ratio : originalRatio;
+	}
+
+	/**
+	 * Where a map sees the road ahead, as a ratio of its window, before it is moved into the visible part.
+	 */
+	@NonNull
+	public PointF getDefaultFocusRatio() {
+		return new PointF(FOCUS_PIXEL_RATIO_X, FOCUS_PIXEL_RATIO_Y);
+	}
+
+	@NonNull
+	private static PointI getFocusPixel(@NonNull PointF ratio, int pixWidth, int pixHeight) {
 		int pixelX = (int) (ratio.x * pixWidth);
 		int pixelY = (int) (ratio.y * pixHeight);
 		return new PointI(pixelX, pixelY);

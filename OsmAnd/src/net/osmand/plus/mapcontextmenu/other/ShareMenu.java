@@ -11,6 +11,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.LabeledIntent;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
@@ -53,6 +54,8 @@ public class ShareMenu extends BaseMenuController {
 
 	private static final String KEY_SHARE_MENU_LATLON = "key_share_menu_latlon";
 	private static final String KEY_SHARE_MENU_POINT_TITLE = "key_share_menu_point_title";
+	private static final String KEY_SHARE_MENU_ADDRESS = "key_share_menu_address";
+	private static final String KEY_SHARE_MENU_URL_LINK = "key_share_menu_url_link";
 	private static final String KEY_SHARE_MENU_IS_FAVORITE = "key_share_menu_is_favorite";
 	public static final String KEY_SAVE_FILE_NAME = "key_save_file_name";
 
@@ -287,13 +290,17 @@ public class ShareMenu extends BaseMenuController {
 	public void saveMenu(@NonNull Bundle bundle) {
 		bundle.putSerializable(KEY_SHARE_MENU_LATLON, latLon);
 		bundle.putString(KEY_SHARE_MENU_POINT_TITLE, title);
+		bundle.putString(KEY_SHARE_MENU_ADDRESS, address);
+		bundle.putString(KEY_SHARE_MENU_URL_LINK, urlLink);
 		bundle.putBoolean(KEY_SHARE_MENU_IS_FAVORITE, isFavorite);
 	}
 
 	@NonNull
-	public static ShareMenu restoreMenu(@NonNull Bundle bundle, @NonNull MapActivity activity) {
+	public static ShareMenu restoreMenu(@NonNull Bundle bundle, @NonNull FragmentActivity activity) {
 		ShareMenu menu = new ShareMenu(activity);
 		menu.title = bundle.getString(KEY_SHARE_MENU_POINT_TITLE);
+		menu.address = bundle.getString(KEY_SHARE_MENU_ADDRESS);
+		menu.urlLink = bundle.getString(KEY_SHARE_MENU_URL_LINK);
 		menu.isFavorite = bundle.getBoolean(KEY_SHARE_MENU_IS_FAVORITE);
 		menu.latLon = AndroidUtils.getSerializable(bundle, KEY_SHARE_MENU_LATLON, LatLon.class);
 		return menu;
@@ -346,6 +353,7 @@ public class ShareMenu extends BaseMenuController {
 	public static class NativeShareDialogBuilder {
 
 		private List<ChooserAction> chooserActions = new ArrayList<>();
+		private final List<Intent> initialIntents = new ArrayList<>();
 		private File file = null;
 		private String type = "*/*";
 		private String extraText = null;
@@ -404,6 +412,19 @@ public class ShareMenu extends BaseMenuController {
 							app.getString(copyListItem.getTitleId()), copyListPendingIntent).build();
 					chooserActions.add(copyListActionAction);
 				}
+			} else {
+				// ChooserAction exists only from API 34: add "Save to Device" as a share target instead
+				app.getImportHelper().registerResultListener(app, activity, file);
+
+				Intent intent = new Intent(app, activity.getClass());
+				intent.putExtra(KEY_SAVE_FILE_NAME, file.toURI());
+				intent.putExtra("file_path", file.getAbsolutePath());
+				intent.putExtra(KEY_SHARE_ACTION_ID, SAVE_AS_FILE.ordinal());
+				intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+				if (singleTop) {
+					intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+				}
+				initialIntents.add(new LabeledIntent(intent, app.getPackageName(), SAVE_AS_FILE.getTitleId(), 0));
 			}
 
 			return this;
@@ -474,6 +495,9 @@ public class ShareMenu extends BaseMenuController {
 			if (Build.VERSION.SDK_INT >= 34 && !Algorithms.isEmpty(chooserActions)) {
 				ChooserAction[] actions = chooserActions.toArray(new ChooserAction[0]);
 				shareIntent.putExtra(Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS, actions);
+			}
+			if (!Algorithms.isEmpty(initialIntents)) {
+				shareIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, initialIntents.toArray(new Parcelable[0]));
 			}
 			AndroidUtils.startActivityIfSafe(app, sendIntent, shareIntent);
 			return this;

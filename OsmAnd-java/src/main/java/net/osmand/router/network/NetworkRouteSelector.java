@@ -1,6 +1,7 @@
 package net.osmand.router.network;
 
 
+import net.osmand.binary.BinaryMapDataObject;
 import net.osmand.osm.OsmRouteType;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.primitives.Metadata;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 public class NetworkRouteSelector {
 
@@ -179,6 +181,7 @@ public class NetworkRouteSelector {
 
 	public static class NetworkRouteSelectorFilter {
 		public Set<OsmRouteType> typeFilter = null; // null - all
+		public Predicate<BinaryMapDataObject> objectFilter = null; // null - all, used by the travel route search only
 	}
 
 }

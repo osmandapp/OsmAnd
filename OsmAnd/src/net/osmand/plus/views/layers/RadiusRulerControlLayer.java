@@ -124,6 +124,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 
 	private float cachedHeading;
 	private boolean sphericalMap;
+	private volatile boolean circlesShown;
 
 	private PointI location31;
 	private PointI screenPoint31;
@@ -309,6 +310,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
 		AnimateDraggingMapThread animatedThread = mapView.getAnimatedDraggingThread();
 
+		circlesShown = false;
 		if (isRulerWidgetOn()) {
 			OsmandApplication app = view.getApplication();
 			OsmandSettings settings = app.getSettings();
@@ -331,6 +333,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 			drawCenterIcon(canvas, tb, center, drawSettings.isNightMode(), radiusRulerNightMode);
 
 			if (showRadiusRuler && currentCenterLatLon != null) {
+				circlesShown = true;
 				boolean zoomAnimating = tb.isZoomAnimated() || animatedThread.isAnimatingMapZoom();
 				updateData(tb, center, zoomAnimating);
 				if (showCompass) {
@@ -349,6 +352,20 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 				}
 			}
 			canvas.rotate(tb.getRotate(), center.x, center.y);
+		}
+	}
+
+	@Override
+	public boolean areMapRendererViewEventsAllowed() {
+		return true;
+	}
+
+	@Override
+	public void onUpdateFrame(MapRendererView mapRenderer) {
+		super.onUpdateFrame(mapRenderer);
+		// Button zoom is animated by the renderer alone, the canvas layers are not redrawn meanwhile
+		if (circlesShown && view.getAnimatedDraggingThread().isAnimatingMapZoom()) {
+			view.refreshMap();
 		}
 	}
 

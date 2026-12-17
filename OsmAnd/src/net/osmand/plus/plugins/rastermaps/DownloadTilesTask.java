@@ -74,7 +74,9 @@ class DownloadTilesTask extends AsyncTask<Void, Void, Boolean> {
 			@Override
 			public void tileDownloaded(DownloadRequest request) {
 				if (request != null && isTileShouldBeCounted(request)) {
-					long tileSize = request.fileToSave.length();
+					long tileSize = request instanceof TileLoadDownloadRequest
+							? ((TileLoadDownloadRequest) request).savedBytes
+							: request.fileToSave.length();
 					app.runInUIThread(() -> countDownloadedTile(request.tileId, tileSize));
 				}
 			}

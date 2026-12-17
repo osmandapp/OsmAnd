@@ -111,8 +111,7 @@ public class PurchaseUiDataUtils {
 				}
 				if (!autoRenewing && subscriptionState != ACTIVE && subscriptionState != CANCELLED) {
 					if (purchases.isMaps(subscription)) {
-						boolean isFullVersion = !Version.isFreeVersion(app) || InAppPurchaseUtils.isFullVersionAvailable(app, false);
-						renewVisible = !isFullVersion && !InAppPurchaseUtils.isSubscribedToAny(app, false);
+						renewVisible = !InAppPurchaseUtils.hasFullVersion(app) && !InAppPurchaseUtils.isSubscribedToAny(app, false);
 					} else if (purchases.isOsmAndPro(subscription)) {
 						renewVisible = !InAppPurchaseUtils.isOsmAndProAvailable(app, false);
 					}

@@ -27,6 +27,8 @@ public class TileLoadDownloadRequest extends DownloadRequest {
 	public final ITileSource tileSource;
 
 	public final long timestamp;
+	// bytes stored for this tile, a SQLite source keeps no file at fileToSave
+	public volatile long savedBytes;
 
 	public TileLoadDownloadRequest(File dirWithTiles, String url, File fileToSave, String tileId,
 			ITileSource source, int tileX, int tileY, int zoom, long timestamp) {
@@ -58,6 +60,7 @@ public class TileLoadDownloadRequest extends DownloadRequest {
 				}
 				try {
 					((SQLiteTileSource) tileSource).insertImage(xTile, yTile, zoom, tile);
+					savedBytes = tile.length;
 				} catch (IOException e) {
 					log.warn("Tile x=" + xTile + " y=" + yTile + " z=" + zoom + " couldn't be read", e);
 				}
@@ -71,6 +74,7 @@ public class TileLoadDownloadRequest extends DownloadRequest {
 				if (!isValidTile(tileSource, fileToSave)) {
 					throw new IOException(NOT_AN_IMAGE);
 				}
+				savedBytes = fileToSave.length();
 			} catch (IOException e) {
 				fileToSave.delete();
 				throw e;

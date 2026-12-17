@@ -1117,8 +1117,9 @@ public class PoiUIFilter implements Comparable<PoiUIFilter>, CustomSearchPoiFilt
 
 	@Override
 	public int compareTo(@NonNull PoiUIFilter another) {
-		if (this.order != INVALID_ORDER && another.order != INVALID_ORDER) {
-			return Integer.compare(this.order, another.order);
+		if (this.order != INVALID_ORDER || another.order != INVALID_ORDER) {
+			return Integer.compare(this.order == INVALID_ORDER ? Integer.MAX_VALUE : this.order,
+					another.order == INVALID_ORDER ? Integer.MAX_VALUE : another.order);
 		} else if (another.filterId.equals(this.filterId)) {
 			String thisFilterByName = this.filterByName == null ? "" : this.filterByName;
 			String anotherFilterByName = another.filterByName == null ? "" : another.filterByName;

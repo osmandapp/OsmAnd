@@ -110,7 +110,8 @@ public class BackupInfo {
 		for (LocalFile localFile : filesToUpload) {
 			ExportType type = ExportType.findBy(localFile.item);
 			if (type != null && helper.getBackupTypePref(type, autoSync).get()
-					&& InAppPurchaseUtils.isExportTypeAvailable(app, type)) {
+					&& InAppPurchaseUtils.isExportTypeAvailable(app, type)
+					&& (type.isAvailableInFreeVersion() || !helper.isFreeAccountOnServer())) {
 				files.add(localFile);
 			}
 		}
