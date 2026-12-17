@@ -12,6 +12,7 @@ import android.graphics.RectF;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import net.osmand.core.android.MapRendererContext;
 import net.osmand.core.android.MapRendererContext.ProviderType;
@@ -204,12 +205,22 @@ public class MapVectorLayer extends BaseMapLayer {
 			}
 			MapRenderRepositories renderer = resourceManager.getRenderer();
 //			Log.i("net.osmand",">>> Map render refreshed ");
-			drawRenderedMap(canvas, renderer.getBitmap(), renderer.getBitmapLocation(), tilesRect);
-			drawRenderedMap(canvas, renderer.getPrevBitmap(), renderer.getPrevBmpLocation(), tilesRect);
+			drawRenderedMap(canvas, renderer, tilesRect, paintImg, destImage);
 		}
 	}
 
-	private boolean drawRenderedMap(Canvas canvas, Bitmap bmp, RotatedTileBox bmpLoc, RotatedTileBox currentViewport) {
+	/**
+	 * Draws the map {@code renderer} has rendered for {@code currentViewport}: the bitmaps are moved, scaled and
+	 * turned from where they were rendered, until a new one is rendered. Also for maps on other screens.
+	 */
+	public static void drawRenderedMap(@NonNull Canvas canvas, @NonNull MapRenderRepositories renderer,
+			@NonNull RotatedTileBox currentViewport, @Nullable Paint paint, @NonNull RectF destImage) {
+		drawRenderedMap(canvas, renderer.getBitmap(), renderer.getBitmapLocation(), currentViewport, paint, destImage);
+		drawRenderedMap(canvas, renderer.getPrevBitmap(), renderer.getPrevBmpLocation(), currentViewport, paint, destImage);
+	}
+
+	private static boolean drawRenderedMap(Canvas canvas, Bitmap bmp, RotatedTileBox bmpLoc,
+			RotatedTileBox currentViewport, @Nullable Paint paint, @NonNull RectF destImage) {
 		boolean shown = false;
 		if (bmp != null && bmpLoc != null) {
 			float rot = -bmpLoc.getRotate();
@@ -231,7 +242,7 @@ public class MapVectorLayer extends BaseMapLayer {
 //			final float y2 = calc.getPixYFromLatLon(rb.getLatitude(), rb.getLongitude());
 			destImage.set(x1, y1, x2, y2);
 			if (!bmp.isRecycled()) {
-				canvas.drawBitmap(bmp, null, destImage, paintImg);
+				canvas.drawBitmap(bmp, null, destImage, paint);
 				shown = true;
 			}
 			canvas.rotate(-rot, currentViewport.getCenterPixelX(), currentViewport.getCenterPixelY());

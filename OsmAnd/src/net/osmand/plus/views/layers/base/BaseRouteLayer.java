@@ -280,6 +280,10 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 	}
 
 	protected void setTurnArrowPaintsColor(@ColorInt int color) {
+		setTurnArrowPaintsColor(attrs, color);
+	}
+
+	protected void setTurnArrowPaintsColor(@NonNull RenderingLineAttributes attrs, @ColorInt int color) {
 		attrs.paint3.setColor(color);
 		paintIconAction.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
 	}

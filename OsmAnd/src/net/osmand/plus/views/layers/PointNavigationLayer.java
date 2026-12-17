@@ -474,6 +474,51 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 		return new ShiftedBitmap(bitmap, bitmap.getWidth() / 6f, bitmap.getHeight());
 	}
 
+	/**
+	 * The flags and the caption paint for a map on another screen that has no OpenGL renderer, {@code scale}
+	 * times as large as on this map.
+	 */
+	public record TargetPointIcons(@NonNull ShiftedBitmap start, @NonNull ShiftedBitmap intermediate,
+	                               @NonNull ShiftedBitmap target, @NonNull Paint textPaint) {
+	}
+
+	@NonNull
+	public TargetPointIcons createTargetPointIcons(float scale) {
+		Paint textPaint = new Paint(mTextPaint);
+		textPaint.setTextSize(mTextPaint.getTextSize() * scale);
+		return new TargetPointIcons(getShiftedBitmap(scaleIcon(mStartPoint, scale)),
+				getShiftedBitmap(scaleIcon(mIntermediatePoint, scale)),
+				getShiftedBitmap(scaleIcon(mTargetPoint, scale)), textPaint);
+	}
+
+	/**
+	 * Draws the flags of the start, the numbered intermediate points and the destination on the canvas of a map on
+	 * another screen that has no OpenGL renderer.
+	 */
+	public void drawTargetPoints(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox,
+	                             @NonNull TargetPointIcons icons) {
+		TargetPoint pointToStart = targetPoints.getPointToStart();
+		if (pointToStart != null) {
+			drawPoint(canvas, tileBox, pointToStart, icons.start(), null, icons.textPaint());
+		}
+		List<TargetPoint> intermediatePoints = targetPoints.getIntermediatePoints();
+		for (int i = 0; i < intermediatePoints.size(); i++) {
+			drawPoint(canvas, tileBox, intermediatePoints.get(i), icons.intermediate(), String.valueOf(i + 1),
+					icons.textPaint());
+		}
+		TargetPoint pointToNavigate = targetPoints.getPointToNavigate();
+		if (pointToNavigate != null) {
+			drawPoint(canvas, tileBox, pointToNavigate, icons.target(), null, icons.textPaint());
+		}
+	}
+
+	private void drawPoint(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox, @NonNull TargetPoint point,
+	                       @NonNull ShiftedBitmap shiftedBitmap, @Nullable String label, @NonNull Paint textPaint) {
+		float x = tileBox.getPixXFromLonNoRot(point.getLongitude());
+		float y = tileBox.getPixYFromLatNoRot(point.getLatitude());
+		drawPoint(canvas, tileBox, shiftedBitmap, label, x, y, x, y, textPaint);
+	}
+
 	private void drawPointImpl(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox,
 	                           @NonNull TargetPoint point, @NonNull ShiftedBitmap shiftedBitmap,
 	                           @Nullable String label) {
@@ -489,16 +534,22 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 			rotationX = x = tileBox.getPixXFromLonNoRot(point.getLongitude());
 			rotationY = y = tileBox.getPixYFromLatNoRot(point.getLatitude());
 		}
+		drawPoint(canvas, tileBox, shiftedBitmap, label, x, y, rotationX, rotationY, mTextPaint);
+	}
+
+	private void drawPoint(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox,
+	                       @NonNull ShiftedBitmap shiftedBitmap, @Nullable String label, float x, float y,
+	                       float rotationX, float rotationY, @NonNull Paint textPaint) {
 		Bitmap bitmap = shiftedBitmap.getBitmap();
 		float marginX = shiftedBitmap.getMarginX();
 		float marginY = shiftedBitmap.getMarginY();
-		
+
 		canvas.save();
 		canvas.rotate(-tileBox.getRotate(), rotationX, rotationY);
 		canvas.drawBitmap(bitmap, x - marginX, y - marginY, mBitmapPaint);
 		if (label != null) {
 			marginX = bitmap.getWidth() / 3f;
-			canvas.drawText(label, x + marginX, y - 3 * marginY / 5f, mTextPaint);
+			canvas.drawText(label, x + marginX, y - 3 * marginY / 5f, textPaint);
 		}
 		canvas.restore();
 	}
