@@ -286,7 +286,7 @@ public class RouteDataObject {
 			}
 			String nmDef = names.get(region.nameTypeRule);
 			if (transliterate && nmDef != null && nmDef.length() > 0) {
-				return !Algorithms.isEmpty(enName) ? enName : TransliterationHelper.transliterate(nmDef);
+				return !Algorithms.isEmpty(enName) ? enName : TransliterationHelper.transliterate(nmDef, region.getName());
 			}
 			return nmDef;
 		}
@@ -378,7 +378,7 @@ public class RouteDataObject {
 			}
 			if (highestPriorityNameKey > 0) {
 				String name = names.get(highestPriorityNameKey);
-				return transliterate ? TransliterationHelper.transliterate(name) : name;
+				return transliterate ? TransliterationHelper.transliterate(name, region.getName()) : name;
 			}
 		}
 		return "";

@@ -3,6 +3,7 @@ package net.osmand.data;
 
 import net.osmand.Collator;
 import net.osmand.OsmAndCollator;
+import net.osmand.binary.BinaryMapIndexReader;
 import net.osmand.binary.ObfConstants;
 import net.osmand.util.Algorithms;
 import net.osmand.util.TransliterationHelper;
@@ -216,7 +217,7 @@ public abstract class MapObject implements Comparable<MapObject> {
 		if (!Algorithms.isEmpty(enName)) {
 			return unzipContent(this.enName);
 		} else if (!Algorithms.isEmpty(getName()) && transliterate) {
-			return TransliterationHelper.transliterate(getName());
+			return TransliterationHelper.transliterate(getName(), getTransliterationRegion());
 		}
 		return ""; //$NON-NLS-1$
 	}
@@ -345,6 +346,14 @@ public abstract class MapObject implements Comparable<MapObject> {
 	
 	public Object getReferenceFile() {
 		return referenceFile;
+	}
+
+	/**
+	 * Map the object was read from ("Bulgaria_europe_2.obf"), for the transliteration rules of its country, or null
+	 */
+	public String getTransliterationRegion() {
+		return referenceFile instanceof BinaryMapIndexReader reader && reader.getFile() != null
+				? reader.getFile().getName() : null;
 	}
 
 	public JSONObject toJSON() {

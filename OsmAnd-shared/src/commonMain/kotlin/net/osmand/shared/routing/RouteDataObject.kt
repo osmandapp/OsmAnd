@@ -325,7 +325,7 @@ class RouteDataObject {
 		}
 		val nmDef = names[region!!.nameTypeRule]
 		if (transliterate && !nmDef.isNullOrEmpty()) {
-			return if (!enName.isNullOrEmpty()) enName else KTransliterationHelper.transliterate(nmDef)
+			return if (!enName.isNullOrEmpty()) enName else KTransliterationHelper.transliterate(nmDef, region?.name)
 		}
 		return nmDef
 	}
@@ -401,7 +401,7 @@ class RouteDataObject {
 		}
 		if (highestPriorityNameKey > 0) {
 			val name = names[highestPriorityNameKey] ?: return ""
-			return if (transliterate) KTransliterationHelper.transliterate(name) else name
+			return if (transliterate) KTransliterationHelper.transliterate(name, region?.name) else name
 		}
 		return ""
 	}
