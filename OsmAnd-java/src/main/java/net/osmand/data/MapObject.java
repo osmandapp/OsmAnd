@@ -200,8 +200,11 @@ public abstract class MapObject implements Comparable<MapObject> {
 					if (!Algorithms.isEmpty(nm)) {
 						return unzipContent(nm);
 					}
-					if (transliterate) {
-						return TransliterationHelper.transliterate(getName());
+				}
+				if (transliterate) {
+					String enName = getEnName(true);
+					if (!Algorithms.isEmpty(enName)) {
+						return enName;
 					}
 				}
 			}

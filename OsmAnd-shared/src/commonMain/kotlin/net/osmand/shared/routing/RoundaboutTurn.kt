@@ -2,7 +2,9 @@ package net.osmand.shared.routing
 
 import net.osmand.shared.util.KAlgorithms
 import net.osmand.shared.util.KMapUtils
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 
 /**
  * The manoeuvre for a roundabout: which exit to take, and at what angle the driver leaves it.
@@ -107,10 +109,59 @@ class RoundaboutTurn(
 			}
 		}
 		// combine all roundabouts
-		val t = TurnType.getExitTurn(exit, 0f, leftSide)
+		val t = TurnType.getExitTurn(exit, 0f, isClockwise(leftSide))
 		t.turnAngle = calculateRoundaboutTurnAngle(last, firstRoundabout, lastRoundabout, -1)
 		t.otherTurnAngles = turnAngles
 		return t
+	}
+
+	/**
+	 * Direction the route goes round, taken from the geometry of the roundabout ways it passes:
+	 * junction=circular may be two-way (#13497), so the driving side alone is not enough.
+	 * Returns defaultValue when the passed part turns too little to tell.
+	 */
+	private fun isClockwise(defaultValue: Boolean): Boolean {
+		var turnSum = 0.0
+		var px = 0
+		var py = 0
+		var pdx = 0.0
+		var pdy = 0.0
+		var hasPoint = false
+		var hasDirection = false
+		for (j in iteration until routeSegmentResults.size) {
+			val s = routeSegmentResults[j]
+			if (!s.getObject().roundabout()) {
+				break
+			}
+			val plus = s.getStartPointIndex() < s.getEndPointIndex()
+			var k = s.getStartPointIndex()
+			while (true) {
+				val x = s.getObject().getPoint31XTile(k)
+				val y = s.getObject().getPoint31YTile(k)
+				if (hasPoint && (x != px || y != py)) {
+					val dx = (x - px).toDouble()
+					val dy = (y - py).toDouble()
+					if (hasDirection) {
+						turnSum += atan2(pdx * dy - pdy * dx, pdx * dx + pdy * dy) * 180 / PI
+					}
+					pdx = dx
+					pdy = dy
+					hasDirection = true
+				}
+				px = x
+				py = y
+				hasPoint = true
+				if (k == s.getEndPointIndex()) {
+					break
+				}
+				k = if (plus) k + 1 else k - 1
+			}
+		}
+		if (abs(turnSum) < MIN_ROUNDABOUT_TURN_SUM) {
+			return defaultValue
+		}
+		// y31 grows to the south, so a positive turn is clockwise on the map
+		return turnSum > 0
 	}
 
 	private fun calculateRoundaboutTurnAngle(
@@ -185,5 +236,10 @@ class RoundaboutTurn(
 			}
 		}
 		return rs
+	}
+
+	companion object {
+		// least total turn (degrees) along the passed roundabout part to trust its direction
+		private const val MIN_ROUNDABOUT_TURN_SUM = 30.0
 	}
 }

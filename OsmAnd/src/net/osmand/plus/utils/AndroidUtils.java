@@ -312,6 +312,11 @@ public class AndroidUtils {
 			LOG.error(e);
 			getApp(context).showToastMessage(R.string.no_activity_for_intent);
 			return false;
+		} catch (SecurityException e) {
+			// e.g. a saved content:// link whose read grant the app no longer holds
+			LOG.error(e);
+			getApp(context).showToastMessage(R.string.shared_string_unexpected_error);
+			return false;
 		}
 	}
 

@@ -100,6 +100,7 @@ class CarNavigationMapStateTest {
 	private var savedTilt = 0f
 	private var savedGuidance: TrackApproximationType? = null
 	private var savedOpenGl = false
+	private var savedOpenGlFallback = false
 	private var targetPointsBackup: CarTestUtils.TargetPointsBackup? = null
 	private var imageReader: ImageReader? = null
 	private var carFrames: CarFrames? = null
@@ -125,12 +126,13 @@ class CarNavigationMapStateTest {
 		val settings = app.settings
 		savedMode = settings.applicationMode
 		savedGuidance = settings.DETAILED_TRACK_GUIDANCE.getModeValue(mode)
-		savedOpenGl = settings.USE_OPENGL_RENDER.get()
+		savedOpenGl = settings.isOpenGlRendererEnabled()
+		savedOpenGlFallback = settings.OPENGL_RENDER_AUTO_DISABLED.get()
 		targetPointsBackup = CarTestUtils.saveTargetPointsBackup(app)
 		initOpenGlRenderer()
 
 		CarTestUtils.onMain {
-			settings.USE_OPENGL_RENDER.set(true)
+			settings.setOpenGlRendererEnabled(true)
 			settings.setApplicationMode(mode, false)
 			settings.DETAILED_TRACK_GUIDANCE.setModeValue(mode, TrackApproximationType.MANUAL)
 			val location = Location("test", START_LAT, START_LON)
@@ -183,7 +185,9 @@ class CarNavigationMapStateTest {
 				app.osmandMap.mapActions.setGPXRouteParams(null)
 				app.targetPointsHelper.clearAllPoints(false)
 				app.settings.DETAILED_TRACK_GUIDANCE.setModeValue(mode, savedGuidance)
-				app.settings.USE_OPENGL_RENDER.set(savedOpenGl)
+				// a local fallback is set only over a shared V2 choice: keep V2 shared, put the fallback back
+				app.settings.setOpenGlRendererEnabled(savedOpenGl || savedOpenGlFallback)
+				app.settings.OPENGL_RENDER_AUTO_DISABLED.set(savedOpenGlFallback)
 				savedMode?.let { app.settings.setApplicationMode(it, false) }
 				app.locationProvider.setCustomLocation(null, 0)
 			}

@@ -47,6 +47,7 @@ class AstroDataDbProvider : AstroDataProvider() {
 		private const val TABLE_CATALOGS = "Catalogs"
 		private const val COL_CATALOGS_WID = "catalogWid"
 		private const val COL_CATALOGS_NAME = "catalogName"
+		private const val COL_CATALOGS_DESCRIPTION = "catalogDescription"
 
 		private const val TABLE_CATALOG_IDS = "CatalogIds"
 		private const val COL_CATALOG_IDS_WID = "catalogWid"
@@ -202,11 +203,14 @@ class AstroDataDbProvider : AstroDataProvider() {
 			cursor.use { c ->
 				val idxWId = c.getColumnIndex(COL_CATALOGS_WID)
 				val idxName = c.getColumnIndex(COL_CATALOGS_NAME)
+				// Databases generated before the column was added have no descriptions
+				val idxDescription = c.getColumnIndex(COL_CATALOGS_DESCRIPTION)
 
 				while (c.moveToNext()) {
 					val wId = c.getString(idxWId)
 					val name = c.getString(idxName)
-					catalogs.add(Catalog(wId, name, ""))
+					val description = if (idxDescription >= 0) c.getString(idxDescription) else null
+					catalogs.add(Catalog(wId, name, "", description))
 				}
 			}
 

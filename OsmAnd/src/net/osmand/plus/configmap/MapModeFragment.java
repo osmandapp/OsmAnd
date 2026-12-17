@@ -37,7 +37,8 @@ public class MapModeFragment extends ConfigureMapOptionFragment implements IDial
 		if (controller != null) {
 			controller.registerDialog(this);
 		} else {
-			dismiss();
+			closeWithoutController(savedInstanceState);
+			return;
 		}
 		MapActivity activity = requireMapActivity();
 		activity.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -160,7 +161,9 @@ public class MapModeFragment extends ConfigureMapOptionFragment implements IDial
 	@Override
 	public void onDestroy() {
 		super.onDestroy();
-		controller.finishProcessIfNeeded(getActivity());
+		if (controller != null) {
+			controller.finishProcessIfNeeded(getActivity());
+		}
 	}
 
 	public static void showInstance(@NonNull FragmentManager manager) {
