@@ -350,17 +350,6 @@ public class TracksTabsFragment extends BaseTracksTabsFragment implements LoadTr
 	}
 
 	@Override
-	protected void updateTrackTabs() {
-		List<TrackTab> trackTabs = getSortedTrackTabs();
-		if (Algorithms.objectEquals(adapter.getTrackTabs(), trackTabs)) {
-			super.updateTrackTabs();
-		} else {
-			TrackTab tab = getSelectedTab();
-			setTabs(trackTabs, tab != null ? tab.getId() : null);
-		}
-	}
-
-	@Override
 	public void deferredLoadTracksFinished(@NonNull TrackFolder folder) {
 	}
 

@@ -262,7 +262,13 @@ public abstract class BaseTracksTabsFragment extends BaseFullScreenDialogFragmen
 	}
 
 	protected void updateTrackTabs() {
-		adapter.setTrackTabs(getSortedTrackTabs());
+		List<TrackTab> trackTabs = getSortedTrackTabs();
+		if (Algorithms.objectEquals(adapter.getTrackTabs(), trackTabs)) {
+			adapter.setTrackTabs(trackTabs);
+		} else {
+			TrackTab tab = getSelectedTab();
+			setTabs(trackTabs, tab != null ? tab.getId() : null);
+		}
 	}
 
 	@Override
