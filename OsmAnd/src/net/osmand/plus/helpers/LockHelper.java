@@ -153,9 +153,10 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 	private void timedUnlock(long millis) {
 		uiHandler.removeCallbacks(lockRunnable);
 		uiHandler.removeCallbacks(mapStoppedRunnable);
-		if (wakeLock == null) {
+		if (wakeLock == null || !isScreenOn()) {
 			uiHandler.post(() -> {
-				if (wakeLock == null) {
+				if (wakeLock == null || !isScreenOn()) {
+					releaseWakeLocks();
 					unlock();
 				}
 			});
@@ -296,8 +297,7 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 	 * so with the screen on the wake-up ends only if the map does not start again.
 	 */
 	public void onStop(@NonNull Activity activity) {
-		PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
-		if (!activity.isFinishing() && wakeLock != null && pm != null && pm.isInteractive()) {
+		if (!activity.isFinishing() && wakeLock != null && isScreenOn()) {
 			uiHandler.postDelayed(mapStoppedRunnable, MAP_STOPPED_LOCK_DELAY);
 		} else {
 			lock();
@@ -305,6 +305,11 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 		if (!activity.isFinishing() && turnScreenOnSensor.get()) {
 			switchSensor(true);
 		}
+	}
+
+	private boolean isScreenOn() {
+		PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
+		return pm != null && pm.isInteractive();
 	}
 
 	public void setLockUIAdapter(@Nullable LockUIAdapter adapter) {
