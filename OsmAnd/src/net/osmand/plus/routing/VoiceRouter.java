@@ -428,10 +428,6 @@ public class VoiceRouter {
 		int dist = nextInfo.distanceTo;
 		RouteDirectionInfo next = nextInfo.directionInfo;
 
-		if (atd.isTurnStateActive(0, dist, STATE_TURN_IN)) {
-			app.getLockHelper().onTurnAhead();
-		}
-
 		// If routing is changed update status to unknown
 		if (next != nextRouteDirection) {
 			nextRouteDirection = next;
@@ -442,6 +438,11 @@ public class VoiceRouter {
 			if (playGoAheadDist != -1) {
 				playGoAheadDist = 0;
 			}
+		}
+
+		boolean turnAnnounced = !statusNotPassed(STATUS_TURN_IN) && !next.getTurnType().goAhead() && next.distance > 0;
+		if (turnAnnounced && !router.isDeviatedFromRoute()) {
+			app.getLockHelper().onTurnAhead();
 		}
 
 		if (!repeat) {
