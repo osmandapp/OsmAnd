@@ -7,6 +7,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,6 +18,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 
+import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.base.dialog.IOsmAndFragment;
@@ -29,7 +32,11 @@ import net.osmand.plus.utils.InsetTargetsCollection;
 import net.osmand.plus.utils.InsetsUtils;
 import net.osmand.plus.utils.UiUtilities;
 
+import org.apache.commons.logging.Log;
+
 public class BaseOsmAndDialogFragment extends DialogFragment implements IOsmAndFragment, ISupportInsets {
+
+	private static final Log LOG = PlatformUtil.getLog(BaseOsmAndDialogFragment.class);
 
 	protected OsmandApplication app;
 	protected OsmandSettings settings;
@@ -63,7 +70,18 @@ public class BaseOsmAndDialogFragment extends DialogFragment implements IOsmAndF
 
 	@Override
 	public void onStart() {
-		super.onStart();
+		try {
+			super.onStart();
+		} catch (WindowManager.BadTokenException e) {
+			// The activity is resumed while its destruction is queued: keep the never-added window inert for subclasses
+			LOG.error("Failed to show dialog", e);
+			Window window = requireDialog().getWindow();
+			if (window != null) {
+				window.setCallback(null);
+			}
+			dismissAllowingStateLoss();
+			return;
+		}
 
 		Dialog dialog = getDialog();
 		if (dialog != null && dialog.getWindow() != null && InsetsUtils.isEdgeToEdgeSupported()) {
