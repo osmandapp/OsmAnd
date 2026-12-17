@@ -48,4 +48,39 @@ public class MapObjectLatinNameTest {
 		Amenity a = street("河原町通", "Kawaramachi Street");
 		assertEquals("河原町通", a.getName("de", false));
 	}
+
+	private static Amenity hMart() {
+		Amenity a = new Amenity();
+		a.setName("H Mart");
+		a.setEnName("H Mart");
+		a.setName("ko", "한아름");
+		a.setName("zh-hans", "韩亚龙");
+		a.setName("zh-hant", "韓亞龍");
+		return a;
+	}
+
+	@Test
+	public void chineseFallsBackToSimplifiedThenTraditional() {
+		assertEquals("韩亚龙", hMart().getName("zh", true));
+		Amenity a = new Amenity();
+		a.setName("X");
+		a.setName("zh-hant", "韓亞龍");
+		assertEquals("韓亞龍", a.getName("zh", false));
+	}
+
+	@Test
+	public void chineseVariantsFallBackToChineseOnly() {
+		Amenity a = new Amenity();
+		a.setName("Tokyo");
+		a.setEnName("Tokyo");
+		a.setName("zh", "东京");
+		assertEquals("东京", a.getName("zh-hans", true));
+		assertEquals("东京", a.getName("zh-hant", true));
+		Amenity hantOnly = new Amenity();
+		hantOnly.setName("X");
+		hantOnly.setEnName("X en");
+		hantOnly.setName("zh-hant", "韓亞龍");
+		assertEquals("X en", hantOnly.getName("zh-hans", true));
+		assertEquals("韓亞龍", hMart().getName("zh-hant", true));
+	}
 }

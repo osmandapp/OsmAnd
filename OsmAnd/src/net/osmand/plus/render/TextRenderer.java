@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.binary.BinaryMapDataObject;
 import net.osmand.binary.BinaryMapIndexReader.TagValuePair;
+import net.osmand.data.MapObject;
 import net.osmand.data.QuadRect;
 import net.osmand.data.QuadTree;
 import net.osmand.plus.OsmandApplication;
@@ -399,6 +400,12 @@ public class TextRenderer {
 	private String getPreferredName(BinaryMapDataObject obj, RenderingContext rc, String tag, @Nullable String name) {
 		if (!Algorithms.isEmpty(rc.preferredLocale)) {
 			String localizedName = getObjectName(obj, tag + ":" + rc.preferredLocale);
+			for (String fallbackLang : MapObject.getFallbackLanguages(rc.preferredLocale)) {
+				if (localizedName != null) {
+					break;
+				}
+				localizedName = getObjectName(obj, tag + ":" + fallbackLang);
+			}
 			if (localizedName != null) {
 				return localizedName;
 			}

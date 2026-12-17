@@ -41,6 +41,24 @@ public abstract class MapObject implements Comparable<MapObject> {
 	public static final String NAME_REF_ATTR = "ref";
 	public static final String NAME_PLACE_ATTR = "place";
 	public static final String NAME_ADMIN_LEVEL_ATTR = "admin_level";
+
+	private static final String[] CHINESE_FALLBACK = {"zh-hans", "zh-hant"};
+	private static final String[] CHINESE_VARIANT_FALLBACK = {"zh"};
+	private static final String[] NO_FALLBACK = {};
+
+	/**
+	 * Languages whose name:&lt;language&gt; stands in for a missing name:&lt;lang&gt;, in order:
+	 * zh-hans and zh-hant for zh, zh for zh-hans and zh-hant. Same as OsmAnd-core ICU::getFallbackLanguages.
+	 */
+	public static String[] getFallbackLanguages(String lang) {
+		if ("zh".equals(lang)) {
+			return CHINESE_FALLBACK;
+		}
+		if ("zh-hans".equals(lang) || "zh-hant".equals(lang)) {
+			return CHINESE_VARIANT_FALLBACK;
+		}
+		return NO_FALLBACK;
+	}
 	public static final String NAME_WIKIDATA_ATTR = "wikidata";
 	public static final String NAME_ETYMOLOGY_ATTR = "etymology";
 
@@ -198,6 +216,12 @@ public abstract class MapObject implements Comparable<MapObject> {
 				// get name
 				if (names != null) {
 					String nm = names.get(lang);
+					for (String fallbackLang : getFallbackLanguages(lang)) {
+						if (!Algorithms.isEmpty(nm)) {
+							break;
+						}
+						nm = names.get(fallbackLang);
+					}
 					if (!Algorithms.isEmpty(nm)) {
 						return unzipContent(nm);
 					}
