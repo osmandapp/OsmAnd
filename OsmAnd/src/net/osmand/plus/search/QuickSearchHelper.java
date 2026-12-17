@@ -801,6 +801,9 @@ public class QuickSearchHelper implements ResourceListener {
 				return null;
 			}
 			MapPoiTypes poiTypes = app.getPoiTypes();
+			if (!poiTypes.isInit()) {
+				return null;
+			}
 			PoiCategory category = !Algorithms.isEmpty(entry.getPoiCategoryKey())
 					? poiTypes.getPoiCategoryByName(entry.getPoiCategoryKey())
 					: null;
