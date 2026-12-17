@@ -2416,14 +2416,12 @@ public class OsmandSettings {
 		if (dir != null && dir.canRead()) {
 			File[] files = dir.listFiles();
 			if (files != null) {
-				Arrays.sort(files, (f1, f2) -> {
-					if (f1.lastModified() > f2.lastModified()) {
-						return -1;
-					} else if (f1.lastModified() == f2.lastModified()) {
-						return 0;
-					}
-					return 1;
-				});
+				// Read once: a file changed or deleted during the sort breaks the comparator contract
+				Map<File, Long> lastModified = new HashMap<>();
+				for (File file : files) {
+					lastModified.put(file, file.lastModified());
+				}
+				Arrays.sort(files, (f1, f2) -> Long.compare(lastModified.get(f2), lastModified.get(f1)));
 				for (File f : files) {
 					String fileName = f.getName();
 					if (fileName.endsWith(SQLITE_EXT)) {
