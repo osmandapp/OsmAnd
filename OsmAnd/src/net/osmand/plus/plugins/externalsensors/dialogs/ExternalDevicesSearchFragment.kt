@@ -80,7 +80,7 @@ class ExternalDevicesSearchFragment : ExternalDevicesBaseFragment(), ScanDevices
         openSettingButton?.setOnClickListener {
             val intentOpenBluetoothSettings = Intent()
             intentOpenBluetoothSettings.action = Settings.ACTION_BLUETOOTH_SETTINGS
-            startActivity(intentOpenBluetoothSettings)
+            AndroidUtils.startActivityIfSafe(requireContext(), intentOpenBluetoothSettings)
         }
         AndroidUiHelper.updateVisibility(openSettingButton, true)
     }
