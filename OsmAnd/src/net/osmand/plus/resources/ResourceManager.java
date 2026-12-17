@@ -893,8 +893,17 @@ public class ResourceManager {
 
 	public void updateRendererMap(@NonNull RotatedTileBox tileBox,
 			@Nullable OnMapLoadedListener listener, boolean forceLoadMap) {
+		updateRendererMap(renderer, tileBox, listener, forceLoadMap);
+	}
+
+	/**
+	 * Loads the map of {@code tileBox} with {@code renderer}: the main one or one of a map on another screen. All renderers
+	 * load on the same thread, as they read the same map files.
+	 */
+	public void updateRendererMap(@NonNull MapRenderRepositories renderer, @NonNull RotatedTileBox tileBox,
+			@Nullable OnMapLoadedListener listener, boolean forceLoadMap) {
 		renderer.interruptLoadingMap();
-		asyncLoadingThread.requestToLoadMap(new MapLoadRequest(tileBox, listener, forceLoadMap));
+		asyncLoadingThread.requestToLoadMap(new MapLoadRequest(renderer, tileBox, listener, forceLoadMap));
 	}
 
 	public void interruptRendering() {

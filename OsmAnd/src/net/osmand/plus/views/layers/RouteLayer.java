@@ -212,6 +212,15 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 	 */
 	public void drawRoute(@NonNull RouteGeometryWay geometry, @NonNull RouteRenderState state,
 			@NonNull RotatedTileBox tileBox, boolean nightMode) {
+		drawRoute(geometry, state, tileBox, nightMode, null);
+	}
+
+	/**
+	 * Draws the route of another map on its {@code canvas} when that map has no OpenGL renderer: the geometry is
+	 * then not bound to a renderer and draws the part of the route {@code tileBox} covers.
+	 */
+	public void drawRoute(@NonNull RouteGeometryWay geometry, @NonNull RouteRenderState state,
+			@NonNull RotatedTileBox tileBox, boolean nightMode, @Nullable Canvas canvas) {
 		if (attrs == null || helper.isPublicTransportMode() || helper.getFinalLocation() == null
 				|| !helper.getRoute().isCalculated()) {
 			geometry.clearRoute();
@@ -229,8 +238,14 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			context.updatePaints(nightMode, routeAttrs, attrsW);
 		}
 		geometry.baseOrder = getBaseOrder();
-		drawRoute(geometry, state, tileBox, getRouteLineStyle(routeAttrs, tileBox, nightMode),
-				null, 0, 0, 0, 0, false);
+		RouteLineStyle style = getRouteLineStyle(routeAttrs, tileBox, nightMode);
+		if (canvas != null) {
+			QuadRect bounds = getCorrectedQuadRect(tileBox.getLatLonBounds());
+			drawRoute(geometry, state, tileBox, style, canvas, bounds.top, bounds.left, bounds.bottom, bounds.right,
+					false);
+		} else {
+			drawRoute(geometry, state, tileBox, style, null, 0, 0, 0, 0, false);
+		}
 	}
 
 	/**
@@ -462,18 +477,20 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 	}
 
 	private void drawActionArrows(@NonNull RotatedTileBox tb, @NonNull Canvas canvas,
-			@NonNull List<RouteActionPoint> actionPoints) {
+			@NonNull List<RouteActionPoint> actionPoints, @NonNull RouteGeometryWay geometry,
+			@ColorInt int turnArrowColor) {
 		if (actionPoints.size() > 0) {
+			RenderingLineAttributes attrs = geometry.getContext().getAttrs();
 			canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 			try {
-				float routeWidth = routeGeometry.getDefaultWayStyle().getWidth(0);
+				float routeWidth = geometry.getDefaultWayStyle().getWidth(0);
 				Path path = new Path();
 				Matrix matrix = new Matrix();
 				float x = 0, px = 0, py = 0, y = 0;
-				List<List<RouteActionPoint>> actionArrows = routeGeometry.getActionArrows(actionPoints);
+				List<List<RouteActionPoint>> actionArrows = geometry.getActionArrows(actionPoints);
 
 				for (List<RouteActionPoint> arrow : actionArrows) {
-					int arrowColor = routeGeometry.getContrastArrowColor(arrow, customTurnArrowColor);
+					int arrowColor = geometry.getContrastArrowColor(arrow, turnArrowColor);
 
 					for (int i = 0; i < arrow.size(); i++) {
 						RouteActionPoint actionPoint = arrow.get(i);
@@ -494,13 +511,13 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 					}
 
 					int styleTurnArrowColor = attrs.paint3.getColor();
-					setTurnArrowPaintsColor(arrowColor);
+					setTurnArrowPaintsColor(attrs, arrowColor);
 					if (routeWidth != 0) {
 						attrs.paint3.setStrokeWidth(routeWidth / 2);
 					}
 					canvas.drawPath(path, attrs.paint3);
 					drawTurnArrow(canvas, matrix, x, y, px, py);
-					setTurnArrowPaintsColor(styleTurnArrowColor);
+					setTurnArrowPaintsColor(attrs, styleTurnArrowColor);
 				}
 			} finally {
 				canvas.rotate(tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
@@ -690,7 +707,7 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			if (geometry.hasMapRenderer()) {
 				geometry.buildActionArrows(actionPoints, style.turnArrowColor());
 			} else if (canvas != null) {
-				drawActionArrows(tileBox, canvas, actionPoints);
+				drawActionArrows(tileBox, canvas, actionPoints, geometry, style.turnArrowColor());
 			}
 		} else if (!drawTurnArrows) {
 			if (geometry.hasMapRenderer()) {
