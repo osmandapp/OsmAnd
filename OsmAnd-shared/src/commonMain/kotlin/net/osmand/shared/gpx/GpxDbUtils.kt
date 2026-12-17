@@ -242,30 +242,62 @@ object GpxDbUtils {
 			db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
 		}
 		if (oldVersion < 37) {
-			db.execSQL("DROP TRIGGER IF EXISTS $GPX_APPEARANCE_TRIGGER")
-			db.execSQL("DROP TRIGGER IF EXISTS $GPX_DIR_APPEARANCE_TRIGGER")
-			db.execSQL(getCreateAppearanceTriggerQuery(GPX_TABLE_NAME, GPX_APPEARANCE_TRIGGER))
-			db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
+			recreateAppearanceTriggers(db)
 		}
 	}
 
-	fun addMissingColumns(db: SQLiteConnection) {
+	private fun recreateAppearanceTriggers(db: SQLiteConnection) {
+		db.execSQL("DROP TRIGGER IF EXISTS $GPX_APPEARANCE_TRIGGER")
+		db.execSQL("DROP TRIGGER IF EXISTS $GPX_DIR_APPEARANCE_TRIGGER")
+		db.execSQL(getCreateAppearanceTriggerQuery(GPX_TABLE_NAME, GPX_APPEARANCE_TRIGGER))
+		db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
+	}
+
+	fun hasMissingColumns(db: SQLiteConnection): Boolean {
+		return getMissingColumns(db, GPX_TABLE_NAME, GpxParameter.entries).isNotEmpty()
+				|| getMissingColumns(db, GPX_DIR_TABLE_NAME, GpxParameter.getGpxDirParameters()).isNotEmpty()
+	}
+
+	/**
+	 * Restores the tables, columns, indexes and triggers of the current version. The database
+	 * version is stored before onCreate() or onUpgrade() runs, so one that did not finish is
+	 * never repeated and leaves the database without them.
+	 */
+	fun repairSchema(db: SQLiteConnection) {
+		db.execSQL(getCreateGpxTableQuery())
+		db.execSQL(getCreateGpxDirTableQuery())
 		addMissingColumns(db, GPX_TABLE_NAME, GpxParameter.entries)
 		addMissingColumns(db, GPX_DIR_TABLE_NAME, GpxParameter.getGpxDirParameters())
+		db.execSQL(getGpxIndexQuery())
+		db.execSQL(getGpxDirIndexQuery())
+		recreateAppearanceTriggers(db)
 	}
 
 	private fun addMissingColumns(db: SQLiteConnection, tableName: String, parameters: List<GpxParameter>) {
-		val cursor = db.rawQuery("SELECT * FROM $tableName LIMIT 1", null) ?: return
-		val columnNames = try {
-			cursor.getColumnNames().map { it.lowercase() }.toSet()
+		getMissingColumns(db, tableName, parameters).forEach { parameter ->
+			addTableColumn(db, tableName, parameter.columnName, parameter.columnType)
+		}
+	}
+
+	private fun getMissingColumns(db: SQLiteConnection, tableName: String, parameters: List<GpxParameter>): List<GpxParameter> {
+		val columnNames = getTableColumnNames(db, tableName)
+		return parameters.filter { !columnNames.contains(it.columnName.lowercase()) }
+	}
+
+	// empty when the table does not exist
+	private fun getTableColumnNames(db: SQLiteConnection, tableName: String): Set<String> {
+		val columnNames = mutableSetOf<String>()
+		val cursor = db.rawQuery("PRAGMA table_info($tableName)", null) ?: return columnNames
+		try {
+			if (cursor.moveToFirst()) {
+				do {
+					columnNames.add(cursor.getString(1).lowercase())
+				} while (cursor.moveToNext())
+			}
 		} finally {
 			cursor.close()
 		}
-		parameters.forEach { parameter ->
-			if (!columnNames.contains(parameter.columnName.lowercase())) {
-				addTableColumn(db, tableName, parameter.columnName, parameter.columnType)
-			}
-		}
+		return columnNames
 	}
 
 	private fun addIfMissingGpxTableColumn(columnNamesLC: MutableSet<String>, db: SQLiteConnection, parameter: GpxParameter) {

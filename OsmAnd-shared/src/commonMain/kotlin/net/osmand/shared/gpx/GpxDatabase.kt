@@ -12,10 +12,15 @@ import net.osmand.shared.gpx.GpxParameter.*
 import net.osmand.shared.io.KFile
 import net.osmand.shared.routing.ColoringType
 import net.osmand.shared.util.DbUtils
+import net.osmand.shared.util.KLock
 import net.osmand.shared.util.LoggerFactory
 import net.osmand.shared.util.PlatformUtil
+import net.osmand.shared.util.synchronized
+import kotlin.concurrent.Volatile
 
 class GpxDatabase {
+
+	private val schemaLock = KLock()
 
 	@Volatile
 	private var columnsChecked = false
@@ -88,17 +93,25 @@ class GpxDatabase {
 	}
 
 	fun openConnection(readonly: Boolean): SQLiteConnection? {
-		var conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly)
-		if (conn == null) return null
+		val conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly) ?: return null
+		if (columnsChecked && conn.getVersion() >= DB_VERSION) {
+			return conn
+		}
+		// Other threads wait here until the tables and columns they are about to query exist
+		return synchronized(schemaLock) { updateSchemaIfNeeded(conn, readonly) }
+	}
 
-		if (conn.getVersion() < DB_VERSION || !columnsChecked) {
+	private fun updateSchemaIfNeeded(connection: SQLiteConnection, readonly: Boolean): SQLiteConnection? {
+		val upgradeNeeded = connection.getVersion() < DB_VERSION
+		val repairNeeded = !upgradeNeeded && !columnsChecked && hasMissingColumns(connection)
+		var conn = connection
+		if (upgradeNeeded || repairNeeded) {
 			if (readonly) {
 				conn.close()
-				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false)
+				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false) ?: return null
 			}
-			if (conn == null) return null
-			val version = conn.getVersion()
-			if (version < DB_VERSION) {
+			if (upgradeNeeded) {
+				val version = conn.getVersion()
 				conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
 				if (version == 0) {
 					GpxDbUtils.onCreate(conn)
@@ -107,16 +120,25 @@ class GpxDatabase {
 				}
 				//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
 			} else {
-				addMissingColumns(conn)
+				repairSchema(conn)
 			}
-			columnsChecked = true
 		}
+		columnsChecked = true
 		return conn
 	}
 
-	private fun addMissingColumns(conn: SQLiteConnection) {
+	private fun hasMissingColumns(conn: SQLiteConnection): Boolean {
+		return try {
+			GpxDbUtils.hasMissingColumns(conn)
+		} catch (e: Exception) {
+			log.error("Failed to check GPX database columns", e)
+			false
+		}
+	}
+
+	private fun repairSchema(conn: SQLiteConnection) {
 		try {
-			GpxDbUtils.addMissingColumns(conn)
+			GpxDbUtils.repairSchema(conn)
 		} catch (e: Exception) {
 			log.error("Failed to add missing columns", e)
 		}
