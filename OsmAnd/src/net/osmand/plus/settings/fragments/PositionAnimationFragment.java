@@ -14,7 +14,6 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
 
 import net.osmand.plus.R;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.preferences.PositionAnimationPreference;
 import net.osmand.plus.settings.preferences.PositionAnimationPreference.SliderPreferenceListener;
@@ -71,6 +70,11 @@ public class PositionAnimationFragment extends BaseSettingsFragment {
 	}
 
 	@Override
+	protected boolean isProfileSubtitleVisible() {
+		return false;
+	}
+
+	@Override
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
@@ -85,9 +89,7 @@ public class PositionAnimationFragment extends BaseSettingsFragment {
 	protected void updateToolbar() {
 		View view = getView();
 		if (view != null) {
-			AndroidUiHelper.setVisibility(View.GONE,
-					view.findViewById(R.id.profile_icon),
-					view.findViewById(R.id.toolbar_subtitle));
+			setProfileButtonVisible(false);
 			updateToolbarSwitch(view);
 		}
 	}

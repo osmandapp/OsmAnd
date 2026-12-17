@@ -30,7 +30,6 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.chooseplan.ChoosePlanFragment;
 import net.osmand.plus.chooseplan.OsmAndFeature;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.plugins.odb.VehicleMetricsPlugin;
 import net.osmand.shared.gpx.RouteActivityHelper;
@@ -93,10 +92,7 @@ public class MonitoringSettingsFragment extends BaseSettingsFragment implements 
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
-		View switchProfile = view.findViewById(R.id.profile_button);
-		if (switchProfile != null) {
-			AndroidUiHelper.updateVisibility(switchProfile, showSwitchProfile);
-		}
+		setProfileButtonVisible(showSwitchProfile);
 	}
 
 	@Override

@@ -20,7 +20,6 @@ import androidx.preference.PreferenceScreen;
 import androidx.preference.PreferenceViewHolder;
 
 import net.osmand.plus.R;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.monitoring.OsmandMonitoringPlugin;
 import net.osmand.plus.profiles.SelectCopyAppModeBottomSheet;
@@ -61,10 +60,7 @@ public class AccessibilitySettingsFragment extends BaseSettingsFragment implemen
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
-		View switchProfile = view.findViewById(R.id.profile_button);
-		if (switchProfile != null) {
-			AndroidUiHelper.updateVisibility(switchProfile, showSwitchProfile);
-		}
+		setProfileButtonVisible(showSwitchProfile);
 	}
 
 	@Override

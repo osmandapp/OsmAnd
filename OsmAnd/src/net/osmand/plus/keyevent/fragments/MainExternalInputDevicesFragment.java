@@ -56,6 +56,11 @@ public class MainExternalInputDevicesFragment extends BaseSettingsFragment {
 	}
 
 	@Override
+	protected boolean isProfileSubtitleVisible() {
+		return false;
+	}
+
+	@Override
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
@@ -71,9 +76,7 @@ public class MainExternalInputDevicesFragment extends BaseSettingsFragment {
 	protected void updateToolbar() {
 		View view = getView();
 		if (view != null) {
-			AndroidUiHelper.setVisibility(View.GONE,
-					view.findViewById(R.id.profile_icon),
-					view.findViewById(R.id.toolbar_subtitle));
+			setProfileButtonVisible(false);
 			updateToolbarSwitch(view);
 		}
 	}

@@ -28,6 +28,7 @@ import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceViewHolder;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.appcompat.widget.Toolbar;
 
 import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
@@ -52,7 +53,6 @@ import net.osmand.plus.settings.fragments.profileappearance.ProfileAppearanceFra
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.FileUtils;
-import net.osmand.plus.utils.FontCache;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.mapwidgets.configure.dialogs.ConfigureScreenFragment;
 import net.osmand.plus.widgets.dialogbutton.DialogButton;
@@ -98,15 +98,9 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
-		TextView toolbarTitle = view.findViewById(R.id.toolbar_title);
-		toolbarTitle.setTypeface(FontCache.getMediumFont());
-		toolbarTitle.setText(getSelectedAppMode().toHumanString());
-		float letterSpacing = AndroidUtils.getFloatValueFromRes(view.getContext(), R.dimen.title_letter_spacing);
-		toolbarTitle.setLetterSpacing(letterSpacing);
-
-		TextView toolbarSubtitle = view.findViewById(R.id.toolbar_subtitle);
-		toolbarSubtitle.setText(R.string.configure_profile);
-		toolbarSubtitle.setVisibility(View.VISIBLE);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setTitle(getSelectedAppMode().toHumanString());
+		toolbar.setSubtitle(R.string.configure_profile);
 
 		view.findViewById(R.id.toolbar_switch_container).setOnClickListener(v -> {
 			ApplicationMode selectedMode = getSelectedAppMode();
@@ -114,11 +108,6 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 			ApplicationMode.changeProfileAvailability(selectedMode, !isChecked, app);
 			updateToolbarSwitch();
 		});
-
-		View switchProfile = view.findViewById(R.id.profile_button);
-		if (switchProfile != null) {
-			switchProfile.setVisibility(View.VISIBLE);
-		}
 	}
 
 	@Override
@@ -151,8 +140,8 @@ public class ConfigureProfileFragment extends BaseSettingsFragment implements Co
 		View view = getView();
 		if (view != null) {
 			updateToolbarSwitch();
-			TextView toolbarTitle = view.findViewById(R.id.toolbar_title);
-			toolbarTitle.setText(getSelectedAppMode().toHumanString());
+			Toolbar toolbar = view.findViewById(R.id.toolbar);
+			toolbar.setTitle(getSelectedAppMode().toHumanString());
 
 			boolean visible = !getSelectedAppMode().equals(ApplicationMode.DEFAULT);
 			AndroidUiHelper.updateVisibility(view.findViewById(R.id.switchWidget), visible);
