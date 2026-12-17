@@ -1203,7 +1203,7 @@
     <string name="poi_traffic_signals_sound_yes">有聲音: 是</string>
     <string name="poi_traffic_signals_sound_no">聲音：無</string>
     <string name="poi_traffic_signals_sound_walk">當有聲响時允許行走</string>
-    <string name="poi_rescue_station">救護站</string>
+    <string name="poi_rescue_station">救難站</string>
     <string name="poi_services">服務區</string>
     <string name="poi_mini_roundabout">迷你圓環</string>
     <string name="poi_railway_crossing">鐵路平交道</string>
@@ -2412,7 +2412,7 @@
     <string name="poi_healthcare_speciality_dental_oral_maxillo_facial_surgery">牙科、口腔和頜面外科</string>
     <string name="poi_healthcare_speciality_maternity">產科</string>
     <string name="poi_healthcare_speciality_emergency">急診醫學</string>
-    <string name="poi_health_specialty_emergency_medicine_no">意外事故和急救醫學：無</string>
+    <string name="poi_health_specialty_emergency_medicine_no">意外事故和急診：無</string>
     <string name="poi_healthcare_speciality_orthodontics">齒顎矯正科</string>
     <string name="poi_healthcare_speciality_physiotherapy">物理治療</string>
     <string name="poi_healthcare_speciality_biochemistry">生物化學</string>
@@ -2433,7 +2433,7 @@
     <string name="poi_health_facility_type_therapy">醫療機構類型︰治療</string>
     <string name="poi_health_facility_type_department">醫療機構類型︰科</string>
     <string name="poi_health_facility_type_dispensary">醫療機構類型︰配藥處</string>
-    <string name="poi_health_facility_type_first_aid">醫療機構類型︰急救</string>
+    <string name="poi_health_facility_type_first_aid">醫療機構類型︰急診</string>
     <string name="poi_suction_point">抽水點</string>
     <string name="poi_fire_hydrant_type_underground">地下</string>
     <string name="poi_fire_hydrant_type_pillar">消防栓</string>
@@ -2720,8 +2720,8 @@
     <string name="poi_treat_inpatient_only">住院護理：只有</string>
     <string name="poi_counselling_yes">諮詢︰有</string>
     <string name="poi_counselling_no">諮詢︰無</string>
-    <string name="poi_emergency_yes">急救︰有</string>
-    <string name="poi_emergency_no">急救︰無</string>
+    <string name="poi_emergency_yes">急診︰有</string>
+    <string name="poi_emergency_no">急診︰無</string>
     <string name="poi_home_visit_yes">出診: 是</string>
     <string name="poi_home_visit_no">出診︰無</string>
     <string name="poi_disease_malaria_yes">瘧疾︰有</string>
@@ -3541,7 +3541,7 @@
     <string name="poi_flare">燃燒塔</string>
     <string name="poi_change_delete">已刪除的物件</string>
     <string name="poi_climbing_crag_filter">攀岩</string>
-    <string name="poi_rescue_box">急救箱</string>
+    <string name="poi_rescue_box">救難包</string>
     <string name="poi_climbing_crag">攀岩</string>
     <string name="reddit">Reddit</string>
     <string name="poi_hazard_additional_erosion">侵蝕</string>

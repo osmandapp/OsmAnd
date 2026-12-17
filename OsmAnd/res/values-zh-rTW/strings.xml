@@ -1630,7 +1630,7 @@
     <string name="my_location">我的位置</string>
     <string name="shared_string_finish">完成</string>
     <string name="plan_route">規劃路徑</string>
-    <string name="shared_string_sort">排序</string>
+    <string name="shared_string_sort">排序列表</string>
     <string name="coordinate_input">座標輸入</string>
     <string name="marker_save_as_track_descr">將您的標記匯出到下方的 GPX 檔案：</string>
     <string name="move_to_history">移至歷程</string>
@@ -3146,7 +3146,7 @@
     <string name="shared_string_size">大小</string>
     <string name="use_routing_fallback">離線路徑規劃備用</string>
     <string name="use_routing_fallback_description">當無法使用線上路徑規劃時，則使用離線路徑規劃。</string>
-    <string name="created_on">建立於</string>
+    <string name="created_on">建立日期</string>
     <string name="turn_arrows">轉彎箭頭</string>
     <string name="turn_arrows_descr">選取是否要在路徑上指示轉彎箭頭。</string>
     <string name="shared_string_not_used">未使用</string>
