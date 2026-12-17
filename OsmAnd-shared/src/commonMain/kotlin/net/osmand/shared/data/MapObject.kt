@@ -196,11 +196,8 @@ abstract class MapObject : Comparable<MapObject> {
 				val names = this.names
 				if (names != null) {
 					var nm = names[lang]
-					for (fallbackLang in getFallbackLanguages(lang)) {
-						if (!KAlgorithms.isEmpty(nm)) {
-							break
-						}
-						nm = names[fallbackLang]
+					if (nm.isNullOrEmpty()) {
+						nm = KTransliterationHelper.getFallbackLanguages(lang).firstNotNullOfOrNull { names[it]?.ifEmpty { null } }
 					}
 					if (!KAlgorithms.isEmpty(nm)) {
 						return unzipContent(nm)!!
@@ -359,19 +356,6 @@ abstract class MapObject : Comparable<MapObject> {
 		val BY_NAME_COMPARATOR = MapObjectComparator()
 
 		const val AMENITY_ID_RIGHT_SHIFT: Int = 1
-
-		private val CHINESE_FALLBACK = listOf("zh-hans", "zh-hant")
-		private val CHINESE_VARIANT_FALLBACK = listOf("zh")
-
-		/**
-		 * Languages whose name:<language> stands in for a missing name:<lang>, in order:
-		 * zh-hans and zh-hant for zh, zh for zh-hans and zh-hant. Same as OsmAnd-core ICU::getFallbackLanguages.
-		 */
-		fun getFallbackLanguages(lang: String?): List<String> = when (lang) {
-			"zh" -> CHINESE_FALLBACK
-			"zh-hans", "zh-hant" -> CHINESE_VARIANT_FALLBACK
-			else -> emptyList()
-		}
 		const val WAY_MODULO_REMAINDER: Int = 1
 
 		const val NAME_REF_ATTR: String = "ref"

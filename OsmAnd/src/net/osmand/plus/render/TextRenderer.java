@@ -21,7 +21,6 @@ import androidx.annotation.Nullable;
 
 import net.osmand.binary.BinaryMapDataObject;
 import net.osmand.binary.BinaryMapIndexReader.TagValuePair;
-import net.osmand.data.MapObject;
 import net.osmand.data.QuadRect;
 import net.osmand.data.QuadTree;
 import net.osmand.plus.OsmandApplication;
@@ -29,6 +28,7 @@ import net.osmand.plus.render.OsmandRenderer.RenderingContext;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.render.RenderingRuleSearchRequest;
 import net.osmand.render.RenderingRulesStorage;
+import net.osmand.shared.util.KTransliterationHelper;
 import net.osmand.util.Algorithms;
 import net.osmand.util.TransliterationHelper;
 
@@ -400,11 +400,13 @@ public class TextRenderer {
 	private String getPreferredName(BinaryMapDataObject obj, RenderingContext rc, String tag, @Nullable String name) {
 		if (!Algorithms.isEmpty(rc.preferredLocale)) {
 			String localizedName = getObjectName(obj, tag + ":" + rc.preferredLocale);
-			for (String fallbackLang : MapObject.getFallbackLanguages(rc.preferredLocale)) {
-				if (localizedName != null) {
-					break;
+			if (localizedName == null) {
+				for (String fallbackLang : KTransliterationHelper.getFallbackLanguages(rc.preferredLocale)) {
+					localizedName = getObjectName(obj, tag + ":" + fallbackLang);
+					if (localizedName != null) {
+						break;
+					}
 				}
-				localizedName = getObjectName(obj, tag + ":" + fallbackLang);
 			}
 			if (localizedName != null) {
 				return localizedName;
