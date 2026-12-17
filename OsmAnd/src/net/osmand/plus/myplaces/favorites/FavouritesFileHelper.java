@@ -79,6 +79,12 @@ public class FavouritesFileHelper {
 	}
 
 	@NonNull
+	public File getOldSubfolderExternalFile(@NonNull FavoriteGroup group) {
+		String fileName = FAV_FILE_PREFIX + FAV_GROUP_NAME_SEPARATOR + group.getName().replace("/", SUBFOLDER_PLACEHOLDER);
+		return new File(getExternalDir(), fileName + GPX_FILE_EXT);
+	}
+
+	@NonNull
 	public static String getFolderFileName(@NonNull String folderPath) {
 		return folderPath.isEmpty() ? FAV_FILE_PREFIX
 				: FAV_FILE_PREFIX + FAV_GROUP_NAME_SEPARATOR + getGroupFileName(folderPath);
@@ -385,23 +391,11 @@ public class FavouritesFileHelper {
 
 	@NonNull
 	public static String getGroupFileName(@NonNull String groupName) {
-		if (groupName.contains("/")) {
-			return groupName.replaceAll("/", SUBFOLDER_PLACEHOLDER);
-		}
-		if (groupName.contains(":")) {
-			return groupName.replaceAll(":", XML_COLON);
-		}
-		return groupName;
+		return groupName.replace("/", SUBFOLDER_PLACEHOLDER).replace(":", XML_COLON);
 	}
 
 	@NonNull
 	public static String getGroupName(@NonNull String fileName) {
-		if (fileName.contains(SUBFOLDER_PLACEHOLDER)) {
-			return fileName.replaceAll(SUBFOLDER_PLACEHOLDER, "/");
-		}
-		if (fileName.contains(XML_COLON)) {
-			return fileName.replaceAll(XML_COLON, ":");
-		}
-		return fileName;
+		return fileName.replace(SUBFOLDER_PLACEHOLDER, "/").replace(XML_COLON, ":");
 	}
 }
