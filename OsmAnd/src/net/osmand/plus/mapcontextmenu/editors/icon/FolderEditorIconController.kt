@@ -1,13 +1,8 @@
 package net.osmand.plus.mapcontextmenu.editors.icon
 
-import android.view.ViewGroup
-import androidx.fragment.app.FragmentActivity
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
-import net.osmand.plus.card.base.simple.DescriptionCard
-import net.osmand.plus.card.icon.IconsPaletteCard
 import net.osmand.plus.mapcontextmenu.editors.icon.data.IconsCategory
-import net.osmand.plus.utils.UiUtilities
 import net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME
 
 /**
@@ -40,24 +35,4 @@ class FolderEditorIconController(app: OsmandApplication) : EditorIconController(
 			onIconSelectedFromPalette(null, null)
 		}
 	}
-
-	override fun createCardController(): EditorIconCardController =
-		object : EditorIconCardController(app, this) {
-			override fun onBindCardContent(
-				activity: FragmentActivity, container: ViewGroup,
-				nightMode: Boolean, usedOnMap: Boolean
-			) {
-				container.removeAllViews()
-				val category = selectedState?.tag as? IconsCategory
-				if (ORIGINAL_KEY == category?.key) {
-					UiUtilities.getInflater(activity, nightMode)
-						.inflate(R.layout.list_item_divider_with_padding_basic, container, true)
-					container.addView(DescriptionCard(activity, R.string.original_icon_description).build())
-				} else {
-					paletteController.setIcons(selectedCategoryIconKeys)
-					paletteController.setSelectedIcon(selectedIconKey)
-					container.addView(IconsPaletteCard(activity, paletteController, usedOnMap).build())
-				}
-			}
-		}
 }

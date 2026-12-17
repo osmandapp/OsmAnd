@@ -18,6 +18,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
 import net.osmand.plus.myplaces.MyPlacesActivity;
+import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTarget.Type;
 import net.osmand.plus.utils.InsetTargetsCollection;
 import net.osmand.plus.utils.UiUtilities;
@@ -38,7 +39,7 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	protected CategorySelectionListener listener;
 
 	protected boolean saved;
-	private boolean nameCheckedOnOpen;
+	private boolean nameEntered;
 
 	@Override
 	protected int getLayoutId() {
@@ -60,6 +61,8 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	@Override
 	public InsetTargetsCollection getInsetTargets() {
 		InsetTargetsCollection collection = super.getInsetTargets();
+		// sides only: bottom_buttons_container below the scroll view takes the bottom inset
+		collection.add(InsetTarget.createHorizontalLandscape(R.id.editor_scroll_view));
 		if (getActionBarActivity() instanceof MyPlacesActivity) {
 			collection.removeType(Type.ROOT_INSET);
 		}
@@ -108,9 +111,7 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	@Nullable
 	@Override
 	public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-		nameCheckedOnOpen = false;
 		super.onCreateView(inflater, container, savedInstanceState);
-		nameCheckedOnOpen = true;
 
 		SegmentedList.apply(view.findViewById(R.id.appearance_group));
 		setupCategoryNameTextBox();
@@ -185,9 +186,10 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	protected void checkEnteredName(@NonNull String name, @NonNull View saveButton) {
 		String trimmedName = name.trim();
 		String invalidNameError = getInvalidNameError(trimmedName);
+		nameEntered |= !name.isEmpty();
 		if (trimmedName.isEmpty()) {
-			// an empty name on open only disables Save; the error is shown once the user clears the name
-			nameCaption.setError(nameCheckedOnOpen ? app.getString(R.string.please_provide_point_name_error) : null);
+			// no error before anything was typed: on open, nor when a rotation restores the empty field
+			nameCaption.setError(nameEntered ? app.getString(R.string.please_provide_point_name_error) : null);
 			saveButton.setEnabled(false);
 		} else if (invalidNameError != null) {
 			nameCaption.setError(invalidNameError);
