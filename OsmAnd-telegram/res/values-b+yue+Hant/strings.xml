@@ -3,4 +3,5 @@
     <string name="shared_string_hide">隱藏</string>
     <string name="timeline">時間軸</string>
     <string name="km_h">km/h</string>
+    <string name="shared_string_sort">排序列表</string>
 </resources>

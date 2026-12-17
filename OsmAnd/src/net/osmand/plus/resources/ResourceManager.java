@@ -23,6 +23,8 @@ import net.osmand.ResultMatcher;
 import net.osmand.binary.BinaryMapIndexReader;
 import net.osmand.binary.BinaryMapPoiReaderAdapter.PoiSubType;
 import net.osmand.binary.CachedOsmandIndexes;
+import net.osmand.data.LatLon;
+import net.osmand.data.QuadRect;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.data.TransportRoute;
 import net.osmand.data.TransportStop;
@@ -59,6 +61,7 @@ import net.osmand.plus.wikipedia.WikipediaPlugin;
 import net.osmand.router.TransportStopsRouteReader;
 import net.osmand.search.AmenitySearcher;
 import net.osmand.search.core.AmenityIndexRepository;
+import net.osmand.search.core.spatial.SpatialTextSearchAPI;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
@@ -160,6 +163,8 @@ public class ResourceManager {
 	private ReloadIndexesTask reloadIndexesTask;
 
 	private boolean depthContours;
+	private volatile boolean contourLinesIndexed;
+	private boolean contourLinesReloadPending;
 	private boolean indexesLoadedOnStart;
 
 	private final AmenitySearcher amenitySearcher;
@@ -300,7 +305,9 @@ public class ResourceManager {
 
 	@NonNull
 	public DateFormat getDateFormat() {
-		return new SimpleDateFormat(DATE_TIME_PATTERN, Locale.US);
+		SimpleDateFormat format = new SimpleDateFormat(DATE_TIME_PATTERN, Locale.US);
+		format.setTimeZone(TimeZone.getTimeZone("UTC"));
+		return format;
 	}
 
 	@NonNull
@@ -419,6 +426,23 @@ public class ResourceManager {
 		OsmAndTaskManager.executeTask(reloadIndexesTask, reloadIndexesSingleThreadExecutor);
 	}
 
+	public void updateContourLinesIndexes() {
+		// Defer even on the UI thread: PluginsHelper updates the state after init()/disable() return.
+		app.runInUIThread(() -> updateContourLinesIndexesInternal());
+	}
+
+	private void updateContourLinesIndexesInternal() {
+		boolean enabled = PluginsHelper.isActive(SRTMPlugin.class) || InAppPurchaseUtils.isContourLinesAvailable(app);
+		if (indexesLoadedOnStart && !contourLinesReloadPending && enabled != contourLinesIndexed) {
+			contourLinesReloadPending = true;
+			reloadIndexesAsync(IProgress.EMPTY_PROGRESS, warnings -> {
+				contourLinesReloadPending = false;
+				app.getOsmandMap().refreshMap(true);
+				updateContourLinesIndexes();
+			});
+		}
+	}
+
 	public List<String> reloadIndexes(@Nullable IProgress progress,
 			@NonNull List<String> warnings) {
 		reloadIndexesTask = new ReloadIndexesTask(app, progress, null);
@@ -529,11 +553,12 @@ public class ResourceManager {
 		FileUtils.collectFiles(appPath, BINARY_MAP_INDEX_EXT, files);
 		renameRoadsFiles(files, roadsPath);
 		FileUtils.collectFiles(roadsPath, BINARY_MAP_INDEX_EXT, files);
-		if (Version.isPaidVersion(app)) {
+		if (InAppPurchaseUtils.isPaidVersion(app)) {
 			FileUtils.collectFiles(app.getAppPath(WIKI_INDEX_DIR), BINARY_MAP_INDEX_EXT, files);
 			FileUtils.collectFiles(app.getAppPath(WIKIVOYAGE_INDEX_DIR), BINARY_TRAVEL_GUIDE_MAP_INDEX_EXT, files);
 		}
-		if (PluginsHelper.isActive(SRTMPlugin.class) || InAppPurchaseUtils.isContourLinesAvailable(app)) {
+		boolean contourLinesEnabled = PluginsHelper.isActive(SRTMPlugin.class) || InAppPurchaseUtils.isContourLinesAvailable(app);
+		if (contourLinesEnabled) {
 			FileUtils.collectFiles(app.getAppPath(SRTM_INDEX_DIR), BINARY_MAP_INDEX_EXT, files);
 		}
 		if (PluginsHelper.isActive(NauticalMapsPlugin.class) || InAppPurchaseUtils.isDepthContoursAvailable(app)) {
@@ -602,7 +627,7 @@ public class ResourceManager {
 				}
 				boolean wikiMap = WikipediaPlugin.containsWikipediaExtension(fileName);
 				boolean srtmMap = SrtmDownloadItem.containsSrtmExtension(fileName);
-				if (mapReader == null || (!Version.isPaidVersion(app) && wikiMap)) {
+				if (mapReader == null || (!InAppPurchaseUtils.isPaidVersion(app) && wikiMap)) {
 					warnings.add(MessageFormat.format(app.getString(R.string.version_index_is_not_supported), fileName)); //$NON-NLS-1$
 				} else {
 					if (mapReader.isBasemap()) {
@@ -719,6 +744,7 @@ public class ResourceManager {
 		for (ResourceListener l : resourceListeners) {
 			l.onMapsIndexed();
 		}
+		contourLinesIndexed = contourLinesEnabled;
 		return warnings;
 	}
 
@@ -987,6 +1013,25 @@ public class ResourceManager {
 			}
 		}
 		return readers.toArray(new BinaryMapIndexReader[0]);
+	}
+
+	@NonNull
+	public List<String> getMapsWithoutSpatialSearch(@NonNull LatLon location, int radius) {
+		QuadRect rect = MapUtils.calculate31Bbox(location.getLatitude(), location.getLongitude(), radius);
+		List<String> maps = new ArrayList<>();
+		for (BinaryMapReaderResource r : getFileReaders()) {
+			String fileName = r.getFileName();
+			BinaryMapIndexReader shallowReader = r.getShallowReader();
+			boolean regularMap = !fileName.endsWith(BINARY_WIKI_MAP_INDEX_EXT)
+					&& !fileName.endsWith(BINARY_TRAVEL_GUIDE_MAP_INDEX_EXT);
+			// the World basemap covers every location
+			if (regularMap && shallowReader != null && !shallowReader.isBasemap()
+					&& shallowReader.containsPoiData((int) rect.left, (int) rect.top, (int) rect.right, (int) rect.bottom)
+					&& !SpatialTextSearchAPI.hasPoiTypesInNameIndex(shallowReader)) {
+				maps.add(fileName);
+			}
+		}
+		return maps;
 	}
 
 	public Map<String, String> getIndexFileNames() {

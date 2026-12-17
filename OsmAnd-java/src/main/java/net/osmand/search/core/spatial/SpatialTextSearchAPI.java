@@ -29,6 +29,7 @@ import net.osmand.search.core.SearchCoreFactory.SearchBaseAPI;
 import net.osmand.search.core.SearchPhrase;
 import net.osmand.search.core.SearchPhrase.SearchPhraseDataType;
 import net.osmand.search.core.SearchResult;
+import net.osmand.search.core.SearchSettings;
 import net.osmand.search.core.TopIndexFilter;
 import net.osmand.search.core.spatial.SpatialSearchResult.SpatialSearchResultRef;
 import net.osmand.search.core.spatial.SpatialTextSearch.SpatialSearchResults;
@@ -39,6 +40,7 @@ import net.osmand.util.MapUtils;
 import org.apache.commons.logging.Log;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -49,10 +51,12 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 
 	private static final int SEARCH_PRIORITY = SEARCH_ADDRESS_BY_NAME_PRIORITY;
 	private static final long POI_TYPES_IN_NAME_INDEX_EDITION = 1782864000000L; // 2026-07-01 UTC
+	private static final int[] INCREASED_SEARCH_RADIUS_KM = {500, 700};
 
 	private final MapPoiTypes poiTypes;
 	private final SpatialTextSearch spatialTextSearch = new SpatialTextSearch();
 	private final SpatialPoiSearch poiSearch;
+	private BinaryMapIndexReader regionsReader;
 
 	public SpatialTextSearchAPI(MapPoiTypes poiTypes) {
 		super(ObjectType.CITY, ObjectType.VILLAGE, ObjectType.BOUNDARY, ObjectType.POSTCODE,
@@ -78,6 +82,14 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		}
 		SpatialTextSearchSettings settings = createSpatialSettings(phrase);
 		List<BinaryMapIndexReader> files = getSpatialSearchFiles(phrase, settings);
+		OsmandRegions regions = phrase.getSettings().getRegions();
+		BinaryMapIndexReader regionsFile = regions == null ? null : regions.getReader();
+		// the copy shares the File of the reader it was opened from: another one means Data storage moved the file,
+		// and a copy opened before the move fails on an SD card
+		if (regionsReader == null || regionsFile != null && regionsFile.getFile() != regionsReader.getFile()) {
+			regionsReader = openRegionsReader(regions);
+		}
+		addFile(files, regionsReader);
 		if (Algorithms.isEmpty(files)) {
 			return false;
 		}
@@ -198,7 +210,6 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 	private List<BinaryMapIndexReader> getSpatialSearchFiles(SearchPhrase phrase, SpatialTextSearchSettings settings) {
 		List<BinaryMapIndexReader> files = new ArrayList<>();
 		addFiles(files, getSpatialSearchOfflineIndexes(phrase, settings));
-		addRegionsFile(files, phrase);
 		return files;
 	}
 
@@ -209,10 +220,17 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		return phrase.getOfflineIndexes(rect, SearchPhraseDataType.MAP);
 	}
 
-	private void addRegionsFile(List<BinaryMapIndexReader> files, SearchPhrase phrase) {
-		OsmandRegions regions = phrase.getSettings().getRegions();
-		if (regions != null) {
-			addFile(files, regions.getReader());
+	// own file handle: OsmandRegions reads its reader under a lock the search does not take
+	public static BinaryMapIndexReader openRegionsReader(OsmandRegions regions) {
+		BinaryMapIndexReader reader = regions == null ? null : regions.getReader();
+		if (reader == null || reader.getFile() == null) {
+			return null;
+		}
+		try {
+			return new BinaryMapIndexReader(new RandomAccessFile(reader.getFile(), "r"), reader);
+		} catch (IOException e) {
+			LOG.error(e.getMessage(), e);
+			return null;
 		}
 	}
 
@@ -242,6 +260,10 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		settings.LANG_DEDUPLICATE = phrase.getSettings().getLang();
 		settings.SEARCH_POI &= phrase.isSearchTypeAllowed(ObjectType.POI);
 		settings.SEARCH_POI_CATEGORIES &= phrase.isSearchTypeAllowed(ObjectType.POI_TYPE);
+		int increased = getIncreasedRadiusKm(phrase.getRadiusLevel());
+		if (increased > 0) {
+			settings.SUGGESTED_SEARCH_RADIUS_KM = Math.max(settings.SUGGESTED_SEARCH_RADIUS_KM, increased);
+		}
 		return settings;
 	}
 
@@ -257,7 +279,23 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 
 	@Override
 	public boolean isSearchMoreAvailable(SearchPhrase phrase) {
-		return false;
+		return phrase.getRadiusLevel() <= INCREASED_SEARCH_RADIUS_KM.length;
+	}
+
+	@Override
+	public int getMinimalSearchRadius(SearchPhrase phrase) {
+		return createSpatialSettings(phrase).SUGGESTED_SEARCH_RADIUS_KM * 1000;
+	}
+
+	@Override
+	public int getNextSearchRadius(SearchPhrase phrase) {
+		int increased = getIncreasedRadiusKm(phrase.getRadiusLevel() + 1);
+		return increased > 0 ? increased * 1000 : getMinimalSearchRadius(phrase);
+	}
+
+	private static int getIncreasedRadiusKm(int radiusLevel) {
+		int ind = Math.min(radiusLevel, INCREASED_SEARCH_RADIUS_KM.length + 1) - 2;
+		return ind >= 0 ? INCREASED_SEARCH_RADIUS_KM[ind] : 0;
 	}
 
 	private SearchResult convertResult(SearchPhrase phrase, SpatialSearchContext context, SpatialSearchResult ssr) {
@@ -268,7 +306,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		String lang = phrase.getSettings().getLang();
 		boolean transliterate = phrase.getSettings().isTransliterate();
 
-		if (convertSpatialSearchResult(ssr, result, context.poiSearch, location, lang, transliterate) == null) {
+		if (convertSpatialSearchResult(ssr, result, context, location, lang, transliterate) == null) {
 			return null;
 		}
 
@@ -277,7 +315,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 	}
 
 	public SearchResult convertSpatialSearchResult(SpatialSearchResult ssr, SearchResult result,
-	                                               SpatialPoiSearch poiTypeSearch, LatLon location,
+	                                               SpatialSearchContext context, LatLon location,
 	                                               String lang, boolean transliterate) {
 		List<MapObject> objs = ssr.getObjects();
 
@@ -286,7 +324,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		result.spatialSearchVisibleLevel = ssr.visibleLevel();
 
 		if (ssr.isPoiCategory()) {
-			return convertPoiType(ssr, result, poiTypeSearch);
+			return convertPoiType(ssr, result, context);
 		} else if (Algorithms.isNotEmpty(objs)) {
 			return convertMapObjects(ssr, objs, result, lang, transliterate);
 		}
@@ -386,8 +424,8 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		return null;
 	}
 
-	private SearchResult convertPoiType(SpatialSearchResult ssr, SearchResult result, SpatialPoiSearch poiTypeSearch) {
-		SpatialPoiSearch.SpatialPoiType spatialPoiType = ssr.getPoiCategory(poiTypeSearch);
+	private SearchResult convertPoiType(SpatialSearchResult ssr, SearchResult result, SpatialSearchContext context) {
+		SpatialPoiSearch.SpatialPoiType spatialPoiType = ssr.getPoiCategory(context.poiSearch);
 		if (spatialPoiType == null) {
 			return null;
 		}
@@ -398,8 +436,13 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 			object = poiType;
 			localeName = PoiAdditionalLabels.getSearchName(poiType);
 		} else if (spatialPoiType.poiSubType != null) {
-			object = new TopIndexFilter(spatialPoiType.poiSubType, poiTypes, spatialPoiType.poiAdditional);
-			localeName = spatialPoiType.names.get(0);
+			SpatialPoiSearch.SpatialPoiType local = spatialPoiType.getLocalType(context);
+			object = new TopIndexFilter(local.poiSubType, poiTypes, local.poiAdditional);
+			localeName = local.poiAdditional;
+			SearchSettings settings = result.requiredSearchPhrase.getSettings();
+			String lang = settings == null ? null
+					: Algorithms.isEmpty(settings.getLang()) ? settings.getAppLang() : settings.getLang();
+			result.alternateName = spatialPoiType.getAltName(context, lang);
 		} else {
 			return null;
 		}

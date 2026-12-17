@@ -53,7 +53,7 @@ public class NativeCoreContext {
 				else
 					NativeCore.load(assets, "");
 			}
-			if (NativeCore.isLoaded() && (NativeCore.is64Bit() || app.getSettings().USE_OPENGL_RENDER.isSet())) {
+			if (NativeCore.isLoaded() && (NativeCore.is64Bit() || app.getSettings().hasOpenGlRendererChoice())) {
 				NativeCore.enablePerformanceLogs(app.getSettings().DEBUG_RENDERING_INFO.get());
 
 				File directory = app.getAppPath("");
@@ -114,8 +114,12 @@ public class NativeCoreContext {
 		if (mapRendererContext != null && mapRendererContext.getDensity() == density) {
 			return;
 		}
+		MapRendererContext previousContext = mapRendererContext;
 		mapRendererContext = new MapRendererContext(app, density);
 		mapRendererContext.setupObfMap(new MapStylesCollection(), obfsCollectionsByProviderType);
+		if (previousContext != null) {
+			previousContext.moveSecondaryContextsTo(mapRendererContext);
+		}
 	}
 
 	public static void updateContourLinesDirectory(@NonNull OsmandApplication app, boolean pluginActive) {

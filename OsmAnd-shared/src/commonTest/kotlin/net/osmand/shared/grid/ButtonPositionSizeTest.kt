@@ -523,6 +523,109 @@ class ButtonPositionSizeTest {
 		assertTrue(!slider.overlap(ruler), "slider=${slider.bounds}, ruler=${ruler.bounds}")
 	}
 
+	/**
+	 * Bottom row of a portrait phone in the order MapHudLayout passes it: map buttons first
+	 * (MapControlsLayer order), then the ruler. Issue #26820.
+	 *
+	 * Checked against the emulator at 1080x2400, 400 dpi (54 cells of 20 px, the grid starts 10 px from
+	 * the screen edge): an extra button at margin 16 from the right is at x 610-750 px, one cell left
+	 * of My location, and a ruler at cell 16 starts at x 330 px, right after Route.
+	 */
+	private fun portraitBottomRow(gridWidth: Int, extraMarginX: Int, rulerWidth: Int,
+	                              extraFromLeft: Boolean = false,
+	                              moreExtras: List<ButtonPositionSize> = emptyList(),
+	                              extraMove: ButtonPositionSize.() -> ButtonPositionSize): List<ButtonPositionSize> {
+		val buttons = listOf(
+			ButtonPositionSize("map.view.layers", 6, true, true).setMoveVertical(),
+			ButtonPositionSize("map.view.quick_search", 6, true, true).setMoveHorizontal(),
+			ButtonPositionSize("map.view.compass", 6, true, true).setMoveVertical(),
+			ButtonPositionSize("map.view.zoom_out", 7, false, false).setMoveVertical(),
+			ButtonPositionSize("map.view.zoom_id", 7, false, false).setMoveVertical(),
+			ButtonPositionSize("map.view.back_to_loc", 7, false, false).setMoveHorizontal(),
+			ButtonPositionSize("map.view.menu", 7, true, false).setMoveHorizontal(),
+			ButtonPositionSize("map.view.route_planning", 7, true, false).setMoveHorizontal(),
+			ButtonPositionSize("quick_actions", 7, extraFromLeft, false).setMargin(extraMarginX, 0).extraMove(),
+		) + moreExtras + listOf(
+			ButtonPositionSize("map_ruler_layout", rulerWidth, true, false).setSize(rulerWidth, 3).setMoveHorizontal(),
+		)
+		assertTrue(ButtonPositionSize.computeNonOverlap(1, buttons, gridWidth, 115))
+		return buttons
+	}
 
+	@Test
+	fun testRuler_noRoomRightOfExtraButton_shouldStayInFirstHole() {
+		ButtonPositionSize.DEBUG_PRINT = false
+		// Every way a quick action button can be movable: see QuickActionButtonState.setupButtonPosition()
+		val moves = listOf<ButtonPositionSize.() -> ButtonPositionSize>(
+			{ setMoveHorizontal() }, { setMoveVertical() }, { setMoveAny() })
+		for (move in moves) {
+			// 1080x2400 at 400 dpi: 54 cells wide, the 120dp ruler is 15 cells at most
+			val buttons = portraitBottomRow(54, 16, 15, extraMove = move)
+			val ruler = buttons.first { it.id == "map_ruler_layout" }
+			val myLocation = buttons.first { it.id == "map.view.back_to_loc" }
+			val zoomOut = buttons.first { it.id == "map.view.zoom_out" }
 
+			assertTrue(!ruler.overlap(myLocation), "ruler=${ruler.bounds}, myLocation=${myLocation.bounds}")
+			assertTrue(!ruler.overlap(zoomOut), "ruler=${ruler.bounds}, zoomOut=${zoomOut.bounds}")
+			assertTrue { check(buttons, "map_ruler_layout", 16.0, 112.0) }
+		}
+	}
+
+	@Test
+	fun testRuler_shouldNotJumpWhileItGrowsWithZoom() {
+		ButtonPositionSize.DEBUG_PRINT = false
+		// The ruler width follows the zoom; its position must not depend on it. It is up to 15 cells
+		// (120 dp) in kilometres and up to 20 cells (158 dp) in miles, at 0.5 mi and 0.25 mi.
+		// 54 cells: 400 dpi, 49 cells: 440 dpi (Redmi Note 9S)
+		for (gridWidth in listOf(54, 49)) {
+			for (rulerWidth in 6..20) {
+				val buttons = portraitBottomRow(gridWidth, 16, rulerWidth) { setMoveHorizontal() }
+				assertTrue(check(buttons, "map_ruler_layout", 16.0, 112.0), "gridWidth=$gridWidth, rulerWidth=$rulerWidth")
+			}
+		}
+	}
+
+	@Test
+	fun testRuler_twoExtraButtons_shouldStayInFirstHole() {
+		ButtonPositionSize.DEBUG_PRINT = false
+		// A second custom button left of the extra one (x 450-590 px on the emulator): no hole is wide
+		// enough, the ruler stays right after Route and goes under the custom button, never under
+		// My location or Zoom out
+		for (rulerWidth in 6..20) {
+			val custom = ButtonPositionSize("quick_actions_2", 7, false, false).setMargin(24, 0).setMoveHorizontal()
+			val buttons = portraitBottomRow(54, 16, rulerWidth, moreExtras = listOf(custom)) { setMoveHorizontal() }
+			val ruler = buttons.first { it.id == "map_ruler_layout" }
+			val myLocation = buttons.first { it.id == "map.view.back_to_loc" }
+			val zoomOut = buttons.first { it.id == "map.view.zoom_out" }
+
+			assertTrue(!ruler.overlap(myLocation), "rulerWidth=$rulerWidth, ruler=${ruler.bounds}, myLocation=${myLocation.bounds}")
+			assertTrue(!ruler.overlap(zoomOut), "rulerWidth=$rulerWidth, ruler=${ruler.bounds}, zoomOut=${zoomOut.bounds}")
+			assertTrue(check(buttons, "map_ruler_layout", 16.0, 112.0), "rulerWidth=$rulerWidth, ruler=${ruler.bounds}")
+		}
+	}
+
+	@Test
+	fun testRuler_holeNarrowerThanRuler_shouldStayInFirstHole() {
+		ButtonPositionSize.DEBUG_PRINT = false
+		// 49 cells (Redmi Note 9S at its stock 440 dpi): only 10 free cells before the extra button
+		val buttons = portraitBottomRow(49, 16, 15) { setMoveHorizontal() }
+		val ruler = buttons.first { it.id == "map_ruler_layout" }
+		val myLocation = buttons.first { it.id == "map.view.back_to_loc" }
+		val zoomOut = buttons.first { it.id == "map.view.zoom_out" }
+
+		assertTrue(!ruler.overlap(myLocation), "ruler=${ruler.bounds}, myLocation=${myLocation.bounds}")
+		assertTrue(!ruler.overlap(zoomOut), "ruler=${ruler.bounds}, zoomOut=${zoomOut.bounds}")
+		assertTrue { check(buttons, "map_ruler_layout", 16.0, 112.0) }
+	}
+
+	@Test
+	fun testRuler_roomRightOfExtraButton_shouldMoveThere() {
+		ButtonPositionSize.DEBUG_PRINT = false
+		// The extra button is next to Route and there is a free hole after it: 15 cells fit exactly,
+		// touching My location is not an overlap
+		for (rulerWidth in listOf(14, 15)) {
+			val buttons = portraitBottomRow(54, 16, rulerWidth, extraFromLeft = true) { setMoveHorizontal() }
+			assertTrue(check(buttons, "map_ruler_layout", 24.0, 112.0), "rulerWidth=$rulerWidth")
+		}
+	}
 }
