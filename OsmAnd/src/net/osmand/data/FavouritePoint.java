@@ -1,8 +1,10 @@
 package net.osmand.data;
 
+import static net.osmand.data.Amenity.SHORT_DESCRIPTION;
 import static net.osmand.data.SpecialPointType.HOME;
 import static net.osmand.data.SpecialPointType.WORK;
 import static net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME;
+import static net.osmand.shared.gpx.GpxUtilities.OSM_PREFIX;
 import static net.osmand.plus.mapmarkers.ItineraryDataHelper.CREATION_DATE;
 import static net.osmand.plus.mapmarkers.ItineraryDataHelper.VISITED_DATE;
 import static net.osmand.plus.myplaces.favorites.FavoriteGroup.PERSONAL_CATEGORY;
@@ -24,6 +26,7 @@ import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -340,6 +343,21 @@ public class FavouritePoint implements LocationPoint, Linkable {
 
 	public void setAmenityExtensions(@NonNull Map<String, String> extensions) {
 		amenityExtensions = extensions;
+	}
+
+	/**
+	 * Short Wikipedia texts saved in the favorite: "short_description" (English), "short_description:de".
+	 */
+	@NonNull
+	public Map<String, String> getShortDescriptions() {
+		Map<String, String> descriptions = new LinkedHashMap<>();
+		for (Map.Entry<String, String> entry : amenityExtensions.entrySet()) {
+			String tag = entry.getKey().replace(OSM_PREFIX, "");
+			if (tag.equals(SHORT_DESCRIPTION) || tag.startsWith(SHORT_DESCRIPTION + ":")) {
+				descriptions.put(tag, entry.getValue());
+			}
+		}
+		return descriptions;
 	}
 
 	public String getCategoryDisplayName(@NonNull Context ctx) {

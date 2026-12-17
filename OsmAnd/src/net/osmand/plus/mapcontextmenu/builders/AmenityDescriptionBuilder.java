@@ -94,7 +94,6 @@ final class AmenityDescriptionBuilder {
 	boolean buildShortWikiDescription(@NonNull View view,
 			@NonNull Map<String, Object> filteredInfo, boolean allowOnlineWiki) {
 		Pair<String, Locale> pair = AmenityUIHelper.getDescriptionWithPreferredLang(app, amenity, SHORT_DESCRIPTION, filteredInfo);
-		Locale locale = pair != null ? pair.second : null;
 		String description = pair != null ? pair.first : null;
 
 		boolean hasShortDescription = !Algorithms.isEmpty(description);
@@ -116,13 +115,14 @@ final class AmenityDescriptionBuilder {
 				updateDescriptionState(textView, descriptionToSet, collapsed);
 			});
 			updateDescriptionState(textView, descriptionToSet, descriptionCollapsed[0]);
-			buildReadFullWikiButton((ViewGroup) view, locale, hasShortDescription);
+			if (!hasShortDescription || hasOfflineArticle() || !Algorithms.isEmpty(getWikipediaUrl())) {
+				buildReadFullWikiButton((ViewGroup) view, hasShortDescription);
+			}
 		}
 		return hasShortDescription;
 	}
 
-	private void buildReadFullWikiButton(@NonNull ViewGroup container, @Nullable Locale locale,
-	                                     boolean hasShortDescription) {
+	private void buildReadFullWikiButton(@NonNull ViewGroup container, boolean hasShortDescription) {
 		Context context = container.getContext();
 		int activeColor = ColorUtilities.getActiveColor(context, !lightContent);
 
@@ -147,17 +147,10 @@ final class AmenityDescriptionBuilder {
 		textView.setCompoundDrawablesWithIntrinsicBounds(drawable, null, null, null);
 
 		button.setOnClickListener(v -> {
-			if (hasShortDescription && amenity != null && !amenity.getNames(CONTENT, "en").isEmpty()) {
+			if (hasShortDescription && hasOfflineArticle()) {
 				WikipediaDialogFragment.showInstance(mapActivity, amenity, null);
 			} else {
-				String wikipediaUrl = infoBundle.getFilteredInfo().get(WIKIPEDIA);
-				if (Algorithms.isEmpty(wikipediaUrl) && locale != null && amenity != null) {
-					String title = amenity.getName(locale.getLanguage());
-					if (!Algorithms.isEmpty(title)) {
-						wikipediaUrl = "https://" + locale.getLanguage()
-								+ WIKIPEDIA_ORG_WIKI_URL_PART + title.replace(' ', '_');
-					}
-				}
+				String wikipediaUrl = getWikipediaUrl();
 				if (!Algorithms.isEmpty(wikipediaUrl)) {
 					LatLon location = amenity != null && amenity.getLocation() != null
 							? amenity.getLocation() : menuBuilder.getLatLon();
@@ -167,6 +160,15 @@ final class AmenityDescriptionBuilder {
 			}
 		});
 		container.addView(button);
+	}
+
+	private boolean hasOfflineArticle() {
+		return amenity != null && !amenity.getNames(CONTENT, "en").isEmpty();
+	}
+
+	@Nullable
+	private String getWikipediaUrl() {
+		return infoBundle.getFilteredInfo().get(WIKIPEDIA);
 	}
 
 	@Nullable
