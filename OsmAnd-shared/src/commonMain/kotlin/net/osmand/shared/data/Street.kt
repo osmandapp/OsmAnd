@@ -80,6 +80,8 @@ class Street(private val city: City?) : MapObject() {
 
 	fun getCity(): City? = city
 
+	override fun getTransliterationRegion(): String? = city?.getTransliterationRegion() ?: super.getTransliterationRegion()
+
 	fun sortBuildings() {
 		buildings.sortWith { o1, o2 ->
 			val s1 = o1.getName()

@@ -28,16 +28,31 @@ internal object KRegionalTransliteration {
 	}
 
 	private class Rules(
-		private val letters: Map<Char, String>,
+		letters: Map<Char, String>,
 		private val context: (text: String, i: Int, lower: Char) -> String? = { _, _, _ -> null }
 	) {
+		// latin of the Cyrillic block U+0400..U+04FF by code, faster than a map of boxed chars
+		private val table = arrayOfNulls<String>(CYRILLIC_SIZE)
+
+		init {
+			for ((letter, latin) in letters) {
+				require(letter.code - CYRILLIC_START in 0 until CYRILLIC_SIZE) { "not Cyrillic: $letter" }
+				table[letter.code - CYRILLIC_START] = latin
+			}
+		}
+
 		fun apply(text: String): String {
 			val out = StringBuilder(text.length + 8)
 			var unknownFrom = -1
 			for (i in text.indices) {
 				val c = text[i]
 				val lower = c.lowercaseChar()
-				val latin = context(text, i, lower) ?: letters[lower]
+				val code = lower.code - CYRILLIC_START
+				val latin = context(text, i, lower) ?: if (code in 0 until CYRILLIC_SIZE) table[code] else null
+				if (latin == null && c.code < 128 && unknownFrom < 0) {
+					out.append(c) // ASCII stays as it is, as in toLatin
+					continue
+				}
 				if (latin == null) {
 					if (unknownFrom < 0) {
 						unknownFrom = i
@@ -56,6 +71,9 @@ internal object KRegionalTransliteration {
 			return out.toString()
 		}
 	}
+
+	private const val CYRILLIC_START = 0x400
+	private const val CYRILLIC_SIZE = 0x100
 
 	private val COUNTRIES: List<Pair<String, Rules>> = listOf(
 		"bulgaria" to bulgarian(),
