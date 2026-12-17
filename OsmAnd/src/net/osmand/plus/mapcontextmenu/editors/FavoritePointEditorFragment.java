@@ -112,7 +112,8 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			editor = activity.getContextMenu().getFavoritePointEditor();
 		}
 		if (getActivity() instanceof MyPlacesActivity) {
-			editor = new FavoritePointEditor(app);
+			// a recreated fragment has lost the editor My Places gave it
+			dismiss();
 		}
 	}
 
