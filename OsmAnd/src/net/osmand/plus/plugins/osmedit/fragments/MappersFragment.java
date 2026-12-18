@@ -261,8 +261,10 @@ public class MappersFragment extends BaseFullScreenFragment {
 
 	public void refreshContributions() {
 		downloadChangesInfo(result -> {
-			changesInfo = result;
-			checkLastChanges(result);
+			if (result != null) {
+				changesInfo = result;
+				checkLastChanges(result);
+			}
 			if (isAdded()) {
 				fullUpdate();
 			}
@@ -308,26 +310,35 @@ public class MappersFragment extends BaseFullScreenFragment {
 		params.put("name", userName);
 		AndroidNetworkUtils.sendRequestAsync(app, USER_CHANGES_URL, params, "Download object changes list", false, false,
 				(resultJson, error, resultCode) -> {
-					Map<String, Contribution> map = new LinkedHashMap<>();
 					if (!Algorithms.isEmpty(error)) {
 						log.error(error);
 						app.showShortToastMessage(error);
-					} else if (!Algorithms.isEmpty(resultJson)) {
-						try {
-							JSONObject res = new JSONObject(resultJson);
-							JSONObject objectChanges = res.getJSONObject("objectChanges");
-							for (Iterator<String> it = objectChanges.keys(); it.hasNext(); ) {
-								String dateStr = it.next();
-								Date date = DATE_FORMAT.parse(dateStr);
-								int changesCount = objectChanges.optInt(dateStr);
-								map.put(dateStr, new Contribution(date, changesCount));
-							}
-						} catch (JSONException | ParseException e) {
-							log.error(e);
-						}
+						callback.processResult(null);
+					} else {
+						callback.processResult(parseContributions(resultJson));
 					}
-					callback.processResult(map);
 				});
+	}
+
+	@Nullable
+	private Map<String, Contribution> parseContributions(@Nullable String resultJson) {
+		if (Algorithms.isEmpty(resultJson)) {
+			return null;
+		}
+		try {
+			Map<String, Contribution> contributions = new LinkedHashMap<>();
+			JSONObject objectChanges = new JSONObject(resultJson).getJSONObject("objectChanges");
+			for (Iterator<String> it = objectChanges.keys(); it.hasNext(); ) {
+				String dateStr = it.next();
+				Date date = DATE_FORMAT.parse(dateStr);
+				int changesCount = objectChanges.optInt(dateStr);
+				contributions.put(dateStr, new Contribution(date, changesCount));
+			}
+			return contributions;
+		} catch (JSONException | ParseException e) {
+			log.error(e);
+			return null;
+		}
 	}
 
 	private static class Contribution {
