@@ -1,8 +1,10 @@
 package net.osmand.data;
 
+import static net.osmand.data.Amenity.SHORT_DESCRIPTION;
 import static net.osmand.data.SpecialPointType.HOME;
 import static net.osmand.data.SpecialPointType.WORK;
 import static net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME;
+import static net.osmand.shared.gpx.GpxUtilities.OSM_PREFIX;
 import static net.osmand.plus.mapmarkers.ItineraryDataHelper.CREATION_DATE;
 import static net.osmand.plus.mapmarkers.ItineraryDataHelper.VISITED_DATE;
 import static net.osmand.plus.myplaces.favorites.FavoriteGroup.PERSONAL_CATEGORY;
@@ -24,8 +26,10 @@ import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 
 public class FavouritePoint implements LocationPoint, Linkable {
@@ -342,6 +346,21 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		amenityExtensions = extensions;
 	}
 
+	/**
+	 * Short Wikipedia texts saved in the favorite: "short_description" (English), "short_description:de".
+	 */
+	@NonNull
+	public Map<String, String> getShortDescriptions() {
+		Map<String, String> descriptions = new LinkedHashMap<>();
+		for (Map.Entry<String, String> entry : amenityExtensions.entrySet()) {
+			String tag = entry.getKey().replace(OSM_PREFIX, "");
+			if (tag.equals(SHORT_DESCRIPTION) || tag.startsWith(SHORT_DESCRIPTION + ":")) {
+				descriptions.put(tag, entry.getValue());
+			}
+		}
+		return descriptions;
+	}
+
 	public String getCategoryDisplayName(@NonNull Context ctx) {
 		return FavoriteGroup.getDisplayName(ctx, category);
 	}
@@ -545,6 +564,21 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		return point;
 	}
 
+	/**
+	 * Language of the short Wikipedia text to save along with the English one. It is the app language,
+	 * or another language when the favorite has no other text (the web map saves only one).
+	 */
+	@NonNull
+	private String getWikiTextLanguage(@NonNull OsmandApplication app) {
+		String appLang = app.getLanguage();
+		Set<String> tags = getShortDescriptions().keySet();
+		if (tags.isEmpty() || tags.contains(SHORT_DESCRIPTION) || tags.contains(SHORT_DESCRIPTION + ":en")
+				|| tags.contains(SHORT_DESCRIPTION + ":" + appLang)) {
+			return appLang;
+		}
+		return tags.iterator().next().substring(SHORT_DESCRIPTION.length() + 1);
+	}
+
 	public WptPt toWpt(@NonNull Context ctx) {
 		WptPt point = new WptPt();
 		point.setLat(getLatitude());
@@ -561,7 +595,7 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		}
 		Map<String, String> extensions = point.getExtensionsToWrite();
 		OsmandApplication app = (OsmandApplication) ctx.getApplicationContext();
-		extensions.putAll(Amenity.removeWikiContentTags(getAmenityExtensions(), app.getLanguage()));
+		extensions.putAll(Amenity.removeWikiContentTags(getAmenityExtensions(), getWikiTextLanguage(app)));
 		if (isVisible()) {
 			extensions.remove(HIDDEN);
 		} else {
