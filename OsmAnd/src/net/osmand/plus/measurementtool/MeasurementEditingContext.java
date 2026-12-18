@@ -614,6 +614,8 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 	public void trimBefore(int selectedPointPosition) {
 		splitSegments(selectedPointPosition);
 		clearBeforeSegments();
+		// the remaining points go back to before, where trimAfter leaves them too
+		splitSegments(getAfterPoints().size());
 	}
 
 	public void trimAfter(int selectedPointPosition) {
