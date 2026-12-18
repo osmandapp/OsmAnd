@@ -112,7 +112,8 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			editor = activity.getContextMenu().getFavoritePointEditor();
 		}
 		if (getActivity() instanceof MyPlacesActivity) {
-			editor = new FavoritePointEditor(app);
+			// a recreated fragment has no editor: close it with the screens above it
+			getParentFragmentManager().popBackStack(FavoritePointEditor.TAG, FragmentManager.POP_BACK_STACK_INCLUSIVE);
 		}
 	}
 
@@ -614,7 +615,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			fragment.setTargetFragment(targetFragment, 0);
 			fragmentManager.beginTransaction()
 					.add(R.id.fragmentContainer, fragment)
-					.addToBackStack(null)
+					.addToBackStack(FavoritePointEditor.TAG)
 					.commitAllowingStateLoss();
 		}
 	}
