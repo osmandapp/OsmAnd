@@ -6,6 +6,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
@@ -147,20 +148,29 @@ public class FavouriteGroupEditorFragment extends GroupEditorFragment {
 	                                @Nullable PointsGroup pointsGroup,
 	                                @Nullable CategorySelectionListener listener,
 	                                boolean launchPrevIntent) {
-		showInstance(manager, pointsGroup, listener, launchPrevIntent, null);
+		showInstance(manager, pointsGroup, listener, launchPrevIntent, null, null);
 	}
 
+	// a target fragment, unlike a listener of this retained editor, leads to the list recreated after a rotation
 	public static void showInstance(@NonNull FragmentManager manager,
-	                                @Nullable PointsGroup pointsGroup,
-	                                @Nullable CategorySelectionListener listener,
-	                                boolean launchPrevIntent,
-	                                @Nullable String parentFolderPath) {
+	                                @Nullable String parentFolderPath,
+	                                @NonNull Fragment target) {
+		showInstance(manager, null, null, false, parentFolderPath, target);
+	}
+
+	private static void showInstance(@NonNull FragmentManager manager,
+	                                 @Nullable PointsGroup pointsGroup,
+	                                 @Nullable CategorySelectionListener listener,
+	                                 boolean launchPrevIntent,
+	                                 @Nullable String parentFolderPath,
+	                                 @Nullable Fragment target) {
 		if (AndroidUtils.isFragmentCanBeAdded(manager, TAG)) {
 			FavouriteGroupEditorFragment fragment = new FavouriteGroupEditorFragment();
 			fragment.listener = listener;
 			fragment.pointsGroup = pointsGroup;
 			fragment.parentFolderPath = parentFolderPath;
 			fragment.launchPrevIntent = launchPrevIntent;
+			fragment.setTargetFragment(target, 0);
 			fragment.setRetainInstance(true);
 			manager.beginTransaction()
 					.add(R.id.fragmentContainer, fragment, TAG)

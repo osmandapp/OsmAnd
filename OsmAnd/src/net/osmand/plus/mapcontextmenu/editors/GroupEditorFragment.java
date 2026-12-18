@@ -14,6 +14,7 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
@@ -231,8 +232,10 @@ public abstract class GroupEditorFragment extends EditorFragment {
 			addNewGroup();
 		}
 		applyToPointEditor(pointsGroup);
-		if (listener != null) {
-			listener.onCategorySelected(pointsGroup);
+		Fragment target = getTargetFragment();
+		CategorySelectionListener selectionListener = target instanceof CategorySelectionListener l ? l : listener;
+		if (selectionListener != null) {
+			selectionListener.onCategorySelected(pointsGroup);
 		}
 		if (needDismiss) {
 			dismiss();

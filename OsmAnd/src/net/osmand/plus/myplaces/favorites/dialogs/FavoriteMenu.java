@@ -220,8 +220,7 @@ public class FavoriteMenu {
 	}
 
 	public void showFolderOptionsMenu(@NonNull MyPlacesActivity activity, @NonNull View view, @NonNull FavoriteFolder selectedFolder,
-	                                  boolean nightMode, @NonNull CategorySelectionListener selectionListener,
-	                                  @NonNull FavoriteActionListener actionListener,
+	                                  boolean nightMode, @NonNull FavoriteActionListener actionListener,
 	                                  @NonNull BaseFavoriteListFragment fragment) {
 		if (!AndroidUtils.isActivityNotDestroyed(activity)) {
 			return;
@@ -242,7 +241,7 @@ public class FavoriteMenu {
 				.setIcon(uiUtilities.getThemedIcon(R.drawable.ic_action_folder_add_outlined))
 				.setOnClickListener(v -> {
 					FragmentManager manager = activity.getSupportFragmentManager();
-					FavouriteGroupEditorFragment.showInstance(manager, null, selectionListener, false, folderPath);
+					FavouriteGroupEditorFragment.showInstance(manager, folderPath, fragment);
 				})
 				.showTopDivider(true)
 				.create());
@@ -750,7 +749,7 @@ public class FavoriteMenu {
 	}
 
 	public void showFoldersOptionsMenu(@NonNull MyPlacesActivity activity, @NonNull View view, boolean nightMode,
-	                                   @NonNull CategorySelectionListener selectionListener, @NonNull BaseFavoriteListFragment fragment) {
+	                                   @NonNull BaseFavoriteListFragment fragment) {
 		if (!AndroidUtils.isActivityNotDestroyed(activity)) {
 			return;
 		}
@@ -768,7 +767,7 @@ public class FavoriteMenu {
 				.setIcon(uiUtilities.getThemedIcon(R.drawable.ic_action_folder_add_outlined))
 				.setOnClickListener(v -> {
 					FragmentManager manager = activity.getSupportFragmentManager();
-					FavouriteGroupEditorFragment.showInstance(manager, null, selectionListener, false);
+					FavouriteGroupEditorFragment.showInstance(manager, null, fragment);
 				})
 				.showTopDivider(true)
 				.create());
