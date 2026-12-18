@@ -15,6 +15,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import net.osmand.Location
+import net.osmand.data.LatLon
 import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.R
 import net.osmand.plus.auto.NavigationSession
@@ -29,12 +30,16 @@ class LandingScreen(
     private var movingSinceTime = 0L
     private var autoFreeRideStarted = false
 
+    /** No map is downloaded where the car is, so the menu starts with the map downloads. */
+    private var noMapHere = false
+
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onResume(owner: LifecycleOwner) {
                 app.carNavigationSession?.updateCarNavigation(app.locationProvider.lastKnownLocation)
                 movingSinceTime = 0
                 autoFreeRideStarted = false
+                updateNoMapHere(app.locationProvider.lastKnownLocation)
                 app.locationProvider.addLocationListener(this@LandingScreen)
             }
 
@@ -50,6 +55,9 @@ class LandingScreen(
      * so the map is shown without any interaction with the head unit. See issue #25783.
      */
     override fun updateLocation(location: Location?) {
+        if (location != null && !noMapHere && !locationChecked) {
+            app.runInUIThread { updateNoMapHere(location) }
+        }
         if (autoFreeRideStarted || app.routingHelper.isRouteCalculated
             || location == null || !location.hasSpeed() || location.speed < AUTO_FREE_RIDE_MIN_SPEED) {
             movingSinceTime = 0
@@ -61,6 +69,21 @@ class LandingScreen(
         } else if (time - movingSinceTime >= AUTO_FREE_RIDE_DELAY) {
             movingSinceTime = 0
             app.runInUIThread { startFreeRide() }
+        }
+    }
+
+    private var locationChecked = false
+
+    private fun updateNoMapHere(location: Location?) {
+        if (location == null) {
+            return
+        }
+        locationChecked = true
+        val indexes = app.downloadThread.indexes
+        val noMap = !indexes.hasDownloadedMapsAt(LatLon(location.latitude, location.longitude), false)
+        if (noMap != noMapHere) {
+            noMapHere = noMap
+            invalidate()
         }
     }
 
@@ -76,6 +99,9 @@ class LandingScreen(
     override fun getTemplate(): Template {
         val listBuilder = ItemList.Builder()
         val app = app
+        if (noMapHere) {
+            listBuilder.addItem(createDownloadMapsItem())
+        }
         for (category in PlaceCategory.entries) {
             if (category == PlaceCategory.FREE_MODE) {
                 if (app.routingHelper.isRouteCalculated) {
@@ -147,6 +173,16 @@ class LandingScreen(
             .setHeaderAction(Action.APP_ICON)
             .setMapActionStrip(mapActionStripBuilder)
             .setActionStrip(actionStripBuilder.build())
+            .build()
+    }
+
+    private fun createDownloadMapsItem(): Item {
+        val icon = CarIcon.Builder(IconCompat.createWithResource(app, R.drawable.ic_action_import)).build()
+        return Row.Builder()
+            .setTitle(app.getString(R.string.welmode_download_maps))
+            .setImage(icon)
+            .setBrowsable(true)
+            .setOnClickListener { screenManager.push(DownloadMapsScreen(carContext)) }
             .build()
     }
 

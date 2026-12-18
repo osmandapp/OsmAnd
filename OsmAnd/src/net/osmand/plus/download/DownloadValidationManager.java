@@ -44,6 +44,25 @@ public class DownloadValidationManager {
 
 	public boolean isSpaceEnoughForDownload(@NonNull FragmentActivity context, boolean showAlert,
 	                                        IndexItem... items) {
+		String message = getNotEnoughSpaceMessage(items);
+		if (message != null) {
+			if (showAlert) {
+				AlertDialog.Builder builder = new AlertDialog.Builder(context);
+				builder.setMessage(message);
+				builder.setNegativeButton(R.string.shared_string_ok, null);
+				builder.show();
+			}
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * @return the message to show when the items and the downloads in progress don't fit on the device,
+	 * or null when they fit
+	 */
+	@Nullable
+	public String getNotEnoughSpaceMessage(IndexItem... items) {
 		long szChangeLong = 0;
 		long szMaxTempLong = 0;
 		int i = 0;
@@ -68,16 +87,10 @@ public class DownloadValidationManager {
 
 		double availableSpace = downloadThread.getAvailableSpace();
 		if (availableSpace > 0 && (szMaxTemp > availableSpace)) {
-			if (showAlert) {
-				String message = app.getString(R.string.download_files_error_not_enough_space);
-				AlertDialog.Builder builder = new AlertDialog.Builder(context);
-				builder.setMessage(MessageFormat.format(message, i, szChange, availableSpace, szMaxTemp));
-				builder.setNegativeButton(R.string.shared_string_ok, null);
-				builder.show();
-			}
-			return false;
+			String message = app.getString(R.string.download_files_error_not_enough_space);
+			return MessageFormat.format(message, i, szChange, availableSpace, szMaxTemp);
 		}
-		return true;
+		return null;
 	}
 
 	public void startDownload(@NonNull FragmentActivity context, @NonNull IndexItem... items) {
@@ -104,24 +117,43 @@ public class DownloadValidationManager {
 	 */
 	public void startFreeRegionReplace(@NonNull FragmentActivity activity, @NonNull WorldRegion region,
 	                                   @NonNull List<File> filesToDelete, @NonNull IndexItem... items) {
-		FreeVersionMapDownloads freeMaps = downloadThread.getFreeVersionMapDownloads();
-		FreeRegionCheck check = freeMaps.check(items, region);
-		IndexItem[] regionItems = check.isAllFree() ? items : skipOtherRegions(check);
+		IndexItem[] regionItems = getFreeRegionItems(region, items);
 		if (regionItems != null) {
-			downloadFilesCheck_2_Internet(activity, regionItems, validatedItems -> {
-				if (freeMaps.isFreeVersion()) {
-					// the download could not be queued: keep the free region and the maps
-					if (!downloadThread.checkReloadRunning()) {
-						freeMaps.replaceFreeRegion(region, deactivatedFiles -> {
-							List<File> files = new ArrayList<>(deactivatedFiles);
-							files.addAll(filesToDelete);
-							downloadThread.runDownloadFilesWithPendingCleanup(files, validatedItems);
-						});
-					}
-				} else {
-					downloadThread.runDownloadFilesWithPendingCleanup(filesToDelete, validatedItems);
-				}
-			});
+			downloadFilesCheck_2_Internet(activity, regionItems, validatedItems ->
+					replaceFreeRegionAndDownload(region, filesToDelete, validatedItems));
+		}
+	}
+
+	/**
+	 * The items that become free when the region is the free one; the other ones are skipped with a toast.
+	 *
+	 * @return null when none is left
+	 */
+	@Nullable
+	public IndexItem[] getFreeRegionItems(@NonNull WorldRegion region, @NonNull IndexItem... items) {
+		FreeRegionCheck check = downloadThread.getFreeVersionMapDownloads().check(items, region);
+		return check.isAllFree() ? items : skipOtherRegions(check);
+	}
+
+	/**
+	 * Makes the region free and downloads the items, which passed the internet and space checks.
+	 *
+	 * @param filesToDelete deleted after the install too, e.g. the copy the duplicate map warning replaces
+	 */
+	public void replaceFreeRegionAndDownload(@NonNull WorldRegion region, @NonNull List<File> filesToDelete,
+	                                         @NonNull IndexItem... items) {
+		FreeVersionMapDownloads freeMaps = downloadThread.getFreeVersionMapDownloads();
+		if (freeMaps.isFreeVersion()) {
+			// the download could not be queued: keep the free region and the maps
+			if (!downloadThread.checkReloadRunning()) {
+				freeMaps.replaceFreeRegion(region, deactivatedFiles -> {
+					List<File> files = new ArrayList<>(deactivatedFiles);
+					files.addAll(filesToDelete);
+					downloadThread.runDownloadFilesWithPendingCleanup(files, items);
+				});
+			}
+		} else {
+			downloadThread.runDownloadFilesWithPendingCleanup(filesToDelete, items);
 		}
 	}
 
@@ -171,7 +203,7 @@ public class DownloadValidationManager {
 
 	/** @return the free items, or null when none is left */
 	@Nullable
-	private IndexItem[] skipOtherRegions(@NonNull FreeRegionCheck check) {
+	public IndexItem[] skipOtherRegions(@NonNull FreeRegionCheck check) {
 		List<String> names = new ArrayList<>();
 		for (WorldRegion region : check.getOtherRegions()) {
 			names.add(region.getLocaleName());
