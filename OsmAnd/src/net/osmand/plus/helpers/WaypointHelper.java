@@ -369,7 +369,7 @@ public class WaypointHelper {
 			if (pointTypes != null) {
 				for (int pointType : pointTypes) {
 					RouteTypeRule typeRule = reg.quickGetEncodingRule(pointType);
-					AlarmInfo info = AlarmInfo.createAlarmInfo(typeRule, 0, loc);
+					AlarmInfo info = AlarmInfo.createAlarmInfo(typeRule, ro, 0, loc);
 					if (info != null) {
 						if ((info.getType() != SPEED_CAMERA && info.getType() != RED_LIGHT_CAMERA) || showCameras) {
 							return info;

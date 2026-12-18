@@ -20,12 +20,19 @@ import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteTypeRule;
+import net.osmand.binary.RouteDataObject;
 import net.osmand.data.LocationPoint;
 import net.osmand.data.PointDescription;
+import net.osmand.plus.R;
+import net.osmand.util.Algorithms;
 
 public class AlarmInfo implements LocationPoint {
 
+	public static final String ANIMAL_CROSSING_SUBTYPE = "animal_crossing";
+
 	private final AlarmInfoType type;
+	@Nullable
+	private String subType;
 	protected final int locationIndex;
 	private int lastLocationIndex = -1;
 	private int intValue;
@@ -41,6 +48,11 @@ public class AlarmInfo implements LocationPoint {
 	@NonNull
 	public AlarmInfoType getType() {
 		return type;
+	}
+
+	@Nullable
+	public String getSubType() {
+		return subType;
 	}
 
 	public float getFloatValue() {
@@ -96,7 +108,9 @@ public class AlarmInfo implements LocationPoint {
 	}
 
 	@Nullable
-	public static AlarmInfo createAlarmInfo(@NonNull RouteTypeRule ruleType, int locInd, @NonNull Location loc) {
+	public static AlarmInfo createAlarmInfo(@NonNull RouteTypeRule ruleType,
+	                                        @NonNull RouteDataObject road,
+	                                        int locInd, @NonNull Location loc) {
 		AlarmInfo alarmInfo = null;
 		if ("highway".equals(ruleType.getTag())) {
 			if ("speed_camera".equals(ruleType.getValue())) {
@@ -124,6 +138,12 @@ public class AlarmInfo implements LocationPoint {
 			}
 		} else if ("hazard".equals(ruleType.getTag())) {
 			alarmInfo = new AlarmInfo(HAZARD, locInd);
+			String hazard = ruleType.getValue();
+			if (Algorithms.isEmpty(hazard)) {
+				// Generated warning points may inherit the hazard value from the way.
+				hazard = road.getValue("hazard");
+			}
+			alarmInfo.subType = Algorithms.isEmpty(hazard) ? null : hazard;
 		} else if ("railway".equals(ruleType.getTag()) && "level_crossing".equals(ruleType.getValue())) {
 			alarmInfo = new AlarmInfo(RAILWAY, locInd);
 		} else if ("crossing".equals(ruleType.getTag()) && "uncontrolled".equals(ruleType.getValue())) {
@@ -156,9 +176,17 @@ public class AlarmInfo implements LocationPoint {
 		return Integer.MAX_VALUE;
 	}
 
+	@NonNull
+	public String getVisualName(@NonNull Context ctx) {
+		if (type == HAZARD && ANIMAL_CROSSING_SUBTYPE.equals(subType)) {
+			return ctx.getString(R.string.poi_hazard_animal_crossing);
+		}
+		return type.getVisualName(ctx);
+	}
+
 	@Override
 	public PointDescription getPointDescription(@NonNull Context ctx) {
-		return new PointDescription(POINT_TYPE_ALARM, type.getVisualName(ctx));
+		return new PointDescription(POINT_TYPE_ALARM, getVisualName(ctx));
 	}
 
 	@Override
