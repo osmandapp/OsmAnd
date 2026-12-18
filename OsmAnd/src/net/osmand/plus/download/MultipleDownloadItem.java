@@ -167,6 +167,29 @@ public class MultipleDownloadItem extends DownloadItem {
 		return result;
 	}
 
+	/**
+	 * "752.8 MB (13 maps)", without the count for one map: the maps that still need a download, or all of them when every part is on the device.
+	 */
+	@NonNull
+	public String getSizeWithMapsCount(@NonNull Context ctx) {
+		List<DownloadItem> parts = getItemsToDownload();
+		double mb = 0;
+		if (parts.isEmpty()) {
+			parts = items;
+			mb = getArchiveSizeMB();
+		} else {
+			for (DownloadItem item : parts) {
+				mb += item.getSizeToDownloadInMb();
+			}
+		}
+		String size = ctx.getString(R.string.file_size_in_mb, mb);
+		if (parts.size() < 2) {
+			return size;
+		}
+		String count = ctx.getString(R.string.maps_count, parts.size());
+		return ctx.getString(R.string.ltr_or_rtl_combine_via_space, size, "(" + count + ")");
+	}
+
 	@Nullable
 	public static IndexItem getIndexItem(@NonNull DownloadItem obj) {
 		if (obj instanceof IndexItem) {
