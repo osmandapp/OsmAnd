@@ -317,14 +317,16 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 				}
 			}
 			Collections.sort(points, (p1, p2) -> {
-				if (p1.isVisible() && p2.isVisible() || !p1.isVisible() && !p2.isVisible()) {
+				boolean visible1 = app.getFavoriteFolderVisibility().isShown(p1);
+				boolean visible2 = app.getFavoriteFolderVisibility().isShown(p2);
+				if (visible1 == visible2) {
 					int d1 = (int) (MapUtils.getDistance(p1.getLatitude(), p1.getLongitude(),
 							location.getLatitude(), location.getLongitude()));
 					int d2 = (int) (MapUtils.getDistance(p2.getLatitude(), p2.getLongitude(),
 							location.getLatitude(), location.getLongitude()));
 					return Integer.compare(d1, d2);
 				} else {
-					return (p1.isVisible() == p2.isVisible()) ? 0 : (p1.isVisible() ? -1 : 1);
+					return visible1 ? -1 : 1;
 				}
 			});
 			notifyDataSetChanged();
@@ -413,7 +415,7 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 					view = (LinearLayout) convertView;
 				}
 				if (point != null) {
-					boolean visible = point.isVisible();
+					boolean visible = app.getFavoriteFolderVisibility().isShown(point);
 					ImageView imageView = view.findViewById(R.id.imageView);
 					TextView title = view.findViewById(R.id.title);
 					TextView subtitle = view.findViewById(R.id.subtitle);

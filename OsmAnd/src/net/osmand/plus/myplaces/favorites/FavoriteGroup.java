@@ -97,6 +97,10 @@ public class FavoriteGroup {
 		this.color = color;
 	}
 
+	/**
+	 * The user's own "Show on map" choice for this folder, which the favorites file keeps. Favorites of the folder are
+	 * shown only when all parent folders are shown too: use {@link FavoriteFolderVisibility#isVisible(String)} for that.
+	 */
 	public boolean isVisible() {
 		return visible;
 	}
@@ -254,7 +258,7 @@ public class FavoriteGroup {
 			favoriteGroup.points.add(FavouritePoint.fromWpt(point));
 		}
 		if (!Algorithms.isEmpty(favoriteGroup.points)) {
-			favoriteGroup.visible = favoriteGroup.points.get(0).isVisible();
+			favoriteGroup.visible = favoriteGroup.points.stream().anyMatch(FavouritePoint::isVisible);
 		}
 		return favoriteGroup;
 	}

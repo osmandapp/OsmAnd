@@ -1049,7 +1049,10 @@ public class OsmandAidlApi {
 			color = DefaultColors.valueOf(colorTag);
 		}
 		FavoriteGroup group = favoritesHelper.addFavoriteGroup(name, color);
-		group.setVisible(visible);
+		if (!visible) {
+			favoritesHelper.updateGroupVisibility(group, false, false);
+		}
+		refreshMap();
 
 		return true;
 	}
@@ -1073,8 +1076,9 @@ public class OsmandAidlApi {
 			int color = Algorithms.isEmpty(colorTag) ? 0 : DefaultColors.valueOf(colorTag);
 
 			favoritesHelper.updateGroupColor(group, color, true, false);
-			favoritesHelper.updateGroupVisibility(group, visible, false);
+			// Rename first: showing a folder shows its parents, and those of the new path are meant.
 			favoritesHelper.updateGroupName(group, newGroupName, false);
+			favoritesHelper.updateGroupVisibility(group, visible, false);
 
 			favoritesHelper.saveCurrentPointsIntoFile(true);
 			return true;
