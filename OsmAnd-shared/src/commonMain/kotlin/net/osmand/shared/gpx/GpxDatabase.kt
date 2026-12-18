@@ -12,10 +12,22 @@ import net.osmand.shared.gpx.GpxParameter.*
 import net.osmand.shared.io.KFile
 import net.osmand.shared.routing.ColoringType
 import net.osmand.shared.util.DbUtils
+import net.osmand.shared.util.KLock
 import net.osmand.shared.util.LoggerFactory
 import net.osmand.shared.util.PlatformUtil
+import net.osmand.shared.util.synchronized
+import kotlin.concurrent.Volatile
 
-class GpxDatabase {
+class GpxDatabase(private val dbName: String) {
+
+	private val schemaLock = KLock()
+
+	@Volatile
+	private var schemaState = SchemaState.UNCHECKED
+
+	constructor() : this(DB_NAME)
+
+	private enum class SchemaState { UNCHECKED, READY, REPAIR_FAILED }
 
 	companion object {
 		val log = LoggerFactory.getLogger("GpxDatabase")
@@ -85,25 +97,68 @@ class GpxDatabase {
 	}
 
 	fun openConnection(readonly: Boolean): SQLiteConnection? {
-		var conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly)
-		if (conn == null) return null
+		// The repair is tried once per process, its queries would fail on the columns that are missing
+		if (schemaState == SchemaState.REPAIR_FAILED) {
+			return null
+		}
+		val conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(dbName, readonly) ?: return null
+		if (schemaState == SchemaState.READY && conn.getVersion() >= DB_VERSION) {
+			return conn
+		}
+		// Other threads wait here until the tables and columns they are about to query exist
+		return synchronized(schemaLock) { updateSchemaIfNeeded(conn, readonly) }
+	}
 
-		if (conn.getVersion() < DB_VERSION) {
+	private fun updateSchemaIfNeeded(connection: SQLiteConnection, readonly: Boolean): SQLiteConnection? {
+		if (schemaState == SchemaState.REPAIR_FAILED) {
+			connection.close()
+			return null
+		}
+		val upgradeNeeded = connection.getVersion() < DB_VERSION
+		val repairNeeded = !upgradeNeeded && schemaState == SchemaState.UNCHECKED && isSchemaIncomplete(connection)
+		var conn = connection
+		if (upgradeNeeded || repairNeeded) {
 			if (readonly) {
 				conn.close()
-				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false)
+				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(dbName, false) ?: return null
 			}
-			if (conn == null) return null
-			val version = conn.getVersion()
-			conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
-			if (version == 0) {
-				GpxDbUtils.onCreate(conn)
-			} else {
-				GpxDbUtils.onUpgrade(this, conn, version, DB_VERSION)
+			if (upgradeNeeded) {
+				val version = conn.getVersion()
+				conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
+				if (version == 0) {
+					GpxDbUtils.onCreate(conn)
+				} else {
+					GpxDbUtils.onUpgrade(this, conn, version, DB_VERSION)
+				}
+				//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
+			} else if (!repairSchema(conn)) {
+				schemaState = SchemaState.REPAIR_FAILED
+				conn.close()
+				return null
 			}
-			//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
 		}
+		schemaState = SchemaState.READY
 		return conn
+	}
+
+	private fun isSchemaIncomplete(conn: SQLiteConnection): Boolean {
+		return try {
+			GpxDbUtils.hasMissingColumns(conn) || GpxDbUtils.hasOutdatedAppearanceTriggers(conn)
+		} catch (e: Exception) {
+			// The repair changes nothing in a complete schema and reports whether it can be used
+			log.error("Failed to check GPX database schema", e)
+			true
+		}
+	}
+
+	private fun repairSchema(conn: SQLiteConnection): Boolean {
+		return try {
+			GpxDbUtils.repairSchema(conn)
+			true
+		} catch (e: Exception) {
+			log.error("Failed to repair GPX database schema", e)
+			false
+		}
 	}
 
 	fun updateDataItem(item: DataItem): Boolean {
