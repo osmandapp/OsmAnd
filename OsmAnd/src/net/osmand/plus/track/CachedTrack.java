@@ -100,12 +100,13 @@ public class CachedTrack {
 	@NonNull
 	public List<TrkSegment> getTrackSegments(@Nullable GradientScaleType scaleType,
 	                                         @Nullable GradientScaleType outlineScaleType,
-	                                         @NonNull String paletteName) {
+	                                         @NonNull String paletteName,
+	                                         @Nullable String pointTag) {
 		if (selectedGpxFile.isFiltering()) {
 			return Collections.emptyList();
 		}
 		boolean cleared = clearOutdatedCache() | clearOutdatedColors();
-		String trackId = scaleType + "_" + paletteName + "_" + outlineScaleType;
+		String trackId = scaleType + "_" + paletteName + "_" + outlineScaleType + "_" + pointTag;
 		List<TrkSegment> segments = nonSimplifiedSegmentsCache.get(trackId);
 
 		if (shouldUpdateSegments(segments, cleared)) {
@@ -119,9 +120,9 @@ public class CachedTrack {
 				}
 			}
 			RouteColorize colorization = scaleType != null
-					? createGpxColorization(scaleType, paletteName, analysis) : null;
+					? createGpxColorization(scaleType, paletteName, analysis, pointTag) : null;
 			RouteColorize outlineColorization = outlineScaleType != null
-					? createGpxColorization(outlineScaleType, paletteName, analysis) : null;
+					? createGpxColorization(outlineScaleType, paletteName, analysis, null) : null;
 
 			Pair<GradientScaleType, List<RouteColorizationPoint>> lineColors = null;
 			Pair<GradientScaleType, List<RouteColorizationPoint>> outlineColors = null;
@@ -142,12 +143,13 @@ public class CachedTrack {
 	@NonNull
 	public List<TrkSegment> getSimplifiedTrackSegments(int zoom,
 	                                                   @NonNull GradientScaleType scaleType,
-	                                                   @NonNull String paletteName) {
+	                                                   @NonNull String paletteName,
+	                                                   @Nullable String pointTag) {
 		if (selectedGpxFile.isFiltering()) {
 			return Collections.emptyList();
 		}
 		boolean cleared = clearOutdatedCache() | clearOutdatedColors();
-		String trackId = zoom + "_" + scaleType + "_" + paletteName;
+		String trackId = zoom + "_" + scaleType + "_" + paletteName + "_" + pointTag;
 		List<TrkSegment> segments = simplifiedSegmentsCache.get(trackId);
 
 		if (shouldUpdateSegments(segments, cleared)) {
@@ -157,7 +159,7 @@ public class CachedTrack {
 				selectedGpxFile.requestFullTrackAnalysisToDisplay(app);
 				return selectedGpxFile.getPointsToDisplay();
 			}
-			RouteColorize colorization = createGpxColorization(scaleType, paletteName, analysis);
+			RouteColorize colorization = createGpxColorization(scaleType, paletteName, analysis, pointTag);
 			List<RouteColorizationPoint> colorsOfPoints = colorization.getSimplifiedResult(zoom);
 			segments = buildAndUpdateSegments(segments, Pair.create(scaleType, colorsOfPoints), null);
 			simplifiedSegmentsCache.put(trackId, segments);
@@ -224,7 +226,8 @@ public class CachedTrack {
 	@NonNull
 	private RouteColorize createGpxColorization(@NonNull GradientScaleType scaleType,
 	                                           @NonNull String gradientPalette,
-	                                           @NonNull GpxTrackAnalysis trackAnalysis) {
+	                                           @NonNull GpxTrackAnalysis trackAnalysis,
+	                                           @Nullable String pointTag) {
 		GpxFile gpxFile = selectedGpxFile.getGpxFileToDisplay();
 		ColorizationType colorizationType = scaleType.toColorizationType();
 		GradientPaletteCategory category = scaleType.toPaletteCategory();
@@ -232,13 +235,15 @@ public class CachedTrack {
 		boolean fixedValues = false;
 		ColorPalette colorPalette = null;
 
-		PaletteItem item = app.getPaletteRepository().findPaletteItem(category.getId(), gradientPalette);
+		// a point value has a palette of its own only if one is named by its attribute, else it is split into groups
+		String paletteName = pointTag != null ? GradientPaletteCategory.Companion.pointValuePaletteName(pointTag) : gradientPalette;
+		PaletteItem item = app.getPaletteRepository().findPaletteItem(category.getId(), paletteName);
 		if (item instanceof PaletteItem.Gradient gradient) {
 			fixedValues = gradient.isFixed();
 			colorPalette = gradient.getColorPalette();
 		}
 
-		return new RouteColorize(gpxFile, trackAnalysis, colorizationType, colorPalette, profileSpeed, fixedValues);
+		return new RouteColorize(gpxFile, trackAnalysis, colorizationType, pointTag, colorPalette, profileSpeed, fixedValues);
 	}
 
 	@NonNull
@@ -319,6 +324,9 @@ public class CachedTrack {
 	}
 
 	public boolean isColoringTypeAvailable(@NonNull ColoringType coloringType, @Nullable String routeInfoAttribute) {
+		if (coloringType.isPointValue()) {
+			return isAvailableForDrawingTrack(app, new ColoringStyle(coloringType, routeInfoAttribute), selectedGpxFile);
+		}
 		if (params.modifiedTime() != selectedGpxFile.getGpxFileToDisplay().getModifiedTime() || availableColoringTypes == null) {
 			availableColoringTypes = listAvailableColoringTypes();
 		}
@@ -337,7 +345,7 @@ public class CachedTrack {
 	private Set<String> listAvailableStaticColoringTypes() {
 		Set<String> availableStaticTypes = new HashSet<>();
 		for (ColoringType coloringType : ColoringType.Companion.valuesOf(ColoringPurpose.TRACK)) {
-			if (!coloringType.isRouteInfoAttribute()
+			if (!coloringType.hasAttribute()
 					&& isAvailableForDrawingTrack(app, new ColoringStyle(coloringType), selectedGpxFile)) {
 				availableStaticTypes.add(coloringType.getName(null));
 			}

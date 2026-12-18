@@ -154,6 +154,15 @@ enum class GradientFileType(
 		supportsNoData = false
 	),
 
+	POINT_VALUE_FIXED(
+		filePrefix = "route_value_",
+		category = GradientPaletteCategory.POINT_VALUE,
+		rangeType = GradientRangeType.FIXED_VALUES,
+		baseUnits = NoUnit,
+		displayUnitsType = MeasureUnitType.NONE,
+		defaultDisplayValues = listOf(0f, 100f)
+	),
+
 	// --- Weather (Prefix: weather_*) ---
 
 	WEATHER(

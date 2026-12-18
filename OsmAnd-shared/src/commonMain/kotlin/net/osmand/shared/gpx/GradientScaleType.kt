@@ -27,6 +27,12 @@ enum class GradientScaleType(
 		"gradient_slope_color",
 		"shared_string_slope",
 		"ic_action_altitude_ascent"
+	),
+	POINT_VALUE(
+		"point_value",
+		"gradient_point_value_color",
+		"shared_string_value",
+		"ic_action_sensor_heart_rate_outlined"
 	);
 
 	fun getHumanString(): String = Localization.getString(resId)
@@ -36,7 +42,7 @@ enum class GradientScaleType(
 			SPEED -> RouteColorize.ColorizationType.SPEED
 			ALTITUDE -> RouteColorize.ColorizationType.ELEVATION
 			SLOPE -> RouteColorize.ColorizationType.SLOPE
-			else -> RouteColorize.ColorizationType.NONE
+			POINT_VALUE -> RouteColorize.ColorizationType.POINT_VALUE
 		}
 	}
 
@@ -45,6 +51,7 @@ enum class GradientScaleType(
 			SPEED -> GradientPaletteCategory.SPEED
 			ALTITUDE -> GradientPaletteCategory.ALTITUDE
 			SLOPE -> GradientPaletteCategory.SLOPE
+			POINT_VALUE -> GradientPaletteCategory.POINT_VALUE
 		}
 	}
 

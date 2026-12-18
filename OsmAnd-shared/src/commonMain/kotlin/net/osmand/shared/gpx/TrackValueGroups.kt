@@ -74,6 +74,8 @@ class TrackValueGroups private constructor(
 
 	companion object {
 		const val RANGE_GROUPS = 5
+		/** Values are averaged over 150 m, as slope for the track colored on the map; 20 m is too noisy for groups. */
+		const val SMOOTH_WINDOW_METERS = 150f
 		const val MIN_RUN_SHARE = 0.01f
 		private const val SLOPE_STEP = 4.0
 		private const val SLOPE_LIMIT = 20.0

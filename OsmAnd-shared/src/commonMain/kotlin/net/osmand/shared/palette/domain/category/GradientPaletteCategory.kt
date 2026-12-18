@@ -40,6 +40,13 @@ enum class GradientPaletteCategory(
 		editable = true
 	),
 
+	/** Values recorded with the points (sensors, OBD): a palette is named by the attribute ([pointValuePaletteName]). */
+	POINT_VALUE(
+		id = "point_value",
+		nameResId = "shared_string_value",
+		measureUnitType = MeasureUnitType.NONE
+	),
+
 	// --- Terrain / Map Data ---
 
 	TERRAIN_ALTITUDE(
@@ -103,5 +110,8 @@ enum class GradientPaletteCategory(
 		private val map = entries.associateBy(GradientPaletteCategory::id)
 
 		fun fromKey(key: String) = map[key]
+
+		/** The palette of a point value tag, e.g. "gpxtpx:hr" -> "hr" (file route_value_hr.txt). */
+		fun pointValuePaletteName(tag: String): String = tag.substringAfterLast(':')
 	}
 }

@@ -375,6 +375,12 @@ class GpxTrackAnalysis {
 		return hasElevationMetricsInGpx || hasElevationData() || isElevationSpecified()
 	}
 
+	/**
+	 * Whether the track can be colored by the point value [tag]. A summary read from the database has no
+	 * point attributes: then the value is taken as present, the track falls back to gray where it is not.
+	 */
+	fun isPointValueAvailable(tag: String): Boolean = availableAttributes.isEmpty() || hasData(tag)
+
 	fun hasData(tag: String): Boolean {
 		if (tag == PointAttributes.SENSOR_TAG_TEMPERATURE) {
 			return availableAttributes.any { it == PointAttributes.SENSOR_TAG_TEMPERATURE_W || it == PointAttributes.SENSOR_TAG_TEMPERATURE_A }

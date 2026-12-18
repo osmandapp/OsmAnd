@@ -314,7 +314,7 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		val ys = DoubleArray(n) { dataSet.getEntryForIndex(it).y.toDouble() }
 		val divX = dataSet.divX
 		// recorded values are noisy: without averaging, groups break into hundreds of thin stripes
-		val window = if (axisType == GPXDataSetAxisType.DISTANCE && divX > 0) SMOOTH_WINDOW_METERS / divX else 0f
+		val window = if (axisType == GPXDataSetAxisType.DISTANCE && divX > 0) TrackValueGroups.SMOOTH_WINDOW_METERS / divX else 0f
 		val groups = if (type == GPXDataSetType.SLOPE) {
 			TrackValueGroups.slope(xs, ys, window)
 		} else {
@@ -357,11 +357,14 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	/** Colors the track on the map by the selected chip until [restoreMapColoring]. */
 	fun applyMapColoring(gpxFile: GpxFile?) {
 		val stat = selectedStatistics()
-		val coloringType = when (selectedNumericType()) {
-			GPXDataSetType.SLOPE -> ColoringType.SLOPE
-			GPXDataSetType.SPEED -> ColoringType.SPEED
-			GPXDataSetType.ALTITUDE -> ColoringType.ALTITUDE
-			else -> if (stat != null) ColoringType.ATTRIBUTE else null
+		val numericType = selectedNumericType()
+		val coloringType = when {
+			numericType == GPXDataSetType.SLOPE -> ColoringType.SLOPE
+			numericType == GPXDataSetType.SPEED -> ColoringType.SPEED
+			numericType == GPXDataSetType.ALTITUDE -> ColoringType.ALTITUDE
+			numericType?.isPointValue == true -> ColoringType.POINT_VALUE
+			stat != null -> ColoringType.ATTRIBUTE
+			else -> null
 		}
 		val path = gpxFile?.path
 		if (coloringType == null || !isMapColoringAvailable()) {
@@ -378,7 +381,10 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 			drawInfoPath = path
 		}
 		info.setColoringType(coloringType)
-		if (stat != null) {
+		if (numericType?.isPointValue == true) {
+			info.setRouteInfoAttribute(ColoringType.getPointValueName(numericType.dataKey))
+			info.highlightedRouteInfoValue = null
+		} else if (stat != null) {
 			info.setRouteInfoAttribute(RouteStatisticsHelper.ROUTE_INFO_PREFIX + stat.name)
 			info.highlightedRouteInfoValue = pinnedValue
 		} else {
@@ -408,8 +414,6 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		private const val NONE_ID = "none"
 		private const val NUMERIC_PREFIX = "y_"
 		private const val FILL_ALPHA = 191
-		// values are averaged over 150 m, as slope for the track colored on the map; 20 m is too noisy for groups
-		private const val SMOOTH_WINDOW_METERS = 150f
 		private val DIMMED_COLOR = Color.argb(110, 160, 160, 168)
 		private val NUMERIC_ORDER = listOf(GPXDataSetType.SLOPE, GPXDataSetType.SPEED, GPXDataSetType.SENSOR_HEART_RATE, GPXDataSetType.ALTITUDE)
 	}

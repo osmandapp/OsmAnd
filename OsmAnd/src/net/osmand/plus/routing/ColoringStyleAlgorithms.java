@@ -56,6 +56,11 @@ public class ColoringStyleAlgorithms {
 	                                                 @NonNull SelectedGpxFile selectedGpxFile) {
 		ColoringType coloringType = coloringStyle.getType();
 		String attributeName = coloringStyle.getRouteInfoAttribute();
+		if (coloringType.isPointValue()) {
+			String tag = ColoringType.Companion.getPointValueTag(attributeName);
+			GpxTrackAnalysis analysis = selectedGpxFile.getTrackSummaryAnalysisToDisplay(app);
+			return tag != null && analysis != null && analysis.isPointValueAvailable(tag);
+		}
 		if (coloringType.isGradient()) {
 			GradientScaleType scaleType = coloringType.toGradientScaleType();
 			GpxTrackAnalysis analysis = selectedGpxFile.getTrackSummaryAnalysisToDisplay(app);
@@ -82,7 +87,8 @@ public class ColoringStyleAlgorithms {
 	                                                @NonNull ColoringStyle coloringStyle,
 	                                                boolean useForRoute) {
 		ColoringType coloringType = coloringStyle.getType();
-		if ((coloringType.isRouteInfoAttribute() && useForRoute) || coloringType == ColoringType.SLOPE) {
+		if ((coloringType.isRouteInfoAttribute() && useForRoute) || coloringType == ColoringType.SLOPE
+				|| coloringType.isPointValue()) {
 			return InAppPurchaseUtils.isColoringTypeAvailable(app);
 		}
 		return true;

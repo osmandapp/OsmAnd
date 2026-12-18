@@ -7,6 +7,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.shared.routing.ColoringType;
 import net.osmand.shared.util.Localization;
@@ -39,7 +40,7 @@ public class ColoringStyle {
 
 	@Nullable
 	public String getId() {
-		if (coloringType.isRouteInfoAttribute()) {
+		if (coloringType.hasAttribute()) {
 			return Algorithms.isEmpty(routeInfoAttribute) ? null : routeInfoAttribute;
 		}
 		return coloringType.getId();
@@ -57,9 +58,20 @@ public class ColoringStyle {
 
 	@NonNull
 	public String toHumanString(@NonNull Context context) {
+		if (coloringType.isPointValue()) {
+			return getPointValueName(context);
+		}
 		return coloringType == ColoringType.ATTRIBUTE
 				? getRouteInfoAttributeName(context)
 				: Localization.INSTANCE.getString(coloringType.getTitleId());
+	}
+
+	/** The name of the chart of the same value, so a new sensor or OBD value needs no strings of its own here. */
+	@NonNull
+	private String getPointValueName(@NonNull Context context) {
+		String tag = ColoringType.Companion.getPointValueTag(routeInfoAttribute);
+		GPXDataSetType dataSetType = tag != null ? GPXDataSetType.getByPointTag(tag) : null;
+		return dataSetType != null ? dataSetType.getName(context) : Algorithms.isEmpty(tag) ? "" : tag;
 	}
 
 	@NonNull

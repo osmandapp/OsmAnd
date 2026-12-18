@@ -11,6 +11,7 @@ import android.content.Context;
 import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
 import net.osmand.plus.OsmandApplication;
@@ -72,6 +73,22 @@ public enum GPXDataSetType {
 
 	public String getName(@NonNull Context ctx) {
 		return ctx.getString(titleId);
+	}
+
+	/** A value recorded with the points (sensors, OBD) rather than calculated from the track: it can color the track. */
+	public boolean isPointValue() {
+		return typeGroup != GpxDataSetTypeGroup.GENERAL;
+	}
+
+	/** The chart type of the point value [tag]; the first one, as several types can show the same value. */
+	@Nullable
+	public static GPXDataSetType getByPointTag(@NonNull String tag) {
+		for (GPXDataSetType type : values()) {
+			if (type.isPointValue() && type.dataKey.equals(tag)) {
+				return type;
+			}
+		}
+		return null;
 	}
 
 	@StringRes

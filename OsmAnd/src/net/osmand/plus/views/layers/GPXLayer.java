@@ -902,7 +902,8 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 				}
 
 				List<TrkSegment> segments = scaleType != null
-						? getCachedSegments(selectedGpxFile, scaleType, gradientColorPalette, false)
+						? getCachedSegments(selectedGpxFile, scaleType, gradientColorPalette,
+								ColoringType.Companion.getPointValueTag(coloringTypeName), false)
 						: selectedGpxFile.getPointsToDisplay();
 				for (TrkSegment segment : segments) {
 					if (segment.getRenderer() instanceof RenderableSegment renderableSegment) {
@@ -1335,6 +1336,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 		ColoringType coloringType = ColoringType.Companion.requireValueOf(ColoringPurpose.TRACK, coloringTypeName);
 		String colorPalette = appearanceHelper.getTrackGradientPalette(gpxFile, gpxItem, dirItem, selected);
 		String routeIndoAttribute = ColoringType.Companion.getRouteInfoAttribute(coloringTypeName);
+		String pointTag = ColoringType.Companion.getPointValueTag(coloringTypeName);
 
 		Track3DStyle track3DStyle = appearanceHelper.getTrack3DStyle(gpxFile, gpxItem, dirItem, selected);
 		ColoringType outlineColoringType = ColoringType.Companion.valueOf(track3DStyle.getWallColorType());
@@ -1363,9 +1365,9 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 		List<TrkSegment> segments = new ArrayList<>();
 		if (gradient) {
 			if (hasMapRenderer) {
-				segments.addAll(getCachedSegments(selectedGpxFile, scaleType, outlineScaleType, colorPalette));
+				segments.addAll(getCachedSegments(selectedGpxFile, scaleType, outlineScaleType, colorPalette, pointTag));
 			} else {
-				segments.addAll(getCachedSegments(selectedGpxFile, scaleType, colorPalette, true));
+				segments.addAll(getCachedSegments(selectedGpxFile, scaleType, colorPalette, pointTag, true));
 			}
 		} else if (coloringType.isTrackSolid() || coloringType.isRouteInfoAttribute()) {
 			segments.addAll(selectedGpxFile.getPointsToDisplay());
@@ -1493,19 +1495,19 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private List<TrkSegment> getCachedSegments(@NonNull SelectedGpxFile selectedGpxFile,
 	                                           @Nullable GradientScaleType scaleType,
 	                                           @Nullable GradientScaleType outlineScaleType,
-	                                           @NonNull String palette) {
+	                                           @NonNull String palette, @Nullable String pointTag) {
 		CachedTrack cachedTrack = getCachedTrack(selectedGpxFile);
-		return cachedTrack.getTrackSegments(scaleType, outlineScaleType, palette);
+		return cachedTrack.getTrackSegments(scaleType, outlineScaleType, palette, pointTag);
 	}
 
 	@NonNull
 	private List<TrkSegment> getCachedSegments(@NonNull SelectedGpxFile selectedGpxFile,
 	                                           @NonNull GradientScaleType scaleType,
-	                                           @NonNull String palette, boolean simplify) {
+	                                           @NonNull String palette, @Nullable String pointTag, boolean simplify) {
 		CachedTrack cachedTrack = getCachedTrack(selectedGpxFile);
 		return simplify
-				? cachedTrack.getSimplifiedTrackSegments(view.getZoom(), scaleType, palette)
-				: cachedTrack.getTrackSegments(scaleType, null, palette);
+				? cachedTrack.getSimplifiedTrackSegments(view.getZoom(), scaleType, palette, pointTag)
+				: cachedTrack.getTrackSegments(scaleType, null, palette, pointTag);
 	}
 
 	private float getTrackWidth(String width, float defaultTrackWidth) {
