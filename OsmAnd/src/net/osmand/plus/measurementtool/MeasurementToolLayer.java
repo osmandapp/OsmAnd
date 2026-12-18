@@ -506,6 +506,13 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 			} else if (hasMapRenderer && selectedPointMarker != null) {
 				selectedPointMarker.setIsHidden(true);
 			}
+			LatLon highlightedPoint = trackChartPoints != null ? trackChartPoints.getHighlightedPoint() : null;
+			if (!hasMapRenderer && highlightedPoint != null) {
+				// Drawn over the buffer image, so it stays above favorites and other icons
+				canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
+				chartPointsHelper.drawHighlightedPoint(highlightedPoint, canvas, tb);
+				canvas.rotate(tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
+			}
 		} else if (hasMapRenderer) {
 			resetBeforeAfterRenderer();
 			clearActivePointsCollection();
@@ -662,10 +669,6 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 	private void drawTrackChartPoints(@Nullable TrackChartPoints trackChartPoints,
 	                                  @NonNull Canvas canvas, @NonNull RotatedTileBox tileBox) {
 		if (trackChartPoints != null) {
-			LatLon highlightedPoint = trackChartPoints.getHighlightedPoint();
-			if (highlightedPoint != null) {
-				chartPointsHelper.drawHighlightedPoint(highlightedPoint, canvas, tileBox);
-			}
 			List<LatLon> xAxisPoint = trackChartPoints.getXAxisPoints();
 			if (!Algorithms.isEmpty(xAxisPoint)) {
 				chartPointsHelper.drawXAxisPoints(xAxisPoint, lineAttrs.defaultColor, canvas, tileBox);
