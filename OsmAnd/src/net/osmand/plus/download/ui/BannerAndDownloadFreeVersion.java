@@ -20,6 +20,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.base.BasicProgressAsyncTask;
 import net.osmand.plus.download.DownloadActivity;
+import net.osmand.plus.download.DownloadQueueProgress;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.utils.AndroidUtils;
 
@@ -108,9 +109,17 @@ public class BannerAndDownloadFreeVersion {
 
 			String message = progressTask.getDescription();
 			boolean indeterminate = progressTask.isIndeterminate();
+			DownloadQueueProgress queueProgress = activity.getDownloadThread().getQueueProgress();
 			if (progressBar != null && leftTextView != null && rightTextView != null) {
 				progressBar.setIndeterminate(indeterminate);
-				if (indeterminate) {
+				if (queueProgress.isMultiple()) {
+					// one bar for the whole queue, the current file is shown in its own row
+					int percent = (int) queueProgress.getPercent();
+					progressBar.setIndeterminate(false);
+					progressBar.setProgress(percent);
+					leftTextView.setText(message + "\n" + queueProgress.getSummary(activity.getApp()));
+					rightTextView.setText(percent + "%");
+				} else if (indeterminate) {
 					leftTextView.setText(message);
 					rightTextView.setText(null);
 				} else {
