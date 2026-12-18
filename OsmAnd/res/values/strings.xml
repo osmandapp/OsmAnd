@@ -11,6 +11,8 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="media_export_to_gpx">Export to GPX</string>
+	<string name="media_locations_export_empty">None of the selected files has a location.</string>
 	<string name="copy_poi">Copy POI</string>
 	<string name="paste_poi">Paste POI</string>
 	<string name="poi_copied_paste_hint">POI copied. Long-press another place on the map and choose \"Paste POI\".</string>

@@ -14,6 +14,7 @@ import net.osmand.plus.gallery.model.MediaHolder
 import net.osmand.plus.myplaces.favorites.FavoritesListener
 import net.osmand.plus.plugins.PluginsHelper
 import net.osmand.plus.plugins.audionotes.AudioVideoNotesPlugin
+import net.osmand.plus.track.helpers.GpxSelectionHelper.SelectedGpxFilesListener
 import net.osmand.shared.media.domain.MediaItem
 
 class MediaLibraryRepository(private val app: OsmandApplication) {
@@ -37,19 +38,24 @@ class MediaLibraryRepository(private val app: OsmandApplication) {
 	}
 	private val recordingsListener = AudioVideoNotesPlugin.RecordingsListener { refresh(); false }
 	private val attachmentsListener: (Set<GalleryKey>) -> Unit = { refresh() }
+	// Media attached to points of visible tracks is part of the library
+	private val selectedTracksListener = SelectedGpxFilesListener { refresh() }
 	private var metadataUpdatePending = false
 	private val metadataUpdate = Runnable { metadataUpdatePending = false; publish() }
 
-	fun subscribe(listener: (List<MediaLibraryEntry>) -> Unit) {
+	/** Returns true when this is the first subscriber, for which a scan is started. */
+	fun subscribe(listener: (List<MediaLibraryEntry>) -> Unit): Boolean {
 		val first = listeners.isEmpty()
 		listeners.add(listener)
 		if (first) {
 			app.favoritesHelper.addListener(favoritesListener)
 			plugin?.addRecordingsListener(recordingsListener)
 			app.galleryHelper.addAttachedMediaChangeListener(attachmentsListener)
+			app.selectedGpxHelper.addSelectedFilesListener(selectedTracksListener)
 			refresh()
 		}
 		if (hasSnapshot) listener(snapshot())
+		return first
 	}
 
 	fun unsubscribe(listener: (List<MediaLibraryEntry>) -> Unit) {
@@ -57,6 +63,7 @@ class MediaLibraryRepository(private val app: OsmandApplication) {
 		app.favoritesHelper.removeListener(favoritesListener)
 		plugin?.removeRecordingsListener(recordingsListener)
 		app.galleryHelper.removeAttachedMediaChangeListener(attachmentsListener)
+		app.selectedGpxHelper.removeSelectedFilesListener(selectedTracksListener)
 		cancelMetadataRequest()
 	}
 
