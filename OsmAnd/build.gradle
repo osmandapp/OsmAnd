@@ -261,6 +261,8 @@ tasks.register('kxml2WithoutXmlPull', Jar) {
 }
 
 dependencies {
+	lintChecks project(':OsmAnd-lint')
+
 	kxml2('net.sf.kxml:kxml2:2.3.0') {
 		transitive = false
 	}
