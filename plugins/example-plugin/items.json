@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "PLUGIN",
+      "pluginId": "topoprint",
+      "version": 4,
+      "name": {
+        "": "TopoPrint"
+      },
+      "description": {
+        "": "Printable topographic sheets with a UTM grid, scale bar and declination diagram. A web extension: all of its UI and logic is in extensions/topoprint, OsmAnd only provides the osmand.* API."
+      }
+    },
+    {
+      "type": "FILE",
+      "pluginId": "topoprint",
+      "subtype": "other",
+      "file": "extensions/topoprint"
+    },
+    {
+      "type": "QUICK_ACTIONS",
+      "pluginId": "topoprint",
+      "buttonState": {
+        "id": "quick_actions_topoprint",
+        "name": "Print",
+        "enabled": true
+      },
+      "items": [
+        {
+          "actionType": "extension.open",
+          "name": "Print map",
+          "params": "{\"extension\":\"topoprint\"}"
+        }
+      ]
+    }
+  ]
+}
