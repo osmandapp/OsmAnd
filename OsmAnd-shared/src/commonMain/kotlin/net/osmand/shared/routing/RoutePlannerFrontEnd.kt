@@ -553,9 +553,11 @@ class RoutePlannerFrontEnd {
 						previous.setParentRoute(segment)
 						previous = segment
 					} else {
-						val end = RouteSegmentPoint(rr.getObject(), rr.getStartPointIndex(), 0.0)
+						val start = rr.getStartPointIndex()
+						val next = if (rr.getEndPointIndex() < start || start == rr.getObject().getPointsLength() - 1) start - 1 else start + 1
+						val end = RouteSegmentPoint(rr.getObject(), start, next, 0.0)
 						recalculationEnd = end
-						if (abs(rr.getEndPointIndex() - rr.getStartPointIndex()) > 1) {
+						if (abs(rr.getEndPointIndex() - start) > 1) {
 							val segment = RouteSegment(rr.getObject(), end.segEnd.toInt(), rr.getEndPointIndex())
 							end.setParentRoute(segment)
 							previous = segment

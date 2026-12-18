@@ -771,8 +771,10 @@ public class RoutePlannerFrontEnd {
 						previous.setParentRoute(segment);
 						previous = segment;
 					} else {
-						recalculationEnd = new RouteSegmentPoint(rr.getObject(), rr.getStartPointIndex(), 0);
-						if (Math.abs(rr.getEndPointIndex() - rr.getStartPointIndex()) > 1) {
+						int start = rr.getStartPointIndex();
+						int next = rr.getEndPointIndex() < start || start == rr.getObject().getPointsLength() - 1 ? start - 1 : start + 1;
+						recalculationEnd = new RouteSegmentPoint(rr.getObject(), start, next, 0);
+						if (Math.abs(rr.getEndPointIndex() - start) > 1) {
 							RouteSegment segment = new RouteSegment(rr.getObject(), recalculationEnd.segEnd, rr.getEndPointIndex());
 							recalculationEnd.setParentRoute(segment);
 							previous = segment;
