@@ -5550,4 +5550,10 @@
     <string name="vessel_parameters">Fartøjsparametre</string>
     <string name="poi_saved_to_osm_edits_upload_later">Interessepnukt gemt i OSM-redigeringer. Du kan uploade det senere.</string>
     <string name="astro_city_time_utc_offset">%1$s tid (%2$s)</string>
+    <string name="copy_poi">Kopier interessepunkt</string>
+    <string name="paste_poi">Indsæt interessepunkt</string>
+    <string name="poi_copied_paste_hint">Interessepunkt er kopieret. Tryk længe på et andet sted på kortet, og vælg \"Indsæt interessepunkt\".</string>
+    <string name="plan_route_cut_from">Klip fra dette punkt</string>
+    <string name="plan_route_cut">Klip</string>
+    <string name="plan_route_cut_hint">Tryk på det sidste punkt for at fjerne det</string>
 </resources>

@@ -5456,4 +5456,10 @@
     <string name="vessel_parameters">Paramètres du navire</string>
     <string name="poi_saved_to_osm_edits_upload_later">POI enregistré dans les modifications OSM locales. Vous pourrez l\'envoyer plus tard.</string>
     <string name="astro_city_time_utc_offset">%1$s heure (%2$s)</string>
+    <string name="plan_route_cut_hint">Appuyez sur le dernier point pour le supprimer</string>
+    <string name="copy_poi">Copier le PI</string>
+    <string name="paste_poi">Coller le PI</string>
+    <string name="poi_copied_paste_hint">PI copié. Faites un appui long sur la carte puis sélectionnez \"Coller le PI\".</string>
+    <string name="plan_route_cut_from">Couper à partir de ce point</string>
+    <string name="plan_route_cut">Couper</string>
 </resources>

@@ -5444,4 +5444,10 @@
     <string name="vessel_parameters">Hajóméretek</string>
     <string name="poi_saved_to_osm_edits_upload_later">A POI el lett mentve az OSM-szerkesztésekbe. Később feltöltheti az OSM-re.</string>
     <string name="astro_city_time_utc_offset">%1$s idő (%2$s)</string>
+    <string name="copy_poi">POI másolása</string>
+    <string name="paste_poi">POI beillesztése</string>
+    <string name="poi_copied_paste_hint">POI másolva. Nyomja meg hosszan a térkép egy másik pontját és válassza a „POI beillesztése” lehetőséget.</string>
+    <string name="plan_route_cut_from">Vágás ennél a pontnál</string>
+    <string name="plan_route_cut">Vágás</string>
+    <string name="plan_route_cut_hint">Koppintson az utolsó pontra az eltávolításhoz</string>
 </resources>
