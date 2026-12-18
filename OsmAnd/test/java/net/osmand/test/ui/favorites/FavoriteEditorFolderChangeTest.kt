@@ -12,6 +12,7 @@ import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.mapcontextmenu.editors.FavoritePointEditor
 import net.osmand.plus.mapcontextmenu.editors.FavoritePointEditorFragment
 import net.osmand.plus.myplaces.favorites.FavoriteGroup
+import net.osmand.plus.quickaction.actions.FavoriteAction
 import net.osmand.plus.render.RenderingIcons
 import net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME
 import net.osmand.test.common.AndroidTest
@@ -27,7 +28,8 @@ import org.junit.runner.RunWith
 /**
  * Edit Favorite on a folder change, through the editor itself (#25404): what the user did not
  * change by hand follows the folder, a folder with the "Original" icon gives a POI favorite
- * its POI icon, as Add does, and an icon picked by hand is kept.
+ * its POI icon, as Add does, and an icon picked by hand is kept. Add Favorite from a quick action
+ * button starts with the button's icon and shape until a folder change (#27236).
  */
 @LargeTest
 @RunWith(AndroidJUnit4::class)
@@ -59,7 +61,7 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		val folderC = addGroup("Test 25404 C", Color.GREEN, DEFAULT_ICON_NAME, BackgroundType.OCTAGON)
 		val (favorite, poiIcon) = addPubFavorite(folderA)
 
-		val editor = openEditor(favorite)
+		val editor = openEditor { it.contextMenu.favoritePointEditor?.edit(favorite) }
 
 		moveTo(editor, folderC)
 		assertEquals("A folder with the Original icon gives the POI icon", poiIcon, editor.iconName)
@@ -75,6 +77,31 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		moveTo(editor, folderA)
 		assertEquals("An icon picked by hand is kept", PICKED_ICON, editor.iconName)
 		assertEquals(Color.RED, editor.color)
+		assertEquals(BackgroundType.CIRCLE, editor.backgroundType)
+	}
+
+	@Test
+	fun addFavoriteButtonLookIsKeptUntilAFolderChange() {
+		skipAppStartDialogs(app)
+		val folderA = addGroup("Test 27236 A", Color.RED, FLAG_ICON, BackgroundType.OCTAGON)
+		val folderB = addGroup("Test 27236 B", Color.BLUE, DEFAULT_ICON_NAME, BackgroundType.CIRCLE)
+		val action = FavoriteAction()
+		action.setParams(mapOf(
+			FavoriteAction.KEY_NAME to "Test 27236",
+			FavoriteAction.KEY_DIALOG to "true",
+			FavoriteAction.KEY_CATEGORY_NAME to folderA.name,
+			FavoriteAction.KEY_CATEGORY_COLOR to folderA.color.toString(),
+			FavoriteAction.KEY_CATEGORY_ICON to HOUSE_ICON,
+			FavoriteAction.KEY_CATEGORY_BACKGROUND_ICON to BackgroundType.SQUARE.typeName
+		))
+		action.setUseManualSelection(false)
+
+		val editor = openEditor { action.execute(it, null) }
+		assertEquals("The button icon wins over the folder icon", HOUSE_ICON, editor.iconName)
+		assertEquals(BackgroundType.SQUARE, editor.backgroundType)
+
+		moveTo(editor, folderB)
+		assertEquals("A folder change gives the folder icon", DEFAULT_ICON_NAME, editor.iconName)
 		assertEquals(BackgroundType.CIRCLE, editor.backgroundType)
 	}
 
@@ -108,14 +135,14 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		return favorite to poiIcon!!
 	}
 
-	private fun openEditor(favorite: FavouritePoint): FavoritePointEditorFragment {
+	private fun openEditor(open: (MapActivity) -> Unit): FavoritePointEditorFragment {
 		var fragment: FavoritePointEditorFragment? = null
-		scenarioRule.scenario.onActivity { it.contextMenu.favoritePointEditor?.edit(favorite) }
+		scenarioRule.scenario.onActivity { open(it) }
 		Espresso.onIdle()
 		scenarioRule.scenario.onActivity {
 			fragment = it.supportFragmentManager.findFragmentByTag(FavoritePointEditor.TAG) as? FavoritePointEditorFragment
 		}
-		assertNotNull("Edit Favorite is not open", fragment)
+		assertNotNull("The favorite editor is not open", fragment)
 		return fragment!!
 	}
 
