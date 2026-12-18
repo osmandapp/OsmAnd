@@ -284,6 +284,13 @@ tasks.register('copyColorPalettes', Copy) {
 	include "*.*"
 }
 
+tasks.register('copyTideStations', Copy) {
+	from("../../resources/tides") {
+		include "tide_stations.bin"
+	}
+	into layout.buildDirectory.dir("generated/osmand/assets/tides")
+}
+
 tasks.register('copyPoiCategories', Copy) {
 	from("../../resources/poi") {
 		include "poi_categories.json"
@@ -331,6 +338,7 @@ tasks.register('collectExternalResources') {
 			copyBundledAssets,
 			copyProjDb,
 			copyColorPalettes,
+			copyTideStations,
 			copyPoiCategories,
 			copyRouteActivities,
 			downloadWorldMiniBasemap,

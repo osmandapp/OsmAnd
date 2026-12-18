@@ -63,6 +63,7 @@ import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.mapillary.MapillaryFiltersFragment;
 import net.osmand.plus.plugins.mapillary.MapillaryFirstDialogFragment;
 import net.osmand.plus.plugins.mapillary.MapillaryPlugin;
+import net.osmand.plus.plugins.tides.TideGaugesFragment;
 import net.osmand.plus.plugins.openseamaps.NauticalDepthContourFragment;
 import net.osmand.plus.plugins.osmedit.menu.OsmNotesMenu;
 import net.osmand.plus.plugins.panoramax.PanoramaxFiltersFragment;
@@ -361,6 +362,8 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 			tv.setText(R.string.shared_string_contours);
 		} else if (isCurrentType(NAUTICAL_DEPTH)) {
 			tv.setText(R.string.nautical_depth);
+		} else if (isCurrentType(TIDE_GAUGES)) {
+			tv.setText(R.string.tide_gauges);
 		} else if (isCurrentType(MAP_ROUTES)) {
 			RouteLayersHelper helper = getMyApplication().getRouteLayersHelper();
 			tv.setText(helper.getRoutesTypeName(helper.getSelectedAttrName()));
@@ -604,6 +607,8 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 					TransportLinesFragment.showInstance(fragmentManager);
 				} else if (isCurrentType(NAUTICAL_DEPTH)) {
 					NauticalDepthContourFragment.showInstance(fragmentManager);
+				} else if (isCurrentType(TIDE_GAUGES)) {
+					TideGaugesFragment.Companion.showInstance(fragmentManager);
 				} else if (isCurrentType(TERRAIN)) {
 					TerrainFragment.showInstance(fragmentManager);
 				} else if (isCurrentType(RELIEF_3D)) {
@@ -701,7 +706,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 		}
 		if (isNoCurrentType(CONFIGURE_MAP, CONTOUR_LINES, TERRAIN, MAP_ROUTES, RENDERING_CLASS, TRAVEL_ROUTES,
 				OSM_NOTES, WIKIPEDIA, TRANSPORT_LINES, WEATHER, WEATHER_LAYER, WEATHER_CONTOURS, NAUTICAL_DEPTH,
-				COORDINATE_GRID, BUILDINGS_3D)) {
+				TIDE_GAUGES, COORDINATE_GRID, BUILDINGS_3D)) {
 			listView.setDivider(dividerDrawable);
 			listView.setDividerHeight(AndroidUtils.dpToPx(mapActivity, 1f));
 		} else {
@@ -1040,7 +1045,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 		return isCurrentType(
 				CONFIGURE_MAP, MAPILLARY, PANORAMAX, TERRAIN, RELIEF_3D, MAP_ROUTES, RENDERING_CLASS,
 				TRAVEL_ROUTES, TRANSPORT_LINES, WEATHER, WEATHER_LAYER, WEATHER_CONTOURS,
-				NAUTICAL_DEPTH, COORDINATE_GRID, BUILDINGS_3D
+				NAUTICAL_DEPTH, TIDE_GAUGES, COORDINATE_GRID, BUILDINGS_3D
 		);
 	}
 
