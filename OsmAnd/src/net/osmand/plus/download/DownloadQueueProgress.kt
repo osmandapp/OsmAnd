@@ -14,6 +14,7 @@ import java.util.IdentityHashMap
 class DownloadQueueProgress {
 
 	private val pendingItems = IdentityHashMap<IndexItem, Long>()
+	private val finishedItems = IdentityHashMap<IndexItem, Long>()
 
 	private var totalCount = 0
 	private var finishedCount = 0
@@ -53,6 +54,7 @@ class DownloadQueueProgress {
 	@Synchronized
 	fun onItemFinished(item: IndexItem) {
 		pendingItems.remove(item)?.let { size ->
+			finishedItems[item] = size
 			finishedCount++
 			finishedBytes += size
 		}
@@ -71,6 +73,7 @@ class DownloadQueueProgress {
 	@Synchronized
 	fun reset() {
 		pendingItems.clear()
+		finishedItems.clear()
 		totalCount = 0
 		finishedCount = 0
 		totalBytes = 0
@@ -110,6 +113,33 @@ class DownloadQueueProgress {
 				OsmAndFormatter.getFormattedDuration(seconds, app))
 		}
 		return text
+	}
+
+	/** Progress of a part of the queue (all regions of one map type), null when none of them is queued. */
+	@Synchronized
+	fun getProgress(items: Collection<IndexItem>): Part? {
+		var total = 0L
+		var downloaded = 0L
+		var queued = false
+		for (item in items) {
+			pendingItems[item]?.let { size ->
+				queued = true
+				total += size
+				if (item === currentItem) {
+					downloaded += (size * currentPercent / 100f).toLong()
+				}
+			}
+			finishedItems[item]?.let { size ->
+				total += size
+				downloaded += size
+			}
+		}
+		return if (queued && total > 0) Part(downloaded, total) else null
+	}
+
+	class Part(val downloadedBytes: Long, val totalBytes: Long) {
+		val percent: Float
+			get() = downloadedBytes * 100f / totalBytes
 	}
 
 	/** Number of the file being downloaded, or of the last one done while the next one has not started. */
