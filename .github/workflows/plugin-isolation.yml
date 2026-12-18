@@ -1,0 +1,39 @@
+name: Plugin isolation
+
+on:
+  pull_request:
+    paths:
+      - 'OsmAnd/src*/**'
+      - '.github/workflows/plugin-isolation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: checkout OsmAnd
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 2
+    # The PluginIsolation lint check (OsmAnd-lint) for the lines a pull request adds: a warning for each import
+    # of net.osmand.plus.plugins.<plugin> outside that plugin, except in the registry (plugins/PluginsHelper) and
+    # for the base classes in custom and online. HEAD is the pull request merged into its base, HEAD^1 the base.
+    - name: warn about new imports of plugins
+      run: |
+        set -o pipefail
+        git diff -U0 HEAD^1 HEAD -- 'OsmAnd/src*.java' 'OsmAnd/src*.kt' | awk '
+          /^diff --git / { file = ""; next }
+          /^\+\+\+ b\// { file = substr($0, 7); next }
+          /^@@ / { split($3, hunk, ","); line = substr(hunk[1], 2); next }
+          /^\+/ && file != "" {
+            if (match($0, /^\+[ \t]*import[ \t]+(static[ \t]+)?net\.osmand\.plus\.plugins\.[a-z]+\./)) {
+              plugin = substr($0, RSTART, RLENGTH - 1); sub(/.*\./, "", plugin)
+              if (plugin != "custom" && plugin != "online" && index(file, "/plugins/" plugin "/") == 0 && file !~ /\/plugins\/[^\/]+$/)
+                printf "::warning file=%s,line=%d::Imports the %s plugin: add an OsmandPlugin hook instead (OsmAnd-Issues#3492)\n", file, line, plugin
+            }
+            line++
+          }'

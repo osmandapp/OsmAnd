@@ -1,0 +1,12 @@
+apply plugin: 'java-library'
+apply plugin: 'org.jetbrains.kotlin.jvm'
+
+// Lint checks for :OsmAnd, built against the lint API of the AGP that runs them: AGP version + 23 (8.10.1 -> 31.10.1).
+def lintVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.replaceFirst(/^\d+/) { (it.toInteger() + 23).toString() }
+
+dependencies {
+	compileOnly "com.android.tools.lint:lint-api:$lintVersion"
+	testImplementation "com.android.tools.lint:lint-api:$lintVersion"
+	testImplementation "com.android.tools.lint:lint-tests:$lintVersion"
+	testImplementation 'junit:junit:4.13.2'
+}
