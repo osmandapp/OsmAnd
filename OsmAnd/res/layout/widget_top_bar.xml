@@ -84,6 +84,14 @@
 			</LinearLayout>
 
 			<ImageButton
+				android:id="@+id/widget_top_bar_secondary_button"
+				style="@style/Widget.AppCompat.ActionButton"
+				android:layout_width="48dp"
+				android:layout_height="@dimen/toolbar_height"
+				android:layout_gravity="top"
+				android:visibility="gone" />
+
+			<ImageButton
 				android:id="@+id/widget_top_bar_action_button"
 				style="@style/Widget.AppCompat.ActionButton"
 				android:layout_width="48dp"
