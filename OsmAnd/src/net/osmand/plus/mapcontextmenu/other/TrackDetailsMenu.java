@@ -761,6 +761,14 @@ public class TrackDetailsMenu {
 			OrderedLineDataSet dataSet2 = (OrderedLineDataSet) ds2;
 			return Float.compare(dataSet2.getPriority(), dataSet1.getPriority());
 		});
+		if (roadAttributes == null) {
+			roadAttributes = new TrackRoadAttributes(app);
+		}
+		roadAttributes.setSource(analysis, gpxItem.chartAxisType, shouldCalculateWithoutGaps(gpxItem));
+		if (roadAttributes.isColoring()) {
+			// a chip colors the first line; the second one is hidden while it is on, the Y axis choice stays as it is
+			dataSets.removeIf(dataSet -> !((OrderedLineDataSet) dataSet).isLeftAxis());
+		}
 		chart.setData(new LineData(dataSets));
 		updateRoadAttributes(app, chart, gpxItem, nightMode);
 		updateChart(chart);
@@ -820,7 +828,7 @@ public class TrackDetailsMenu {
 		});
 		attributes.load(getTrackSegment(chart), nightMode);
 		attributes.bindViews(chart, nightMode);
-		attributes.applyFill(chart, gpxItem.chartAxisType == GPXDataSetAxisType.DISTANCE);
+		attributes.applyFill(chart);
 		if (attributes.hasData()) {
 			GpxFile gpxFile = gpxItem.group != null ? gpxItem.group.getGpxFile() : null;
 			attributes.applyMapColoring(gpxFile);
