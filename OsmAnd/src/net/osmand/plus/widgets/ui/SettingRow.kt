@@ -14,6 +14,8 @@ import net.osmand.plus.R
  */
 class SettingRow(val view: View) {
 
+	/* the card is the click target and draws the pressed and focused states */
+	private val card: View = view.findViewById(R.id.row_card)
 	private val iconView: ImageView = view.findViewById(R.id.icon)
 	private val titleView: TextView = view.findViewById(R.id.title)
 	private val subtitleView: TextView = view.findViewById(R.id.subtitle)
@@ -60,16 +62,16 @@ class SettingRow(val view: View) {
 	}
 
 	fun setRowEnabled(enabled: Boolean) {
-		view.isEnabled = enabled
-		view.isClickable = enabled
+		card.isEnabled = enabled
+		card.isClickable = enabled
 		switchView.isEnabled = enabled
 	}
 
 	fun setOnClickListener(listener: View.OnClickListener?) {
-		view.setOnClickListener(listener)
+		card.setOnClickListener(listener)
 	}
 
 	fun setContentDescription(description: CharSequence?) {
-		view.contentDescription = description
+		card.contentDescription = description
 	}
 }
