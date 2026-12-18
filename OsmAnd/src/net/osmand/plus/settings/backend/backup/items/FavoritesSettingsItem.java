@@ -213,14 +213,14 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 					localGroup = favoritesHelper.addFavoriteGroup(group.getName(), group.getColor(),
 							group.getIconName(), group.getBackgroundType());
 				}
-				app.getFavoriteFolderVisibility().setImportedFlag(localGroup, group.isVisible());
+				// loadFavorites() below recalculates the favorites' flags but does not sync map markers; this call does
+				favoritesHelper.applyGroupVisibility(localGroup, group.isVisible());
 				localGroup.copyAppearance(group);
 				// addFavoriteGroup() may resolve the name, so collect it from the local group.
 				appliedGroupNames.add(localGroup.getName());
 
-				PointsGroup pointsGroup = group.toPointsGroup(app);
 				for (FavouritePoint point : group.getPoints()) {
-					favoritesHelper.addFavourite(point, pointsGroup, new AddFavoriteOptions());
+					favoritesHelper.addFavourite(point, null, new AddFavoriteOptions());
 				}
 			}
 			journalRemovedPoints(replacedPoints);

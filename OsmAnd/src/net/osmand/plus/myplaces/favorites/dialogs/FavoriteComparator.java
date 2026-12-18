@@ -66,8 +66,8 @@ public class FavoriteComparator implements Comparator<Object> {
 		}
 
 		if (o1 instanceof FavouritePoint p1 && o2 instanceof FavouritePoint p2) {
-			boolean visible1 = app.getFavoriteFolderVisibility().isShown(p1);
-			boolean visible2 = app.getFavoriteFolderVisibility().isShown(p2);
+			boolean visible1 = app.getFavoritesHelper().isFavouriteVisible(p1);
+			boolean visible2 = app.getFavoritesHelper().isFavouriteVisible(p2);
 			if (visible1 != visible2) return visible1 ? -1 : 1;
 
 			return compareFavoritePoints(p1, p2);
@@ -158,9 +158,9 @@ public class FavoriteComparator implements Comparator<Object> {
 
 	private boolean isVisibleFolder(@NonNull Object object) {
 		if (object instanceof FavoriteGroup group) {
-			return app.getFavoriteFolderVisibility().isVisible(group.getName());
+			return app.getFavoritesHelper().isFolderVisible(group.getName());
 		} else if (object instanceof FavoriteFolder folder) {
-			return app.getFavoriteFolderVisibility().isVisible(folder.getFullPath());
+			return app.getFavoritesHelper().isFolderVisible(folder.getFullPath());
 		}
 		return true;
 	}

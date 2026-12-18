@@ -106,12 +106,12 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		View checkboxContainer = groupView.findViewById(R.id.checkbox_container);
 		View menuButton = groupView.findViewById(R.id.menu_button);
 		View divider = groupView.findViewById(R.id.divider);
-		boolean visible = app.getFavoriteFolderVisibility().isVisible(folderPath);
+		boolean visible = app.getFavoritesHelper().isFolderVisible(folderPath);
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, folderPath));
 		description.setText(group != null && !folder.countsSubtreePoints()
 				? appearance.getDescription(group.getTimeModified(), group.getPoints().size(), visible)
-				: appearance.getDescription(0, folder.getSubtreePointsCount(), visible));
+				: appearance.getDescription(folder.getSubtreeLastModified(), folder.getSubtreePointsCount(), visible));
 		appearance.bindTitleAndIcon(title, icon, group, visible, nightMode);
 		AndroidUiHelper.updateVisibility(groupView.findViewById(R.id.direction_icon), false);
 		AndroidUiHelper.updateVisibility(checkboxContainer, false);
@@ -127,7 +127,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		items.add(groupItem);
 		items.add(new DividerItem(app));
 
-		if (app.getFavoriteFolderVisibility().canChange(folderPath)) {
+		if (app.getFavoritesHelper().canChangeFolderVisibility(folderPath)) {
 			String path = folderPath;
 			BaseBottomSheetItem showOnMapItem = new BottomSheetItemWithCompoundButton.Builder()
 					.setChecked(visible)
@@ -135,7 +135,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 					.setTitle(getString(R.string.shared_string_show_on_map))
 					.setLayoutId(R.layout.bottom_sheet_item_with_switch)
 					.setOnClickListener(v -> {
-						String shownParent = helper.updateFolderVisibility(path, !visible, true);
+						String shownParent = helper.updateFolderVisibility(path, !helper.isFolderVisible(path), true);
 						updateAll();
 						BaseFavoriteListFragment fragment = getFavoriteListFragment();
 						View view = fragment != null ? fragment.getView() : null;

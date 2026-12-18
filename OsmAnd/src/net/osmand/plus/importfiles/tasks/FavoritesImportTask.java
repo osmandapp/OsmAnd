@@ -26,8 +26,10 @@ import net.osmand.util.Algorithms;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class FavoritesImportTask extends BaseImportAsyncTask<Void, Void, GpxFile> {
 
@@ -65,23 +67,29 @@ public class FavoritesImportTask extends BaseImportAsyncTask<Void, Void, GpxFile
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
 		ParkingPositionPlugin plugin = PluginsHelper.getPlugin(ParkingPositionPlugin.class);
 
-		for (FavouritePoint favourite : favourites) {
-			// Replaced by the imported point below, so not a deletion to journal
-			favoritesHelper.deleteFavourite(favourite, false, false);
+		Map<String, PointsGroup> groups = pointsGroups;
+		favoritesHelper.runBulkUpdate(() -> {
+			Set<String> categoriesWithAppliedPointsGroup = new HashSet<>();
+			for (FavouritePoint favourite : favourites) {
+				// Replaced by the imported point below, so not a deletion to journal
+				favoritesHelper.deleteFavourite(favourite, false, false);
 
-			String category = favourite.getCategory();
-			PointsGroup pointsGroup = pointsGroups.get(category);
-			// Groups that already exist in the chosen folder keep the user's appearance.
-			if (hasTargetFolder && favoritesHelper.getGroup(category) != null) {
-				pointsGroup = null;
-			}
-			favoritesHelper.addFavourite(favourite, pointsGroup, new AddFavoriteOptions());
+				String category = favourite.getCategory();
+				PointsGroup pointsGroup = groups.get(category);
+				// Groups that already exist in the chosen folder keep the user's appearance.
+				if (hasTargetFolder && favoritesHelper.getGroup(category) != null) {
+					pointsGroup = null;
+				} else if (pointsGroup != null && !categoriesWithAppliedPointsGroup.add(category)) {
+					pointsGroup = null;
+				}
+				favoritesHelper.addFavourite(favourite, pointsGroup, new AddFavoriteOptions());
 
-			if (plugin != null && favourite.getSpecialPointType() == SpecialPointType.PARKING) {
-				plugin.updateParkingPoint(favourite);
+				if (plugin != null && favourite.getSpecialPointType() == SpecialPointType.PARKING) {
+					plugin.updateParkingPoint(favourite);
+				}
 			}
-		}
-		favoritesHelper.sortAll();
+			favoritesHelper.sortAll();
+		});
 		favoritesHelper.saveCurrentPointsIntoFile(false);
 	}
 

@@ -78,7 +78,6 @@ import net.osmand.plus.keyevent.KeyEventHelper;
 import net.osmand.plus.mapmarkers.MapMarkersDbHelper;
 import net.osmand.plus.mapmarkers.MapMarkersHelper;
 import net.osmand.plus.measurementtool.MeasurementEditingContext;
-import net.osmand.plus.myplaces.favorites.FavoriteFolderVisibility;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
 import net.osmand.plus.myplaces.favorites.dialogs.FavoriteSortModesHelper;
 import net.osmand.plus.notifications.NotificationHelper;
@@ -550,10 +549,6 @@ public class OsmandApplication extends MultiDexApplication {
 
 	public FavouritesHelper getFavoritesHelper() {
 		return favoritesHelper;
-	}
-
-	public FavoriteFolderVisibility getFavoriteFolderVisibility() {
-		return favoritesHelper.getFolderVisibility();
 	}
 
 	public ResourceManager getResourceManager() {

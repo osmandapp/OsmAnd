@@ -10,6 +10,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -62,6 +63,10 @@ class OsmandAidlApiFavoriteGroupTest {
 		helper.updateGroupVisibility(helper.getGroup("$prefix/A")!!, false, false)
 		helper.updateGroupVisibility(helper.getGroup("$prefix/C")!!, false, false)
 
+		assertTrue(app.aidlApi.addFavoriteGroup("$prefix/C/N", "", true))
+		assertTrue(helper.getGroup("$prefix/C/N")!!.isVisible)
+		assertFalse("creating a group keeps its hidden parent", helper.isFolderVisible("$prefix/C/N"))
+
 		assertTrue(app.aidlApi.updateFavoriteGroup("$prefix/A/B", "$prefix/C/B", "", true))
 
 		assertNotNull(helper.getGroup("$prefix/C/B"))
@@ -74,16 +79,21 @@ class OsmandAidlApiFavoriteGroupTest {
 	}
 
 	@Test
-	fun showingFolderHiddenOnlyByParentShowsParent() {
-		addPoint("a", "$prefix/A")
-		addPoint("b", "$prefix/A/B")
-		helper.updateGroupVisibility(helper.getGroup("$prefix/A")!!, false, false)
-		assertPointVisible("b", false)
+	fun aidlAddHiddenFavoriteToVirtualFolderKeepsItShown() {
+		addPoint("p", "$prefix/A/B")
+		assertNull(helper.getGroup("$prefix/A"))
 
-		assertTrue(app.aidlApi.updateFavoriteGroup("$prefix/A/B", "$prefix/A/B", "", true))
-
+		assertTrue(app.aidlApi.addFavorite(50.0, 30.0, "$prefix-h", "$prefix/A", "", "", false))
 		assertTrue(helper.getGroup("$prefix/A")!!.isVisible)
-		assertPointVisible("b", true)
+		assertPointVisible("h", true)
+		assertPointVisible("p", true)
+
+		helper.saveCurrentPointsIntoFile(false)
+		helper.loadFavorites()
+		assertTrue(helper.getGroup("$prefix/A")!!.isVisible)
+		assertPointVisible("h", true)
+		assertPointVisible("p", true)
+		assertTrue(helper.getGroup("$prefix/A/B")!!.points.any { it.name == "$prefix-p" })
 	}
 
 	private fun addPoint(suffix: String, category: String) {
@@ -95,6 +105,6 @@ class OsmandAidlApiFavoriteGroupTest {
 	private fun assertPointVisible(suffix: String, expected: Boolean) {
 		val point = helper.favouritePoints.firstOrNull { it.name == "$prefix-$suffix" }
 		assertNotNull(point)
-		assertEquals("point $suffix visibility", expected, app.favoriteFolderVisibility.isShown(point!!))
+		assertEquals("point $suffix visibility", expected, helper.isFavouriteVisible(point!!))
 	}
 }

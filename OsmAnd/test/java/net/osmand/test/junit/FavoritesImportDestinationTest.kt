@@ -28,6 +28,7 @@ class FavoritesImportDestinationTest {
 	private lateinit var helper: FavouritesHelper
 	private lateinit var groupsBefore: Set<String>
 	private val prefix = "test-25775-${UUID.randomUUID()}"
+	private var showFavorites = true
 
 	@Before
 	fun setup() {
@@ -39,6 +40,7 @@ class FavoritesImportDestinationTest {
 		assertFalse("application initialization timed out", app.isApplicationInitializing)
 		helper = app.favoritesHelper
 		groupsBefore = helper.favoriteGroups.map { it.name }.toSet()
+		showFavorites = app.settings.SHOW_FAVORITES.get()
 	}
 
 	@After
@@ -50,13 +52,16 @@ class FavoritesImportDestinationTest {
 			if (created) helper.deleteGroup(group, false)
 		}
 		helper.saveCurrentPointsIntoFile(false)
+		app.settings.SHOW_FAVORITES.set(showFavorites)
 	}
 
 	@Test
 	fun preservesSourceHierarchyUnderTheChosenFolder() {
 		val target = "$prefix/Archive/Old phone points"
+		val refreshesBefore = helper.folderVisibilityRefreshCount
 		importNow(gpx(waypoint("travel", "Travel"), waypoint("paris", "Travel/Paris"),
 			waypoint("ungrouped", null), waypoint("user", "user")), target)
+		assertEquals("one visibility refresh per import", 1, helper.folderVisibilityRefreshCount - refreshesBefore)
 		assertEquals(listOf("travel"), pointNames("$target/Travel"))
 		assertEquals(listOf("paris"), pointNames("$target/Travel/Paris"))
 		assertEquals(listOf("ungrouped"), pointNames(target))

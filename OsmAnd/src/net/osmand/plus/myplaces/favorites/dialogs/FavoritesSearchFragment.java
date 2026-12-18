@@ -317,8 +317,8 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 				}
 			}
 			Collections.sort(points, (p1, p2) -> {
-				boolean visible1 = app.getFavoriteFolderVisibility().isShown(p1);
-				boolean visible2 = app.getFavoriteFolderVisibility().isShown(p2);
+				boolean visible1 = app.getFavoritesHelper().isFavouriteVisible(p1);
+				boolean visible2 = app.getFavoritesHelper().isFavouriteVisible(p2);
 				if (visible1 == visible2) {
 					int d1 = (int) (MapUtils.getDistance(p1.getLatitude(), p1.getLongitude(),
 							location.getLatitude(), location.getLongitude()));
@@ -415,7 +415,7 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 					view = (LinearLayout) convertView;
 				}
 				if (point != null) {
-					boolean visible = app.getFavoriteFolderVisibility().isShown(point);
+					boolean visible = app.getFavoritesHelper().isFavouriteVisible(point);
 					ImageView imageView = view.findViewById(R.id.imageView);
 					TextView title = view.findViewById(R.id.title);
 					TextView subtitle = view.findViewById(R.id.subtitle);

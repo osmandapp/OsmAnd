@@ -1038,23 +1038,22 @@ public class OsmandAidlApi {
 
 	boolean addFavoriteGroup(String name, String colorTag, boolean visible) {
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
-		List<FavoriteGroup> groups = favoritesHelper.getFavoriteGroups();
-		for (FavoriteGroup g : groups) {
-			if (g.getName().equals(name)) {
-				return false;
+		int color = Algorithms.isEmpty(colorTag) ? 0 : DefaultColors.valueOf(colorTag);
+		boolean[] added = new boolean[1];
+		favoritesHelper.runBulkUpdate(() -> {
+			if (favoritesHelper.getGroup(name) != null) {
+				return;
 			}
+			FavoriteGroup group = favoritesHelper.addFavoriteGroup(name, color);
+			if (!visible) {
+				favoritesHelper.updateGroupVisibility(group, false, false);
+			}
+			added[0] = true;
+		});
+		if (added[0]) {
+			refreshMap();
 		}
-		int color = 0;
-		if (!Algorithms.isEmpty(colorTag)) {
-			color = DefaultColors.valueOf(colorTag);
-		}
-		FavoriteGroup group = favoritesHelper.addFavoriteGroup(name, color);
-		if (!visible) {
-			favoritesHelper.updateGroupVisibility(group, false, false);
-		}
-		refreshMap();
-
-		return true;
+		return added[0];
 	}
 
 	boolean removeFavoriteGroup(String name) {
@@ -1071,19 +1070,22 @@ public class OsmandAidlApi {
 
 	boolean updateFavoriteGroup(String prevGroupName, String newGroupName, String colorTag, boolean visible) {
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
-		FavoriteGroup group = favoritesHelper.getGroup(prevGroupName);
-		if (group != null) {
-			int color = Algorithms.isEmpty(colorTag) ? 0 : DefaultColors.valueOf(colorTag);
-
-			favoritesHelper.updateGroupColor(group, color, true, false);
-			// Rename first: showing a folder shows its parents, and those of the new path are meant.
-			favoritesHelper.updateGroupName(group, newGroupName, false);
-			favoritesHelper.updateGroupVisibility(group, visible, false);
-
+		int color = Algorithms.isEmpty(colorTag) ? 0 : DefaultColors.valueOf(colorTag);
+		boolean[] updated = new boolean[1];
+		favoritesHelper.runBulkUpdate(() -> {
+			FavoriteGroup group = favoritesHelper.getGroup(prevGroupName);
+			if (group != null) {
+				favoritesHelper.updateGroupColor(group, color, true, false);
+				// Rename first: showing a folder shows its parents, and those of the new path are meant.
+				favoritesHelper.updateGroupName(group, newGroupName, false);
+				favoritesHelper.updateGroupVisibility(group, visible, false);
+				updated[0] = true;
+			}
+		});
+		if (updated[0]) {
 			favoritesHelper.saveCurrentPointsIntoFile(true);
-			return true;
 		}
-		return false;
+		return updated[0];
 	}
 
 	boolean addFavorite(double latitude, double longitude, String name, String category, String description, String colorTag, boolean visible) {

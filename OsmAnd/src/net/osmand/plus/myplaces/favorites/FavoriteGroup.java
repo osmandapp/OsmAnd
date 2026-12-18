@@ -27,7 +27,7 @@ public class FavoriteGroup {
 	private List<FavouritePoint> points = new ArrayList<>();
 
 	private int color;
-	private boolean visible = true;
+	private volatile boolean visible = true;
 	private boolean pinned = false;
 
 	private long size = 0;
@@ -99,7 +99,7 @@ public class FavoriteGroup {
 
 	/**
 	 * The user's own "Show on map" choice for this folder, which the favorites file keeps. Favorites of the folder are
-	 * shown only when all parent folders are shown too: use {@link FavoriteFolderVisibility#isVisible(String)} for that.
+	 * shown only when all parent folders are shown too: use {@link FavouritesHelper#isFolderVisible(String)} for that.
 	 */
 	public boolean isVisible() {
 		return visible;

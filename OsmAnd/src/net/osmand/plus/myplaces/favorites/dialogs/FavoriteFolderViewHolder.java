@@ -70,7 +70,7 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		menuButton.setOnClickListener(v -> listener.onActionButtonClick(group, menuButton));
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, group.getName()));
-		boolean visible = app.getFavoriteFolderVisibility().isVisible(group.getName());
+		boolean visible = app.getFavoritesHelper().isFolderVisible(group.getName());
 		description.setText(appearance.getDescription(group.getTimeModified(), group.getPoints().size(), visible));
 		appearance.bindTitleAndIcon(title, icon, group, visible, nightMode);
 		AndroidUiHelper.updateVisibility(divider, showDivider);
@@ -89,7 +89,7 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		menuButton.setOnClickListener(v -> listener.onActionButtonClick(folder, menuButton));
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, folder.getFullPath()));
-		boolean visible = app.getFavoriteFolderVisibility().isVisible(folder.getFullPath());
+		boolean visible = app.getFavoritesHelper().isFolderVisible(folder.getFullPath());
 		description.setText(appearance.getDescription(folder.getSubtreeLastModified(), folder.getSubtreePointsCount(), visible));
 		appearance.bindTitleAndIcon(title, icon, folder.getGroup(), visible, nightMode);
 		AndroidUiHelper.updateVisibility(divider, showDivider);
