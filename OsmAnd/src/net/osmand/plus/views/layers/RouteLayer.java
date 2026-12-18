@@ -202,6 +202,28 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 		}
 	}
 
+	/**
+	 * Draws the route into the route geometry of another map, such as the car's instrument cluster, the way this
+	 * layer draws it on the main map: the same style, simplification, direction and turn arrows. The other map
+	 * keeps its own geometry, bound to its renderer, and its own render state. A geometry drawn by a renderer
+	 * takes the whole route, so no bounds are passed.
+	 */
+	public void drawRoute(@NonNull RouteGeometryWay geometry, @NonNull RouteRenderState state,
+			@NonNull RotatedTileBox tileBox) {
+		if (attrs == null || helper.isPublicTransportMode() || helper.getFinalLocation() == null
+				|| !helper.getRoute().isCalculated()) {
+			geometry.clearRoute();
+			geometry.resetSymbolProviders();
+			return;
+		}
+		RouteGeometryWayContext context = geometry.getContext();
+		if (context.getAttrs() != attrs || context.isNightMode() != nightMode) {
+			context.updatePaints(nightMode, attrs, attrsW);
+		}
+		geometry.baseOrder = getBaseOrder();
+		drawRoute(geometry, state, tileBox, null, 0, 0, 0, 0, false);
+	}
+
 	private void drawLocations(@Nullable Canvas canvas, @NonNull RotatedTileBox tileBox) {
 		int w = tileBox.getPixWidth();
 		int h = tileBox.getPixHeight();
@@ -489,118 +511,10 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			}
 		} else {
 			routeGeometry.baseOrder = getBaseOrder();
-			RouteCalculationResult route = helper.getRoute();
-			boolean directTo = route.getRouteService() == RouteService.DIRECT_TO;
-			boolean straight = route.getRouteService() == RouteService.STRAIGHT;
 			publicTransportRouteGeometry.clearRoute();
-
-			ColoringType actualColoringType = isColoringAvailable(routeColoringType, routeInfoAttribute) ?
-					routeColoringType : ColoringType.DEFAULT;
-			int routeLineColor = getRouteLineColor();
-			float routeLineWidth = getRouteLineWidth(tileBox);
-			boolean shouldShowDirectionArrows = shouldShowDirectionArrows();
-			routeGeometry.setRouteStyleParams(routeLineColor, routeLineWidth, shouldShowDirectionArrows,
-					getDirectionArrowsColor(), actualColoringType, routeInfoAttribute, routeGradientPalette);
-			boolean routeUpdated = routeGeometry.updateRoute(tileBox, route);
-			boolean shouldShowTurnArrows = shouldShowTurnArrows();
-
-			Location lastProjection;
-			int startLocationIndex;
-			if (directTo) {
-				lastProjection = null;
-				startLocationIndex = 0;
-			} else if (route.getCurrentStraightAngleRoute() > 0) {
-				Location lastFixedLocation = helper.getLastFixedLocation();
-				Location currentLocation = new Location(lastFixedLocation);
-				MapRendererView mapRenderer = getMapRenderer();
-				OsmandApplication app = getApplication();
-				boolean useMapCenter = useMapCenter();
-				if (mapRenderer != null) {
-					if (useMapCenter) {
-						PointI target31 = mapRenderer.getTarget();
-						currentLocation.setLatitude(MapUtils.get31LatitudeY(target31.getY()));
-						currentLocation.setLongitude(MapUtils.get31LongitudeX(target31.getX()));
-					} else {
-						LatLon lastMarkerLocation = app.getOsmandMap().getMapLayers().getLocationLayer().getLastMarkerLocation();
-						if (lastMarkerLocation != null) {
-							currentLocation.setLatitude(lastMarkerLocation.getLatitude());
-							currentLocation.setLongitude(lastMarkerLocation.getLongitude());
-						}
-					}
-				} else if (useMapCenter) {
-					currentLocation.setLatitude(tileBox.getLatitude());
-					currentLocation.setLongitude(tileBox.getLongitude());
-				}
-				List<Location> locations = route.getImmutableAllLocations();
-				int currentRoute = route.getCurrentRouteForLocation(currentLocation);
-				if (currentRoute > 0) {
-					Location previousRouteLocation = locations.get(currentRoute - 1);
-					Location currentRouteLocation = locations.get(currentRoute);
-					lastProjection = RoutingHelperUtils.getProject(currentLocation, previousRouteLocation, currentRouteLocation);
-					float calcbearing = !MapUtils.areLatLonEqual(previousRouteLocation, currentRouteLocation) ? previousRouteLocation.bearingTo(currentRouteLocation) :
-							previousRouteLocation.bearingTo(currentLocation);
-					lastProjection.setBearing(MapUtils.normalizeDegrees360(calcbearing));
-					if (currentLocation.distanceTo(lastProjection) > helper.getMaxAllowedProjectDist(currentLocation)) {
-						lastProjection = null;
-					} else if (app.getSettings().SNAP_TO_ROAD.get() && currentRoute + 1 < locations.size()) {
-						// Not needed here as this code for preview turns
-//						Location nextRouteLocation = locations.get(currentRoute + 1);
-//						RoutingHelperUtils.approximateBearingIfNeeded(helper, lastProjection, currentLocation,
-//								previousRouteLocation, currentRouteLocation, nextRouteLocation, true);
-					}
-				} else {
-					lastProjection = null;
-				}
-				startLocationIndex = currentRoute;
-			} else {
-				lastProjection = straight || routeUpdated ? helper.getLastFixedLocation() : helper.getLastProjection();
-				startLocationIndex = route.getCurrentStraightAngleRoute();
-			}
-			lastRouteProjection = lastProjection;
-			boolean draw = true;
-			if (routeGeometry.hasMapRenderer()) {
-				renderState.updateRouteState(lastProjection, startLocationIndex, actualColoringType, routeLineColor,
-						routeLineWidth, route.getCurrentRoute(), tileBox.getZoom(), shouldShowTurnArrows, shouldShowDirectionArrows);
-				draw = routeUpdated || renderState.shouldRebuildRoute || mapActivityInvalidated || mapRendererChanged;
-				if (draw) {
-					routeGeometry.resetSymbolProviders();
-				} else {
-					draw = renderState.shouldUpdateRoute;
-				}
-			}
-
-			List<RouteActionPoint> actionPoints = null;
-			boolean drawTurnArrows = !directTo && tileBox.getZoom() >= 14 && shouldShowTurnArrows;
-			if (drawTurnArrows) {
-				if (routeGeometry.hasMapRenderer()) {
-					if (routeUpdated || renderState.shouldUpdateActionPoints || mapActivityInvalidated || mapRendererChanged) {
-						actionPoints = calculateActionPoints(helper.getLastProjection(),
-								route.getRouteLocations(), route.getCurrentRoute(), tileBox.getZoom());
-					}
-				} else if (canvas != null) {
-					actionPoints = calculateActionPoints(topLatitude, leftLongitude,
-							bottomLatitude, rightLongitude, helper.getLastProjection(),
-							route.getRouteLocations(), route.getCurrentRoute(), tileBox.getZoom());
-				}
-			}
-
-			if (draw) {
-				routeGeometry.setForceIncludedPointIndexesFromActionPoints(actionPoints);
-				routeGeometry.drawSegments(tileBox, canvas, topLatitude, leftLongitude, bottomLatitude, rightLongitude,
-						lastProjection, startLocationIndex);
-			}
-
-			if (actionPoints != null) {
-				if (routeGeometry.hasMapRenderer()) {
-					routeGeometry.buildActionArrows(actionPoints, customTurnArrowColor);
-				} else if (canvas != null) {
-					drawActionArrows(tileBox, canvas, actionPoints);
-				}
-			} else if (!drawTurnArrows) {
-				if (routeGeometry.hasMapRenderer()) {
-					routeGeometry.resetActionLines();
-				}
-			}
+			lastRouteProjection = drawRoute(routeGeometry, renderState, tileBox, canvas, topLatitude, leftLongitude,
+					bottomLatitude, rightLongitude, mapActivityInvalidated || mapRendererChanged);
+			boolean directTo = helper.getRoute().getRouteService() == RouteService.DIRECT_TO;
 			if (directTo) {
 				LatLon latLon = GpxUtils.calculateProjectionOnRoute(helper, tileBox);
 				MapRendererView mapRenderer = getMapRenderer();
@@ -619,6 +533,126 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 				removeProjectedPointCollection();
 			}
 		}
+	}
+
+	/**
+	 * Draws the route into the geometry and returns the projection of my location on it.
+	 */
+	@Nullable
+	private Location drawRoute(@NonNull RouteGeometryWay geometry, @NonNull RouteRenderState state,
+			@NonNull RotatedTileBox tileBox, @Nullable Canvas canvas, double topLatitude, double leftLongitude,
+			double bottomLatitude, double rightLongitude, boolean invalidated) {
+		RouteCalculationResult route = helper.getRoute();
+		boolean directTo = route.getRouteService() == RouteService.DIRECT_TO;
+		boolean straight = route.getRouteService() == RouteService.STRAIGHT;
+
+		ColoringType actualColoringType = isColoringAvailable(routeColoringType, routeInfoAttribute) ?
+				routeColoringType : ColoringType.DEFAULT;
+		int routeLineColor = getRouteLineColor();
+		float routeLineWidth = getRouteLineWidth(tileBox);
+		boolean shouldShowDirectionArrows = shouldShowDirectionArrows();
+		geometry.setRouteStyleParams(routeLineColor, routeLineWidth, shouldShowDirectionArrows,
+				getDirectionArrowsColor(), actualColoringType, routeInfoAttribute, routeGradientPalette);
+		boolean routeUpdated = geometry.updateRoute(tileBox, route);
+		boolean shouldShowTurnArrows = shouldShowTurnArrows();
+
+		Location lastProjection;
+		int startLocationIndex;
+		if (directTo) {
+			lastProjection = null;
+			startLocationIndex = 0;
+		} else if (route.getCurrentStraightAngleRoute() > 0) {
+			Location lastFixedLocation = helper.getLastFixedLocation();
+			Location currentLocation = new Location(lastFixedLocation);
+			MapRendererView mapRenderer = geometry.getMapRenderer();
+			OsmandApplication app = getApplication();
+			boolean useMapCenter = useMapCenter();
+			if (mapRenderer != null) {
+				if (useMapCenter) {
+					PointI target31 = mapRenderer.getTarget();
+					currentLocation.setLatitude(MapUtils.get31LatitudeY(target31.getY()));
+					currentLocation.setLongitude(MapUtils.get31LongitudeX(target31.getX()));
+				} else {
+					LatLon lastMarkerLocation = app.getOsmandMap().getMapLayers().getLocationLayer().getLastMarkerLocation();
+					if (lastMarkerLocation != null) {
+						currentLocation.setLatitude(lastMarkerLocation.getLatitude());
+						currentLocation.setLongitude(lastMarkerLocation.getLongitude());
+					}
+				}
+			} else if (useMapCenter) {
+				currentLocation.setLatitude(tileBox.getLatitude());
+				currentLocation.setLongitude(tileBox.getLongitude());
+			}
+			List<Location> locations = route.getImmutableAllLocations();
+			int currentRoute = route.getCurrentRouteForLocation(currentLocation);
+			if (currentRoute > 0) {
+				Location previousRouteLocation = locations.get(currentRoute - 1);
+				Location currentRouteLocation = locations.get(currentRoute);
+				lastProjection = RoutingHelperUtils.getProject(currentLocation, previousRouteLocation, currentRouteLocation);
+				float calcbearing = !MapUtils.areLatLonEqual(previousRouteLocation, currentRouteLocation) ? previousRouteLocation.bearingTo(currentRouteLocation) :
+						previousRouteLocation.bearingTo(currentLocation);
+				lastProjection.setBearing(MapUtils.normalizeDegrees360(calcbearing));
+				if (currentLocation.distanceTo(lastProjection) > helper.getMaxAllowedProjectDist(currentLocation)) {
+					lastProjection = null;
+				} else if (app.getSettings().SNAP_TO_ROAD.get() && currentRoute + 1 < locations.size()) {
+					// Not needed here as this code for preview turns
+//						Location nextRouteLocation = locations.get(currentRoute + 1);
+//						RoutingHelperUtils.approximateBearingIfNeeded(helper, lastProjection, currentLocation,
+//								previousRouteLocation, currentRouteLocation, nextRouteLocation, true);
+				}
+			} else {
+				lastProjection = null;
+			}
+			startLocationIndex = currentRoute;
+		} else {
+			lastProjection = straight || routeUpdated ? helper.getLastFixedLocation() : helper.getLastProjection();
+			startLocationIndex = route.getCurrentStraightAngleRoute();
+		}
+		boolean draw = true;
+		if (geometry.hasMapRenderer()) {
+			state.updateRouteState(lastProjection, startLocationIndex, actualColoringType, routeLineColor,
+					routeLineWidth, route.getCurrentRoute(), tileBox.getZoom(), shouldShowTurnArrows, shouldShowDirectionArrows);
+			draw = routeUpdated || state.shouldRebuildRoute || invalidated;
+			if (draw) {
+				geometry.resetSymbolProviders();
+			} else {
+				draw = state.shouldUpdateRoute;
+			}
+		}
+
+		List<RouteActionPoint> actionPoints = null;
+		boolean drawTurnArrows = !directTo && tileBox.getZoom() >= 14 && shouldShowTurnArrows;
+		if (drawTurnArrows) {
+			if (geometry.hasMapRenderer()) {
+				if (routeUpdated || state.shouldUpdateActionPoints || invalidated) {
+					actionPoints = calculateActionPoints(helper.getLastProjection(),
+							route.getRouteLocations(), route.getCurrentRoute(), tileBox.getZoom());
+				}
+			} else if (canvas != null) {
+				actionPoints = calculateActionPoints(topLatitude, leftLongitude,
+						bottomLatitude, rightLongitude, helper.getLastProjection(),
+						route.getRouteLocations(), route.getCurrentRoute(), tileBox.getZoom());
+			}
+		}
+
+		if (draw) {
+			geometry.setForceIncludedPointIndexesFromActionPoints(actionPoints);
+			geometry.drawSegments(tileBox, canvas, topLatitude, leftLongitude, bottomLatitude, rightLongitude,
+					lastProjection, startLocationIndex);
+		}
+
+		if (actionPoints != null) {
+			if (geometry.hasMapRenderer()) {
+				geometry.buildActionArrows(actionPoints, customTurnArrowColor);
+			} else if (canvas != null) {
+				drawActionArrows(tileBox, canvas, actionPoints);
+			}
+		} else if (!drawTurnArrows) {
+			if (geometry.hasMapRenderer()) {
+				geometry.resetActionLines();
+			}
+		}
+		return lastProjection;
 	}
 
 	private List<RouteActionPoint> calculateActionPoints(Location lastProjection,

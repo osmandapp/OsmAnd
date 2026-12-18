@@ -101,6 +101,10 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 	private final List<Float> ty = new ArrayList<>();
 	private List<WptPt> beforeAfterWpt = new ArrayList<>();
 	private RenderableSegment beforeAfterRenderer;
+	@Nullable
+	private List<WptPt> cutPreviewPoints;
+	@Nullable
+	private RenderableSegment cutPreviewRenderer;
 	private OnMeasureDistanceToCenter measureDistanceToCenterListener;
 
 	private OnSingleTapListener singleTapListener;
@@ -381,6 +385,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 				multiProfileGeometry.clearWay();
 				drawSegmentLines(canvas, tb, updated);
 			}
+			drawCutPreview(canvas, tb);
 
 			canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 			drawPoints(canvas, tb);
@@ -399,6 +404,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 			clearCachedRenderables();
 			clearPointsProvider();
 			clearXAxisPoints();
+			resetCutPreviewRenderer();
 			setHighlightedPointMarkerVisibility(false);
 			multiProfileGeometry.clearWay();
 		}
@@ -842,6 +848,50 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 			canvas.rotate(tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 		} else {
 			resetBeforeAfterRenderer();
+		}
+	}
+
+	public void setCutPreviewPoints(@Nullable List<WptPt> points) {
+		if (!Algorithms.objectEquals(cutPreviewPoints, points)) {
+			cutPreviewPoints = points;
+			resetCutPreviewRenderer();
+			forceUpdateBufferImage = true;
+			refreshMap();
+		}
+	}
+
+	private void drawCutPreview(@NonNull Canvas canvas, @NonNull RotatedTileBox tb) {
+		if (Algorithms.isEmpty(cutPreviewPoints)) {
+			return;
+		}
+		int color = ContextCompat.getColor(getContext(), R.color.deletion_color_warning);
+		if (hasMapRenderer()) {
+			if (cutPreviewRenderer == null) {
+				RenderableSegment renderer = new StandardTrack(new ArrayList<>(cutPreviewPoints), 17.2);
+				GpxGeometryWay geometryWay = new GpxGeometryWay(wayContext);
+				geometryWay.baseOrder = getBaseOrder() - 200;
+				renderer.setTrackParams(color, "", ColoringType.TRACK_SOLID, null, null);
+				renderer.setDrawArrows(false);
+				renderer.setGeometryWay(geometryWay);
+				renderer.drawGeometry(canvas, tb, getCorrectedQuadRect(tb.getLatLonBounds()), color,
+						lineAttrs.paint.getStrokeWidth(), null);
+				cutPreviewRenderer = renderer;
+			}
+		} else {
+			Paint paint = new Paint(lineAttrs.paint);
+			paint.setColor(color);
+			paint.setPathEffect(null);
+			new StandardTrack(new ArrayList<>(cutPreviewPoints), 17.2).drawSegment(view.getZoom(), paint, canvas, tb);
+		}
+	}
+
+	private void resetCutPreviewRenderer() {
+		if (cutPreviewRenderer != null) {
+			GpxGeometryWay geometryWay = cutPreviewRenderer.getGeometryWay();
+			if (geometryWay != null) {
+				geometryWay.resetSymbolProviders();
+			}
+			cutPreviewRenderer = null;
 		}
 	}
 

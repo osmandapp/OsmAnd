@@ -13,6 +13,14 @@
 -->
 	<string name="media_export_to_gpx">Export to GPX</string>
 	<string name="media_locations_export_empty">None of the selected files has a location.</string>
+	<string name="copy_poi">Copy POI</string>
+	<string name="paste_poi">Paste POI</string>
+	<string name="poi_copied_paste_hint">POI copied. Long-press another place on the map and choose \"Paste POI\".</string>
+	<string name="plan_route_cut_from">Cut from this point</string>
+	<string name="plan_route_cut">Cut</string>
+	<string name="plan_route_cut_hint">Tap the last point to remove</string>
+	<string name="poi_saved_to_osm_edits_upload_later">POI saved to OSM edits. You can upload it later.</string>
+	<string name="astro_city_time_utc_offset">%1$s time (%2$s)</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>
 	<string name="vessel_parameters">Vessel parameters</string>
 	<string name="storage_unavailable_title">Data folder unavailable</string>

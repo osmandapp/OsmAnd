@@ -16,7 +16,7 @@ object MapRenderingTypes {
 		"ku", "la", "lb", "lo", "lt", "lv", "mi", "mk", "ml", "mr", "ms", "nds", "new", "nl", "nn",
 		"no", "nv", "oc", "os", "pl", "pms", "pt", "ro", "ru", "sat", "sc", "sh", "sk", "sl", "sq",
 		"sr", "sr-latn", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "vi", "vo", "zh",
-		"zh-hans", "zh-hant"
+		"zh-hans", "zh-hant", "ko-hani"
 	)
 
 	/** Java keeps this in a `TreeSet`; common Kotlin has none, so it is sorted by hand. */

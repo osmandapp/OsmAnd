@@ -8,6 +8,10 @@ import static net.osmand.plus.plugins.weather.WeatherBand.WEATHER_BAND_TEMPERATU
 import static net.osmand.plus.plugins.weather.WeatherBand.WEATHER_BAND_WIND_ANIMATION;
 import static net.osmand.plus.plugins.weather.WeatherBand.WEATHER_BAND_WIND_SPEED;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -28,6 +32,7 @@ import net.osmand.plus.plugins.weather.WeatherWebClient.WeatherWebClientListener
 import net.osmand.plus.plugins.weather.containers.WeatherTotalCacheSize;
 import net.osmand.plus.plugins.weather.units.WeatherUnit;
 import net.osmand.plus.settings.enums.TemperatureUnitsMode;
+import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.util.Algorithms;
 
@@ -146,6 +151,12 @@ public class WeatherHelper {
 		offlineForecastHelper.setWeatherResourcesManager(weatherTileResourcesManager);
 		
 		updateWeatherSource();
+		AndroidUtils.registerBroadcastReceiver(app, Intent.ACTION_DATE_CHANGED, new BroadcastReceiver() {
+			@Override
+			public void onReceive(Context context, Intent intent) {
+				clearOutdatedCacheAsync();
+			}
+		});
 	}
 
 	public boolean shouldUpdateForecastCache() {
