@@ -21,11 +21,16 @@ public class TrashItem {
 	public RemoteFile oldFile;
 	@Nullable
 	public RemoteFile deletedFile;
+	// deletedFile and the same name deleted in its other Unicode form
+	public final List<RemoteFile> deletedFiles = new ArrayList<>();
 	public boolean synced;
 
 	public TrashItem(@NonNull RemoteFile oldFile, @Nullable RemoteFile deletedFile) {
 		this.oldFile = oldFile;
 		this.deletedFile = deletedFile;
+		if (deletedFile != null) {
+			deletedFiles.add(deletedFile);
+		}
 	}
 
 	public long getTime() {

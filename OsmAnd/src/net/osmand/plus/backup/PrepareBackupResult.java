@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.util.Algorithms;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,14 +15,18 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public class PrepareBackupResult {
+	private final CloudFileNameNormalizer normalizer;
 	private BackupInfo backupInfo;
 	private List<SettingsItem> settingsItems;
 	private Map<String, RemoteFile> remoteFiles;
 	private Map<String, RemoteFile> uniqueRemoteFiles;
+	private Map<String, RemoteFile> normalizedRemoteFiles;
+	private Map<String, RemoteFile> normalizedInfoRemoteFiles;
 	private Map<String, RemoteFile> uniqueInfoRemoteFiles;
 	private Map<String, RemoteFile> deletedRemoteFiles;
 	private Map<String, RemoteFile> oldRemoteFiles;
 	private Map<String, LocalFile> localFiles;
+	private Map<String, LocalFile> normalizedLocalFiles;
 	private String error;
 	private boolean autoSync;
 
@@ -33,8 +38,9 @@ public class PrepareBackupResult {
 		OLD,
 	}
 
-	PrepareBackupResult(boolean autoSync) {
+	PrepareBackupResult(boolean autoSync, @NonNull CloudFileNameNormalizer normalizer) {
 		this.autoSync = autoSync;
+		this.normalizer = normalizer;
 	}
 
 	public boolean isAutoSync() {
@@ -71,13 +77,26 @@ public class PrepareBackupResult {
 
 	@Nullable
 	public RemoteFile getRemoteFile(@NonNull String type, @NonNull String fileName) {
-		String typeWithName;
+		return remoteFiles.get(getTypeWithName(type, fileName));
+	}
+
+	@Nullable
+	public RemoteFile getNormalizedRemoteFile(@NonNull String type, @NonNull String fileName) {
+		String key = normalizer.normalize(getTypeWithName(type, fileName));
+		RemoteFile remoteFile = normalizedRemoteFiles.get(key);
+		return remoteFile != null ? remoteFile : normalizedInfoRemoteFiles.get(key);
+	}
+
+	public Map<String, RemoteFile> getNormalizedRemoteFiles() {
+		return normalizedRemoteFiles;
+	}
+
+	@NonNull
+	private String getTypeWithName(@NonNull String type, @NonNull String fileName) {
 		if (!Algorithms.isEmpty(fileName)) {
-			typeWithName = type + (fileName.charAt(0) == '/' ? fileName : "/" + fileName);
-		} else {
-			typeWithName = type;
+			return type + (fileName.charAt(0) == '/' ? fileName : "/" + fileName);
 		}
-		return remoteFiles.get(typeWithName);
+		return type;
 	}
 
 	@Nullable
@@ -122,6 +141,10 @@ public class PrepareBackupResult {
 			}
 		}
 		this.uniqueRemoteFiles = uniqueRemoteFiles;
+		List<RemoteFile> uniqueAndDeletedFiles = new ArrayList<>(uniqueRemoteFiles.values());
+		uniqueAndDeletedFiles.addAll(deletedRemoteFiles.values());
+		this.normalizedRemoteFiles = normalizer.normalizeRemoteFiles(uniqueAndDeletedFiles);
+		this.normalizedInfoRemoteFiles = normalizer.normalizeRemoteFiles(uniqueInfoRemoteFiles.values());
 		this.uniqueInfoRemoteFiles = uniqueInfoRemoteFiles;
 		this.deletedRemoteFiles = deletedRemoteFiles;
 		this.oldRemoteFiles = oldRemoteFiles;
@@ -132,12 +155,17 @@ public class PrepareBackupResult {
 		return localFiles;
 	}
 
+	public Map<String, LocalFile> getNormalizedLocalFiles() {
+		return normalizedLocalFiles;
+	}
+
 	void setLocalFiles(@NonNull List<LocalFile> localFiles) {
 		Map<String, LocalFile> localFileMap = new HashMap<>();
 		for (LocalFile localFile : localFiles) {
 			localFileMap.put(localFile.getTypeFileName(), localFile);
 		}
 		this.localFiles = localFileMap;
+		this.normalizedLocalFiles = normalizer.normalizeLocalFiles(localFiles);
 	}
 
 	public void setError(@Nullable String error) {

@@ -80,7 +80,12 @@ public class ExportBackupTask extends AsyncTask<Void, Object, String> {
 
 	@Nullable
 	public ItemProgressInfo getItemProgressInfo(@NonNull String type, @NonNull String fileName) {
-		return itemsProgress.get(type + fileName);
+		return itemsProgress.get(getItemKey(type, fileName));
+	}
+
+	@NonNull
+	private String getItemKey(@NonNull String type, @NonNull String fileName) {
+		return type + helper.getApp().getBackupHelper().getFileNameNormalizer().normalize(fileName);
 	}
 
 	@Override
@@ -166,7 +171,7 @@ public class ExportBackupTask extends AsyncTask<Void, Object, String> {
 				} else if (object instanceof ItemProgressInfo) {
 					ItemProgressInfo info = (ItemProgressInfo) object;
 
-					String itemKey = info.type + info.fileName;
+					String itemKey = getItemKey(info.type, info.fileName);
 					ItemProgressInfo prevInfo = itemsProgress.get(itemKey);
 					if (prevInfo != null) {
 						info.setWork(prevInfo.work);
