@@ -146,10 +146,14 @@ public class LocationConvert {
 
 		DecimalFormat df = getDecimalFormat("##0.00000"); //$NON-NLS-1$
 		if (outputType == FORMAT_MINUTES || outputType == FORMAT_SECONDS) {
-			coordinate = formatCoordinate(coordinate, sb, DELIM);
+			// Round once to the printed 0.00001 so the last field carries instead of showing 60
+			long fieldsPerDegree = outputType == FORMAT_SECONDS ? 3600 : 60;
+			long units = Math.round(coordinate * fieldsPerDegree * 100000);
+			sb.append(units / (fieldsPerDegree * 100000)).append(DELIM);
 			if (outputType == FORMAT_SECONDS) {
-				coordinate = formatCoordinate(coordinate, sb, DELIM);
+				sb.append(units / (60 * 100000) % 60).append(DELIM);
 			}
+			coordinate = units % (60 * 100000) / 100000.0;
 		}
 		sb.append(df.format(coordinate));
 		return sb.toString();
@@ -197,30 +201,21 @@ public class LocationConvert {
 		return sb.toString();
 	}
 
-	private static double formatCoordinate(double coordinate, StringBuilder sb, char delimiter) {
-		int deg = (int) Math.floor(coordinate);
-		sb.append(deg);
-		sb.append(delimiter);
-		coordinate -= deg;
-		coordinate *= 60.0;
-		return coordinate;
-	}
-
 	private static String formatDegrees(double coordinate, int outputType, StringBuilder sb) {
 		if (outputType == FORMAT_DEGREES) {
 			sb.append(getDecimalFormat("##0.00000").format(coordinate));
 			sb.append(DELIMITER_DEGREES);
 		} else if (outputType == FORMAT_MINUTES) {
-			coordinate = formatCoordinate(coordinate, sb, DELIMITER_DEGREES);
-			sb.append(DELIMITER_SPACE);
-			sb.append(getDecimalFormat("00.000").format(coordinate));
+			// Round once to the printed 0.001' so the minutes carry instead of showing 60.000'
+			long thousandths = Math.round(coordinate * 60000);
+			sb.append(thousandths / 60000).append(DELIMITER_DEGREES).append(DELIMITER_SPACE);
+			sb.append(getDecimalFormat("00.000").format(thousandths % 60000 / 1000.0));
 			sb.append(DELIMITER_MINUTES);
 		} else if (outputType == FORMAT_SECONDS) {
-			coordinate = formatCoordinate(coordinate, sb, DELIMITER_DEGREES);
-			sb.append(DELIMITER_SPACE);
-			coordinate = formatCoordinate(coordinate, sb, DELIMITER_MINUTES);
-			sb.append(DELIMITER_SPACE);
-			sb.append(getDecimalFormat("00.0").format(coordinate));
+			long tenths = Math.round(coordinate * 36000);
+			sb.append(tenths / 36000).append(DELIMITER_DEGREES).append(DELIMITER_SPACE);
+			sb.append(tenths / 600 % 60).append(DELIMITER_MINUTES).append(DELIMITER_SPACE);
+			sb.append(getDecimalFormat("00.0").format(tenths % 600 / 10.0));
 			sb.append(DELIMITER_SECONDS);
 		}
 		return sb.toString();
