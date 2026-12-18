@@ -443,10 +443,12 @@ public class WaypointHelper {
 									- lwp.getDeviationDistance());
 							Integer state = locationPointsStates.get(point);
 							if (state != null && state == ANNOUNCED_ONCE
+									&& announcePoints.size() < ANNOUNCE_POI_LIMIT
 									&& atd.isTurnStateActive(atdSpeed, d1, STATE_SHORT_PNT_APPROACH)) {
 								locationPointsStates.put(point, ANNOUNCED_DONE);
 								announcePoints.add(lwp);
 							} else if (type != ALARMS && (state == null || state == NOT_ANNOUNCED)
+									&& approachPoints.size() < APPROACH_POI_LIMIT
 									&& atd.isTurnStateActive(atdSpeed, d1, STATE_LONG_PNT_APPROACH)) {
 								locationPointsStates.put(point, ANNOUNCED_ONCE);
 								approachPoints.add(lwp);
@@ -495,7 +497,7 @@ public class WaypointHelper {
 										}
 									}
 								}
-								if (proceed) {
+								if (proceed && approachPoints.size() < APPROACH_POI_LIMIT) {
 									locationPointsStates.put(point, ANNOUNCED_ONCE);
 									approachPoints.add(lwp);
 								}
@@ -504,9 +506,6 @@ public class WaypointHelper {
 						kIterator++;
 					}
 					if (!announcePoints.isEmpty()) {
-						if (announcePoints.size() > ANNOUNCE_POI_LIMIT) {
-							announcePoints = announcePoints.subList(0, ANNOUNCE_POI_LIMIT);
-						}
 						if (type == WAYPOINTS) {
 							voiceRouter.announceWaypoint(announcePoints);
 						} else if (type == POI) {
@@ -518,9 +517,6 @@ public class WaypointHelper {
 						}
 					}
 					if (!approachPoints.isEmpty()) {
-						if (approachPoints.size() > APPROACH_POI_LIMIT) {
-							approachPoints = approachPoints.subList(0, APPROACH_POI_LIMIT);
-						}
 						if (type == WAYPOINTS) {
 							voiceRouter.approachWaypoint(lastKnownLocation, approachPoints);
 						} else if (type == POI) {
