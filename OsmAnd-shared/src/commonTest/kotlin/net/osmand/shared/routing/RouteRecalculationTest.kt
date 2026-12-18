@@ -1,25 +1,38 @@
 package net.osmand.shared.routing
 
+import net.osmand.shared.binary.BinaryMapIndexReader
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class RouteRecalculationTest {
 	@Test
-	fun reverseTwoPointRoadStartsAtTheLastPoint() {
-		val road = RouteDataObject(RouteRegion()).apply {
-			pointsX = intArrayOf(100, 120)
-			pointsY = intArrayOf(500, 460)
-		}
-		val planner = RoutePlannerFrontEnd()
-		val config = RoutingConfiguration().apply { recalculateDistance = 100f }
-		val context = planner.buildRoutingContext(config, emptyList(), RouteCalculationMode.NORMAL)
-		context.previouslyCalculatedRoute = listOf(RouteSegmentResult(road, 1, 0).apply { setDistance(101f) })
+	fun recalculateRoute81AtLastPointOfRoad() {
+		val entry = RoutingTestFixtures.entries("test_routing.json").first { it.testName.startsWith("81.") }
+		val params = LinkedHashMap(entry.params)
+		val readers = mutableListOf<BinaryMapIndexReader>()
+		try {
+			readers.add(BinaryMapIndexReader(RoutingTestFixtures.resource("routing/${params.getValue("map")}")))
+			readers.add(BinaryMapIndexReader(RoutingTestFixtures.resource("routing/Routing_test_archive.obf")))
+			val config = RoutingTestFixtures.defaultBuilder()
+				.build(params.getValue("vehicle"), RoutingTestFixtures.memoryLimits(), params)
+			val planner = RoutePlannerFrontEnd()
+			val context = planner.buildRoutingContext(config, readers, RouteCalculationMode.NORMAL)
+			val route = planner.searchRoute(context, entry.startPoint, entry.endPoint, entry.transitPoints)
+			assertTrue(route.isCorrect(), route.getError())
 
-		val point = assertNotNull(planner.getRecalculationEnd(context))
-		assertEquals(1, point.segStart.toInt())
-		assertEquals(0, point.segEnd.toInt())
-		assertEquals(110, point.preciseX)
-		assertEquals(480, point.preciseY)
+			val recalculation = planner.buildRoutingContext(config, readers, RouteCalculationMode.NORMAL)
+			recalculation.previouslyCalculatedRoute = route.detailed
+			val point = assertNotNull(planner.getRecalculationEnd(recalculation))
+			val road = point.getRoad()
+			val last = road.getPointsLength() - 1
+			assertEquals(last, point.segStart.toInt())
+			assertEquals(last - 1, point.segEnd.toInt())
+			assertEquals(road.getPoint31XTile(last, last - 1), point.preciseX)
+			assertEquals(road.getPoint31YTile(last, last - 1), point.preciseY)
+		} finally {
+			readers.forEach { it.close() }
+		}
 	}
 }
