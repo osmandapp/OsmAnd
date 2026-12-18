@@ -209,7 +209,7 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 		registerPreference(cameraRecorder.AV_PHOTO_PLAY_SOUND);
 
 		SHOW_RECORDINGS = registerBooleanPreference("show_recordings", true);
-		mediaMapPoints = new MediaMapPoints(app, this::onMediaMapPointsChanged);
+		mediaMapPoints = new MediaMapPoints(app);
 
 		recordingsFileHelper = new RecordingsFileHelper(app);
 		registerPreference(recordingsFileHelper.AV_RECORDER_SPLIT);
@@ -275,18 +275,6 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 	@NonNull
 	public MediaMapPoints getMediaMapPoints() {
 		return mediaMapPoints;
-	}
-
-	public void startMediaMapPoints() {
-		if (audioNotesLayer != null && app.getOsmandMap().getMapView().getLayers().contains(audioNotesLayer)) {
-			mediaMapPoints.start();
-		}
-	}
-
-	private void onMediaMapPointsChanged() {
-		if (audioNotesLayer != null) {
-			audioNotesLayer.onMediaPointsChanged();
-		}
 	}
 
 	public CurrentRecording getCurrentRecording() {

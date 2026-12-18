@@ -6,12 +6,14 @@ import net.osmand.plus.OsmandApplication
 
 class MediaMapPoint(val entry: MediaLibraryEntry, val latLon: LatLon)
 
+/** False for missing GPS: non-finite values or 0,0, which some EXIF writers leave. */
+internal fun isKnownLocation(lat: Double, lon: Double) = lat.isFinite() && lon.isFinite() && (lat != 0.0 || lon != 0.0)
+
 /**
- * Media of the Media tab that has coordinates (short link in the file name, photo EXIF, video
- * location) and is not an A/V note: notes are drawn by the layer from their recordings.
- * Includes Gallery photos attached to favorites and files of the Media storage folder.
+ * Media of the Media tab that has coordinates of its own (short link in the file name, photo EXIF,
+ * video location) and is not an A/V note: notes are drawn by the layer from their recordings.
  */
-class MediaMapPoints(private val app: OsmandApplication, private val onChanged: Runnable) {
+class MediaMapPoints(private val app: OsmandApplication) {
 
 	@Volatile
 	var points: List<MediaMapPoint> = emptyList()
@@ -48,7 +50,7 @@ class MediaMapPoints(private val app: OsmandApplication, private val onChanged: 
 		// The repository publishes on every metadata batch; redraw only when the points change
 		if (!samePoints(located, points)) {
 			replacePoints(located)
-			onChanged.run()
+			app.osmandMap.refreshMap()
 		}
 	}
 
@@ -61,11 +63,7 @@ class MediaMapPoints(private val app: OsmandApplication, private val onChanged: 
 
 	private fun createPoint(entry: MediaLibraryEntry): MediaMapPoint? {
 		val latLon = entry.metadata?.latLon
-		if (entry.recording != null || latLon == null) return null
-		val lat = latLon.latitude
-		val lon = latLon.longitude
-		val located = lat.isFinite() && lon.isFinite() && (lat != 0.0 || lon != 0.0)
-		return if (located) MediaMapPoint(entry, latLon) else null
+		return if (entry.recording == null && latLon != null && isKnownLocation(latLon.latitude, latLon.longitude)) MediaMapPoint(entry, latLon) else null
 	}
 
 	private fun samePoints(first: List<MediaMapPoint>, second: List<MediaMapPoint>) =

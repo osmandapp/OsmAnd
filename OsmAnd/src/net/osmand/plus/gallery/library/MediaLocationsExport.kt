@@ -1,15 +1,13 @@
 package net.osmand.plus.gallery.library
 
 import androidx.fragment.app.FragmentActivity
-import net.osmand.PlatformUtil
-import net.osmand.plus.OsmAndTaskManager.OsmAndTaskRunnable
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.Version
 import net.osmand.plus.gallery.data.GalleryMediaMetadata
 import net.osmand.plus.gallery.data.MediaMetadataListener
-import net.osmand.plus.shared.SharedUtil
 import net.osmand.plus.track.helpers.GpxUiHelper
+import net.osmand.plus.track.helpers.save.SaveGpxHelper
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.shared.gpx.GpxFile
 import net.osmand.shared.gpx.primitives.Link
@@ -48,34 +46,22 @@ class MediaLocationsExport(private val app: OsmandApplication) {
 			app.showShortToastMessage(R.string.media_locations_export_empty)
 			return
 		}
-		app.taskManager.runInBackground(object : OsmAndTaskRunnable<Void, Void, File?>() {
-			override fun doInBackground(vararg params: Void?): File? {
-				val gpxFile = GpxFile(Version.getFullVersion(app))
-				gpxFile.addPoints(points)
-				val file = File(app.cacheDir, "$SHARE_DIR/$FILE_NAME")
-				file.parentFile?.mkdirs()
-				val error = SharedUtil.writeGpxFile(file, gpxFile)
-				if (error != null) {
-					LOG.error("Unable to write media locations", error)
-					return null
-				}
-				return file
+		val gpxFile = GpxFile(Version.getFullVersion(app))
+		gpxFile.addPoints(points)
+		val file = File(app.cacheDir, "$SHARE_DIR/$FILE_NAME")
+		SaveGpxHelper.saveGpx(file, gpxFile) { error ->
+			val activity = activityRef.get()
+			if (error != null) {
+				app.showShortToastMessage(R.string.error_occurred_saving_gpx)
+			} else if (AndroidUtils.isActivityNotDestroyed(activity)) {
+				GpxUiHelper.shareGpx(app, activity!!, file)
 			}
-
-			override fun onPostExecute(file: File?) {
-				val activity = activityRef.get()
-				if (file == null) {
-					app.showShortToastMessage(R.string.error_occurred_saving_gpx)
-				} else if (AndroidUtils.isActivityNotDestroyed(activity)) {
-					GpxUiHelper.shareGpx(app, activity!!, file)
-				}
-			}
-		})
+		}
 	}
 
 	private fun createPoint(entry: MediaLibraryEntry): WptPt? {
 		val location = entry.location ?: return null
-		if (!location.latitude.isFinite() || !location.longitude.isFinite()) return null
+		if (!isKnownLocation(location.latitude, location.longitude)) return null
 		val type = typeName(entry.type)
 		return WptPt().apply {
 			lat = location.latitude
@@ -97,7 +83,6 @@ class MediaLocationsExport(private val app: OsmandApplication) {
 	})
 
 	companion object {
-		private val LOG = PlatformUtil.getLog(MediaLocationsExport::class.java)
 		private const val SHARE_DIR = "share"
 		private const val FILE_NAME = "media_locations.gpx"
 	}

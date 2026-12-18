@@ -53,12 +53,12 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 	private final AudioVideoNotesPlugin plugin;
 	private ContextMenuLayer contextMenuLayer;
 	private final MediaMapPoints mediaPoints;
-	private volatile boolean mediaPointsChanged;
 	private boolean changeMarkerPositionMode;
 	private WindowInsetsCompat windowInsets;
 
 	//OpenGL
 	private AudioNotesTileProvider audioNotesTileProvider;
+	private List<MediaMapPoint> drawnMediaPoints;
 
 	public AudioNotesLayer(@NonNull Context context, @NonNull AudioVideoNotesPlugin plugin) {
 		super(context);
@@ -73,14 +73,14 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 		contextMenuLayer = view.getLayerByClass(ContextMenuLayer.class);
 	}
 
-	public void onMediaPointsChanged() {
-		mediaPointsChanged = true;
-		view.refreshMap();
-	}
-
 	private void requestMediaPoints(@NonNull RotatedTileBox tileBox) {
 		if (!mediaPoints.isStarted() && tileBox.getZoom() >= START_ZOOM) {
-			getApplication().runInUIThread(plugin::startMediaMapPoints);
+			getApplication().runInUIThread(() -> {
+				// Not after the layer left the map: Media layer turned off, plugin disabled
+				if (view.getLayers().contains(this)) {
+					mediaPoints.start();
+				}
+			});
 		}
 	}
 
@@ -127,11 +127,12 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 			int movableObjectsCount = contextMenuLayer.isInChangeMarkerPositionMode()
 					&& contextMenuLayer.getMoveableObject() instanceof Recording ? 1 : 0;
 			int objectsCount = objects.size() - movableObjectsCount + mediaMapPoints.size();
-			if (audioNotesTileProvider != null && (mediaPointsChanged
+			// A new list means the media points changed
+			if (audioNotesTileProvider != null && (mediaMapPoints != drawnMediaPoints
 					|| objectsCount != audioNotesTileProvider.getPoints31().size())) {
 				clearAudioVideoNotes();
 			}
-			mediaPointsChanged = false;
+			drawnMediaPoints = mediaMapPoints;
 			if (audioNotesTileProvider == null) {
 				audioNotesTileProvider = new AudioNotesTileProvider(ctx, getPointsOrder(), view.getDensity());
 			}
