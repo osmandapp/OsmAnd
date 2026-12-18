@@ -194,8 +194,8 @@ open class RouteSegmentPoint : RouteSegment {
 
 	constructor(road: RouteDataObject, segmentStart: Int, distToProj: Double) : super(road, segmentStart) {
 		this.distToProj = distToProj
-		this.preciseX = road.getPoint31XTile(segmentStart, segmentStart + 1)
-		this.preciseY = road.getPoint31YTile(segmentStart, segmentStart + 1)
+		this.preciseX = road.getPoint31XTile(segmentStart, segEnd.toInt())
+		this.preciseY = road.getPoint31YTile(segmentStart, segEnd.toInt())
 	}
 
 	constructor(road: RouteDataObject, segmentStart: Int, segmentEnd: Int, distToProjSquare: Double) :
