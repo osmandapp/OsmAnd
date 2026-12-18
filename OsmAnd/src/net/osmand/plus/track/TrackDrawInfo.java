@@ -82,6 +82,8 @@ public class TrackDrawInfo {
 	private String width;
 	private ColoringType coloringType;
 	private String routeInfoAttribute;
+	@Nullable
+	private String highlightedRouteInfoValue;
 	@ColorInt
 	@Nullable
 	private Integer color;
@@ -219,6 +221,16 @@ public class TrackDrawInfo {
 	@Nullable
 	public String getColoringTypeName() {
 		return getColoringType().getName(routeInfoAttribute);
+	}
+
+	/** With a route info coloring, only the parts of this value stay in color. Not saved. */
+	@Nullable
+	public String getHighlightedRouteInfoValue() {
+		return highlightedRouteInfoValue;
+	}
+
+	public void setHighlightedRouteInfoValue(@Nullable String highlightedRouteInfoValue) {
+		this.highlightedRouteInfoValue = highlightedRouteInfoValue;
 	}
 
 	public String getRouteInfoAttribute() {
