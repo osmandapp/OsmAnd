@@ -70,7 +70,7 @@ public class WikivoyageSearchDialogFragment extends WikiBaseDialogFragment {
 			if (actionId == EditorInfo.IME_ACTION_SEARCH) {
 				String newQueryText = searchQuery + " ";
 				searchEt.setText(newQueryText);
-				searchEt.setSelection(newQueryText.length());
+				searchEt.setSelection(searchEt.length());
 				callActivity(activity -> AndroidUtils.hideSoftKeyboard(activity, searchEt));
 				return true;
 			}

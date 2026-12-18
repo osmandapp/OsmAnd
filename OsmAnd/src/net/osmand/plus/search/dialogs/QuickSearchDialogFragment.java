@@ -483,7 +483,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			if (actionId == EditorInfo.IME_ACTION_SEARCH) {
 				String newQueryText = searchQuery + " ";
 				searchEditText.setText(newQueryText);
-				searchEditText.setSelection(newQueryText.length());
+				searchEditText.setSelection(searchEditText.length());
 				AndroidUtils.hideSoftKeyboard(requireActivity(), searchEditText);
 				return true;
 			}
