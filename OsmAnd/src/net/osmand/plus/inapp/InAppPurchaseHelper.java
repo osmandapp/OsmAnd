@@ -405,6 +405,22 @@ public abstract class InAppPurchaseHelper {
 		return !promoRequested || System.currentTimeMillis() - lastPromoCheckTime > PURCHASE_VALIDATION_PERIOD_MSEC;
 	}
 
+	/**
+	 * Asks the store to show its own messages about the user's subscriptions, such as a declined
+	 * renewal payment. Only Google Play has them, other stores do nothing.
+	 */
+	public void showInAppMessages(@NonNull Activity activity) {
+	}
+
+	/**
+	 * Re-reads the purchases from the store and sends every token to our server again,
+	 * after the store reported that a subscription changed outside the app.
+	 */
+	public void revalidatePurchases() {
+		ctx.getSettings().BILLING_PURCHASE_TOKENS_SENT.set("");
+		requestInventory(false);
+	}
+
 	public void requestInventory(boolean userRequested) {
 		notifyShowProgress(InAppPurchaseTaskType.REQUEST_INVENTORY);
 		OsmAndTaskManager.executeTask(new RequestInventoryTask(userRequested));
