@@ -2426,7 +2426,13 @@ public class RouteResultPreparation {
 			return pair;
 		}
 
-		if (findActiveIndexByLanes(pair, directions, rs, rawLanes, prevSegm, currentSegm)) {
+		int[] prevCntLanes = parseLanes(prevSegm.getObject(), Math.toRadians(prevSegm.getBearingBegin()));
+		int[] curCntLanes = parseLanes(currentSegm.getObject(), Math.toRadians(currentSegm.getBearingBegin()));
+		if (findActiveIndexByLanes(pair, directions, rs, rawLanes, prevCntLanes, curCntLanes)) {
+			return pair;
+		}
+
+		if (findActiveIndexByDividedLanes(pair, rs, rawLanes, prevSegm, prevCntLanes, curCntLanes)) {
 			return pair;
 		}
 
@@ -2464,9 +2470,7 @@ public class RouteResultPreparation {
 	}
 
 	private boolean findActiveIndexByLanes(int[] pair, int[] directions, RoadSplitStructure rs, int[] rawLanes,
-	                                       RouteSegmentResult prevSegm, RouteSegmentResult currentSegm) {
-		int[] prevCntLanes = parseLanes(prevSegm.getObject(), Math.toRadians(prevSegm.getBearingBegin()));
-		int[] curCntLanes = parseLanes(currentSegm.getObject(), Math.toRadians(currentSegm.getBearingBegin()));
+	                                       int[] prevCntLanes, int[] curCntLanes) {
 		int attachedLanesCount = getAttachedLanesCount(rs);
 		if (prevCntLanes != null && curCntLanes != null
 				&& prevCntLanes.length > curCntLanes.length
@@ -2488,6 +2492,55 @@ public class RouteResultPreparation {
 			}
 		}
 		return false;
+	}
+
+	private boolean findActiveIndexByDividedLanes(int[] pair, RoadSplitStructure rs, int[] rawLanes,
+	                                              RouteSegmentResult prevSegm, int[] prevCntLanes, int[] curCntLanes) {
+		boolean right = rs.roadsOnLeft == 1 && rs.roadsOnRight == 0 && rs.leftLanesInfo.size() == 1 && rs.rightLanesInfo.isEmpty();
+		boolean left = rs.roadsOnRight == 1 && rs.roadsOnLeft == 0 && rs.rightLanesInfo.size() == 1 && rs.leftLanesInfo.isEmpty();
+		int n = rawLanes.length;
+		int a = getAttachedLanesCount(rs);
+		if (!(right || left) || a < 1 || prevCntLanes == null || curCntLanes == null || prevCntLanes.length != n
+				|| n != a + curCntLanes.length - 1 || hasNoneLane(getTurnLanesString(prevSegm))) {
+			return false;
+		}
+		int s = right ? 1 : -1;
+		Integer[][] arrows = new Integer[n][];
+		for (int j = 0; j < n; j++) {
+			arrows[j] = laneTurns(rawLanes[right ? j : n - 1 - j], s);
+		}
+		int d = a - 1;
+		int edge = Integer.MIN_VALUE;
+		for (int j = 0; j <= d; j++) {
+			int k = arrows[j].length - (j < d ? 1 : 2);
+			if (k >= 0) {
+				edge = Math.max(edge, order(arrows[j][k], s));
+			}
+		}
+		for (int j = d; j < n; j++) {
+			Integer[] turns = arrows[j];
+			for (int k = 1; k < turns.length; k++) {
+				if (order(turns[k - 1], s) <= edge && order(turns[k], s) > edge) {
+					pair[0] = right ? j : 0;
+					pair[1] = right ? n - 1 : n - 1 - j;
+					pair[2] = turns[k];
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private Integer[] laneTurns(int lane, int s) {
+		LinkedHashSet<Integer> turns = new LinkedHashSet<>();
+		TurnType.collectTurnTypes(lane, turns);
+		Integer[] res = turns.toArray(new Integer[0]);
+		Arrays.sort(res, Comparator.comparingInt(t -> order(t, s)));
+		return res;
+	}
+
+	private int order(int turn, int s) {
+		return s * TurnType.orderFromLeftToRight(turn);
 	}
 
 	private int getAttachedLanesCount(RoadSplitStructure rs) {
