@@ -5,6 +5,7 @@ import net.osmand.Collator;
 import net.osmand.OsmAndCollator;
 import net.osmand.binary.BinaryMapIndexReader;
 import net.osmand.binary.ObfConstants;
+import net.osmand.shared.util.KTransliterationHelper;
 import net.osmand.util.Algorithms;
 import net.osmand.util.TransliterationHelper;
 
@@ -198,6 +199,14 @@ public abstract class MapObject implements Comparable<MapObject> {
 				// get name
 				if (names != null) {
 					String nm = names.get(lang);
+					if (Algorithms.isEmpty(nm)) {
+						for (String fallbackLang : KTransliterationHelper.getFallbackLanguages(lang)) {
+							nm = names.get(fallbackLang);
+							if (!Algorithms.isEmpty(nm)) {
+								break;
+							}
+						}
+					}
 					if (!Algorithms.isEmpty(nm)) {
 						return unzipContent(nm);
 					}

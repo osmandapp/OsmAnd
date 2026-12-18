@@ -7,6 +7,20 @@ import kotlin.jvm.JvmStatic
  */
 object KTransliterationHelper {
 
+	private val CHINESE_FALLBACK = listOf("zh-hans", "zh-hant")
+	private val CHINESE_VARIANT_FALLBACK = listOf("zh")
+
+	/**
+	 * Languages whose name:<language> stands in for a missing name:<lang>, in order:
+	 * zh-hans and zh-hant for zh, zh for zh-hans and zh-hant. Same as OsmAnd-core ICU::getFallbackLanguages.
+	 */
+	@JvmStatic
+	fun getFallbackLanguages(lang: String?): List<String> = when (lang) {
+		"zh" -> CHINESE_FALLBACK
+		"zh-hans", "zh-hant" -> CHINESE_VARIANT_FALLBACK
+		else -> emptyList()
+	}
+
 	private var japanese = false
 
 	@JvmStatic

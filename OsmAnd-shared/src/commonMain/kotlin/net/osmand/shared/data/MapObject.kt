@@ -195,7 +195,10 @@ abstract class MapObject : Comparable<MapObject> {
 				// get name
 				val names = this.names
 				if (names != null) {
-					val nm = names[lang]
+					var nm = names[lang]
+					if (nm.isNullOrEmpty()) {
+						nm = KTransliterationHelper.getFallbackLanguages(lang).firstNotNullOfOrNull { names[it]?.ifEmpty { null } }
+					}
 					if (!KAlgorithms.isEmpty(nm)) {
 						return unzipContent(nm)!!
 					}
