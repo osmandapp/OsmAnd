@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Android Automotive OS: the car screen runs the same car app as Android Auto, through CarAppActivity.
+	The phone interface stays reachable as a second launcher entry for parked use, such as downloading maps.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools">
+
+	<uses-feature android:name="android.hardware.type.automotive" android:required="true" />
+	<uses-feature android:name="android.software.car.templates_host" android:required="true" />
+	<uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+	<uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
+
+	<application
+		android:icon="@mipmap/icon_nightly"
+		tools:replace="android:icon">
+
+		<meta-data
+			android:name="com.android.automotive"
+			android:resource="@xml/automotive_app_desc" />
+
+		<meta-data
+			android:name="com.google.android.gms.car.application"
+			tools:node="remove" />
+
+		<!-- Both car libraries declare their hardware manager: the car's own one is used here -->
+		<service
+			android:name="androidx.car.app.CarAppMetadataHolderService"
+			tools:node="merge">
+			<meta-data
+				android:name="androidx.car.app.CarAppMetadataHolderService.CAR_HARDWARE_MANAGER"
+				android:value="androidx.car.app.hardware.AutomotiveCarHardwareManager"
+				tools:replace="android:value" />
+		</service>
+
+		<activity
+			android:name="androidx.car.app.activity.CarAppActivity"
+			android:exported="true"
+			android:label="@string/app_name"
+			android:launchMode="singleTask"
+			android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+				<category android:name="android.intent.category.APP_MAPS" />
+			</intent-filter>
+			<intent-filter>
+				<action android:name="androidx.car.app.action.NAVIGATE" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<data android:scheme="geo" />
+			</intent-filter>
+			<meta-data
+				android:name="distractionOptimized"
+				android:value="true" />
+		</activity>
+
+		<activity
+			android:name="net.osmand.plus.activities.MapActivity"
+			android:taskAffinity="${applicationId}.phone"
+			android:theme="@style/FirstSplashScreenNightlyFree"
+			tools:replace="android:theme">
+			<intent-filter tools:node="remove">
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+				<category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+				<category android:name="android.intent.category.APP_MAPS" />
+			</intent-filter>
+		</activity>
+
+		<activity-alias
+			android:name="net.osmand.plus.activities.PhoneInterfaceLauncher"
+			android:exported="true"
+			android:label="@string/automotive_phone_interface"
+			android:targetActivity="net.osmand.plus.activities.MapActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+
+		<provider
+			android:name="androidx.core.content.FileProvider"
+			android:authorities="net.osmand.dev.fileprovider"
+			tools:replace="android:authorities" />
+	</application>
+</manifest>

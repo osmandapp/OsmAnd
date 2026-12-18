@@ -99,6 +99,11 @@ android {
 			java.srcDirs = ["src-google", "src-osmand", "src-nogplay"]
 			manifest.srcFile "AndroidManifest-nightlyFree.xml"
 		}
+		nightlyAutomotive {
+			java.srcDirs = ["src-google", "src-osmand", "src-nogplay"]
+			res.srcDirs = ["res-automotive"]
+			manifest.srcFile "AndroidManifest-nightlyAutomotive.xml"
+		}
 		huawei {
 			java.srcDirs = ["src-huawei", "src-nogplay"]
 			manifest.srcFile "AndroidManifest-huawei.xml"
@@ -123,6 +128,14 @@ android {
 			resValue "string", "app_name", "OsmAnd Nightly"
 			resValue "string", "app_edition", System.getenv("APP_EDITION") ? System.getenv("APP_EDITION") : ""
 			// resConfig "en"
+		}
+		// Nightly for Android Automotive OS: the car app runs on the car's own screen
+		nightlyAutomotive {
+			dimension "version"
+			applicationId "net.osmand.dev"
+			minSdkVersion 29
+			resValue "string", "app_name", "OsmAnd Nightly"
+			resValue "string", "app_edition", System.getenv("APP_EDITION") ? System.getenv("APP_EDITION") : ""
 		}
 		androidFull {
 			dimension "version"
@@ -265,6 +278,8 @@ dependencies {
 		transitive = false
 	}
 	runtimeOnly files(tasks.named('kxml2WithoutXmlPull'))
+	// CarAppActivity, which shows the car app on the screen of an Android Automotive OS car
+	nightlyAutomotiveImplementation "androidx.car.app:app-automotive:1.7.0"
 
 	openglImplementation fileTree(include:  ['QtAndroid.jar', 'QtAndroidBearer.jar', 'QtAndroidNetwork.jar'], dir: 'libs')
 	opengldebugImplementation fileTree(include:  ['QtAndroid.jar', 'QtAndroidBearer.jar', 'QtAndroidNetwork.jar'], dir: 'libs')

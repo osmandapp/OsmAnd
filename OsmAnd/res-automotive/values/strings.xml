@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- The launcher entry of the phone interface on Android Automotive OS, for parked use -->
+	<string name="automotive_phone_interface">OsmAnd Nightly (parked)</string>
+</resources>

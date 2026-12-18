@@ -398,12 +398,10 @@ public class NavigationSession extends Session implements NavigationListener, Os
 			app.runInUIThread(() -> processSuggestionIntent(intent));
 		} else if (GeoActionHelper.isGeoActionUri(uri)) {
 			app.runInUIThread(() -> processGeoActionIntent(uri));
-		} else {
-			String action = intent.getAction();
-			if (ACTION_NAVIGATE.equals(action)) {
-				String text = "Navigation intent: " + intent.getDataString();
-				getApp().getToastHelper().showCarToast(text, true);
-			}
+		} else if (ACTION_NAVIGATE.equals(intent.getAction())) {
+			// A navigation request can start the app, as on Android Automotive OS: the screen returned here is
+			// shown first, so the request is processed on the next turn, like the ones onNewIntent() receives
+			app.runInUIThread(() -> processNavigationIntent(intent));
 		}
 
 		return screenToReturn;
