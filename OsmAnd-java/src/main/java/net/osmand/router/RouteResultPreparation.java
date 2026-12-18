@@ -316,8 +316,8 @@ public class RouteResultPreparation {
 		for (int i = 1; i < result.size() - 1; i = next) {
 			next = i + 1;
 			TurnType t = result.get(i).getTurnType();
-			// justify turn
-			if (t != null) {
+			// justify turn; silent lane turns inside a roundabout are no U-turn of their own
+			if (t != null && !(t.isSkipToSpeak() && result.get(i - 1).getObject().roundabout())) {
 				TurnType jt = justifyUTurn(leftSide, result, i, t);
 				if (jt != null) {
 					result.get(i).setTurnType(jt);
@@ -1090,6 +1090,8 @@ public class RouteResultPreparation {
 		if (changeToActive) {
 			TurnType turn = TurnType.valueOf(activeTurn, leftSide);
 			turn.setLanes(currentSegment.getTurnType().getLanes());
+			// a silent lane turn (inside a roundabout) stays silent
+			turn.setSkipToSpeak(currentSegment.getTurnType().isSkipToSpeak());
 			currentSegment.setTurnType(turn);
 		}
 	}
@@ -1248,6 +1250,10 @@ public class RouteResultPreparation {
 	}
 	
 	private void inferCommonActiveLane(TurnType currentTurn, TurnType nextTurn) {
+		if (currentTurn.isRoundAbout()) {
+			// no lane has a roundabout arrow: the lanes are already narrowed by the next turn
+			return;
+		}
 		int[] lanes = currentTurn.getLanes();
 		TIntHashSet turnSet = new TIntHashSet();
 		for (int i = 0; i < lanes.length; i++) {
@@ -1332,9 +1338,22 @@ public class RouteResultPreparation {
 			return TurnType.valueOf(TurnType.C, false);
 		}
 		RoundaboutTurn roundaboutTurn = new RoundaboutTurn(result, i, leftSide);
+		if (roundaboutTurn.isRingLanesPoint()) {
+			// roundabout way with turn:lanes: its lanes split like at any junction, show them silently
+			TurnType t = getJunctionTurnInfo(result, i, leftSide);
+			if (t == null || t.getLanes() == null) {
+				return null;
+			}
+			t.setSkipToSpeak(true);
+			return t;
+		}
 		if (roundaboutTurn.isRoundaboutExist()) {
 			return roundaboutTurn.getRoundaboutType();
 		}
+		return getJunctionTurnInfo(result, i, leftSide);
+	}
+
+	private TurnType getJunctionTurnInfo(List<RouteSegmentResult> result, int i, boolean leftSide) {
 		RouteSegmentResult prev = result.get(i - 1) ;
 		RouteSegmentResult rr = result.get(i);
 		TurnType t = null;
@@ -2355,7 +2374,8 @@ public class RouteResultPreparation {
 		for (int i = 0; i < result.size(); i++) {
 			RouteSegmentResult curr = result.get(i);
 			TurnType turnType = curr.getTurnType();
-			if (turnType == null || turnType.getLanes() == null) {
+			if (turnType == null || turnType.getLanes() == null || turnType.isRoundAbout()) {
+				// the roundabout is always announced, even with lanes that go straight
 				continue;
 			}
 			int active = turnType.getActiveCommonLaneTurn();
