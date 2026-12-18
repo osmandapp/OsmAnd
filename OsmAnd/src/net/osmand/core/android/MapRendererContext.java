@@ -834,13 +834,19 @@ public class MapRendererContext {
 		}
 
 		public boolean styleSettingsChanged(@NonNull CachedMapPresentation other) {
-			QStringList names = other.styleSettings.keys();
+			// A setting back to its default has no key, so the keys are compared both ways
+			return hasChangedSettings(styleSettings, other.styleSettings)
+					|| hasChangedSettings(other.styleSettings, styleSettings);
+		}
+
+		private static boolean hasChangedSettings(@NonNull QStringStringHash settings, @NonNull QStringStringHash newSettings) {
+			QStringList names = newSettings.keys();
 			for (int i = 0; i < names.size(); i++) {
 				String name = names.get(i);
 				if (name.equals("appMode") || name.equals("baseAppMode")) {
 					continue;
 				}
-				if (!styleSettings.has_key(name) || !Algorithms.objectEquals(other.styleSettings.get(name), styleSettings.get(name))) {
+				if (!settings.has_key(name) || !Algorithms.objectEquals(newSettings.get(name), settings.get(name))) {
 					return true;
 				}
 			}
