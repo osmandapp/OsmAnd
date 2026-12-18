@@ -1,0 +1,445 @@
+/* TopoPrint web extension — OsmAnd-flavoured panel styling.
+   Pure CSS, no external resources: the extension WebView refuses network. */
+
+:root {
+	--primary: #2E7D32;
+	--primary-dark: #0F5014;
+	--bg: #F2F4F0;
+	--surface: #FFFFFF;
+	--text: #212121;
+	--text-secondary: #727272;
+	--divider: #E1E4DE;
+	--danger: #D32F2F;
+	--ok: #388E3C;
+	--warn: #F57C00;
+	--radius: 0px;
+	--shadow: none;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+	margin: 0;
+	padding: 0;
+	font-family: Roboto, "Noto Sans", sans-serif;
+	background: var(--surface);
+	color: var(--text);
+	font-size: 14px;
+}
+
+#app { padding: 12px 14px 24px; background: var(--surface); }
+
+.hidden { display: none !important; }
+
+/* header */
+.panel-header { margin: 4px 0 10px; }
+.panel-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.panel-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.collapse-button {
+	flex: 0 0 auto;
+	padding: 6px 12px;
+	font-size: 13px;
+}
+/* The expanded grid already shows every value; the summary line only
+   remains as the collapsed bar's content. */
+.panel-summary {
+	display: none;
+	margin: 6px 0 0;
+	color: var(--text-secondary);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+/* Collapsed: the panel shrinks to a bar so the dashed sheet frame on the
+   map is visible while the sheet settings stay one tap away. */
+body.collapsed .card,
+body.collapsed .bridge-warning,
+body.collapsed .utm-readout,
+body.collapsed .progress-row,
+body.collapsed .error-text { display: none !important; }
+body.collapsed .panel-summary { display: block; }
+/* The collapsed bar shares the panel's plain white surface. */
+body.collapsed #app { padding: 8px 14px 10px; }
+/* Collapsed preview quick actions: the label input, the summary, the
+   track switch and the Generate button are moved in by JS into two rows
+   — [title input | summary] over [track switch | Generate] (portrait).
+   The landscape side strip stays header-only. */
+.quick-bar {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 2px 0 0;
+}
+.quick-row { display: flex; align-items: center; gap: 8px; }
+/* The collapsed input keeps the grid's white surface in both orientations
+   (portrait nests it in a quick-row, landscape inside the moved label-cell). */
+.quick-bar #in-label {
+	border: 1px solid var(--divider);
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	font-size: 13px;
+	padding: 9px 10px;
+}
+.quick-row #in-label { flex: 1; min-width: 0; }
+.quick-row .panel-summary {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	margin: 0;
+}
+.quick-row #track-row {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0;
+	background: none;
+}
+.quick-row #btn-generate {
+	flex: 0 0 auto;
+	width: auto;
+	font-size: 14px;
+	padding: 10px 18px;
+	/* portrait: right-aligned, as wide as the summary above it */
+	margin-left: auto;
+}
+body.landscape.collapsed .quick-bar { gap: 10px; }
+body.landscape.collapsed #quick-row1,
+body.landscape.collapsed #quick-row2 { display: block; }
+body.landscape.collapsed .quick-bar #label-cell {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0;
+	background: none;
+}
+body.landscape.collapsed .quick-bar #label-cell .cell-label-text { display: inline; }
+.panel-title { display: flex; align-items: center; gap: 8px; }.panel-title h1 {
+	font-size: 18px;
+	font-weight: 600;
+	margin: 0;
+	letter-spacing: 0.2px;
+}
+.title-mark {
+	width: 12px; height: 12px;
+	border-radius: 0px;
+	background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+	display: inline-block;
+}
+.utm-readout {
+	margin: 4px 0 0;
+	color: var(--text-secondary);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.bridge-warning {
+	background: #FFF4E3;
+	color: #8A5300;
+	border: 1px solid #F0D9AC;
+	border-radius: 0px;
+	padding: 8px 12px;
+	margin-bottom: 10px;
+	font-size: 12px;
+}
+
+/* cards */
+.card {
+	background: var(--surface);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	padding: 12px 14px;
+	margin-bottom: 10px;
+}
+.card-label {
+	font-size: 12px;
+	font-weight: 500;
+	text-transform: uppercase;
+	letter-spacing: 0.6px;
+	color: var(--text-secondary);
+	margin-bottom: 8px;
+}
+
+/* settings grid: OsmAnd-style icon cells, logically paired two per row */
+.settings-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1px;
+	background: var(--divider);
+	padding: 1px;
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+.settings-grid .cell {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	border: none;
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	padding: 11px 10px;
+	cursor: pointer;
+	text-align: left;
+}
+.settings-grid .cell:active { background: var(--divider); }
+.cell-icon {
+	width: 18px;
+	height: 18px;
+	flex: 0 0 auto;
+	fill: none;
+	stroke: var(--text-secondary);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.cell-value {
+	color: var(--text);
+	font-weight: 500;
+	font-size: 13px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-variant-numeric: tabular-nums;
+}
+.span-2 { grid-column: 1 / -1; background: var(--surface); }
+.cell-input { cursor: text; }
+.cell-label-text,
+.quick-label-text {
+	flex: 0 0 auto;
+	color: var(--text-secondary);
+	font-size: 13px;
+	padding-top: 8px;
+}
+.cell-input-field {
+	flex: 1;
+	min-width: 0;
+	border: 1px solid var(--divider);
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	font-size: 13px;
+	padding: 7px 10px;
+}
+.cell-input-field:focus {
+	outline: none;
+	border-color: var(--primary);
+	background: var(--surface);
+}
+
+/* "Use map position" toggle: a plain iOS-style switch docked right. */
+#track-row { cursor: default; }
+#track-row:active { background: var(--surface); }
+#track-row .cell-label-text { padding-top: 0; }
+.switch {
+	margin-left: auto;
+	position: relative;
+	width: 34px;
+	height: 20px;
+	flex: 0 0 auto;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch .slider {
+	position: absolute;
+	inset: 0;
+	border-radius: 10px;
+	background: var(--divider);
+	transition: background .15s;
+}
+.switch .slider::before {
+	content: '';
+	position: absolute;
+	width: 16px;
+	height: 16px;
+	left: 2px;
+	top: 2px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+	transition: transform .15s;
+}
+.switch input:checked + .slider { background: var(--primary); }
+.switch input:checked + .slider::before { transform: translateX(14px); }
+/* The landscape strip is narrow: the Title input goes label-less. */
+body.landscape #label-cell .cell-label-text { display: none; }
+
+/* option picker: a flat full-width sheet rising from the panel bottom */
+.dialog-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.35);
+	display: flex;
+	align-items: flex-end;
+	z-index: 20;
+}
+.dialog-card {
+	background: var(--surface);
+	color: var(--text);
+	width: 100%;
+	max-height: 80vh;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-top: 1px solid var(--divider);
+}
+.dialog-title {
+	font-size: 15px;
+	font-weight: 600;
+	padding: 14px 16px;
+	border-bottom: 1px solid var(--divider);
+}
+.dialog-options { overflow-y: auto; }
+.option {
+	display: block;
+	width: 100%;
+	padding: 14px 16px;
+	border: none;
+	background: transparent;
+	font: inherit;
+	color: var(--text);
+	text-align: left;
+	cursor: pointer;
+}
+.option + .option { border-top: 1px solid var(--divider); }
+.option.selected {
+	color: var(--primary);
+	font-weight: 600;
+}
+.option.selected::after { content: ' ✓'; }
+
+/* inputs */
+.text-input {
+	width: 100%;
+	border: 1px solid var(--divider);
+	border-radius: 0px;
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	padding: 11px 12px;
+}
+input[type="number"] {
+	border: 1px solid var(--divider);
+	border-radius: 0px;
+	font: inherit;
+	padding: 8px;
+	width: 76px;
+	color: var(--text);
+}
+.custom-paper-row {
+	display: flex;
+	gap: 16px;
+	color: var(--text-secondary);
+	font-size: 13px;
+	align-items: center;
+}
+
+/* buttons */
+.primary-button {
+	width: 100%;
+	border: none;
+	border-radius: 0px;
+	background: var(--primary);
+	color: #FFFFFF;
+	font: inherit;
+	font-weight: 600;
+	font-size: 15px;
+	padding: 14px;
+	cursor: pointer;
+	box-shadow: var(--shadow);
+	transition: filter 0.15s ease, transform 0.05s ease;
+}
+.primary-button:active { filter: brightness(0.92); transform: scale(0.995); }
+.primary-button:disabled,
+.primary-button.busy {
+	filter: none;
+	background: #A8B0A6;
+	color: #F4F6F2;
+	box-shadow: none;
+	pointer-events: none;
+	cursor: default;
+}
+.secondary-button {
+	flex: 1;
+	border: 1px solid var(--primary);
+	border-radius: 0px;
+	background: var(--surface);
+	color: var(--primary);
+	font: inherit;
+	font-weight: 500;
+	padding: 12px;
+	cursor: pointer;
+	transition: background 0.15s ease;
+}
+.secondary-button:active { background: var(--divider); }
+.ghost-button {
+	border: none;
+	background: transparent;
+	color: var(--primary);
+	font: inherit;
+	font-weight: 600;
+	padding: 6px 0;
+	cursor: pointer;
+}
+.actions-row { display: flex; gap: 10px; margin-top: 10px; }
+.actions { margin-top: 12px; }
+
+/* progress */
+.progress-row { margin-top: 14px; }
+.progress-track {
+	height: 6px;
+	border-radius: 0px;
+	background: var(--divider);
+	overflow: hidden;
+}
+.progress-fill {
+	height: 100%;
+	width: 0%;
+	border-radius: 0px;
+	background: linear-gradient(90deg, var(--primary), var(--ok));
+	transition: width 0.25s ease;
+}
+.progress-text {
+	margin: 6px 0 0;
+	color: var(--text-secondary);
+	font-size: 12.5px;
+}
+.error-text {
+	color: var(--danger);
+	font-size: 13px;
+	margin: 10px 0 0;
+}
+
+/* result */
+.result-meta { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 8px; }
+.sheet-preview {
+	background: var(--surface);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	padding: 10px;
+	overflow: hidden;
+}
+.sheet-preview svg {
+	display: block;
+	margin: 0 auto;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	/* Tall portrait sheets must not push the action buttons out of the
+	   panel — cap the preview by the viewport height instead. */
+	max-height: 40vh;
+}
+
+/* print: only the sheet, at true paper size */
+.print-sheet { display: none; }
+@media print {
+	body { background: #FFFFFF; }
+	#screen-settings, #screen-result .actions, .panel-header, .result-meta { display: none !important; }
+	#screen-result { display: block !important; }
+	.sheet-preview { display: none; }
+	.print-sheet { display: block; }
+	.print-sheet svg { display: block; }
+	@page { margin: 0; }
+}
