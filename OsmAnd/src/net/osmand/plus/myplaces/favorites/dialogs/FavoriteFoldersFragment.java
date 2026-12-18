@@ -287,7 +287,7 @@ public class FavoriteFoldersFragment extends BaseFavoriteListFragment
 		} else if (item.getItemId() == R.id.action_menu) {
 			FavoriteMenu menu = new FavoriteMenu(app, uiUtilities, requireMyActivity());
 			View view = requireMyActivity().findViewById(R.id.action_menu);
-			menu.showFoldersOptionsMenu(requireMyActivity(), view, nightMode, this, this);
+			menu.showFoldersOptionsMenu(requireMyActivity(), view, nightMode, this);
 			return true;
 		} else if (item.getItemId() == R.id.more_button) {
 			FavoriteMenu menu = new FavoriteMenu(app, uiUtilities, requireMyActivity());
