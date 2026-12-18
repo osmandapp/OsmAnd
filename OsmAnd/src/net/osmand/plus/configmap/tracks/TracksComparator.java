@@ -43,9 +43,11 @@ public class TracksComparator implements Comparator<Object> {
 
 	// Sorting keys have to stay constant for the whole sort, otherwise TimSort throws
 	// "Comparison method violates its general contract!". Track folders read them from the
-	// file system and recalculate them lazily, so they are cached per comparator instance.
+	// file system and recalculate them lazily, and GpxReader updates tracks in background, so they are cached.
 	private final Map<ComparableTracksGroup, Long> lastModifiedCache = new IdentityHashMap<>();
 	private final Map<ComparableTracksGroup, TrackFolderAnalysis> analysisCache = new IdentityHashMap<>();
+	private final Map<TrackItem, GpxTrackAnalysis> trackAnalysisCache = new IdentityHashMap<>();
+	private final Map<TrackItem, Long> creationTimeCache = new IdentityHashMap<>();
 
 	public TracksComparator(@NonNull TrackTab trackTab, @NonNull OsmandApplication app) {
 		this.trackTab = trackTab;
@@ -162,12 +164,12 @@ public class TracksComparator implements Comparator<Object> {
 
 		GpxDataItem dataItem1 = item1.getDataItem();
 		GpxDataItem dataItem2 = item2.getDataItem();
-		GpxTrackAnalysis analysis1;
-		GpxTrackAnalysis analysis2;
+		GpxTrackAnalysis analysis1 = null;
+		GpxTrackAnalysis analysis2 = null;
 
 		if (shouldCheckAnalysis()) {
-			analysis1 = dataItem1 != null ? dataItem1.getAnalysis() : null;
-			analysis2 = dataItem2 != null ? dataItem2.getAnalysis() : null;
+			analysis1 = getTrackAnalysis(item1);
+			analysis2 = getTrackAnalysis(item2);
 			Integer analysis = checkItemsAnalysis(item1, item2, analysis1, analysis2);
 			if (analysis != null) {
 				return analysis;
@@ -176,20 +178,16 @@ public class TracksComparator implements Comparator<Object> {
 
 		switch (sortMode) {
 			case NEAREST, NEAREST_TO_MAP_CENTER:
-				analysis1 = dataItem1 != null ? dataItem1.getAnalysis() : null;
-				analysis2 = dataItem2 != null ? dataItem2.getAnalysis() : null;
 				return compareNearestItems(item1, item2, analysis1, analysis2);
 			case NAME_ASCENDING:
 				return compareTrackItemNames(item1, item2);
 			case NAME_DESCENDING:
 				return -compareTrackItemNames(item1, item2);
 			case DATE_ASCENDING:
-				analysis1 = dataItem1 != null ? dataItem1.getAnalysis() : null;
-				analysis2 = dataItem2 != null ? dataItem2.getAnalysis() : null;
 				long startTime1_asc = analysis1 == null ? 0 : analysis1.getStartTime();
 				long startTime2_asc = analysis2 == null ? 0 : analysis2.getStartTime();
-				long time1_asc = dataItem1 == null ? startTime1_asc : (long) dataItem1.getParameter(FILE_CREATION_TIME);
-				long time2_asc = dataItem2 == null ? startTime2_asc : (long) dataItem2.getParameter(FILE_CREATION_TIME);
+				long time1_asc = dataItem1 == null ? startTime1_asc : getCreationTime(item1, dataItem1);
+				long time2_asc = dataItem2 == null ? startTime2_asc : getCreationTime(item2, dataItem2);
 				if (time1_asc == time2_asc || time1_asc < 10 && time2_asc < 10) {
 					return compareTrackItemNames(item1, item2);
 				}
@@ -200,12 +198,10 @@ public class TracksComparator implements Comparator<Object> {
 				}
 				return -Long.compare(time1_asc, time2_asc);
 			case DATE_DESCENDING:
-				analysis1 = dataItem1 != null ? dataItem1.getAnalysis() : null;
-				analysis2 = dataItem2 != null ? dataItem2.getAnalysis() : null;
 				long startTime1_desc = analysis1 == null ? 0 : analysis1.getStartTime();
 				long startTime2_desc = analysis2 == null ? 0 : analysis2.getStartTime();
-				long time1_desc = dataItem1 == null ? startTime1_desc : (long) dataItem1.getParameter(FILE_CREATION_TIME);
-				long time2_desc = dataItem2 == null ? startTime2_desc : (long) dataItem2.getParameter(FILE_CREATION_TIME);
+				long time1_desc = dataItem1 == null ? startTime1_desc : getCreationTime(item1, dataItem1);
+				long time2_desc = dataItem2 == null ? startTime2_desc : getCreationTime(item2, dataItem2);
 				if (time1_desc == time2_desc || time1_desc < 10 && time2_desc < 10) {
 					return compareTrackItemNames(item1, item2);
 				}
@@ -218,29 +214,21 @@ public class TracksComparator implements Comparator<Object> {
 			case LAST_MODIFIED:
 				return compareItemFilesByLastModified(item1, item2);
 			case DISTANCE_DESCENDING:
-				analysis1 = dataItem1 != null ? dataItem1.getAnalysis() : null;
-				analysis2 = dataItem2 != null ? dataItem2.getAnalysis() : null;
 				if (Math.abs(analysis1.getTotalDistance() - analysis2.getTotalDistance()) < EQUIVALENT_TOLERANCE) {
 					return compareTrackItemNames(item1, item2);
 				}
 				return -Float.compare(analysis1.getTotalDistance(), analysis2.getTotalDistance());
 			case DISTANCE_ASCENDING:
-				analysis1 = dataItem1 != null ? dataItem1.getAnalysis() : null;
-				analysis2 = dataItem2 != null ? dataItem2.getAnalysis() : null;
 				if (Math.abs(analysis1.getTotalDistance() - analysis2.getTotalDistance()) < EQUIVALENT_TOLERANCE) {
 					return compareTrackItemNames(item1, item2);
 				}
 				return Float.compare(analysis1.getTotalDistance(), analysis2.getTotalDistance());
 			case DURATION_DESCENDING:
-				analysis1 = dataItem1 != null ? dataItem1.getAnalysis() : null;
-				analysis2 = dataItem2 != null ? dataItem2.getAnalysis() : null;
 				if (analysis1.getDurationInSeconds() == analysis2.getDurationInSeconds()) {
 					return compareTrackItemNames(item1, item2);
 				}
 				return -Long.compare(analysis1.getDurationInSeconds(), analysis2.getDurationInSeconds());
 			case DURATION_ASCENDING:
-				analysis1 = dataItem1 != null ? dataItem1.getAnalysis() : null;
-				analysis2 = dataItem2 != null ? dataItem2.getAnalysis() : null;
 				if (analysis1.getDurationInSeconds() == analysis2.getDurationInSeconds()) {
 					return compareTrackItemNames(item1, item2);
 				}
@@ -284,12 +272,10 @@ public class TracksComparator implements Comparator<Object> {
 		if (analysis2.getLatLonStart() == null) {
 			return -1;
 		}
-		if (analysis1.getLatLonStart().equals(analysis2.getLatLonStart())) {
-			return compareTrackItemNames(item1, item2);
-		}
 		double distance1 = KMapUtils.INSTANCE.getDistance(latLon, analysis1.getLatLonStart());
 		double distance2 = KMapUtils.INSTANCE.getDistance(latLon, analysis2.getLatLonStart());
-		return Double.compare(distance1, distance2);
+		int result = Double.compare(distance1, distance2);
+		return result != 0 ? result : compareTrackItemNames(item1, item2);
 	}
 
 	private int compareItemFilesByLastModified(@NonNull TrackItem item1, @NonNull TrackItem item2) {
@@ -343,6 +329,26 @@ public class TracksComparator implements Comparator<Object> {
 			analysisCache.put(group, analysis);
 		}
 		return analysis;
+	}
+
+	@Nullable
+	private GpxTrackAnalysis getTrackAnalysis(@NonNull TrackItem item) {
+		GpxTrackAnalysis analysis = trackAnalysisCache.get(item);
+		if (analysis == null && !trackAnalysisCache.containsKey(item)) {
+			GpxDataItem dataItem = item.getDataItem();
+			analysis = dataItem != null ? dataItem.getAnalysis() : null;
+			trackAnalysisCache.put(item, analysis);
+		}
+		return analysis;
+	}
+
+	private long getCreationTime(@NonNull TrackItem item, @NonNull GpxDataItem dataItem) {
+		Long creationTime = creationTimeCache.get(item);
+		if (creationTime == null) {
+			creationTime = dataItem.getParameter(FILE_CREATION_TIME);
+			creationTimeCache.put(item, creationTime);
+		}
+		return creationTime;
 	}
 
 	private int compareTrackItemNames(@NonNull TrackItem item1, @NonNull TrackItem item2) {
