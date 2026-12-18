@@ -128,8 +128,11 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 		val canvas = try {
 			surface.lockCanvas(null)
 		} catch (e: RuntimeException) {
-			// The host may still hold the surface for a process that died, e.g. after a reinstall
+			// The host may still hold the surface for a process that died, e.g. after a crash or a reinstall.
+			// It stays broken, so the map stops drawing until the host gives a new one
 			LOG.error("Cluster surface can't be drawn", e)
+			releaseMap()
+			this.surface = null
 			return
 		}
 		try {

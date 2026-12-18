@@ -183,8 +183,10 @@ public class MapRendererContext {
 		if (mapPresentationEnvironment != null) {
 			updateMapPresentationEnvironment(forceUpdateProviders);
 		}
+		// A forced update is for this map, e.g. for its night mode or screen. A secondary map has its own,
+		// it reloads its tiles only when what it shows changes
 		for (MapRendererContext context : secondaryContexts) {
-			context.updateMapSettings(forceUpdateProviders);
+			context.updateMapSettings(false);
 		}
 	}
 
