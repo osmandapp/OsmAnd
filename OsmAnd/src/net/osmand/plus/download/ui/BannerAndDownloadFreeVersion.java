@@ -5,6 +5,7 @@ import static net.osmand.plus.download.DownloadActivity.UPDATES_TAB_NUMBER;
 
 import android.os.AsyncTask;
 import android.os.StatFs;
+import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.view.View;
 import android.widget.ProgressBar;
@@ -36,6 +37,7 @@ public class BannerAndDownloadFreeVersion {
 	private final ProgressBar progressBar;
 	private final TextView leftTextView;
 	private final TextView rightTextView;
+	private final TextView queueTextView;
 
 	private final DownloadActivity activity;
 	private final FreeVersionBanner freeVersionBanner;
@@ -56,10 +58,12 @@ public class BannerAndDownloadFreeVersion {
 			progressBar = progressLayout.findViewById(R.id.progressBar);
 			leftTextView = progressLayout.findViewById(R.id.leftTextView);
 			rightTextView = progressLayout.findViewById(R.id.rightTextView);
+			queueTextView = progressLayout.findViewById(R.id.queueTextView);
 		} else {
 			progressBar = null;
 			leftTextView = null;
 			rightTextView = null;
+			queueTextView = null;
 		}
 
 		freeVersionBannerHeader = bannerRoot.findViewById(R.id.freeVersionBannerHeader);
@@ -89,6 +93,9 @@ public class BannerAndDownloadFreeVersion {
 			AndroidUiHelper.updateVisibility(progressLayout, visible);
 		}
 
+		if (isFinished || !activity.getDownloadThread().getQueueProgress().isMultiple()) {
+			showQueueText(null);
+		}
 		if (isFinished) {
 			if (progressLayout != null) {
 				progressLayout.setOnClickListener(null);
@@ -117,8 +124,9 @@ public class BannerAndDownloadFreeVersion {
 					int percent = (int) queueProgress.getPercent();
 					progressBar.setIndeterminate(false);
 					progressBar.setProgress(percent);
-					leftTextView.setText(message + "\n" + queueProgress.getSummary(activity.getApp()));
+					leftTextView.setText(message);
 					rightTextView.setText(percent + "%");
+					showQueueText(queueProgress.getSummary(activity.getApp()));
 				} else if (indeterminate) {
 					leftTextView.setText(message);
 					rightTextView.setText(null);
@@ -130,6 +138,18 @@ public class BannerAndDownloadFreeVersion {
 				}
 			}
 		}
+	}
+
+	/** The queue line goes under a one-line file name, so the banner keeps at most two lines. */
+	private void showQueueText(@Nullable String text) {
+		if (leftTextView == null || queueTextView == null) {
+			return;
+		}
+		boolean visible = text != null;
+		leftTextView.setMaxLines(visible ? 1 : Integer.MAX_VALUE);
+		leftTextView.setEllipsize(visible ? TextUtils.TruncateAt.END : null);
+		queueTextView.setText(text);
+		AndroidUiHelper.updateVisibility(queueTextView, visible);
 	}
 
 	private void updateFreeVersionBannerHeader() {
