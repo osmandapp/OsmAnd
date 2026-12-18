@@ -66,12 +66,11 @@ public class ColoringStyle {
 				: Localization.INSTANCE.getString(coloringType.getTitleId());
 	}
 
-	/** The name of the chart of the same value, so a new sensor or OBD value needs no strings of its own here. */
+	/** The name of the chart of the same value, or the tag of a value the app has no chart for. */
 	@NonNull
 	private String getPointValueName(@NonNull Context context) {
 		String tag = ColoringType.Companion.getPointValueTag(routeInfoAttribute);
-		GPXDataSetType dataSetType = tag != null ? GPXDataSetType.getByPointTag(tag) : null;
-		return dataSetType != null ? dataSetType.getName(context) : Algorithms.isEmpty(tag) ? "" : tag;
+		return Algorithms.isEmpty(tag) ? "" : GPXDataSetType.getPointValueName(context, tag);
 	}
 
 	@NonNull

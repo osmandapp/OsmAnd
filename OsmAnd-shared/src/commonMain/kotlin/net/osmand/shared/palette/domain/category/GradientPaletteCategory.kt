@@ -2,6 +2,8 @@ package net.osmand.shared.palette.domain.category
 
 import net.osmand.shared.gpx.filters.MeasureUnitType
 import net.osmand.shared.palette.domain.GradientRangeType
+import net.osmand.shared.palette.domain.PaletteConstants
+import net.osmand.shared.palette.domain.PaletteItem
 import net.osmand.shared.palette.domain.filetype.GradientFileType
 
 enum class GradientPaletteCategory(
@@ -111,7 +113,28 @@ enum class GradientPaletteCategory(
 
 		fun fromKey(key: String) = map[key]
 
-		/** The palette of a point value tag, e.g. "gpxtpx:hr" -> "hr" (file route_value_hr.txt). */
+		/** The palette name of a point value tag, e.g. "gpxtpx:hr" -> "hr" (file route_value_hr.txt). */
 		fun pointValuePaletteName(tag: String): String = tag.substringAfterLast(':')
+
+		/** Whether [paletteId] is a palette of the point value [tag]: "hr", "hr_zones" for heart rate. */
+		fun isPointValuePalette(paletteId: String, tag: String): Boolean {
+			val name = pointValuePaletteName(tag)
+			return paletteId == name || paletteId.startsWith(name + "_")
+		}
+
+		/**
+		 * Palettes offered for the point value [tag]: its own ones if it has any (heart rate zones),
+		 * else the default one, which colors by the same groups as the chart.
+		 */
+		fun pointValuePalettes(items: List<PaletteItem>, tag: String): List<PaletteItem> {
+			val own = items.filter { isPointValuePalette(it.id, tag) }
+			return own.ifEmpty { items.filter { it.id == PaletteConstants.DEFAULT_NAME } }
+		}
+
+		/** The palette to color the point value [tag] with: the chosen one if it is of this value, else its first own one; null - by groups. */
+		fun pointValuePalette(items: List<PaletteItem>, tag: String, chosen: String?): PaletteItem.Gradient? {
+			val own = items.filterIsInstance<PaletteItem.Gradient>().filter { isPointValuePalette(it.id, tag) }
+			return own.firstOrNull { it.id == chosen } ?: own.firstOrNull()
+		}
 	}
 }

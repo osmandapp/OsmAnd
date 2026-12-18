@@ -16,6 +16,7 @@ import net.osmand.shared.gpx.primitives.TrkSegment;
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.card.color.ColoringStyle;
+import net.osmand.shared.palette.data.PaletteSortMode;
 import net.osmand.shared.palette.domain.PaletteItem;
 import net.osmand.shared.palette.domain.category.GradientPaletteCategory;
 import net.osmand.shared.routing.ColoringType;
@@ -235,9 +236,10 @@ public class CachedTrack {
 		boolean fixedValues = false;
 		ColorPalette colorPalette = null;
 
-		// a point value has a palette of its own only if one is named by its attribute, else it is split into groups
-		String paletteName = pointTag != null ? GradientPaletteCategory.Companion.pointValuePaletteName(pointTag) : gradientPalette;
-		PaletteItem item = app.getPaletteRepository().findPaletteItem(category.getId(), paletteName);
+		// a point value is colored by a palette of its own (named by its attribute), else split into groups
+		PaletteItem item = pointTag != null
+				? GradientPaletteCategory.Companion.pointValuePalette(app.getPaletteRepository().getPaletteItems(category.getId(), PaletteSortMode.ORIGINAL_ORDER), pointTag, gradientPalette)
+				: app.getPaletteRepository().findPaletteItem(category.getId(), gradientPalette);
 		if (item instanceof PaletteItem.Gradient gradient) {
 			fixedValues = gradient.isFixed();
 			colorPalette = gradient.getColorPalette();

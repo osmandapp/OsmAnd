@@ -53,6 +53,10 @@ class GpxTrackAnalysis {
 	var pointAttributes = mutableListOf<PointAttributes>()
 	var availableAttributes = mutableSetOf<String>()
 
+	/** Values recorded with the points under tags the app has no code for, numeric or discrete. */
+	var pointValueTags = PointValueTags()
+		private set
+
 	// The per point list is only needed to render a track (charts, colorize, gps filter)
 	// Reindexing stores just the db columns, so it turns collecting off to keep the
 	// retained size of the analysis independent of the track points count
@@ -507,6 +511,7 @@ class GpxTrackAnalysis {
 
 		pointAttributes = if (collectPointData) ArrayList(estimatedPointCount) else mutableListOf()
 		availableAttributes = mutableSetOf()
+		pointValueTags = PointValueTags()
 
 		for (s in splitSegments) {
 			val numberOfPoints = s.getNumberOfPoints()
@@ -869,6 +874,7 @@ class GpxTrackAnalysis {
 			setHasData(POINT_ELEVATION, true)
 		}
 		pointsAnalyser?.onAnalysePoint(this, point, attributes)
+		pointValueTags.onPoint(this, point, attributes)
 		if (collectPointData) {
 			pointAttributes.add(attributes)
 		}
