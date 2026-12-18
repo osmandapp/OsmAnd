@@ -27,7 +27,8 @@ import net.osmand.plus.views.corenative.SecondaryMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The Android Auto session of the instrument cluster: shows a [SecondaryMap] with [ClusterMapOverlays] on its surface.
+ * The Android Auto session of the instrument cluster: shows a [SecondaryMap] with [ClusterMapOverlays] on its surface,
+ * or a [ClusterCanvasMap] when maps are drawn without OpenGL.
  */
 class ClusterSession : Session(), DefaultLifecycleObserver {
 
@@ -39,6 +40,7 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 	private var surface: Surface? = null
 	private var surfaceContainer: SurfaceContainer? = null
 	private var map: SecondaryMap? = null
+	private var canvasMap: ClusterCanvasMap? = null
 
 	private val drawFrame = Runnable {
 		framePending.set(false)
@@ -55,10 +57,12 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 
 		override fun onVisibleAreaChanged(visibleArea: Rect) {
 			map?.setVisibleArea(visibleArea)
+			canvasMap?.setVisibleArea(visibleArea)
 		}
 
 		override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
 			map?.scaleBy(scaleFactor)
+			canvasMap?.scaleBy(scaleFactor)
 		}
 
 		override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
@@ -91,29 +95,32 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 		val density = container.dpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT * ClusterMapOverlays.MAP_SCALE
 		val map = SecondaryMap.create(app, container.width, container.height, density,
 			::ClusterMapOverlays, ::requestFrame)
-		if (map == null) {
-			if (app.appInitializer.isAppInitializing) {
-				app.appInitializer.addOnFinishListener {
-					if (surfaceContainer === container && this.map == null) {
-						createMap(container)
-					}
+		if (map != null) {
+			this.map = map
+		} else if (app.appInitializer.isAppInitializing) {
+			// The OpenGL core and the map files are not ready yet
+			app.appInitializer.addOnFinishListener {
+				if (surfaceContainer === container && this.map == null && canvasMap == null) {
+					createMap(container)
 				}
 			}
-			return
+		} else {
+			canvasMap = ClusterCanvasMap(app, container.width, container.height, density, ::requestFrame)
 		}
-		this.map = map
 	}
 
 	private fun releaseMap() {
-		val map = map ?: return
-		this.map = null
 		handler.removeCallbacks(drawFrame)
 		framePending.set(false)
-		map.release()
+		map?.release()
+		map = null
+		canvasMap?.release()
+		canvasMap = null
 	}
 
 	/**
-	 * Called on the renderer's thread for every frame; frames that come faster than they are drawn are skipped.
+	 * Called on the renderer's thread for every frame of the OpenGL map, on the main thread for the canvas map;
+	 * frames that come faster than they are drawn are skipped.
 	 */
 	private fun requestFrame() {
 		if (framePending.compareAndSet(false, true)) {
@@ -123,7 +130,11 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 
 	private fun drawFrame() {
 		val surface = surface?.takeIf { it.isValid } ?: return
-		val bitmap = map?.bitmap ?: return
+		val bitmap = map?.bitmap
+		val canvasMap = canvasMap
+		if (bitmap == null && canvasMap == null) {
+			return
+		}
 		// A hardware canvas aborts the process when the host takes the surface away, this one throws
 		val canvas = try {
 			surface.lockCanvas(null)
@@ -134,7 +145,11 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 		}
 		try {
 			canvas.drawColor(Color.BLACK)
-			canvas.drawBitmap(bitmap, 0f, 0f, null)
+			if (bitmap != null) {
+				canvas.drawBitmap(bitmap, 0f, 0f, null)
+			} else {
+				canvasMap?.draw(canvas)
+			}
 		} finally {
 			surface.unlockCanvasAndPost(canvas)
 		}

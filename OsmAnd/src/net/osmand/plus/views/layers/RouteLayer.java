@@ -7,6 +7,7 @@ import android.graphics.*;
 import android.graphics.Paint.Cap;
 import android.graphics.drawable.LayerDrawable;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
@@ -31,6 +32,7 @@ import net.osmand.plus.charts.TrackChartPoints;
 import net.osmand.plus.routing.*;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.track.helpers.GpxUtils;
+import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.layers.ContextMenuLayer.IContextMenuProvider;
 import net.osmand.plus.views.layers.base.BaseRouteLayer;
@@ -39,6 +41,7 @@ import net.osmand.plus.views.layers.geometry.PublicTransportGeometryWay;
 import net.osmand.plus.views.layers.geometry.PublicTransportGeometryWayContext;
 import net.osmand.plus.views.layers.geometry.RouteGeometryWay;
 import net.osmand.plus.views.layers.geometry.RouteGeometryWayContext;
+import net.osmand.render.RenderingRulesStorage;
 import net.osmand.router.TransportRouteResult;
 import net.osmand.shared.routing.ColoringType;
 import net.osmand.util.Algorithms;
@@ -49,6 +52,8 @@ import org.apache.commons.logging.Log;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 
@@ -73,6 +78,11 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 	private final ColoringTypeAvailabilityCache coloringAvailabilityCache;
 
 	private LayerDrawable projectionIcon;
+
+	// The maps on other screens draw on their own threads
+	private final Map<OtherMapWidthKey, Float> otherMapWidths = new ConcurrentHashMap<>();
+	@Nullable
+	private volatile RenderingRulesStorage otherMapWidthsStyle;
 
 	private boolean isCreated;
 
@@ -204,12 +214,21 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 
 	/**
 	 * Draws the route into the route geometry of another map, such as the car's instrument cluster, the way this
-	 * layer draws it on the main map: the same style, simplification, direction and turn arrows. The other map
-	 * keeps its own geometry, bound to its renderer, and its own render state. A geometry drawn by a renderer
-	 * takes the whole route, so no bounds are passed.
+	 * layer draws it on the main map: the same style, simplification, direction and turn arrows, in the night mode
+	 * and the density of that map. The other map keeps its own geometry, bound to its renderer, and its own render
+	 * state. A geometry drawn by a renderer takes the whole route, so no bounds are passed.
 	 */
 	public void drawRoute(@NonNull RouteGeometryWay geometry, @NonNull RouteRenderState state,
-			@NonNull RotatedTileBox tileBox) {
+			@NonNull RotatedTileBox tileBox, boolean nightMode) {
+		drawRoute(geometry, state, tileBox, nightMode, null);
+	}
+
+	/**
+	 * Draws the route of another map on its {@code canvas} when that map has no OpenGL renderer: the geometry is
+	 * then not bound to a renderer and draws the part of the route {@code tileBox} covers.
+	 */
+	public void drawRoute(@NonNull RouteGeometryWay geometry, @NonNull RouteRenderState state,
+			@NonNull RotatedTileBox tileBox, boolean nightMode, @Nullable Canvas canvas) {
 		if (attrs == null || helper.isPublicTransportMode() || helper.getFinalLocation() == null
 				|| !helper.getRoute().isCalculated()) {
 			geometry.clearRoute();
@@ -217,11 +236,82 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			return;
 		}
 		RouteGeometryWayContext context = geometry.getContext();
-		if (context.getAttrs() != attrs || context.isNightMode() != nightMode) {
-			context.updatePaints(nightMode, attrs, attrsW);
+		RenderingLineAttributes routeAttrs = context.getAttrs();
+		if (routeAttrs == null) {
+			routeAttrs = createRouteAttrs(context.getDensity());
+			context.updatePaints(nightMode, routeAttrs, attrsW);
+		}
+		boolean paintsChanged = routeAttrs.updatePaints(getApplication(), new DrawSettings(nightMode), tileBox);
+		if (paintsChanged || context.isNightMode() != nightMode) {
+			context.updatePaints(nightMode, routeAttrs, attrsW);
 		}
 		geometry.baseOrder = getBaseOrder();
-		drawRoute(geometry, state, tileBox, null, 0, 0, 0, 0, false);
+		RouteLineStyle style = getRouteLineStyle(routeAttrs, tileBox, nightMode);
+		if (canvas != null) {
+			QuadRect bounds = getCorrectedQuadRect(tileBox.getLatLonBounds());
+			drawRoute(geometry, state, tileBox, style, canvas, bounds.top, bounds.left, bounds.bottom, bounds.right,
+					false);
+		} else {
+			drawRoute(geometry, state, tileBox, style, null, 0, 0, 0, 0, false);
+		}
+	}
+
+	/**
+	 * The look of the route line on another map, worked out like the one of this layer but for the night mode and
+	 * the density of that map: the fields of the layer keep the look of the main map.
+	 */
+	@NonNull
+	private RouteLineStyle getRouteLineStyle(@NonNull RenderingLineAttributes routeAttrs,
+			@NonNull RotatedTileBox tileBox, boolean nightMode) {
+		int color;
+		Integer directionArrowsColor;
+		if (routeColoringType.isCustomColor()) {
+			color = getCustomColor(nightMode);
+			directionArrowsColor = ColorUtilities.getContrastColor(getContext(), color, false);
+		} else {
+			color = routeAttrs.paint.getColor();
+			directionArrowsColor = null;
+		}
+		String widthKey = getRouteLineWidthKey();
+		Float width = widthKey != null ? getOtherMapWidth(tileBox, widthKey, nightMode) : null;
+		return new RouteLineStyle(color, width != null ? width : routeAttrs.paint.getStrokeWidth(),
+				directionArrowsColor, getTurnArrowColor(routeAttrs));
+	}
+
+	/**
+	 * The width of the route line on another map: looked up in the map style once for each zoom.
+	 */
+	@Nullable
+	private Float getOtherMapWidth(@NonNull RotatedTileBox tileBox, @NonNull String widthKey, boolean nightMode) {
+		RenderingRulesStorage style = getApplication().getRendererRegistry().getCurrentSelectedRenderer();
+		if (otherMapWidthsStyle != style) {
+			otherMapWidths.clear();
+			otherMapWidthsStyle = style;
+		}
+		float density = tileBox.getDensity();
+		OtherMapWidthKey key = new OtherMapWidthKey(widthKey, tileBox.getZoom(), nightMode, density,
+				(float) tileBox.getMapDensity());
+		Float width = otherMapWidths.get(key);
+		if (width == null) {
+			width = calculateWidthByKey(tileBox, widthKey, nightMode, density, density);
+			// the default width stands in only until the map style is loaded
+			if (width != null && style != null) {
+				otherMapWidths.put(key, width);
+			}
+		}
+		return width;
+	}
+
+	private record OtherMapWidthKey(@NonNull String widthKey, int zoom, boolean nightMode, float density,
+	                                float mapDensity) {
+	}
+
+	/**
+	 * How the route line is drawn: its color and width, the color of the direction arrows on it, null for the
+	 * default, and the color of the turn arrows.
+	 */
+	private record RouteLineStyle(@ColorInt int color, float width, @Nullable @ColorInt Integer directionArrowsColor,
+	                              @ColorInt int turnArrowColor) {
 	}
 
 	private void drawLocations(@Nullable Canvas canvas, @NonNull RotatedTileBox tileBox) {
@@ -411,27 +501,33 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 
 	@Override
 	protected void updateTurnArrowColor() {
-		if (routeColoringType.isGradient() && isColoringAvailable(routeColoringType, null)) {
-			customTurnArrowColor = Color.WHITE;
-		} else {
-			customTurnArrowColor = attrs.paint3.getColor();
-		}
+		customTurnArrowColor = getTurnArrowColor(attrs);
 		paintIconAction.setColorFilter(new PorterDuffColorFilter(customTurnArrowColor, PorterDuff.Mode.MULTIPLY));
 	}
 
+	@ColorInt
+	private int getTurnArrowColor(@NonNull RenderingLineAttributes attrs) {
+		boolean gradient = routeColoringType.isGradient() && isColoringAvailable(routeColoringType, null);
+		return gradient ? Color.WHITE : attrs.paint3.getColor();
+	}
+
 	private void drawActionArrows(@NonNull RotatedTileBox tb, @NonNull Canvas canvas,
-			@NonNull List<RouteActionPoint> actionPoints) {
+			@NonNull List<RouteActionPoint> actionPoints, @NonNull RouteGeometryWay geometry,
+			@ColorInt int turnArrowColor) {
 		if (actionPoints.size() > 0) {
+			RenderingLineAttributes attrs = geometry.getContext().getAttrs();
+			// a map on another screen draws on another thread, so the arrow heads take a paint of their own
+			Paint iconPaint = new Paint(paintIconAction);
 			canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 			try {
-				float routeWidth = routeGeometry.getDefaultWayStyle().getWidth(0);
+				float routeWidth = geometry.getDefaultWayStyle().getWidth(0);
 				Path path = new Path();
 				Matrix matrix = new Matrix();
 				float x = 0, px = 0, py = 0, y = 0;
-				List<List<RouteActionPoint>> actionArrows = routeGeometry.getActionArrows(actionPoints);
+				List<List<RouteActionPoint>> actionArrows = geometry.getActionArrows(actionPoints);
 
 				for (List<RouteActionPoint> arrow : actionArrows) {
-					int arrowColor = routeGeometry.getContrastArrowColor(arrow, customTurnArrowColor);
+					int arrowColor = geometry.getContrastArrowColor(arrow, turnArrowColor);
 
 					for (int i = 0; i < arrow.size(); i++) {
 						RouteActionPoint actionPoint = arrow.get(i);
@@ -452,13 +548,14 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 					}
 
 					int styleTurnArrowColor = attrs.paint3.getColor();
-					setTurnArrowPaintsColor(arrowColor);
+					attrs.paint3.setColor(arrowColor);
+					iconPaint.setColorFilter(new PorterDuffColorFilter(arrowColor, PorterDuff.Mode.MULTIPLY));
 					if (routeWidth != 0) {
 						attrs.paint3.setStrokeWidth(routeWidth / 2);
 					}
 					canvas.drawPath(path, attrs.paint3);
-					drawTurnArrow(canvas, matrix, x, y, px, py);
-					setTurnArrowPaintsColor(styleTurnArrowColor);
+					drawTurnArrow(canvas, matrix, x, y, px, py, attrs.paint3.getStrokeWidth(), iconPaint);
+					attrs.paint3.setColor(styleTurnArrowColor);
 				}
 			} finally {
 				canvas.rotate(tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
@@ -512,8 +609,10 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 		} else {
 			routeGeometry.baseOrder = getBaseOrder();
 			publicTransportRouteGeometry.clearRoute();
-			lastRouteProjection = drawRoute(routeGeometry, renderState, tileBox, canvas, topLatitude, leftLongitude,
-					bottomLatitude, rightLongitude, mapActivityInvalidated || mapRendererChanged);
+			RouteLineStyle style = new RouteLineStyle(getRouteLineColor(), getRouteLineWidth(tileBox),
+					getDirectionArrowsColor(), customTurnArrowColor);
+			lastRouteProjection = drawRoute(routeGeometry, renderState, tileBox, style, canvas, topLatitude,
+					leftLongitude, bottomLatitude, rightLongitude, mapActivityInvalidated || mapRendererChanged);
 			boolean directTo = helper.getRoute().getRouteService() == RouteService.DIRECT_TO;
 			if (directTo) {
 				LatLon latLon = GpxUtils.calculateProjectionOnRoute(helper, tileBox);
@@ -540,19 +639,20 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 	 */
 	@Nullable
 	private Location drawRoute(@NonNull RouteGeometryWay geometry, @NonNull RouteRenderState state,
-			@NonNull RotatedTileBox tileBox, @Nullable Canvas canvas, double topLatitude, double leftLongitude,
-			double bottomLatitude, double rightLongitude, boolean invalidated) {
+			@NonNull RotatedTileBox tileBox, @NonNull RouteLineStyle style, @Nullable Canvas canvas,
+			double topLatitude, double leftLongitude, double bottomLatitude, double rightLongitude,
+			boolean invalidated) {
 		RouteCalculationResult route = helper.getRoute();
 		boolean directTo = route.getRouteService() == RouteService.DIRECT_TO;
 		boolean straight = route.getRouteService() == RouteService.STRAIGHT;
 
 		ColoringType actualColoringType = isColoringAvailable(routeColoringType, routeInfoAttribute) ?
 				routeColoringType : ColoringType.DEFAULT;
-		int routeLineColor = getRouteLineColor();
-		float routeLineWidth = getRouteLineWidth(tileBox);
+		int routeLineColor = style.color();
+		float routeLineWidth = style.width();
 		boolean shouldShowDirectionArrows = shouldShowDirectionArrows();
 		geometry.setRouteStyleParams(routeLineColor, routeLineWidth, shouldShowDirectionArrows,
-				getDirectionArrowsColor(), actualColoringType, routeInfoAttribute, routeGradientPalette);
+				style.directionArrowsColor(), actualColoringType, routeInfoAttribute, routeGradientPalette);
 		boolean routeUpdated = geometry.updateRoute(tileBox, route);
 		boolean shouldShowTurnArrows = shouldShowTurnArrows();
 
@@ -643,9 +743,9 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 
 		if (actionPoints != null) {
 			if (geometry.hasMapRenderer()) {
-				geometry.buildActionArrows(actionPoints, customTurnArrowColor);
+				geometry.buildActionArrows(actionPoints, style.turnArrowColor());
 			} else if (canvas != null) {
-				drawActionArrows(tileBox, canvas, actionPoints);
+				drawActionArrows(tileBox, canvas, actionPoints, geometry, style.turnArrowColor());
 			}
 		} else if (!drawTurnArrows) {
 			if (geometry.hasMapRenderer()) {

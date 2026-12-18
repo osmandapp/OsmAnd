@@ -8,6 +8,7 @@ import net.osmand.core.jni.TimingFunction
 import net.osmand.data.RotatedTileBox
 import net.osmand.plus.base.MapViewTrackingUtilities
 import net.osmand.plus.routing.RoutingHelperUtils
+import net.osmand.plus.settings.backend.OsmandSettings
 import net.osmand.plus.settings.enums.MapPosition
 import net.osmand.plus.utils.NativeUtilities
 import net.osmand.plus.views.AnimateDraggingMapThread
@@ -179,12 +180,7 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 	}
 
 	private fun getZoomBySpeed(location: Location, azimuth: Float): ComplexZoom? {
-		if (!settings.AUTO_ZOOM_MAP.get() || !location.hasSpeed()) {
-			return null
-		}
-		val manualZoomPause = max(settings.AUTO_FOLLOW_ROUTE.get() * 1000L,
-			MapViewTrackingUtilities.AUTO_ZOOM_DEFAULT_CHANGE_ZOOM.toLong())
-		if (SystemClock.uptimeMillis() - lastManualZoomTime < manualZoomPause) {
+		if (!isZoomBySpeedOn(settings, location, lastManualZoomTime)) {
 			return null
 		}
 		val mapView = app.osmandMap.mapView
@@ -210,10 +206,6 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 		return PointI(area.centerX(), area.top + (area.height() * mapSettings.myLocationRatioY).toInt())
 	}
 
-	private fun isMoving(location: Location): Boolean {
-		return location.hasBearing() && !MapViewTrackingUtilities.isSmallSpeedForAnimation(location)
-	}
-
 	companion object {
 		/**
 		 * The cluster is read at a glance from farther away than the phone, so labels and icons are drawn larger.
@@ -221,5 +213,24 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 		const val MAP_SCALE = 1.5f
 
 		private const val MIN_PREDICTION_TIME_MS = 100L
+
+		/**
+		 * Whether the cluster map turns with the heading: only while moving, as the bearing of a standing car is noise.
+		 */
+		fun isMoving(location: Location): Boolean {
+			return location.hasBearing() && !MapViewTrackingUtilities.isSmallSpeedForAnimation(location)
+		}
+
+		/**
+		 * Whether the zoom follows the speed: it waits after a manual zoom, as on the main map.
+		 */
+		fun isZoomBySpeedOn(settings: OsmandSettings, location: Location, lastManualZoomTime: Long): Boolean {
+			if (!settings.AUTO_ZOOM_MAP.get() || !location.hasSpeed()) {
+				return false
+			}
+			val manualZoomPause = max(settings.AUTO_FOLLOW_ROUTE.get() * 1000L,
+				MapViewTrackingUtilities.AUTO_ZOOM_DEFAULT_CHANGE_ZOOM.toLong())
+			return SystemClock.uptimeMillis() - lastManualZoomTime >= manualZoomPause
+		}
 	}
 }
