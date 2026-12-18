@@ -94,6 +94,10 @@ public class GpxApproximationHelper {
 	}
 
 	public GpxApproximator createApproximator(@NonNull LocationsHolder holder) {
+		if (holder.getSize() < 2) {
+			// a one-point segment has nothing to attach and GpxApproximator gets no routing environment for it
+			return null;
+		}
 		GpxApproximator approximator = null;
 		try {
 			approximator = new GpxApproximator(app, getAppMode(), getDistanceThreshold(), holder);
@@ -133,11 +137,9 @@ public class GpxApproximationHelper {
 		List<GpxRouteApproximation> approximations = new ArrayList<>();
 		List<List<WptPt>> points = new ArrayList<>();
 		for (LocationsHolder locationsHolder : params.getLocationsHolders()) {
-			GpxRouteApproximation approximation = approximateResult.get(locationsHolder);
-			if (approximation != null) {
-				approximations.add(approximation);
-				points.add(SharedUtil.kWptPtList(locationsHolder.getWptPtList()));
-			}
+			// a segment without approximation keeps its place: results are applied by segment index
+			approximations.add(approximateResult.get(locationsHolder));
+			points.add(SharedUtil.kWptPtList(locationsHolder.getWptPtList()));
 		}
 		return Pair.create(approximations, points);
 	}
