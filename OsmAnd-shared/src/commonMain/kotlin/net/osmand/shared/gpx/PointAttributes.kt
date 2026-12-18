@@ -2,6 +2,7 @@ package net.osmand.shared.gpx
 
 import net.osmand.shared.gpx.GpxUtilities.GPXTPX_PREFIX
 import net.osmand.shared.gpx.GpxUtilities.OSMAND_EXTENSIONS_PREFIX
+import net.osmand.shared.obd.OBDCommand
 import net.osmand.shared.obd.OBDCommand.OBD_AIR_INTAKE_TEMP_COMMAND
 import net.osmand.shared.obd.OBDCommand.OBD_AMBIENT_AIR_TEMPERATURE_COMMAND
 import net.osmand.shared.obd.OBDCommand.OBD_BATTERY_VOLTAGE_COMMAND
@@ -37,6 +38,18 @@ class PointAttributes(
 
 		const val POINT_SPEED = "point_speed"
 		const val POINT_ELEVATION = "point_elevation"
+
+		/** Tags with a field of their own; any other tag is kept in [otherValues]. */
+		private val KNOWN_TAGS: Set<String> by lazy {
+			setOf(
+				POINT_SPEED, POINT_ELEVATION,
+				SENSOR_TAG_HEART_RATE, SENSOR_TAG_SPEED, SENSOR_TAG_CADENCE, SENSOR_TAG_BIKE_POWER,
+				SENSOR_TAG_TEMPERATURE, SENSOR_TAG_TEMPERATURE_W, SENSOR_TAG_TEMPERATURE_A, SENSOR_TAG_DISTANCE,
+				DEV_RAW_ZOOM, DEV_ANIMATED_ZOOM, DEV_INTERPOLATION_OFFSET_N
+			) + OBDCommand.entries.mapNotNull { it.gpxTag }
+		}
+
+		fun isKnownTag(tag: String): Boolean = tag in KNOWN_TAGS
 	}
 
 	var speed: Float = Float.NaN
@@ -45,6 +58,9 @@ class PointAttributes(
 	private var devData: DevData? = null
 	private var sensorData: SensorData? = null
 	private var vehicleData: VehicleData? = null
+
+	/** Values of tags the app has no field for (see [PointValueTags]); allocated only when a point has one. */
+	private var otherValues: MutableMap<String, Float>? = null
 
 	var heartRate: Float
 		get() = sensorData?.heartRate ?: Float.NaN
@@ -141,11 +157,12 @@ class PointAttributes(
 			copy.sensorData = sensorData?.copy()
 			copy.devData = devData?.copy()
 			copy.vehicleData = vehicleData?.copy()
+			copy.otherValues = otherValues?.let { HashMap(it) }
 		}
 	}
 
 	fun hasAnyValueSet(): Boolean = !speed.isNaN() || !elevation.isNaN() ||
-			hasAnySensorValueSet() || hasAnyDevValueSet() || hasAnyVehicleValueSet()
+			hasAnySensorValueSet() || hasAnyDevValueSet() || hasAnyVehicleValueSet() || !otherValues.isNullOrEmpty()
 
 	fun hasAnyDevValueSet(): Boolean = devData?.hasAnyValueSet() == true
 
@@ -184,7 +201,7 @@ class PointAttributes(
 			OBD_SPEED_COMMAND.gpxTag -> vehicleSpeed
 			OBD_THROTTLE_POSITION_COMMAND.gpxTag -> throttlePosition
 
-			else -> Float.NaN
+			else -> otherValues?.get(tag) ?: Float.NaN
 		}
 
 	fun setAttributeValue(tag: String, value: Float) {
@@ -216,6 +233,10 @@ class PointAttributes(
 			OBD_BATTERY_VOLTAGE_COMMAND.gpxTag -> batteryVoltage = value
 			OBD_SPEED_COMMAND.gpxTag -> vehicleSpeed = value
 			OBD_THROTTLE_POSITION_COMMAND.gpxTag -> throttlePosition = value
+
+			else -> if (!isKnownTag(tag) && !value.isNaN()) {
+				(otherValues ?: HashMap<String, Float>(4).also { otherValues = it })[tag] = value
+			}
 		}
 	}
 
@@ -242,7 +263,8 @@ class PointAttributes(
 			SENSOR_TAG_TEMPERATURE_A,
 			POINT_ELEVATION -> !value.isNaN()
 
-			else -> value > 0f
+			// a value nobody described may be zero or negative
+			else -> if (isKnownTag(tag)) value > 0f else !value.isNaN()
 		}
 	}
 

@@ -11,13 +11,20 @@ import android.content.Context;
 import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.PointAttributes;
 import net.osmand.shared.obd.OBDCommand;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 public enum GPXDataSetType {
 
@@ -72,6 +79,53 @@ public enum GPXDataSetType {
 
 	public String getName(@NonNull Context ctx) {
 		return ctx.getString(titleId);
+	}
+
+	/** A value recorded with the points (sensors, OBD) rather than calculated from the track: it can color the track. */
+	public boolean isPointValue() {
+		return typeGroup != GpxDataSetTypeGroup.GENERAL;
+	}
+
+	/** The chart type of the point value [tag]; the first one, as several types can show the same value. */
+	@Nullable
+	public static GPXDataSetType getByPointTag(@NonNull String tag) {
+		for (GPXDataSetType type : values()) {
+			if (type.isPointValue() && type.dataKey.equals(tag)) {
+				return type;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The name of a value recorded with the points: the name of its chart, or for a value
+	 * the app has no chart for, its tag without the namespace ("osmand:oil_level" -> "Oil level").
+	 */
+	@NonNull
+	public static String getPointValueName(@NonNull Context ctx, @NonNull String tag) {
+		GPXDataSetType type = getByPointTag(tag);
+		if (type != null) {
+			return type.getName(ctx);
+		}
+		String name = tag.substring(tag.lastIndexOf(':') + 1).replace('_', ' ').trim();
+		return name.isEmpty() ? tag : Character.toUpperCase(name.charAt(0)) + name.substring(1);
+	}
+
+	/** Tags of every value recorded with the points of the track that can color it: known ones first, then the ones found in the file. */
+	@NonNull
+	public static List<String> getPointValueTags(@NonNull GpxTrackAnalysis analysis) {
+		Set<String> tags = new LinkedHashSet<>();
+		for (GPXDataSetType type : values()) {
+			if (type.isPointValue() && analysis.hasData(type.dataKey)) {
+				tags.add(type.dataKey);
+			}
+		}
+		for (String tag : analysis.getPointValueTags().getNumericTags()) {
+			if (analysis.hasData(tag)) {
+				tags.add(tag);
+			}
+		}
+		return new ArrayList<>(tags);
 	}
 
 	@StringRes

@@ -4,6 +4,7 @@ import net.osmand.shared.ColorPalette
 import net.osmand.shared.extensions.currentTimeMillis
 import net.osmand.shared.gpx.GpxFile
 import net.osmand.shared.gpx.GpxTrackAnalysis
+import net.osmand.shared.gpx.TrackValueGroups
 import net.osmand.shared.util.KAlgorithms
 import net.osmand.shared.util.KMapUtils
 import net.osmand.shared.util.LoggerFactory
@@ -26,7 +27,9 @@ class RouteColorize {
 		ELEVATION,
 		SPEED,
 		SLOPE(bipolar = true),
-		NONE;
+		NONE,
+		/** A value recorded with the points (sensors, OBD), read by its tag. */
+		POINT_VALUE;
 	}
 
 	/**
@@ -77,7 +80,23 @@ class RouteColorize {
 		palette: ColorPalette?,
 		maxProfileSpeed: Float,
 		fixedValues: Boolean
+	) : this(gpxFile, analysis, type, null, palette, maxProfileSpeed, fixedValues)
+
+	/**
+	 * @param pointTag for [ColorizationType.POINT_VALUE]: the tag of the value ([net.osmand.shared.gpx.PointAttributes.getAttributeValue]).
+	 * Without a [palette] the value is split into [TrackValueGroups] as on the chart.
+	 */
+	constructor(
+		gpxFile: GpxFile,
+		analysis: GpxTrackAnalysis?,
+		type: ColorizationType,
+		pointTag: String?,
+		palette: ColorPalette?,
+		maxProfileSpeed: Float,
+		fixedValues: Boolean
 	) {
+		var fixedValues = fixedValues
+		var palette = palette
 		this.fixedValues = fixedValues
 		var analysis: GpxTrackAnalysis? = analysis
 		if (!gpxFile.hasTrkPt()) {
@@ -87,6 +106,8 @@ class RouteColorize {
 		val latList = mutableListOf<Double>()
 		val lonList = mutableListOf<Double>()
 		val valList = mutableListOf<Double>()
+		val distList = mutableListOf<Double>()
+		var distance = 0.0
 		var wptIdx = 0
 		if (analysis == null) {
 			val time: Long =
@@ -101,8 +122,14 @@ class RouteColorize {
 				for (p in ts.points) {
 					latList.add(p.lat)
 					lonList.add(p.lon)
-					if (type == ColorizationType.SPEED) {
-						valList.add(analysis.pointAttributes.get(wptIdx).speed.toDouble())
+					val attributes = analysis.pointAttributes[wptIdx]
+					if (type == ColorizationType.POINT_VALUE) {
+						distance += attributes.distance
+						distList.add(distance)
+						val valid = pointTag != null && attributes.hasValidValue(pointTag)
+						valList.add(if (valid) attributes.getAttributeValue(pointTag!!).toDouble() else Double.NaN)
+					} else if (type == ColorizationType.SPEED) {
+						valList.add(attributes.speed.toDouble())
 					} else {
 						valList.add(analysis.pointAttributes.get(wptIdx).elevation.toDouble())
 					}
@@ -120,9 +147,21 @@ class RouteColorize {
 				listToArray(valList),
 				SLOPE_RANGE.toDouble()
 			)
+		} else if (type == ColorizationType.POINT_VALUE) {
+			val xs = FloatArray(distList.size) { distList[it].toFloat() }
+			val groups = if (isValidPalette(palette)) null else TrackValueGroups.ranges(xs, fillMissingValues(listToArray(valList)), "", TrackValueGroups.SMOOTH_WINDOW_METERS)
+			if (groups != null) {
+				// the color of each point's group, so the track matches the chart, short runs merged as there
+				palette = groups.toColorPalette()
+				fixedValues = true
+				DoubleArray(xs.size) { groups.groups[groups.pointGroup[it]].from }
+			} else {
+				fillMissingValues(listToArray(valList)).map { if (it.isNaN()) 0.0 else it }.toDoubleArray()
+			}
 		} else {
 			listToArray(valList)
 		}
+		this.fixedValues = fixedValues
 		calculateMinMaxValue(analysis, maxProfileSpeed)
 		if (fixedValues) {
 			this.palette = if (isValidPalette(palette)) palette!! else getDefaultPalette(type)
@@ -307,10 +346,20 @@ class RouteColorize {
 		if (colorizationType == ColorizationType.SPEED) {
 			minValue = getMinValue(colorizationType, analysis)
 		}
-		// set strict limitations for maxValue ONLY for linear (non-bipolar) types
-		if (colorizationType?.bipolar == false) {
+		// set strict limitations for maxValue ONLY for linear (non-bipolar) types; recorded values keep their own range
+		if (colorizationType?.bipolar == false && colorizationType != ColorizationType.POINT_VALUE) {
 			maxValue = getMaxValue(colorizationType, analysis, minValue, maxProfileSpeed.toDouble())
 		}
+	}
+
+	/** A point without the value (a sensor dropout) takes the value of the point before it, or of the first one with it. */
+	private fun fillMissingValues(values: DoubleArray): DoubleArray {
+		val first = values.firstOrNull { !it.isNaN() } ?: return values
+		var last = first
+		for (i in values.indices) {
+			if (values[i].isNaN()) values[i] = last else last = values[i]
+		}
+		return values
 	}
 
 	private fun listToArray(doubleList: List<Double>): DoubleArray {

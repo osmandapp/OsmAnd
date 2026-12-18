@@ -48,11 +48,14 @@ import kotlin.math.roundToInt
  */
 class TrackRoadAttributes(private val app: OsmandApplication) {
 
-	private class Numeric(val type: GPXDataSetType, val groups: TrackValueGroups, val divX: Float)
+	/** [key]: the chip of a chart type or of a value found in the file. */
+	private class Numeric(val key: String, val groups: TrackValueGroups, val divX: Float)
 
 	private var statistics: List<RouteStatistics> = emptyList()
 	private var lineWidth: Float? = null
 	private var numericTypes: List<GPXDataSetType> = emptyList()
+	/** Values found in the file that have no chart type: they color the chart and the track only. */
+	private var pointValueTags: List<String> = emptyList()
 	private var analysis: GpxTrackAnalysis? = null
 	private var axisType: GPXDataSetAxisType = GPXDataSetAxisType.DISTANCE
 	private var withoutGaps = false
@@ -74,10 +77,10 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	/** Called when the chip or the pinned value changes, so the chart and the map are redrawn. */
 	var onChanged: (() -> Unit)? = null
 
-	fun hasData(): Boolean = statistics.isNotEmpty() || numericTypes.isNotEmpty()
+	fun hasData(): Boolean = statistics.isNotEmpty() || numericTypes.isNotEmpty() || pointValueTags.isNotEmpty()
 
 	/** True while a chip other than None colors the chart: the chart then shows only its first line. */
-	fun isColoring(): Boolean = selectedNumericType() != null || selectedStatistics() != null
+	fun isColoring(): Boolean = selectedNumericType() != null || selectedPointValueTag() != null || selectedStatistics() != null
 
 	/** The values the chart can be colored by; numeric chips are the Y axis values the track has. */
 	fun setSource(analysis: GpxTrackAnalysis, axisType: GPXDataSetAxisType, withoutGaps: Boolean) {
@@ -89,8 +92,10 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		this.withoutGaps = withoutGaps
 		val types = ChartModeBottomSheet.getAvailableDefaultYTypes(analysis) + ChartModeBottomSheet.getAvailableSensorYTypes(analysis)
 		numericTypes = types.distinct().sortedBy { NUMERIC_ORDER.indexOf(it).let { i -> if (i < 0) NUMERIC_ORDER.size else i } }
+		pointValueTags = GPXDataSetType.getPointValueTags(analysis).filter { GPXDataSetType.getByPointTag(it) == null }
 		val id = selectedId
-		if (id != null && id.startsWith(NUMERIC_PREFIX) && selectedNumericType() == null) {
+		if (id != null && (id.startsWith(NUMERIC_PREFIX) && selectedNumericType() == null
+					|| id.startsWith(VALUE_PREFIX) && selectedPointValueTag() == null)) {
 			selectedId = null
 		}
 	}
@@ -127,6 +132,9 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	private fun selectedNumericType(): GPXDataSetType? =
 		numericTypes.firstOrNull { NUMERIC_PREFIX + it.name == selectedId }
 
+	private fun selectedPointValueTag(): String? =
+		pointValueTags.firstOrNull { VALUE_PREFIX + it == selectedId }
+
 	/** Puts the chips above the chart and the legend under it. */
 	fun bindViews(chart: View, nightMode: Boolean) {
 		this.nightMode = nightMode
@@ -149,6 +157,12 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		numericTypes.mapTo(items) { type ->
 			ChipItem(NUMERIC_PREFIX + type.name).apply {
 				title = type.getName(app)
+				contentDescription = title
+			}
+		}
+		pointValueTags.mapTo(items) { tag ->
+			ChipItem(VALUE_PREFIX + tag).apply {
+				title = GPXDataSetType.getPointValueName(app, tag)
 				contentDescription = title
 			}
 		}
@@ -228,11 +242,16 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		val dataSet = chart.lineData?.dataSets?.firstOrNull { (it as? OrderedLineDataSet)?.isLeftAxis != false } as? LineDataSet
 			?: return
 		val numericType = selectedNumericType()
+		val valueTag = selectedPointValueTag()
 		val stat = selectedStatistics()
-		numeric = if (numericType != null) calculateNumeric(chart, numericType) else null
+		numeric = when {
+			numericType != null -> calculateNumeric(chart, numericType)
+			valueTag != null -> calculatePointValue(chart, valueTag)
+			else -> null
+		}
 		val result = numeric
-		val runs = if (numericType == null && stat != null) attributeRuns(dataSet, stat) else null
-		if (numericType != null) {
+		val runs = if (numericType == null && valueTag == null && stat != null) attributeRuns(dataSet, stat) else null
+		if (numericType != null || valueTag != null) {
 			legendItems = if (result != null) numericLegend(result) else emptyList()
 		}
 		if (dataSet.fillDrawable is ChartFillColors && (runs == null || dataSet.xMax <= dataSet.xMin)) {
@@ -295,8 +314,9 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	/** The values of [type] as the chart shows them, split into [TrackValueGroups]. */
 	private fun calculateNumeric(chart: LineChart, type: GPXDataSetType): Numeric? {
 		val analysis = analysis ?: return null
+		val key = NUMERIC_PREFIX + type.name
 		val cached = numericCache
-		if (cached != null && cached.type == type) {
+		if (cached != null && cached.key == key) {
 			return cached
 		}
 		// a separate chart, so the axes of the visible chart are not touched
@@ -314,13 +334,46 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		val ys = DoubleArray(n) { dataSet.getEntryForIndex(it).y.toDouble() }
 		val divX = dataSet.divX
 		// recorded values are noisy: without averaging, groups break into hundreds of thin stripes
-		val window = if (axisType == GPXDataSetAxisType.DISTANCE && divX > 0) SMOOTH_WINDOW_METERS / divX else 0f
+		val window = if (axisType == GPXDataSetAxisType.DISTANCE && divX > 0) TrackValueGroups.SMOOTH_WINDOW_METERS / divX else 0f
 		val groups = if (type == GPXDataSetType.SLOPE) {
 			TrackValueGroups.slope(xs, ys, window)
 		} else {
 			TrackValueGroups.ranges(xs, ys, dataSet.units ?: "", window)
 		} ?: return null
-		return Numeric(type, groups, divX).also { numericCache = it }
+		return Numeric(key, groups, divX).also { numericCache = it }
+	}
+
+	/** Groups of a value found in the file, read from the points the way the charts read theirs. */
+	private fun calculatePointValue(chart: LineChart, tag: String): Numeric? {
+		val analysis = analysis ?: return null
+		val key = VALUE_PREFIX + tag
+		val cached = numericCache
+		if (cached != null && cached.key == key) {
+			return cached
+		}
+		val divX = ChartUtils.getDivX(app, LineChart(chart.context), analysis, axisType, withoutGaps)
+		val time = axisType == GPXDataSetAxisType.TIME || axisType == GPXDataSetAxisType.TIME_OF_DAY
+		val xs = ArrayList<Float>()
+		val ys = ArrayList<Double>()
+		var x = 0f
+		analysis.pointAttributes.forEachIndexed { i, point ->
+			val step = if (time) point.timeDiff else point.distance
+			if (i == 0 || step > 0) {
+				if (!(withoutGaps && point.firstPoint)) {
+					x += step / divX
+				}
+				if (point.hasValidValue(tag)) {
+					xs.add(x)
+					ys.add(point.getAttributeValue(tag).toDouble())
+				}
+			}
+		}
+		if (xs.size < 2) {
+			return null
+		}
+		val window = if (axisType == GPXDataSetAxisType.DISTANCE && divX > 0) TrackValueGroups.SMOOTH_WINDOW_METERS / divX else 0f
+		val groups = TrackValueGroups.ranges(xs.toFloatArray(), ys.toDoubleArray(), "", window) ?: return null
+		return Numeric(key, groups, divX).also { numericCache = it }
 	}
 
 	/** Makes the value under the chart cursor bold in the legend. */
@@ -334,7 +387,7 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 
 	private fun valueAt(chart: LineChart, x: Float): String? {
 		val numeric = numeric
-		if (numeric != null && selectedNumericType() != null) {
+		if (numeric != null && (selectedNumericType() != null || selectedPointValueTag() != null)) {
 			return numeric.groups.groupAt(x).index.toString()
 		}
 		val dataSet = chart.lineData?.dataSets?.firstOrNull() ?: return null
@@ -357,11 +410,15 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	/** Colors the track on the map by the selected chip until [restoreMapColoring]. */
 	fun applyMapColoring(gpxFile: GpxFile?) {
 		val stat = selectedStatistics()
-		val coloringType = when (selectedNumericType()) {
-			GPXDataSetType.SLOPE -> ColoringType.SLOPE
-			GPXDataSetType.SPEED -> ColoringType.SPEED
-			GPXDataSetType.ALTITUDE -> ColoringType.ALTITUDE
-			else -> if (stat != null) ColoringType.ATTRIBUTE else null
+		val numericType = selectedNumericType()
+		val valueTag = selectedPointValueTag() ?: numericType?.takeIf { it.isPointValue }?.dataKey
+		val coloringType = when {
+			numericType == GPXDataSetType.SLOPE -> ColoringType.SLOPE
+			numericType == GPXDataSetType.SPEED -> ColoringType.SPEED
+			numericType == GPXDataSetType.ALTITUDE -> ColoringType.ALTITUDE
+			valueTag != null -> ColoringType.POINT_VALUE
+			stat != null -> ColoringType.ATTRIBUTE
+			else -> null
 		}
 		val path = gpxFile?.path
 		if (coloringType == null || !isMapColoringAvailable()) {
@@ -378,7 +435,10 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 			drawInfoPath = path
 		}
 		info.setColoringType(coloringType)
-		if (stat != null) {
+		if (valueTag != null) {
+			info.setRouteInfoAttribute(ColoringType.getPointValueName(valueTag))
+			info.highlightedRouteInfoValue = null
+		} else if (stat != null) {
 			info.setRouteInfoAttribute(RouteStatisticsHelper.ROUTE_INFO_PREFIX + stat.name)
 			info.highlightedRouteInfoValue = pinnedValue
 		} else {
@@ -407,9 +467,8 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		private val LOG = PlatformUtil.getLog(TrackRoadAttributes::class.java)
 		private const val NONE_ID = "none"
 		private const val NUMERIC_PREFIX = "y_"
+		private const val VALUE_PREFIX = "v_"
 		private const val FILL_ALPHA = 191
-		// values are averaged over 150 m, as slope for the track colored on the map; 20 m is too noisy for groups
-		private const val SMOOTH_WINDOW_METERS = 150f
 		private val DIMMED_COLOR = Color.argb(110, 160, 160, 168)
 		private val NUMERIC_ORDER = listOf(GPXDataSetType.SLOPE, GPXDataSetType.SPEED, GPXDataSetType.SENSOR_HEART_RATE, GPXDataSetType.ALTITUDE)
 	}

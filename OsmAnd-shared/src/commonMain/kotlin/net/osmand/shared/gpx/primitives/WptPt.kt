@@ -25,6 +25,8 @@ class WptPt : GpxExtensions, Linkable {
 	var altitudeColor: Int = 0
 	var speedColor: Int = 0
 	var slopeColor: Int = 0
+	/** The color by a value recorded with the points: one track line is colored by one such value at a time. */
+	var pointValueColor: Int = 0
 
 	var deleted: Boolean = false
 	var firstPoint: Boolean = false
@@ -98,6 +100,7 @@ class WptPt : GpxExtensions, Linkable {
 		speedColor = wptPt.speedColor
 		altitudeColor = wptPt.altitudeColor
 		slopeColor = wptPt.slopeColor
+		pointValueColor = wptPt.pointValueColor
 		colourARGB = wptPt.colourARGB
 		distance = wptPt.distance
 		copyLinks(wptPt.metadata?.links)
@@ -237,6 +240,7 @@ class WptPt : GpxExtensions, Linkable {
 		return when (type) {
 			RouteColorize.ColorizationType.SPEED -> speedColor
 			RouteColorize.ColorizationType.ELEVATION -> altitudeColor
+			RouteColorize.ColorizationType.POINT_VALUE -> pointValueColor
 			else -> slopeColor
 		}
 	}
@@ -246,6 +250,7 @@ class WptPt : GpxExtensions, Linkable {
 			RouteColorize.ColorizationType.SPEED -> speedColor = color
 			RouteColorize.ColorizationType.ELEVATION -> altitudeColor = color
 			RouteColorize.ColorizationType.SLOPE -> slopeColor = color
+			RouteColorize.ColorizationType.POINT_VALUE -> pointValueColor = color
 			else -> {}
 		}
 	}

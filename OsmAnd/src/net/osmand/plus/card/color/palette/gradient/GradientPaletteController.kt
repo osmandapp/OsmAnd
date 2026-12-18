@@ -46,6 +46,9 @@ open class GradientPaletteController(
 
 	var analysis: GpxTrackAnalysis? = null
 
+	/** A point value (sensor, OBD) whose palettes only are shown; null - every palette of the category. */
+	private var pointTag: String? = null
+
 	constructor(
 		app: OsmandApplication,
 		paletteCategory: GradientPaletteCategory,
@@ -60,7 +63,9 @@ open class GradientPaletteController(
 	 * Updates the current palette category (e.g. switch from Speed to Elevation)
 	 * and optionally selects an item by name.
 	 */
-	fun updatePalette(paletteCategory: GradientPaletteCategory, paletteName: String?) {
+	@JvmOverloads
+	fun updatePalette(paletteCategory: GradientPaletteCategory, paletteName: String?, pointTag: String? = null) {
+		this.pointTag = pointTag
 		this.paletteCategory = paletteCategory
 		this.paletteId = paletteCategory.id
 		selectPaletteItemByName(paletteName)
@@ -85,9 +90,16 @@ open class GradientPaletteController(
 		}
 	}
 
+	override fun getPaletteItems(sortMode: PaletteSortMode): List<PaletteItem> {
+		val items = super.getPaletteItems(sortMode)
+		val tag = pointTag ?: return items
+		return GradientPaletteCategory.pointValuePalettes(items, tag)
+	}
+
 	private fun selectDefault() {
-		val items = getPaletteItems(PaletteSortMode.ORIGINAL_ORDER)
-		val defaultItem = items.filterIsInstance<PaletteItem.Gradient>().find { it.isDefault }
+		val items = getPaletteItems(PaletteSortMode.ORIGINAL_ORDER).filterIsInstance<PaletteItem.Gradient>()
+		// a point value with palettes of its own has no default one: its first one is used
+		val defaultItem = items.find { it.isDefault } ?: if (pointTag != null) items.firstOrNull() else null
 
 		if (defaultItem != null) {
 			selectPaletteItem(defaultItem)

@@ -36,6 +36,7 @@ import net.osmand.plus.card.color.palette.gradient.GradientColorsPaletteCard;
 import net.osmand.plus.chooseplan.PromoBannerCard;
 import net.osmand.shared.palette.domain.category.GradientPaletteCategory;
 import net.osmand.shared.routing.ColoringType;
+import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.track.GpxAppearanceAdapter;
 import net.osmand.shared.gpx.GradientScaleType;
 import net.osmand.plus.track.TrackDrawInfo;
@@ -87,7 +88,8 @@ public class TrackColorController extends ColoringStyleCardController implements
 			} else {
 				container.addView(paletteView);
 			}
-		} else if (ColoringType.Companion.isColorTypeInPurpose(coloringType, ColoringPurpose.TRACK) && coloringType.toGradientScaleType() != null) {
+		} else if (ColoringType.Companion.isColorTypeInPurpose(coloringType, ColoringPurpose.TRACK)
+				&& coloringType.toGradientScaleType() != null) {
 			GradientScaleType gradientScaleType = coloringType.toGradientScaleType();
 			container.addView(new GradientColorsPaletteCard(activity, getGradientPaletteController(gradientScaleType)).build());
 		} else {
@@ -111,7 +113,10 @@ public class TrackColorController extends ColoringStyleCardController implements
 			gradientPaletteController = new GradientPaletteController(
 					app, paletteCategory, selectedGpx.getTrackSummaryAnalysis(app));
 		}
-		gradientPaletteController.updatePalette(paletteCategory, drawInfo.getGradientColorName());
+		ColoringStyle coloringStyle = requireSelectedColoringStyle();
+		String pointTag = coloringStyle.getType().isPointValue()
+				? ColoringType.Companion.getPointValueTag(coloringStyle.getRouteInfoAttribute()) : null;
+		gradientPaletteController.updatePalette(paletteCategory, drawInfo.getGradientColorName(), pointTag);
 		gradientPaletteController.setPaletteListener(getExternalListener());
 		return gradientPaletteController;
 	}
@@ -206,6 +211,26 @@ public class TrackColorController extends ColoringStyleCardController implements
 	@NonNull
 	protected ColoringType[] getSupportedColoringTypes() {
 		return ColoringType.Companion.valuesOf(ColoringPurpose.TRACK);
+	}
+
+	/** Adds every value recorded with the points of this track (sensors, OBD, values found in the file), before road attributes. */
+	@NonNull
+	@Override
+	protected List<ColoringStyle> getSupportedColoringStyles() {
+		List<ColoringStyle> styles = super.getSupportedColoringStyles();
+		// only the full analysis knows which values the points carry
+		GpxTrackAnalysis analysis = selectedGpx != null ? selectedGpx.getFullTrackAnalysis(app) : null;
+		if (analysis == null) {
+			return styles;
+		}
+		int index = 0;
+		while (index < styles.size() && !styles.get(index).getType().isRouteInfoAttribute()) {
+			index++;
+		}
+		for (String tag : GPXDataSetType.getPointValueTags(analysis)) {
+			styles.add(index++, new ColoringStyle(ColoringType.POINT_VALUE, ColoringType.Companion.getPointValueName(tag)));
+		}
+		return styles;
 	}
 	public static void saveCustomColorsToTracks(@NonNull OsmandApplication app, int prevColor, int newColor) {
 		GpxDbHelper gpxDbHelper = app.getGpxDbHelper();

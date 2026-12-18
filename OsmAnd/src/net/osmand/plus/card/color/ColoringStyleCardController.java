@@ -96,7 +96,7 @@ public abstract class ColoringStyleCardController extends BaseMultiStateCardCont
 	protected List<ColoringStyle> getSupportedColoringStyles() {
 		List<ColoringStyle> coloringStyles = new ArrayList<>();
 		for (ColoringType coloringType : getSupportedColoringTypes()) {
-			if (!coloringType.isRouteInfoAttribute()) {
+			if (!coloringType.hasAttribute()) {
 				coloringStyles.add(new ColoringStyle(coloringType));
 			}
 		}
