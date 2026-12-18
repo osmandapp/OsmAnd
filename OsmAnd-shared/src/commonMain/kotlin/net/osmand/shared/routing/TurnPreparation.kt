@@ -179,6 +179,7 @@ object TurnPreparation {
 						TurnLanes.inferCommonActiveLane(currentSegment.getTurnType()!!, nextSegment.getTurnType()!!)
 						merged = true
 						TurnLanes.replaceConfusingKeepTurnsWithLaneTurn(currentSegment, leftside)
+						muteKeepBeforeTurnToSameSide(currentSegment, nextSegment)
 					}
 				}
 				if (!merged) {
@@ -403,6 +404,24 @@ object TurnPreparation {
 	}
 
 	private fun isKeepTurn(t: TurnType): Boolean = t.keepRight() || t.keepLeft()
+
+	/**
+	 * Issue 21245: a keep whose lane already leads into a close turn to the same side is part of
+	 * that turn, so only the turn is announced.
+	 */
+	private fun muteKeepBeforeTurnToSameSide(currentSegment: RouteSegmentResult, nextSegment: RouteSegmentResult) {
+		val current = currentSegment.getTurnType() ?: return
+		val next = nextSegment.getTurnType() ?: return
+		if (!isKeepTurn(current) || TurnType.isKeepDirectionTurn(next.value) || isMotorway(currentSegment)) {
+			return
+		}
+		val active = current.getActiveCommonLaneTurn()
+		val left = current.keepLeft() && TurnType.isLeftTurn(next.value) && TurnType.isLeftTurn(active)
+		val right = current.keepRight() && TurnType.isRightTurn(next.value) && TurnType.isRightTurn(active)
+		if (left || right) {
+			current.isSkipToSpeak = true
+		}
+	}
 
 	private fun isSwitchToLink(curr: RouteSegmentResult, prev: RouteSegmentResult): Boolean {
 		val c = curr.getObject().getHighway()
