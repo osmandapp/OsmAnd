@@ -64,6 +64,7 @@ public class DownloadIndexesThread {
 	private final List<BasicProgressAsyncTask<?, ?, ?, ?>> currentRunningTask = Collections.synchronizedList(new ArrayList<>());
 	private final ConcurrentLinkedQueue<IndexItem> indexItemDownloading = new ConcurrentLinkedQueue<>();
 	private final Map<String, List<File>> pendingFilesToDelete = new ConcurrentHashMap<>();
+	private final DownloadQueueProgress queueProgress = new DownloadQueueProgress();
 
 	private DownloadEvents uiActivity;
 	private IndexItem currentDownloadingItem;
@@ -282,6 +283,7 @@ public class DownloadIndexesThread {
 					pendingFilesToDelete.put(getTargetFileKey(item.getTargetFile(app)), new ArrayList<>(filesToDelete));
 				}
 				indexItemDownloading.add(item);
+				queueProgress.onItemQueued(item);
 			}
 		}
 		if (currentDownloadingItem == null) {
@@ -322,6 +324,7 @@ public class DownloadIndexesThread {
 
 	public void cancelDownload(IndexItem item, boolean forceUpdateProgress) {
 		app.logMapDownloadEvent("cancel", item);
+		queueProgress.onItemRemoved(item);
 		if (isCurrentDownloading(item)) {
 			downloadFileHelper.setInterruptDownloading(true);
 		} else {
@@ -343,6 +346,11 @@ public class DownloadIndexesThread {
 
 	public float getCurrentDownloadProgress() {
 		return currentDownloadProgress;
+	}
+
+	@NonNull
+	public DownloadQueueProgress getQueueProgress() {
+		return queueProgress;
 	}
 
 	public BasicProgressAsyncTask<?, ?, ?, ?> getCurrentRunningTask() {
@@ -547,9 +555,11 @@ public class DownloadIndexesThread {
 							// Skip duplicate queue entry. Replacement cleanup is valid only for a download
 							// started by this entry, so clear it when the entry is not processed.
 							clearPendingFilesToDelete(item);
+							queueProgress.onItemRemoved(item);
 							continue;
 						}
 						currentDownloads.add(item);
+						queueProgress.onItemStarted(item);
 						if (!validateEnoughSpace(item) || !validateNotExceedsFreeLimit(item)) {
 							clearPendingFilesToDelete(item);
 							break;
@@ -560,6 +570,7 @@ public class DownloadIndexesThread {
 						boolean backuped = localItem != null && localItem.isBackuped(app);
 
 						boolean success = downloadFile(item, filesToReindex, forceWifi);
+						queueProgress.onItemFinished(item);
 						if (success) {
 							if (item.getBasename().equalsIgnoreCase(DownloadResources.WORLD_SEAMARKS_KEY)) {
 								File folder = app.getAppPath(IndexConstants.MAPS_PATH);
@@ -599,6 +610,7 @@ public class DownloadIndexesThread {
 					clearPendingFilesToDelete(indexItemDownloading);
 					currentDownloadingItem = null;
 					resetDownloadProgress();
+					queueProgress.reset();
 				}
 				if (warnings.toString().trim().length() == 0) {
 					return null;
@@ -730,6 +742,9 @@ public class DownloadIndexesThread {
 		@Override
 		protected void updateProgress(boolean updateOnlyProgress, IndexItem tag) {
 			currentDownloadProgress = getDownloadProgress();
+			if (tag != null && tag == currentDownloadingItem) {
+				queueProgress.setCurrentPercent(currentDownloadProgress);
+			}
 			downloadInProgress();
 		}
 
