@@ -110,6 +110,16 @@ public class MapRendererContext {
 	// Maps on other screens (the car's instrument cluster): they read the same map files and follow these settings
 	private List<MapRendererContext> secondaryContexts = new ArrayList<>();
 
+	// Offscreen print overrides (both null on the live map): mapDensityOverride
+	// replaces settings.MAP_DENSITY for the base map presentation;
+	// symbolsScaleOverride replaces settings.TEXT_SCALE (symbolsScaleFactor) —
+	// the poster's knob for label size and, through collision avoidance,
+	// label density, independent of the app setting.
+	@Nullable
+	private Float mapDensityOverride;
+	@Nullable
+	private Float symbolsScaleOverride;
+
 	public boolean showDebugPrimivitisationTiles = false;
 
 	public MapRendererContext(OsmandApplication app, float density) {
@@ -231,6 +241,25 @@ public class MapRendererContext {
 		return density;
 	}
 
+	/**
+	 * Overrides the MAP_DENSITY setting (mapScaleFactor) used by the base map
+	 * presentation of this context. Null restores the setting-driven
+	 * behaviour. Call before {@link #updateMapSettings(boolean)}.
+	 */
+	public void setMapDensityOverride(@Nullable Float mapDensityOverride) {
+		this.mapDensityOverride = mapDensityOverride;
+	}
+
+	/**
+	 * Overrides the TEXT_SCALE setting (symbolsScaleFactor) used by this
+	 * context's presentation — label size, and through collision avoidance
+	 * label density, for offscreen print rendering. Null restores the
+	 * setting-driven behaviour. Call before {@link #updateMapSettings(boolean)}.
+	 */
+	public void setSymbolsScaleOverride(@Nullable Float symbolsScaleOverride) {
+		this.symbolsScaleOverride = symbolsScaleOverride;
+	}
+
 	protected int getRasterTileSize() {
 		float mapDensity = OsmandMap.getMapDensitySettings(app);
 		float mapDensityAligned = mapDensity > 2.0f ? 2.0f : Math.min(mapDensity, 1.0f);
@@ -288,8 +317,8 @@ public class MapRendererContext {
 		// must match getRasterTileSize(): the raster tile size and the style scale factor
 		// are two halves of the same magnifier, mixing the phone and the Android Auto values
 		// stretches the rendered tiles
-		float mapDensity = OsmandMap.getMapDensitySettings(app);
-		float textScale = settings.TEXT_SCALE.get();
+		float mapDensity = mapDensityOverride != null ? mapDensityOverride : OsmandMap.getMapDensitySettings(app);
+		float textScale = symbolsScaleOverride != null ? symbolsScaleOverride : settings.TEXT_SCALE.get();
 		QStringStringHash styleSettings = getMapStyleSettings();
 
 		CachedMapPresentation pres = new CachedMapPresentation(langId, langPref, mapStyle, styleSettings, density, mapDensity, textScale);
@@ -511,6 +540,34 @@ public class MapRendererContext {
 		if (mapRendererView != null) {
 			mapRendererView.resetElevationDataProvider();
 		}
+	}
+
+	/**
+	 * Binds the heightmap provider whenever heightmap DATA is available,
+	 * regardless of the live map's 3D-relief switch — the print flattens the
+	 * mesh itself (displacementScaleFactor 0) and only needs the data for
+	 * terrain shading. Returns false when there is no data to bind (no SRTM
+	 * plugin, no downloaded heightmaps), so the print can strip the provider.
+	 */
+	public boolean recreateHeightmapProviderForced() {
+		MapRendererView mapRendererView = this.mapRendererView;
+		if (mapRendererView == null) {
+			return false;
+		}
+		// Heightmap data lives in the geotiff dir; an empty/missing dir means
+		// nothing to bind (binding an empty collection would produce a plain
+		// flat map anyway, but resetting keeps the print honest about it).
+		File geotiffDir = app.getAppPath(GEOTIFF_DIR);
+		if (!geotiffDir.exists()) {
+			return false;
+		}
+		GeoTiffCollection geoTiffCollection = getGeoTiffCollection();
+		int elevationTileSize = mapRendererView.getElevationDataTileSize();
+		mapRendererView.setElevationDataProvider(new SqliteHeightmapTileProvider(geoTiffCollection, elevationTileSize));
+		// Keep the bookkeeping consistent with recreateHeightmapProvider():
+		// consumers of isHeightmapsActive() must see the forced binding.
+		heightmapsActive = true;
+		return true;
 	}
 
 	private void updateObfMapRasterLayerProvider(@NonNull MapPrimitivesProvider mapPrimitivesProvider,

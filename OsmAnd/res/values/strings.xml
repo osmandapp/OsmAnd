@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
+
 <!--
 	README:
 	- The preferred way to help with translations is via https://hosted.weblate.org/engage/osmand/
@@ -21,6 +22,12 @@
 	<string name="astro_city_time_utc_offset">%1$s time (%2$s)</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>
 	<string name="vessel_parameters">Vessel parameters</string>
+	<string name="open_extension">Open extension</string>
+	<string name="open_extension_descr">Opens a web extension installed from an OSF file (folder extensions/&lt;id&gt;).</string>
+	<string name="extension_id">Extension ID</string>
+	<string name="extension_not_installed">Extension is not installed: %1$s</string>
+	<string name="extension_enable_plugin">Turn on the plugin \"%1$s\" first</string>
+	<string name="extension_needs_newer_app">This extension needs a newer version of OsmAnd.</string>
 	<string name="storage_unavailable_title">Data folder unavailable</string>
 	<string name="storage_unavailable_description">OsmAnd could not access %1$s at startup and is using internal storage temporarily. Cloud sync is paused. Restore access to the folder and restart OsmAnd.</string>
 	<string name="storage_unavailable_cloud_description">Cloud sync is paused because your data folder was unavailable at startup. Restore access and restart OsmAnd.</string>
