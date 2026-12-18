@@ -11,6 +11,16 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="tides_plugin_name">Tides</string>
+	<string name="tide_gauge">Tide gauge</string>
+	<string name="tide_data_source">TICON-3 (CC BY 4.0) · not for navigation</string>
+	<string name="tide_heights_on_map">Show tide heights</string>
+	<string name="tide_gauges">Tide gauges</string>
+	<string name="tide_gauges_description">Turn on to see the tide gauges on the map: the clock hand points up at high water and down at low water. Tap a gauge for its tide table.</string>
+	<string name="tide_widget_desc">Water level and its direction at the nearest tide gauge. Tap to open the gauge.</string>
+	<string name="tides_plugin_description">Tide times and heights from the nearest tide gauge, computed offline from harmonic constants. Not for navigation.</string>
+	<string name="tide_high_water_short">HW</string>
+	<string name="tide_low_water_short">LW</string>
 	<string name="copy_poi">Copy POI</string>
 	<string name="paste_poi">Paste POI</string>
 	<string name="poi_copied_paste_hint">POI copied. Long-press another place on the map and choose \"Paste POI\".</string>

@@ -66,6 +66,8 @@ import net.osmand.plus.views.layers.DownloadedRegionsLayer.DownloadMapObject;
 import net.osmand.plus.views.layers.PlaceDetailsObject;
 import net.osmand.plus.views.mapwidgets.TopToolbarController;
 import net.osmand.shared.aistracker.AisObject;
+import net.osmand.plus.plugins.tides.TideStation;
+import net.osmand.plus.plugins.tides.TideStationMenuController;
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.util.OpeningHoursParser.OpeningHours;
 
@@ -236,6 +238,8 @@ public abstract class MenuController extends BaseMenuController implements Colla
 				menuController = new MapillaryMenuController(mapActivity, pointDescription, (MapillaryImage) object);
 			} else if (object instanceof PanoramaxImage) {
 				menuController = new PanoramaxMenuController(mapActivity, pointDescription, (PanoramaxImage) object);
+			} else if (object instanceof TideStation station) {
+				menuController = new TideStationMenuController(mapActivity, pointDescription, station);
 			} else if (object instanceof AisObject) {
 				menuController = new AisObjectMenuController(mapActivity, pointDescription, (AisObject) object);
 			} else if (object instanceof SelectedGpxPoint) {
