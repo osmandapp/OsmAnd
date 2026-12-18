@@ -8,6 +8,7 @@ import net.osmand.Location;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class TrackStartPointFinderTest {
@@ -73,7 +74,9 @@ public class TrackStartPointFinderTest {
 		// 15 m south of the closure the last point is the nearest one: argmin left nothing to follow
 		assertEquals(0, find(t, 3, -15));
 		assertEquals(0, find(t, 8, -2));
-		// out of the start's 60 m but still nearest to the tail of the loop
+		// within the start's 60 m but nearer to the tail of the loop
+		assertEquals(0, find(t, 40, -40));
+		// out of the start's 60 m but still next to the tail of the loop (#27061)
 		assertEquals(0, find(t, 40, -60));
 	}
 
@@ -141,11 +144,14 @@ public class TrackStartPointFinderTest {
 	@Test
 	public void routePointsIgnoreBearing11717() {
 		List<Location> points = routePointLoop11717();
-		// 70 m from the first point, 39 m from the last one, moving the way the last leg points
-		Location p = moving(35, -60, 300);
-		assertEquals(0, new TrackStartPointFinder(points, true).findStartIndex(p, -1));
-		// the same points taken as track geometry: the last pass goes that way
-		assertEquals(points.size() - 1, new TrackStartPointFinder(points).findStartIndex(p, -1));
+		// 65 m from the first point, 46 m from the last one: whichever way it moves, the whole loop (#11717)
+		int standing = new TrackStartPointFinder(points, true).findStartIndex(xy(25, -60), -1);
+		assertEquals(0, standing);
+		for (float bearing = 0; bearing < 360; bearing += 30) {
+			assertEquals(standing, new TrackStartPointFinder(points, true).findStartIndex(moving(25, -60, bearing), -1));
+		}
+		// the same points taken as track geometry: moving away from the way the last leg goes, the first leg
+		assertEquals(0, new TrackStartPointFinder(points).findStartIndex(moving(25, -60, 127), -1));
 	}
 
 	// #15013: a road used both ways; moving decides which pass is meant
@@ -212,6 +218,28 @@ public class TrackStartPointFinderTest {
 		assertTrue(new TrackStartPointFinder(t).findStartIndex(moving(500, 5, 270), -1) > 500);
 	}
 
+	// #15013: nothing of the track is ahead of its end, which does not make the end fit every heading; the end goes
+	// the way of its last segment, also when the last point is repeated
+	@Test
+	public void trackEndNextToEarlierPassGoesTheWayOfItsLastSegment15013() {
+		// north through the crossing (0, 0), a loop, back west along y=0, ending 3 m east of the crossing
+		List<Location> t = track(0, -500, 0, 500, 500, 500, 500, 0, 3, 0);
+		List<Location> repeatedEnd = new ArrayList<>(t);
+		repeatedEnd.add(t.get(t.size() - 1));
+		for (List<Location> track : Arrays.asList(t, repeatedEnd)) {
+			for (int bearing = 0; bearing < 360; bearing += 15) {
+				int i = new TrackStartPointFinder(track).findStartIndex(moving(-2, 3, bearing), -1);
+				int fromEnd = Math.abs(bearing - 270);
+				if (Math.min(fromEnd, 360 - fromEnd) > 90) {
+					assertTrue("bearing " + bearing + ": index " + i, distanceToFinish(track, i) > 1000);
+				}
+			}
+			// 20 m before the end, moving the way the track ends: the last pass
+			int i = new TrackStartPointFinder(track).findStartIndex(moving(23, 3, 270), -1);
+			assertTrue("index " + i, distanceToFinish(track, i) < 30);
+		}
+	}
+
 	// #4303: a figure-eight crosses itself; a recalculation on the second pass must not go back to the first
 	@Test
 	public void recalculationAtCrossingKeepsTheSecondPass4303() {
@@ -222,6 +250,45 @@ public class TrackStartPointFinderTest {
 		assertEquals(secondPass, new TrackStartPointFinder(t).findStartIndex(xy(505, 3), left));
 		// no previous route, but moving south
 		assertEquals(secondPass, new TrackStartPointFinder(t).findStartIndex(moving(505, 3, 180), -1));
+	}
+
+	// #15013 A-TC-18: a road used both ways, the first pass driven long ago; a U-turn on the second pass back onto
+	// the way of the first one takes the first pass again, however far behind the previous route it is
+	@Test
+	public void recalculationAfterUturnTakesDrivenPassGoingThatWay15013() {
+		// out along y=0, a loop, back along y=10
+		List<Location> t = track(0, 0, 1000, 0, 1000, 500, 1500, 500, 1500, 10, 0, 10);
+		// the previous route was on the way back at x=400
+		float left = distanceToFinish(t, t.size() - 41);
+		int i = new TrackStartPointFinder(t).findStartIndex(moving(500, 6, 90), left);
+		assertEquals(50, i);
+		// going on the way back: the second pass
+		i = new TrackStartPointFinder(t).findStartIndex(moving(500, 6, 270), left);
+		assertTrue(distanceToFinish(t, i) < 600);
+	}
+
+	// #15013: no line goes the way of the position, the nearest one is followed with a U-turn
+	@Test
+	public void recalculationAgainstTheOnlyLineTakesTheNearestPoint15013() {
+		List<Location> t = track(0, 0, 1000, 0);
+		assertEquals(50, new TrackStartPointFinder(t).findStartIndex(moving(500, 3, 270), 400));
+		assertEquals(50, new TrackStartPointFinder(t).findStartIndex(moving(500, 3, 270), -1));
+	}
+
+	// #15013: a road driven twice the same way; on recalculation the pass of the previous route is kept, at the
+	// start the earliest one
+	@Test
+	public void roadDrivenTwiceTheSameWayKeepsThePassOfThePreviousRoute15013() {
+		// two laps of a 1000 x 500 m loop, then away north
+		List<Location> t = track(0, 0, 1000, 0, 1000, 500, 0, 500, 0, 0, 1000, 0, 1000, 500, 1000, 1500);
+		int lap2 = 350;
+		assertTrue(t.get(lap2).distanceTo(xy(500, 0)) < 1);
+		assertEquals(50, new TrackStartPointFinder(t).findStartIndex(moving(500, 3, 90), -1));
+		assertEquals(50, new TrackStartPointFinder(t).findStartIndex(moving(500, 3, 90), distanceToFinish(t, 40)));
+		assertEquals(lap2, new TrackStartPointFinder(t).findStartIndex(moving(500, 3, 90),
+				distanceToFinish(t, lap2 - 10)));
+		// standing still: the same
+		assertEquals(lap2, new TrackStartPointFinder(t).findStartIndex(xy(500, 3), distanceToFinish(t, lap2 - 10)));
 	}
 
 	// #11040: leaving a circular track at km 2 and joining it again at km 2.5 continues from km 2.5

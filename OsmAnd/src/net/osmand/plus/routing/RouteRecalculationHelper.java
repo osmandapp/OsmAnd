@@ -271,6 +271,8 @@ class RouteRecalculationHelper {
 				params.gpxRoute = null;
 			}
 			params.onlyStartPointChanged = onlyStartPointChanged;
+			// kept on a full recalculation too (#15013)
+			params.trackDistanceToFinish = gpxRoute != null ? routingHelper.getTrackDistanceToFinish() : -1;
 			if (recalculateCountInInterval < RECALCULATE_THRESHOLD_COUNT_CAUSING_FULL_RECALCULATE
 					|| (gpxRoute != null && isDeviatedFromRoute())) {
 				params.previousToRecalculate = previousRoute;

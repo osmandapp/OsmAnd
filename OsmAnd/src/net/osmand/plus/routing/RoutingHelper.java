@@ -25,6 +25,7 @@ import net.osmand.plus.settings.enums.RouteCalculationMethod;
 import net.osmand.plus.simulation.SimulationProvider;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.router.FastRoutingState;
+import net.osmand.router.FollowedTrackPlace;
 import net.osmand.router.GpxRouteApproximation;
 import net.osmand.router.MissingMapsCalculationResult;
 import net.osmand.router.MovingSpeedWindow;
@@ -40,6 +41,7 @@ import net.osmand.util.MapUtils;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -76,6 +78,9 @@ public class RoutingHelper {
 	private boolean isPausedOnAADisconnect;
 
 	private GPXRouteParamsBuilder currentGPXRoute;
+	// getFollowedTrack() when the route was calculated
+	private List<Object> routeTrack;
+	private final FollowedTrackPlace trackPlace = new FollowedTrackPlace();
 
 	private RouteCalculationResult route = new RouteCalculationResult("");
 
@@ -130,6 +135,7 @@ public class RoutingHelper {
 			return false; // checked under the lock that stopCalculation() holds
 		}
 		this.route = route;
+		this.routeTrack = getFollowedTrack();
 		return true;
 	}
 
@@ -248,6 +254,10 @@ public class RoutingHelper {
 		RoutingHelperUtils.updateDrivingRegionIfNeeded(app, currentLocation, false);
 		RouteCalculationResult previousRoute = route;
 		clearCurrentRoute(finalLocation, intermediatePoints);
+		if (!isFollowingMode && settings.getPointToStart() != null) {
+			// the route is planned from a chosen point, not from where the user is on the track
+			forgetTrackPlace();
+		}
 		// to update route
 		setCurrentLocation(currentLocation, false, previousRoute, true);
 	}
@@ -279,6 +289,7 @@ public class RoutingHelper {
 		if (newFinalLocation == null) {
 			settings.FOLLOW_THE_ROUTE.set(false);
 			settings.FOLLOW_THE_GPX_ROUTE.set(null);
+			forgetTrackPlace();
 			// clear last fixed location
 			this.lastProjection = null;
 			setFollowingMode(false);
@@ -558,6 +569,7 @@ public class RoutingHelper {
 			}
 			deviationChanged = wasDeviatedFromRoute != isDeviatedFromRoute;
 		}
+		updateTrackPlace();
 		// route point events above fire while the flag is reset, so repeat the update while off route
 		if (deviationChanged || isDeviatedFromRoute) {
 			fireRoutingDataUpdateEvent();
@@ -962,6 +974,37 @@ public class RoutingHelper {
 			routeRecalculationHelper.recalculateRouteInBackground(lastFixedLocation, finalLocation,
 					intermediatePoints, currentGPXRoute, route, true, false);
 		}
+	}
+
+	// where the user is on the followed track, saved for a restart
+	private void updateTrackPlace() {
+		RouteCalculationResult route = this.route;
+		if (routeTrack != null && route.isCalculated() && trackPlace.update(routeTrack,
+				route.getRouteDistanceToFinish(0), route.getWholeDistance() - route.getTrackApproachDistance())) {
+			settings.GPX_ROUTE_DISTANCE_TO_FINISH.set(trackPlace.get(routeTrack));
+		}
+	}
+
+	private void forgetTrackPlace() {
+		trackPlace.set(null, -1);
+		settings.GPX_ROUTE_DISTANCE_TO_FINISH.resetToDefault();
+	}
+
+	float getTrackDistanceToFinish() {
+		return trackPlace.get(getFollowedTrack());
+	}
+
+	// navigation restored after a restart goes on from the saved place on the track
+	public void restoreTrackPlace() {
+		trackPlace.set(getFollowedTrack(), settings.GPX_ROUTE_DISTANCE_TO_FINISH.get());
+	}
+
+	// another track, its other direction, segment or start point starts it anew
+	@Nullable
+	private List<Object> getFollowedTrack() {
+		GPXRouteParamsBuilder gpx = currentGPXRoute;
+		return gpx == null ? null : Arrays.asList(gpx, gpx.isReverse(), gpx.isPassWholeRoute(),
+				gpx.getSelectedSegment(), gpx.getSelectedRoute(), gpx.shouldUseIntermediateRtePoints());
 	}
 
 	public void startRouteCalculationThread(RouteCalculationParams params) {

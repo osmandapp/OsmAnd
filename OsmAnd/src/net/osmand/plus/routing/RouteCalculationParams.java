@@ -36,9 +36,8 @@ public class RouteCalculationParams {
 	public RouteCalculationProgressListener calculationProgressListener;
 	public RouteCalculationResultListener alternateResultListener;
 
-	public boolean recheckRouteNearestPoint() {
-		return previousToRecalculate != null && onlyStartPointChanged && start != null && gpxRoute != null;
-	}
+	// following a track on: what was left of it, the start point is looked for around that place; else -1
+	public float trackDistanceToFinish = -1;
 
 	public interface RouteCalculationResultListener {
 		void onRouteCalculated(RouteCalculationResult route);
