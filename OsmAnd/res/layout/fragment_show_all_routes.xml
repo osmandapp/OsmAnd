@@ -115,7 +115,10 @@
 			android:layout_width="match_parent"
 			android:layout_height="@dimen/dashboard_map_toolbar"
 			android:background="?attr/bg_color"
+			android:clickable="true"
+			android:focusable="false"
 			android:gravity="center_vertical"
+			android:importantForAccessibility="no"
 			android:orientation="horizontal">
 
 			<LinearLayout
