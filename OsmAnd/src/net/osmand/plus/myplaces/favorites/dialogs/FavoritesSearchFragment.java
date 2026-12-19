@@ -56,8 +56,10 @@ import net.osmand.util.MapUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
@@ -316,9 +318,10 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 					points.addAll(list);
 				}
 			}
+			Map<String, Boolean> hiddenByParent = new HashMap<>();
 			Collections.sort(points, (p1, p2) -> {
-				boolean visible1 = app.getFavoritesHelper().isFavouriteVisible(p1);
-				boolean visible2 = app.getFavoritesHelper().isFavouriteVisible(p2);
+				boolean visible1 = isFavouriteVisible(p1, hiddenByParent);
+				boolean visible2 = isFavouriteVisible(p2, hiddenByParent);
 				if (visible1 == visible2) {
 					int d1 = (int) (MapUtils.getDistance(p1.getLatitude(), p1.getLongitude(),
 							location.getLatitude(), location.getLongitude()));
@@ -330,6 +333,11 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 				}
 			});
 			notifyDataSetChanged();
+		}
+
+		private boolean isFavouriteVisible(@NonNull FavouritePoint point, @NonNull Map<String, Boolean> hiddenByParent) {
+			boolean hidden = hiddenByParent.computeIfAbsent(point.getCategory(), helper::isFolderHiddenByParent);
+			return helper.isFavouriteVisible(point, hidden);
 		}
 
 		public LatLon getLocation() {
