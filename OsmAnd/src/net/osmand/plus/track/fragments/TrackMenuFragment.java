@@ -700,6 +700,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			backIconId = AndroidUtils.getNavigationIconResId(app);
 		} else {
 			backButtonText.setVisibility(View.GONE);
+			backButtonContainer.setContentDescription(getString(R.string.shared_string_close));
 			backIconId = R.drawable.ic_action_close;
 		}
 		backButtonIcon.setImageResource(backIconId);
