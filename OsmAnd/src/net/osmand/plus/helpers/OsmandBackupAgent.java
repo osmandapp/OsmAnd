@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.mapmarkers.MapMarkersDbHelper;
 import net.osmand.plus.myplaces.favorites.FavouritesFileHelper;
 import net.osmand.plus.plugins.osmedit.helpers.OsmBugsDbHelper;
@@ -100,5 +101,8 @@ public class OsmandBackupAgent extends BackupAgentHelper {
 				.remove(OsmandSettings.BACKUP_SUBSCRIPTION_SKU_ID)
 				.remove(OsmandSettings.BACKUP_SUBSCRIPTION_ORIGIN_ID)
 				.apply();
+		if (getApplicationContext() instanceof OsmandApplication app && app.getBackupHelper() != null) {
+			app.getBackupHelper().getRestoreKey().onRestoreFinished();
+		}
 	}
 }

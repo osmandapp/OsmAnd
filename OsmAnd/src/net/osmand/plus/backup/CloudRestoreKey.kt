@@ -21,9 +21,12 @@ import androidx.credentials.exceptions.NoCredentialException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import net.osmand.PlatformUtil
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.backup.BackupHelper.SERVER_URL
@@ -59,6 +62,8 @@ class CloudRestoreKey(
 		private const val BASE64_URL = Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
 		private const val CHALLENGE_TIME_BYTES = 8
 		private const val CHALLENGE_RANDOM_BYTES = 16
+		// Android stops onRestoreFinished after 30 s
+		private const val RESTORE_SIGN_IN_TIMEOUT_MS = 15_000L
 
 		// not in backup, or a restored flag stops the new phone from making its own key: https://developer.android.com/identity/sign-in/restore-credentials-implementation#create-restore-key
 		private const val KEY_CREATED_MARKER = "cloud_restore_key_created"
@@ -92,9 +97,16 @@ class CloudRestoreKey(
 		}
 		app.appInitializer.addOnFinishListener {
 			if (!backupHelper.isRegistered) {
-				signInWithRestoredKey()
+				scope.launch { signInWithRestoredKey() }
 			}
 		}
+	}
+
+	/** Tier 1, before the app is opened: https://developer.android.com/identity/sign-in/restore-credentials-implementation#tier-1-background-restoration */
+	fun onRestoreFinished() {
+		val signIn = scope.async { signInWithRestoredKey(true) }
+		// the restore process can be killed as soon as onRestoreFinished returns
+		runBlocking { withTimeoutOrNull(RESTORE_SIGN_IN_TIMEOUT_MS) { signIn.await() } }
 	}
 
 	private fun createIfMissing() {
@@ -193,12 +205,16 @@ class CloudRestoreKey(
 		}
 	}
 
-	private fun signInWithRestoredKey() {
+	private suspend fun signInWithRestoredKey(onRestore: Boolean = false) {
 		val checked = marker(RESTORE_CHECKED_MARKER)
-		if (!isSupported() || checked.exists()) {
+		if (!isSupported()) {
 			return
 		}
-		scope.launch {
+		keyLock.withLock {
+			// Tier 1 and Tier 2 in one process: the second finds the device signed in
+			if (checked.exists() || backupHelper.isRegistered) {
+				return
+			}
 			try {
 				val options = JSONObject()
 					.put("challenge", newChallenge())
@@ -210,12 +226,15 @@ class CloudRestoreKey(
 					credentialManager.getCredential(app,
 						GetCredentialRequest(listOf(GetRestoreCredentialOption(options)))).credential
 				} catch (e: NoCredentialException) {
-					checked.createNewFile()
-					return@launch
+					// on restore the key can come after the app data: the first app open tries again
+					if (!onRestore) {
+						checked.createNewFile()
+					}
+					return
 				}
 				if (credential !is RestoreCredential) {
 					checked.createNewFile()
-					return@launch
+					return
 				}
 				val params = mapOf(
 					"response" to credential.authenticationResponseJson,
@@ -229,7 +248,7 @@ class CloudRestoreKey(
 					if (login.rejected) {
 						checked.createNewFile()
 					}
-					return@launch
+					return
 				}
 				checked.createNewFile()
 				if (!backupHelper.isRegistered) {
