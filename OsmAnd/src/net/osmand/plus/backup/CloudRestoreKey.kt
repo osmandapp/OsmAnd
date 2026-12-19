@@ -74,6 +74,7 @@ class CloudRestoreKey(
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 	private val keyLock = Mutex()
 	private val restoreAttempted = AtomicBoolean()
+	private var revokedToken: String? = null
 	private val random = SecureRandom()
 	private val credentialManager by lazy { CredentialManager.create(app) }
 
@@ -104,9 +105,13 @@ class CloudRestoreKey(
 
 	/** Tier 1, before the app is opened: https://developer.android.com/identity/sign-in/restore-credentials-implementation#tier-1-background-restoration */
 	fun onRestoreFinished() {
-		val signIn = scope.async { signInWithRestoredKey(true) }
-		// the restore process can be killed as soon as onRestoreFinished returns
-		runBlocking { withTimeoutOrNull(RESTORE_SIGN_IN_TIMEOUT_MS) { signIn.await() } }
+		val signIn = scope.async { signInWithRestoredKey(onRestore = true) }
+		try {
+			// the restore process can be killed as soon as onRestoreFinished returns
+			runBlocking { withTimeoutOrNull(RESTORE_SIGN_IN_TIMEOUT_MS) { signIn.await() } }
+		} catch (e: Exception) {
+			LOG.error("Restore key sign-in during restore failed", e)
+		}
 	}
 
 	private fun createIfMissing() {
@@ -185,14 +190,20 @@ class CloudRestoreKey(
 	}
 
 	/** The server no longer accepts this device: https://developer.android.com/identity/sign-in/restore-credentials-implementation#delete-restore */
-	fun onSessionRevoked() {
+	fun onSessionRevoked(accessToken: String) {
 		if (!isSupported()) {
 			return
 		}
-		// the created marker stays: a new key with the revoked token would not register
 		scope.launch {
 			keyLock.withLock {
+				// a late answer for a replaced token, or this token is already handled
+				if (accessToken != backupHelper.accessToken || accessToken == revokedToken) {
+					return@withLock
+				}
+				// no new key with the revoked token: the next sign-in makes one
+				marker(KEY_CREATED_MARKER).createNewFile()
 				if (clearKey()) {
+					revokedToken = accessToken
 					LOG.info("Restore key deleted: the server no longer accepts this device")
 				}
 			}
@@ -247,7 +258,7 @@ class CloudRestoreKey(
 					credentialManager.getCredential(app,
 						GetCredentialRequest(listOf(GetRestoreCredentialOption(options)))).credential
 				} catch (e: NoCredentialException) {
-					// on restore the key can come after the app data: the first app open tries again
+					// not final on restore: the first app open tries again
 					if (!onRestore) {
 						checked.createNewFile()
 					}

@@ -587,9 +587,10 @@ public class BackupHelper {
 	void downloadFileList(@Nullable OnDownloadFileListListener listener, boolean autoSync) throws UserNotRegisteredException {
 		checkRegistered();
 
+		String accessToken = getAccessToken();
 		Map<String, String> params = new HashMap<>();
 		params.put("deviceid", getDeviceId());
-		params.put("accessToken", getAccessToken());
+		params.put("accessToken", accessToken);
 		params.put("allVersions", "true");
 
 		List<ExportType> types = ExportType.getEnabledExportTypes(app, autoSync);
@@ -611,7 +612,7 @@ public class BackupHelper {
 						status = STATUS_SERVER_ERROR;
 						message = error;
 						if (new BackupError(error).getCode() == SERVER_ERROR_CODE_PROVIDED_TOKEN_IS_NOT_VALID) {
-							restoreKey.onSessionRevoked();
+							restoreKey.onSessionRevoked(accessToken);
 						}
 					} else if (!Algorithms.isEmpty(resultJson)) {
 						try {
