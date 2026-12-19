@@ -38,6 +38,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.nio.ByteBuffer
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Zero-tap OsmAnd Cloud sign-in on a new phone: https://developer.android.com/identity/sign-in/restore-credentials-implementation */
 class CloudRestoreKey(
@@ -67,6 +68,7 @@ class CloudRestoreKey(
 
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 	private val keyLock = Mutex()
+	private val restoreAttempted = AtomicBoolean()
 	private val random = SecureRandom()
 	private val credentialManager by lazy { CredentialManager.create(app) }
 
@@ -84,6 +86,10 @@ class CloudRestoreKey(
 	/** Not on app start: a backup restore starts the app too, before the data and the key are in place. */
 	fun onAppOpened() {
 		// https://developer.android.com/identity/sign-in/restore-credentials-implementation#tier-2-foreground-fallback
+		// once per cold start: onCreate runs again on every screen rotation
+		if (!restoreAttempted.compareAndSet(false, true)) {
+			return
+		}
 		app.appInitializer.addOnFinishListener {
 			if (!backupHelper.isRegistered) {
 				signInWithRestoredKey()
