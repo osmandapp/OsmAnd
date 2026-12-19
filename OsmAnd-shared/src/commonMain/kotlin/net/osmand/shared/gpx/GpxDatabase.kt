@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import net.osmand.shared.api.SQLiteAPI
 import net.osmand.shared.api.SQLiteAPI.*
 import net.osmand.shared.data.StringIntPair
 import net.osmand.shared.extensions.currentTimeMillis
@@ -14,12 +15,10 @@ import net.osmand.shared.routing.ColoringType
 import net.osmand.shared.util.DbUtils
 import net.osmand.shared.util.LoggerFactory
 import net.osmand.shared.util.PlatformUtil
-import kotlin.concurrent.Volatile
 
 class GpxDatabase {
 
-	@Volatile
-	private var columnsChecked = false
+	private val sqliteApi by lazy { initializeSchema() }
 
 	companion object {
 		val log = LoggerFactory.getLogger("GpxDatabase")
@@ -88,16 +87,10 @@ class GpxDatabase {
 		}
 	}
 
-	fun openConnection(readonly: Boolean): SQLiteConnection? {
-		var conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly)
-		if (conn == null) return null
-
-		if (conn.getVersion() < DB_VERSION || !columnsChecked) {
-			if (readonly) {
-				conn.close()
-				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false)
-			}
-			if (conn == null) return null
+	private fun initializeSchema(): SQLiteAPI {
+		val api = PlatformUtil.getSQLiteAPI()
+		val conn = checkNotNull(api.getOrCreateDatabase(DB_NAME, false)) { "Failed to open $DB_NAME" }
+		try {
 			val version = conn.getVersion()
 			if (version < DB_VERSION) {
 				conn.setVersion(DB_VERSION) // not correct version but dangerous for crash loop
@@ -108,19 +101,23 @@ class GpxDatabase {
 				}
 				//conn.setVersion(DB_VERSION); // correct version but dangerous for crash loop
 			} else {
-				addMissingColumns(conn)
+				GpxDbUtils.addMissingColumns(conn)
 			}
-			columnsChecked = true
+		} finally {
+			conn.close()
 		}
-		return conn
+		return api
 	}
 
-	private fun addMissingColumns(conn: SQLiteConnection) {
-		try {
-			GpxDbUtils.addMissingColumns(conn)
+	fun openConnection(readonly: Boolean): SQLiteConnection? {
+		// A failed lazy initializer will be retried on the next open.
+		val api = try {
+			sqliteApi
 		} catch (e: Exception) {
-			log.error("Failed to add missing columns", e)
+			log.error("Failed to initialize $DB_NAME", e)
+			return null
 		}
+		return api.getOrCreateDatabase(DB_NAME, readonly)
 	}
 
 	fun updateDataItem(item: DataItem): Boolean {

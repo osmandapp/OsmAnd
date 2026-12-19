@@ -21,7 +21,7 @@ import net.osmand.shared.util.PlatformUtil
 object GpxDbHelper : GpxReaderAdapter {
 	val log = LoggerFactory.getLogger("GpxDbHelper")
 
-	private val database: GpxDatabase by lazy { GpxDatabase() }
+	private val database = GpxDatabase()
 
 	private val dirItems = ConcurrentMutableMap<KFile, GpxDirItem>()
 	private val dataItems = ConcurrentMutableMap<KFile, GpxDataItem>()
