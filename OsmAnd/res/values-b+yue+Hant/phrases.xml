@@ -1118,7 +1118,7 @@
     <string name="poi_seamark_bridge">航路標識橋樑</string>
     <string name="poi_buoy_cardinal">方位浮標</string>
     <string name="poi_buoy_installation">浮標裝置</string>
-    <string name="poi_buoy_isolated_danger">浮標，孤立危險物浮標</string>
+    <string name="poi_buoy_isolated_danger">浮標，孤立危險物</string>
     <string name="poi_buoy_lateral">側面浮標</string>
     <string name="poi_buoy_safe_water">安全水域浮標</string>
     <string name="poi_buoy_special_purpose">特殊用途浮標</string>
@@ -1126,7 +1126,7 @@
     <string name="poi_distance_mark">距離標誌</string>
     <string name="poi_dry_dock">乾船塢</string>
     <string name="poi_seamark_dyke">防波堤</string>
-    <string name="poi_floating_dock">浮船塢</string>
+    <string name="poi_floating_dock">浮塢</string>
     <string name="poi_fog_signal">濃霧信號</string>
     <string name="poi_harbour_basin">海港内灣</string>
     <string name="poi_seamark_harbour">海港</string>
