@@ -771,8 +771,10 @@ public class RoutePlannerFrontEnd {
 						previous.setParentRoute(segment);
 						previous = segment;
 					} else {
-						recalculationEnd = new RouteSegmentPoint(rr.getObject(), rr.getStartPointIndex(), 0);
-						if (Math.abs(rr.getEndPointIndex() - rr.getStartPointIndex()) > 1) {
+						int start = rr.getStartPointIndex();
+						int next = rr.getEndPointIndex() < start || start == rr.getObject().getPointsLength() - 1 ? start - 1 : start + 1;
+						recalculationEnd = new RouteSegmentPoint(rr.getObject(), start, next, 0);
+						if (Math.abs(rr.getEndPointIndex() - start) > 1) {
 							RouteSegment segment = new RouteSegment(rr.getObject(), recalculationEnd.segEnd, rr.getEndPointIndex());
 							recalculationEnd.setParentRoute(segment);
 							previous = segment;
@@ -851,14 +853,26 @@ public class RoutePlannerFrontEnd {
 	}
 
 	private boolean hasSegment(List<RouteSegmentResult> result, RouteSegment current) {
-		for (RouteSegmentResult r : result) {
-			long currentId = r.getObject().id;
-			if (currentId == current.getRoad().id && r.getStartPointIndex() == current.getSegmentStart()
-					&& r.getEndPointIndex() == current.getSegmentEnd()) {
-				return true;
-			}
+		if (result.isEmpty()) {
+			return false;
 		}
-		return false;
+		RouteSegmentResult last = result.get(result.size() - 1);
+		if (last.getObject().id != current.getRoad().id) {
+			return false;
+		}
+		int segStart = current.getSegmentStart();
+		int segEnd = current.getSegmentEnd();
+		if (last.getEndPointIndex() != segEnd) {
+			return false;
+		}
+		int lastStart = last.getStartPointIndex();
+		if (segStart < segEnd) {
+			return lastStart <= segStart;
+		}
+		if (segStart > segEnd) {
+			return lastStart >= segStart;
+		}
+		return lastStart == segStart;
 	}
 
 	private RouteCalcResult searchRouteImpl(final RoutingContext ctx, List<RouteSegmentPoint> points, PrecalculatedRouteDirection routeDirection)

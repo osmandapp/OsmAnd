@@ -553,9 +553,11 @@ class RoutePlannerFrontEnd {
 						previous.setParentRoute(segment)
 						previous = segment
 					} else {
-						val end = RouteSegmentPoint(rr.getObject(), rr.getStartPointIndex(), 0.0)
+						val start = rr.getStartPointIndex()
+						val next = if (rr.getEndPointIndex() < start || start == rr.getObject().getPointsLength() - 1) start - 1 else start + 1
+						val end = RouteSegmentPoint(rr.getObject(), start, next, 0.0)
 						recalculationEnd = end
-						if (abs(rr.getEndPointIndex() - rr.getStartPointIndex()) > 1) {
+						if (abs(rr.getEndPointIndex() - start) > 1) {
 							val segment = RouteSegment(rr.getObject(), end.segEnd.toInt(), rr.getEndPointIndex())
 							end.setParentRoute(segment)
 							previous = segment
@@ -602,15 +604,24 @@ class RoutePlannerFrontEnd {
 	}
 
 	private fun hasSegment(result: List<RouteSegmentResult>, current: RouteSegment): Boolean {
-		for (r in result) {
-			val currentId = r.getObject().id
-			if (currentId == current.getRoad().id && r.getStartPointIndex() == current.getSegmentStart().toInt()
-				&& r.getEndPointIndex() == current.getSegmentEnd().toInt()
-			) {
-				return true
-			}
+		if (result.isEmpty()) {
+			return false
 		}
-		return false
+		val last = result[result.size - 1]
+		if (last.getObject().id != current.getRoad().id) {
+			return false
+		}
+		val segStart = current.getSegmentStart().toInt()
+		val segEnd = current.getSegmentEnd().toInt()
+		if (last.getEndPointIndex() != segEnd) {
+			return false
+		}
+		val lastStart = last.getStartPointIndex()
+		return when {
+			segStart < segEnd -> lastStart <= segStart
+			segStart > segEnd -> lastStart >= segStart
+			else -> lastStart == segStart
+		}
 	}
 
 	private fun searchRouteImpl(ctx: RoutingContext, points: List<RouteSegmentPoint>, routeDirection: PrecalculatedRouteDirection?): RouteCalcResult {
