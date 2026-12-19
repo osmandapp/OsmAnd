@@ -164,14 +164,16 @@ class RoutingContext : RoutingRequest {
 		startX = start.preciseX
 		startY = start.preciseY
 		startRoadId = start.getRoad().getId()
-		startSegmentInd = start.getSegmentStart().toInt()
+		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
+		startSegmentInd = minOf(start.getSegmentStart().toInt(), start.getSegmentEnd().toInt())
 	}
 
 	fun initTargetPoint(end: RouteSegmentPoint) {
 		targetX = end.preciseX
 		targetY = end.preciseY
 		targetRoadId = end.getRoad().getId()
-		targetSegmentInd = end.getSegmentStart().toInt()
+		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
+		targetSegmentInd = minOf(end.getSegmentStart().toInt(), end.getSegmentEnd().toInt())
 	}
 
 	fun unloadAllData() {

@@ -853,14 +853,26 @@ public class RoutePlannerFrontEnd {
 	}
 
 	private boolean hasSegment(List<RouteSegmentResult> result, RouteSegment current) {
-		for (RouteSegmentResult r : result) {
-			long currentId = r.getObject().id;
-			if (currentId == current.getRoad().id && r.getStartPointIndex() == current.getSegmentStart()
-					&& r.getEndPointIndex() == current.getSegmentEnd()) {
-				return true;
-			}
+		if (result.isEmpty()) {
+			return false;
 		}
-		return false;
+		RouteSegmentResult last = result.get(result.size() - 1);
+		if (last.getObject().id != current.getRoad().id) {
+			return false;
+		}
+		int segStart = current.getSegmentStart();
+		int segEnd = current.getSegmentEnd();
+		if (last.getEndPointIndex() != segEnd) {
+			return false;
+		}
+		int lastStart = last.getStartPointIndex();
+		if (segStart < segEnd) {
+			return lastStart <= segStart;
+		}
+		if (segStart > segEnd) {
+			return lastStart >= segStart;
+		}
+		return lastStart == segStart;
 	}
 
 	private RouteCalcResult searchRouteImpl(final RoutingContext ctx, List<RouteSegmentPoint> points, PrecalculatedRouteDirection routeDirection)
