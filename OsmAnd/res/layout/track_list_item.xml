@@ -44,6 +44,17 @@
 			tools:src="@drawable/ic_action_track_line_bold_color"
 			tools:tint="?attr/default_icon_color" />
 
+		<androidx.appcompat.widget.AppCompatImageView
+			android:id="@+id/preview_image"
+			android:layout_width="@dimen/track_preview_width"
+			android:layout_height="@dimen/track_preview_height"
+			android:layout_gravity="center_vertical"
+			android:layout_marginStart="@dimen/content_padding"
+			android:layout_marginVertical="@dimen/content_padding_small"
+			android:background="@drawable/rounded_background_3dp"
+			android:scaleType="centerCrop"
+			android:visibility="gone" />
+
 		<LinearLayout
 			android:id="@+id/content_container"
 			android:layout_width="match_parent"
@@ -51,9 +62,12 @@
 			android:layout_marginStart="@dimen/content_padding"
 			android:orientation="vertical">
 
+			<!-- as tall as the preview image in a row with one, so the divider stays under the image -->
 			<LinearLayout
+				android:id="@+id/info_row"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
 				android:orientation="horizontal">
 
 				<LinearLayout

@@ -2218,6 +2218,7 @@ public class OsmandSettings {
 
 	public final CommonPreference<TracksSortMode> SEARCH_TRACKS_SORT_MODE = new EnumStringPreference<>(this, "search_tracks_sort_mode", TracksSortMode.getDefaultSortMode(null), TracksSortMode.values());
 	public final CommonPreference<FavoritesSortMode> FAVORITES_SORT_MODE = new EnumStringPreference<>(this, "favorites_sort_mode", FavoritesSortMode.getDefaultSortMode(), FavoritesSortMode.values());
+	public final CommonPreference<TracksListLayout> TRACKS_LIST_LAYOUT = new EnumStringPreference<>(this, "tracks_list_layout", TracksListLayout.LIST, TracksListLayout.values()).makeGlobal().makeShared().cache();
 	public final ListStringPreference TRACKS_TABS_SORT_MODES = (ListStringPreference) new ListStringPreference(this, "tracks_tabs_sort_modes", null, ";;").makeGlobal().makeShared().cache();
 	public final ListStringPreference FAVORITE_SORT_MODES = (ListStringPreference) new ListStringPreference(this, "favorite_sort_modes", null, ";;").makeGlobal().makeShared().cache();
 	public final CommonPreference<FavoriteListSortMode> SEARCH_FAVORITE_SORT_MODE = new EnumStringPreference<>(this, "search_favorite_sort_mode", FavoriteListSortMode.getDefaultSortMode(), FavoriteListSortMode.getSortModes(true)).makeGlobal().makeShared().cache();

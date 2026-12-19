@@ -9,12 +9,16 @@ import static net.osmand.shared.gpx.GpxParameter.NEAREST_CITY_NAME;
 import static net.osmand.shared.gpx.GpxParameter.SHOW_ARROWS;
 import static net.osmand.shared.gpx.GpxParameter.WIDTH;
 
+import android.graphics.Bitmap;
 import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -28,6 +32,9 @@ import net.osmand.plus.R;
 import net.osmand.plus.configmap.tracks.TrackSortModesHelper;
 import net.osmand.shared.gpx.TrackItem;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.myplaces.tracks.MapDrawParams;
+import net.osmand.plus.myplaces.tracks.TrackPreviews;
+import net.osmand.plus.settings.enums.TracksListLayout;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.TracksSortMode;
 import net.osmand.plus.track.GpxAppearanceAdapter;
@@ -51,6 +58,7 @@ import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.io.KFile;
 import net.osmand.util.Algorithms;
 
+import java.io.File;
 import java.text.DateFormat;
 import java.util.Collections;
 import java.util.Date;
@@ -73,6 +81,15 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 	private final View menuButton;
 	private final View divider;
 	private final ImageView directionIcon;
+	private final ImageView previewImage;
+	@Nullable
+	private final ImageView cardImage;
+	@Nullable
+	private final ImageView visibilityButton;
+	@Nullable
+	private final ViewGroup statsContainer;
+	@Nullable
+	private final View infoRow;
 
 	public TrackViewHolder(@NonNull View itemView, @Nullable TrackSelectionListener listener,
 	                       @NonNull UpdateLocationViewCache viewCache, boolean nightMode) {
@@ -91,6 +108,42 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 		menuButton = itemView.findViewById(R.id.menu_button);
 		imageView = itemView.findViewById(R.id.icon);
 		divider = itemView.findViewById(R.id.divider);
+		previewImage = itemView.findViewById(R.id.preview_image);
+		cardImage = itemView.findViewById(R.id.card_image);
+		visibilityButton = itemView.findViewById(R.id.visibility_button);
+		statsContainer = itemView.findViewById(R.id.stats_container);
+		infoRow = itemView.findViewById(R.id.info_row);
+		previewImage.setClipToOutline(true);
+	}
+
+	private boolean isCard() {
+		return cardImage != null;
+	}
+
+	public void bindPreview(@NonNull TrackItem trackItem, @NonNull TracksListLayout layout,
+	                        @Nullable TrackPreviews previews, @Nullable MapDrawParams previewParams,
+	                        @Nullable MapDrawParams cardParams) {
+		boolean preview = layout == TracksListLayout.PREVIEW;
+		boolean cards = isCard();
+		if (!cards) {
+			AndroidUiHelper.updateVisibility(imageView, !preview);
+			AndroidUiHelper.updateVisibility(previewImage, preview);
+			if (infoRow != null) {
+				int rowHeight = app.getResources().getDimensionPixelSize(R.dimen.track_preview_height)
+						+ 2 * app.getResources().getDimensionPixelSize(R.dimen.content_padding_small);
+				infoRow.setMinimumHeight(preview ? rowHeight : 0);
+			}
+		}
+		ImageView target = cards ? cardImage : preview ? previewImage : null;
+		MapDrawParams params = cards ? cardParams : previewParams;
+		if (target != null) {
+			KFile file = trackItem.getFile();
+			Bitmap bitmap = null;
+			if (previews != null && params != null && file != null) {
+				bitmap = previews.getPreview(new File(file.absolutePath()), trackItem.getDataItem(), params);
+			}
+			target.setImageBitmap(bitmap);
+		}
 	}
 
 	public void bindView(@NonNull TracksSortMode sortMode, @NonNull TrackItem trackItem,
@@ -129,7 +182,28 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 			return true;
 		});
 		bindInfoRow(sortMode, trackItem, shouldShowFolder);
-		AndroidUiHelper.updateVisibility(divider, showDivider);
+		AndroidUiHelper.updateVisibility(divider, showDivider && !isCard());
+		if (isCard()) {
+			bindVisibilityButton(trackItem, selectionMode || hideOptionsButton);
+		}
+	}
+
+	private void bindVisibilityButton(@NonNull TrackItem trackItem, boolean hidden) {
+		if (visibilityButton == null) {
+			return;
+		}
+		AndroidUiHelper.updateVisibility(visibilityButton, !hidden && listener != null);
+		boolean visible = app.getSelectedGpxHelper().getSelectedFileByPath(trackItem.getPath()) != null;
+		int colorId = visible ? ColorUtilities.getActiveIconColorId(nightMode) : ColorUtilities.getDefaultIconColorId(nightMode);
+		visibilityButton.setImageDrawable(app.getUIUtilities().getIcon(
+				visible ? R.drawable.ic_show_on_map : R.drawable.ic_show_on_map_outlined, colorId));
+		visibilityButton.setContentDescription(app.getString(visible
+				? R.string.shared_string_hide : R.string.shared_string_show_on_map));
+		visibilityButton.setOnClickListener(v -> {
+			if (listener != null) {
+				listener.onTrackItemVisibilityChanged(trackItem, !visible);
+			}
+		});
 	}
 
 	public void bindInfoRow(@NonNull TracksSortMode sortMode, @NonNull TrackItem trackItem, boolean shouldShowFolder) {
@@ -166,7 +240,9 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 	private void buildDescriptionRow(@NonNull TracksSortMode sortMode, @NonNull TrackItem trackItem,
 	                                 @Nullable GpxTrackAnalysis analysis, @Nullable String cityName,
 	                                 boolean shouldShowFolder) {
-		if (analysis != null) {
+		if (analysis != null && isCard()) {
+			bindCardInfo(sortMode, trackItem, analysis, cityName, shouldShowFolder);
+		} else if (analysis != null) {
 			SpannableStringBuilder builder = new SpannableStringBuilder();
 			if (sortMode == NAME_ASCENDING || sortMode == NAME_DESCENDING) {
 				appendNameDescription(builder, trackItem, analysis, shouldShowFolder);
@@ -185,6 +261,71 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 		}
 		boolean showDirection = isNearestSortMode(sortMode) && analysis != null && analysis.getLatLonStart() != null;
 		AndroidUiHelper.updateVisibility(directionIcon, showDirection);
+	}
+
+	/**
+	 * A card has room for both lines: when and where (date, nearest city, folder)
+	 * and the numbers of the track with icons, as in the track import dialog.
+	 */
+	private void bindCardInfo(@NonNull TracksSortMode sortMode, @NonNull TrackItem trackItem,
+	                          @NonNull GpxTrackAnalysis analysis, @Nullable String cityName,
+	                          boolean shouldShowFolder) {
+		SpannableStringBuilder builder = new SpannableStringBuilder();
+		if (isNearestSortMode(sortMode)) {
+			appendNearestDescription(builder, sortMode, trackItem, analysis, cityName, false);
+			// the nearest description ends with the short track info, the stats row shows it instead
+			int index = builder.toString().lastIndexOf(" | ");
+			if (index > 0) {
+				builder.delete(index, builder.length());
+			}
+		} else {
+			GpxDataItem dataItem = trackItem.getDataItem();
+			long time = dataItem != null ? dataItem.getParameter(FILE_CREATION_TIME) : -1;
+			if (time <= 10) {
+				time = trackItem.getLastModified();
+			}
+			if (time > 0) {
+				builder.append(DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(time)));
+			}
+			if (!Algorithms.isEmpty(cityName)) {
+				builder.append(builder.length() > 0 ? " · " : "").append(cityName);
+			}
+		}
+		KFile file = trackItem.getFile();
+		KFile folder = file != null ? file.getParentFile() : null;
+		if (shouldShowFolder && folder != null) {
+			builder.append(builder.length() > 0 ? " · " : "").append(folder.name());
+		}
+		description.setText(builder);
+
+		if (statsContainer != null) {
+			statsContainer.removeAllViews();
+			addStat(R.drawable.ic_action_distance_16, OsmAndFormatter.getFormattedDistance(analysis.getTotalDistance(), app));
+			if (analysis.isTimeSpecified()) {
+				addStat(R.drawable.ic_action_time_16, Algorithms.formatDuration(analysis.getDurationInSeconds(), app.accessibilityEnabled()));
+			}
+			if (analysis.hasElevationMetrics() && analysis.getDiffElevationUp() + analysis.getDiffElevationDown() > 0) {
+				addStat(R.drawable.ic_action_altitude_ascent_16, OsmAndFormatter.getFormattedAlt(analysis.getDiffElevationUp(), app));
+				addStat(R.drawable.ic_action_altitude_descent_16, OsmAndFormatter.getFormattedAlt(analysis.getDiffElevationDown(), app));
+			}
+		}
+	}
+
+	private void addStat(int iconId, @NonNull String text) {
+		TextView textView = new TextView(itemView.getContext());
+		textView.setText(text);
+		textView.setTextSize(TypedValue.COMPLEX_UNIT_PX, app.getResources().getDimension(R.dimen.default_desc_text_size));
+		textView.setTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
+		textView.setTypeface(FontCache.getMediumFont());
+		textView.setSingleLine(true);
+		textView.setGravity(Gravity.CENTER_VERTICAL);
+		textView.setCompoundDrawablesRelativeWithIntrinsicBounds(
+				app.getUIUtilities().getIcon(iconId, ColorUtilities.getDefaultIconColorId(nightMode)), null, null, null);
+		textView.setCompoundDrawablePadding(AndroidUtils.dpToPx(app, 4));
+		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+				ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+		params.setMarginEnd(app.getResources().getDimensionPixelSize(R.dimen.content_padding));
+		statsContainer.addView(textView, params);
 	}
 
 	private boolean isNearestSortMode(@NonNull TracksSortMode sortMode) {
@@ -306,6 +447,10 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 		}
 
 		default void onTrackItemOptionsSelected(@NonNull View view, @NonNull TrackItem trackItem) {
+
+		}
+
+		default void onTrackItemVisibilityChanged(@NonNull TrackItem trackItem, boolean visible) {
 
 		}
 	}

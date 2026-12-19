@@ -531,7 +531,8 @@ public class ImportHelper {
 						ImportTracksFragment.showInstance(manager, result, name,
 								destinationDir.getAbsolutePath(), gpxImportListener);
 					}
-				} else {
+				} else if (!(singleImport && tracksCount <= 1 && onGpxImport == OPEN_GPX_CONTEXT_MENU
+						&& showSingleTrackImport(result, name, destinationDir))) {
 					importAsOneTrack(result, name, destinationDir, showSnackbar, onGpxImport);
 				}
 			} else {
@@ -541,6 +542,15 @@ public class ImportHelper {
 		if (gpxImportListener != null) {
 			gpxImportListener.onImportComplete(success);
 		}
+	}
+
+	private boolean showSingleTrackImport(@NonNull GpxFile gpxFile, @NonNull String name, @NonNull File destinationDir) {
+		if (AndroidUtils.isActivityNotDestroyed(activity)) {
+			FragmentManager manager = activity.getSupportFragmentManager();
+			return ImportTracksFragment.showInstance(manager, gpxFile, name,
+					destinationDir.getAbsolutePath(), gpxImportListener, true);
+		}
+		return false;
 	}
 
 	private void showPermissionsAlert() {

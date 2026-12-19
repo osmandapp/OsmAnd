@@ -135,6 +135,10 @@ public class TrackBitmapDrawer extends MapBitmapDrawer {
 			return app.getSavingTrackHelper().getCurrentTrack();
 		} else {
 			SelectedGpxFile selectedGpxFile = app.getSelectedGpxHelper().getSelectedFileByPath(gpxFile.getPath());
+			if (selectedGpxFile != null && selectedGpxFile.getGpxFile() == gpxFile) {
+				// the track shown on the map: already processed, must not be replaced
+				return selectedGpxFile;
+			}
 			if (selectedGpxFile == null) {
 				selectedGpxFile = new SelectedGpxFile();
 				if (dataItem != null) {

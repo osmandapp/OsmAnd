@@ -52,6 +52,7 @@ import net.osmand.plus.myplaces.favorites.dialogs.FragmentStateHolder;
 import net.osmand.plus.myplaces.tracks.DialogClosedListener;
 import net.osmand.plus.myplaces.tracks.ItemsSelectionHelper.SelectionHelperProvider;
 import net.osmand.plus.myplaces.tracks.TrackFoldersHelper;
+import net.osmand.plus.myplaces.tracks.TrackPreviews;
 import net.osmand.plus.myplaces.tracks.TracksSearchFilter;
 import net.osmand.plus.myplaces.tracks.controller.OrganizeTracksByController;
 import net.osmand.plus.myplaces.tracks.controller.OrganizedTracksOptionsController;
@@ -67,11 +68,14 @@ import net.osmand.plus.myplaces.tracks.tasks.OpenGpxDetailsTask;
 import net.osmand.plus.plugins.osmedit.oauth.OsmOAuthHelper.OsmAuthorizationListener;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard.CardListener;
 import net.osmand.shared.gpx.enums.TracksSortScope;
+import net.osmand.plus.settings.enums.TracksListLayout;
 import net.osmand.plus.settings.enums.TracksSortMode;
 import net.osmand.plus.shared.SharedUtil;
+import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.track.helpers.SelectGpxTask.SelectGpxTaskListener;
+import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.FileUtils.RenameCallback;
@@ -115,6 +119,8 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 	protected SmartFolder smartFolder;
 
 	protected TrackFoldersAdapter adapter;
+	@Nullable
+	private TrackPreviews trackPreviews;
 	protected RecyclerView recyclerView;
 	protected String selectedItemPath;
 	protected String preSelectedFolder;
@@ -332,6 +338,7 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 		if (this instanceof CardListener cardListener) {
 			adapter.setCardListener(cardListener);
 		}
+		updateTracksLayout();
 
 		recyclerView = view.findViewById(R.id.recycler_view);
 		recyclerView.setLayoutManager(new LinearLayoutManager(app));
@@ -491,6 +498,64 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 	protected String getSortEntryId() {
 		TracksGroup folder = getCurrentTrackGroup();
 		return folder != null ? folder.getId() : null;
+	}
+
+	@NonNull
+	@Override
+	public TracksListLayout getTracksListLayout() {
+		return settings.TRACKS_LIST_LAYOUT.get();
+	}
+
+	@Override
+	public void setTracksListLayout(@NonNull TracksListLayout layout) {
+		settings.TRACKS_LIST_LAYOUT.set(layout);
+		app.showShortToastMessage(layout.getTitleId());
+		updateTracksLayout();
+		adapter.notifyDataSetChanged();
+	}
+
+	private void updateTracksLayout() {
+		TracksListLayout layout = getTracksListLayout();
+		if (layout.hasPreview() && trackPreviews == null) {
+			trackPreviews = new TrackPreviews(app);
+			trackPreviews.setListener(file -> {
+				if (adapter != null) {
+					adapter.onTrackPreviewReady(file);
+				}
+			});
+		}
+		adapter.setTracksLayout(layout, trackPreviews);
+	}
+
+	@Override
+	public void onTrackItemVisibilityChanged(@NonNull TrackItem trackItem, boolean visible) {
+		if (visible) {
+			// asynchronous: the card is updated in onGpxSelectionFinished
+			gpxSelectionHelper.saveTracksVisibility(Collections.singleton(trackItem), false);
+		} else {
+			SelectedGpxFile selectedGpxFile = gpxSelectionHelper.getSelectedFileByPath(trackItem.getPath());
+			if (selectedGpxFile != null) {
+				GpxSelectionParams params = GpxSelectionParams.newInstance().hideFromMap().syncGroup().saveSelection();
+				gpxSelectionHelper.selectGpxFile(selectedGpxFile.getGpxFile(), params);
+			}
+			adapter.updateItem(trackItem);
+		}
+	}
+
+	@Override
+	public void onGpxSelectionFinished() {
+		if (adapter != null) {
+			adapter.notifyDataSetChanged();
+		}
+	}
+
+	@Override
+	public void onDestroyView() {
+		super.onDestroyView();
+		if (trackPreviews != null) {
+			trackPreviews.release();
+			trackPreviews = null;
+		}
 	}
 
 	@Override

@@ -111,6 +111,8 @@
 	<dimen name="chart_marker_horizontal_padding">6dp</dimen>
 	<dimen name="chart_marker_vertical_padding">2dp</dimen>
 	<dimen name="track_image_height">96dp</dimen>
+	<dimen name="track_preview_width">88dp</dimen>
+	<dimen name="track_preview_height">64dp</dimen>
 	<dimen name="point_image_height">72dp</dimen>
 
 	<dimen name="widget_custom_vertical">95dp</dimen>

@@ -40,13 +40,15 @@ class ImportTracksAdapter extends RecyclerView.Adapter<ViewHolder> {
 	private String selectedFolder;
 	private final String fileName;
 	private final boolean nightMode;
+	private final boolean singleTrack;
 
 	public ImportTracksAdapter(@NonNull OsmandApplication app, @NonNull GpxFile gpxFile,
-	                           @NonNull String fileName, boolean nightMode) {
+	                           @NonNull String fileName, boolean nightMode, boolean singleTrack) {
 		this.app = app;
 		this.gpxFile = gpxFile;
 		this.fileName = fileName;
 		this.nightMode = nightMode;
+		this.singleTrack = singleTrack;
 	}
 
 	public void setSelectedFolder(@Nullable String selectedFolder) {
@@ -67,7 +69,9 @@ class ImportTracksAdapter extends RecyclerView.Adapter<ViewHolder> {
 		this.selectedTracks = selectedTracks;
 
 		items.clear();
-		items.add(TYPE_HEADER);
+		if (!singleTrack) {
+			items.add(TYPE_HEADER);
+		}
 		items.addAll(trackItems);
 		items.add(TYPE_FOOTER);
 
@@ -81,7 +85,7 @@ class ImportTracksAdapter extends RecyclerView.Adapter<ViewHolder> {
 		switch (viewType) {
 			case TYPE_TRACK:
 				View view = inflater.inflate(R.layout.import_track_item, parent, false);
-				return new ImportTrackViewHolder(view, drawParams, listener, nightMode);
+				return new ImportTrackViewHolder(view, drawParams, listener, nightMode, singleTrack);
 			case TYPE_HEADER:
 				view = inflater.inflate(R.layout.import_tracks_header, parent, false);
 				return new HeaderViewHolder(view, listener);

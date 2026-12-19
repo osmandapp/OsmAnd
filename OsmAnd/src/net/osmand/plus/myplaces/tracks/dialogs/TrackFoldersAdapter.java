@@ -1,6 +1,8 @@
 package net.osmand.plus.myplaces.tracks.dialogs;
 
 import android.content.Context;
+import android.content.res.Resources;
+import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,6 +26,8 @@ import net.osmand.plus.configmap.tracks.viewholders.SortTracksViewHolder.SortTra
 import net.osmand.plus.configmap.tracks.viewholders.TrackViewHolder;
 import net.osmand.plus.configmap.tracks.viewholders.TrackViewHolder.TrackSelectionListener;
 import net.osmand.plus.myplaces.tracks.EmptySmartFolderListener;
+import net.osmand.plus.myplaces.tracks.MapDrawParams;
+import net.osmand.plus.myplaces.tracks.TrackPreviews;
 import net.osmand.plus.myplaces.tracks.VisibleTracksGroup;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.EmptyFolderViewHolder;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.EmptySmartFolderViewHolder;
@@ -36,6 +40,7 @@ import net.osmand.plus.myplaces.tracks.dialogs.viewholders.TrackFolderViewHolder
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.TracksGroupViewHolder.TrackGroupsListener;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.VisibleTracksViewHolder;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard.CardListener;
+import net.osmand.plus.settings.enums.TracksListLayout;
 import net.osmand.plus.settings.enums.TracksSortMode;
 import net.osmand.shared.gpx.data.OrganizedTracksGroup;
 import net.osmand.shared.gpx.data.SmartFolder;
@@ -46,6 +51,7 @@ import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.utils.UpdateLocationUtils;
 import net.osmand.plus.utils.UpdateLocationUtils.UpdateLocationViewCache;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -67,6 +73,7 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	public static final int TYPE_EMPTY_FOLDER_LOADING = 11;
 	public static final int TYPE_ORGANIZED_TRACKS = 12;
 	public static final int TYPE_FREE_BACKUP_CARD = 13;
+	public static final int TYPE_TRACK_CARD = 14;
 
 	private final OsmandApplication app;
 	private final FragmentActivity activity;
@@ -94,6 +101,14 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	private boolean selectionMode;
 	private boolean shouldShowFolder;
 
+	private TracksListLayout tracksLayout = TracksListLayout.LIST;
+	@Nullable
+	private TrackPreviews trackPreviews;
+	@Nullable
+	private MapDrawParams previewParams;
+	@Nullable
+	private MapDrawParams cardParams;
+
 	public TrackFoldersAdapter(@NonNull FragmentActivity activity, boolean nightMode, @Nullable TrackFolder selectedFolder) {
 		this.activity = activity;
 		Context context = activity;
@@ -117,6 +132,31 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 
 	public void setSelectionMode(boolean selectionMode) {
 		this.selectionMode = selectionMode;
+	}
+
+	public void setTracksLayout(@NonNull TracksListLayout tracksLayout, @Nullable TrackPreviews trackPreviews) {
+		this.tracksLayout = tracksLayout;
+		this.trackPreviews = trackPreviews;
+		if (trackPreviews != null && previewParams == null) {
+			DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+			Resources resources = activity.getResources();
+			int padding = resources.getDimensionPixelSize(R.dimen.content_padding);
+			previewParams = new MapDrawParams(metrics.density,
+					resources.getDimensionPixelSize(R.dimen.track_preview_width),
+					resources.getDimensionPixelSize(R.dimen.track_preview_height));
+			cardParams = new MapDrawParams(metrics.density, metrics.widthPixels - 2 * padding,
+					resources.getDimensionPixelSize(R.dimen.track_image_height));
+		}
+	}
+
+	public void onTrackPreviewReady(@NonNull File file) {
+		String path = file.getAbsolutePath();
+		for (int i = 0; i < items.size(); i++) {
+			if (items.get(i) instanceof TrackItem trackItem && trackItem.getFile() != null
+					&& path.equals(trackItem.getFile().absolutePath())) {
+				notifyItemChanged(i);
+			}
+		}
 	}
 
 	public void setShouldShowFolder(boolean shouldShowFolder) {
@@ -158,6 +198,9 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 		switch (viewType) {
 			case TYPE_TRACK:
 				View view = inflater.inflate(R.layout.track_list_item, parent, false);
+				return new TrackViewHolder(view, trackSelectionListener, locationViewCache, nightMode);
+			case TYPE_TRACK_CARD:
+				view = inflater.inflate(R.layout.track_card_item, parent, false);
 				return new TrackViewHolder(view, trackSelectionListener, locationViewCache, nightMode);
 			case TYPE_FOLDER:
 				view = inflater.inflate(R.layout.track_list_item, parent, false);
@@ -207,7 +250,10 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	public int getItemViewType(int position) {
 		Object object = items.get(position);
 		if (object instanceof TrackItem) {
-			return ((TrackItem) object).isShowCurrentTrack() ? TYPE_RECORDING_TRACK : TYPE_TRACK;
+			if (((TrackItem) object).isShowCurrentTrack()) {
+				return TYPE_RECORDING_TRACK;
+			}
+			return tracksLayout == TracksListLayout.CARDS ? TYPE_TRACK_CARD : TYPE_TRACK;
 		} else if (object instanceof TrackFolder) {
 			return TYPE_FOLDER;
 		} else if (object instanceof SmartFolder) {
@@ -256,6 +302,7 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 		} else if (holder instanceof TrackViewHolder viewHolder) {
 			TrackItem trackItem = (TrackItem) items.get(position);
 			viewHolder.bindView(sortMode, trackItem, lastItem, shouldShowFolder, selectionMode);
+			viewHolder.bindPreview(trackItem, tracksLayout, trackPreviews, previewParams, cardParams);
 
 		} else if (holder instanceof TrackFolderViewHolder viewHolder) {
 			TrackFolder trackFolder = (TrackFolder) items.get(position);

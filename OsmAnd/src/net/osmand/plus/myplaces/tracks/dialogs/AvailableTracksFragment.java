@@ -391,6 +391,7 @@ public class AvailableTracksFragment extends BaseTrackFolderFragment implements 
 
 	@Override
 	public void onGpxSelectionFinished() {
+		super.onGpxSelectionFinished();
 		updateProgressVisibility(false);
 		updateVisibleTracks();
 	}

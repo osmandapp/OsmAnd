@@ -9,8 +9,6 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.render.MapRenderRepositories;
 import net.osmand.plus.resources.ResourceManager;
-import net.osmand.plus.settings.enums.ThemeUsageContext;
-import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,18 +69,16 @@ public abstract class MapBitmapDrawer {
 		notifyDrawing();
 		createTileBox();
 
-		boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.APP);
-		DrawSettings drawSettings = new DrawSettings(nightMode, true);
 		ResourceManager resourceManager = app.getResourceManager();
 		MapRenderRepositories renderer = resourceManager.getRenderer();
-		if (resourceManager.updateRenderedMapNeeded(tileBox, drawSettings)) {
-			resourceManager.updateRendererMap(tileBox, interrupted -> app.runInUIThread(() -> {
-				if (isDrawingAllowed()) {
-					mapBitmap = copyRenderedBitmap(renderer.getBitmap());
-					notifyDrawn(mapBitmap != null);
-				}
-			}), true);
-		}
+		// always render: when the renderer already covers this box, its bitmap is still the bigger
+		// previous one, and without a render no callback would come at all
+		resourceManager.updateRendererMap(tileBox, interrupted -> app.runInUIThread(() -> {
+			if (isDrawingAllowed()) {
+				mapBitmap = copyRenderedBitmap(renderer.getBitmap());
+				notifyDrawn(mapBitmap != null);
+			}
+		}), true);
 	}
 
 	// The renderer reuses its bitmap for the next render and recycles it when the size changes

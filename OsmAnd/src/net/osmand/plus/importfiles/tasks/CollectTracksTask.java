@@ -26,12 +26,22 @@ public class CollectTracksTask extends AsyncTask<Void, Void, List<ImportTrackIte
 	private final GpxFile gpxFile;
 	private final String fileName;
 	private final CollectTracksListener listener;
+	private final boolean wholeFile;
 
 	public CollectTracksTask(@NonNull OsmandApplication app, @NonNull GpxFile gpxFile,
 	                         @NonNull String fileName, @Nullable CollectTracksListener listener) {
+		this(app, gpxFile, fileName, false, listener);
+	}
+
+	/**
+	 * @param wholeFile one item with the whole file (all tracks, routes and waypoints), not an item per track
+	 */
+	public CollectTracksTask(@NonNull OsmandApplication app, @NonNull GpxFile gpxFile, @NonNull String fileName,
+	                         boolean wholeFile, @Nullable CollectTracksListener listener) {
 		this.app = app;
 		this.gpxFile = gpxFile;
 		this.fileName = fileName;
+		this.wholeFile = wholeFile;
 		this.listener = listener;
 	}
 
@@ -46,6 +56,15 @@ public class CollectTracksTask extends AsyncTask<Void, Void, List<ImportTrackIte
 	protected List<ImportTrackItem> doInBackground(Void... params) {
 		List<ImportTrackItem> items = new ArrayList<>();
 		String name = Algorithms.getFileNameWithoutExtension(fileName);
+		if (wholeFile) {
+			SelectedGpxFile selectedGpxFile = new SelectedGpxFile();
+			selectedGpxFile.setGpxFile(gpxFile, app);
+			ImportTrackItem item = new ImportTrackItem(selectedGpxFile, name, 0);
+			item.selectedPoints.addAll(gpxFile.getPointsList());
+			item.suggestedPoints.addAll(gpxFile.getPointsList());
+			items.add(item);
+			return items;
+		}
 		for (int i = 0; i < gpxFile.getTracks().size(); i++) {
 			Track track = gpxFile.getTracks().get(i);
 			if (!track.isGeneralTrack()) {

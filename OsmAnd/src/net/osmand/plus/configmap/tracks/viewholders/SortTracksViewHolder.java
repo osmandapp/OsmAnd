@@ -13,6 +13,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.myplaces.tracks.TracksSearchFilter;
 import net.osmand.shared.gpx.enums.TracksSortScope;
+import net.osmand.plus.settings.enums.TracksListLayout;
 import net.osmand.plus.settings.enums.TracksSortMode;
 import net.osmand.plus.utils.ColorUtilities;
 
@@ -28,6 +29,7 @@ public class SortTracksViewHolder extends RecyclerView.ViewHolder {
 	private final ImageView imageView;
 	private final ImageView filtersImageView;
 	private final View sortButton;
+	private final ImageView layoutButton;
 
 	public SortTracksViewHolder(@NonNull View view, @Nullable SortTracksListener listener, boolean nightMode) {
 		super(view);
@@ -41,6 +43,7 @@ public class SortTracksViewHolder extends RecyclerView.ViewHolder {
 		imageView = view.findViewById(R.id.icon);
 		sortButton = view.findViewById(R.id.sort_button);
 		filtersImageView = view.findViewById(R.id.filter_icon);
+		layoutButton = view.findViewById(R.id.layout_button);
 		View filterButton = view.findViewById(R.id.filter_button);
 		filterButton.setOnClickListener(v -> {
 			if (listener != null) {
@@ -75,6 +78,18 @@ public class SortTracksViewHolder extends RecyclerView.ViewHolder {
 				listener.showSortByDialog();
 			}
 		});
+		bindLayoutButton();
+	}
+
+	private void bindLayoutButton() {
+		TracksListLayout layout = listener != null ? listener.getTracksListLayout() : null;
+		AndroidUiHelper.updateVisibility(layoutButton, layout != null);
+		if (layout != null) {
+			int iconColorId = ColorUtilities.getActiveIconColorId(nightMode);
+			layoutButton.setImageDrawable(app.getUIUtilities().getIcon(layout.getIconId(), iconColorId));
+			layoutButton.setContentDescription(app.getString(layout.getTitleId()));
+			layoutButton.setOnClickListener(v -> listener.setTracksListLayout(layout.next()));
+		}
 	}
 
 	public interface SortTracksListener {
@@ -91,6 +106,17 @@ public class SortTracksViewHolder extends RecyclerView.ViewHolder {
 		TracksSortMode getTracksSortMode();
 
 		void setTracksSortMode(@NonNull TracksSortMode sortMode, boolean sortSubFolders);
+
+		/**
+		 * @return the layout of the track rows, or null when this list has only one layout
+		 */
+		@Nullable
+		default TracksListLayout getTracksListLayout() {
+			return null;
+		}
+
+		default void setTracksListLayout(@NonNull TracksListLayout layout) {
+		}
 	}
 }
 
