@@ -610,6 +610,9 @@ public class BackupHelper {
 					if (!Algorithms.isEmpty(error)) {
 						status = STATUS_SERVER_ERROR;
 						message = error;
+						if (new BackupError(error).getCode() == SERVER_ERROR_CODE_PROVIDED_TOKEN_IS_NOT_VALID) {
+							restoreKey.onSessionRevoked();
+						}
 					} else if (!Algorithms.isEmpty(resultJson)) {
 						try {
 							JSONObject res = new JSONObject(resultJson);

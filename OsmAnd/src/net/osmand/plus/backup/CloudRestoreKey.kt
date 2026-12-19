@@ -178,19 +178,40 @@ class CloudRestoreKey(
 		scope.launch {
 			keyLock.withLock {
 				marker(KEY_CREATED_MARKER).delete()
-				try {
-					// dual clear: the default request leaves the restore key
-					credentialManager.clearCredentialState(
-						ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL))
-					credentialManager.clearCredentialState(ClearCredentialStateRequest())
-				} catch (e: ClearCredentialException) {
-					LOG.warn("Restore key is not deleted: ${e.type} ${e.message}")
-				} catch (e: Exception) {
-					LOG.error("Restore key is not deleted", e)
-				}
+				clearKey()
 				sendPendingLogouts()
 			}
 		}
+	}
+
+	/** The server no longer accepts this device: https://developer.android.com/identity/sign-in/restore-credentials-implementation#delete-restore */
+	fun onSessionRevoked() {
+		if (!isSupported()) {
+			return
+		}
+		// the created marker stays: a new key with the revoked token would not register
+		scope.launch {
+			keyLock.withLock {
+				if (clearKey()) {
+					LOG.info("Restore key deleted: the server no longer accepts this device")
+				}
+			}
+		}
+	}
+
+	private suspend fun clearKey(): Boolean {
+		try {
+			// dual clear: the default request leaves the restore key
+			credentialManager.clearCredentialState(
+				ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL))
+			credentialManager.clearCredentialState(ClearCredentialStateRequest())
+			return true
+		} catch (e: ClearCredentialException) {
+			LOG.warn("Restore key is not deleted: ${e.type} ${e.message}")
+		} catch (e: Exception) {
+			LOG.error("Restore key is not deleted", e)
+		}
+		return false
 	}
 
 	// kept until the server answers, a logout without network included
