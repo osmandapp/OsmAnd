@@ -127,7 +127,7 @@ public class RouteResultPreparationTest {
                 RoutingConfiguration.DEFAULT_MEMORY_LIMIT * 3,
                 RoutingConfiguration.DEFAULT_NATIVE_MEMORY_LIMIT
         );
-        RoutingConfiguration config = builder.build("car", memoryLimit, params);
+        RoutingConfiguration config = builder.build(params.containsKey("vehicle") ? params.get("vehicle") : "car", memoryLimit, params);
         BinaryMapIndexReader[] binaryMapIndexReaders = {new BinaryMapIndexReader(raf, fl)};
         
         if (useNative) {
@@ -231,7 +231,8 @@ public class RouteResultPreparationTest {
 
     private String getLanesString(RouteSegmentResult segment) {
         final int[] lns = segment.getTurnType().getLanes();
-        if (lns != null) {
+        // native gives an empty array where Java gives null: both mean "no lanes"
+        if (lns != null && lns.length > 0) {
         	return TurnType.lanesToString(lns);
         }
         return null;

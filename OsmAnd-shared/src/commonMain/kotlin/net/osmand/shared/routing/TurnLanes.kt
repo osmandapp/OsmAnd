@@ -105,6 +105,22 @@ object TurnLanes {
 		return null
 	}
 
+	private fun isFootOrCycleWay(r: RouteSegmentResult): Boolean {
+		val highway = r.getObject().getHighway()
+		return highway == "footway" || highway == "path" || highway == "cycleway"
+				|| highway == "pedestrian" || highway == "steps" || highway == "bridleway"
+	}
+
+	/** A sidewalk or crossing that leaves a road is not a branch of that road to keep left or right of (#20765). */
+	private fun withoutFootOrCycleWays(
+		prevSegm: RouteSegmentResult, currentSegm: RouteSegmentResult, attachedRoutes: List<RouteSegmentResult>
+	): List<RouteSegmentResult> {
+		if (isFootOrCycleWay(prevSegm) || isFootOrCycleWay(currentSegm)) {
+			return attachedRoutes
+		}
+		return attachedRoutes.filter { !isFootOrCycleWay(it) }
+	}
+
 	/** The `turn:lanes` string of [segment], from whichever tag its direction of travel calls for. */
 	@JvmStatic
 	fun getTurnLanesString(segment: RouteSegmentResult): String? {
@@ -1324,7 +1340,8 @@ object TurnLanes {
 		twiceRoadPresent: Boolean,
 		prevBearingEnd: Float
 	): TurnType? {
-		val attachedRoutes = currentSegm.getAttachedRoutes(currentSegm.getStartPointIndex())
+		val attachedRoutes = withoutFootOrCycleWays(prevSegm, currentSegm,
+			currentSegm.getAttachedRoutes(currentSegm.getStartPointIndex()))
 		if (attachedRoutes.isEmpty()) {
 			return null
 		}

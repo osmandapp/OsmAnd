@@ -277,7 +277,48 @@ public class RouteResultPreparation {
 		justifyUTurns(ctx.leftSideNavigation, result);
 		avoidKeepForThroughMoving(result);
 		muteAndRemoveTurns(result, ctx);
+		removeLanesForNonDrivingProfile(result, ctx);
 		addTurnInfoDescriptions(result);
+	}
+
+	// Lanes made up from the attached roads count sidewalks and cycleways as lanes, so a cyclist keeps only
+	// lanes tagged with turn:lanes on the road before the turn, and a pedestrian gets none (#20765)
+	private void removeLanesForNonDrivingProfile(List<RouteSegmentResult> result, RoutingContext ctx) {
+		GeneralRouterProfile profile = ctx.getRouter() instanceof GeneralRouter ? ((GeneralRouter) ctx.getRouter()).getProfile() : null;
+		if (profile != GeneralRouterProfile.BICYCLE && profile != GeneralRouterProfile.PEDESTRIAN) {
+			return;
+		}
+		for (int i = 0; i < result.size(); i++) {
+			TurnType t = result.get(i).getTurnType();
+			if (t == null || t.getLanes() == null) {
+				continue;
+			}
+			boolean tagged = profile == GeneralRouterProfile.BICYCLE && i > 0 && getTurnLanesString(result.get(i - 1)) != null;
+			if (!tagged) {
+				t.setLanes(null);
+			}
+		}
+	}
+
+	private static boolean isFootOrCycleWay(RouteSegmentResult r) {
+		String highway = r.getObject().getHighway();
+		return highway != null && (highway.equals("footway") || highway.equals("path") || highway.equals("cycleway")
+				|| highway.equals("pedestrian") || highway.equals("steps") || highway.equals("bridleway"));
+	}
+
+	// A sidewalk or crossing that leaves a road is not a branch of that road to keep left or right of (#20765)
+	private static List<RouteSegmentResult> withoutFootOrCycleWays(RouteSegmentResult prevSegm, RouteSegmentResult currentSegm,
+			List<RouteSegmentResult> attachedRoutes) {
+		if (attachedRoutes == null || isFootOrCycleWay(prevSegm) || isFootOrCycleWay(currentSegm)) {
+			return attachedRoutes;
+		}
+		List<RouteSegmentResult> roads = new ArrayList<>();
+		for (RouteSegmentResult r : attachedRoutes) {
+			if (!isFootOrCycleWay(r)) {
+				roads.add(r);
+			}
+		}
+		return roads;
 	}
 
 	protected void ignorePrecedingStraightsOnSameIntersection(boolean leftside, List<RouteSegmentResult> result) {
@@ -1492,7 +1533,8 @@ public class RouteResultPreparation {
 
 	private TurnType attachKeepLeftInfoAndLanes(boolean leftSide, RouteSegmentResult prevSegm, RouteSegmentResult currentSegm,
 			boolean twiceRoadPresent, float prevBearingEnd) {
-		List<RouteSegmentResult> attachedRoutes = currentSegm.getAttachedRoutes(currentSegm.getStartPointIndex());
+		List<RouteSegmentResult> attachedRoutes = withoutFootOrCycleWays(prevSegm, currentSegm,
+				currentSegm.getAttachedRoutes(currentSegm.getStartPointIndex()));
 		if(attachedRoutes == null || attachedRoutes.isEmpty()) {
 			return null;
 		}
