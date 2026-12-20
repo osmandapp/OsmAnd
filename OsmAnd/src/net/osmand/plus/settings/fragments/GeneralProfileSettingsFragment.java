@@ -28,6 +28,7 @@ import net.osmand.plus.base.dialog.interfaces.controller.IDialogController;
 import net.osmand.plus.keyevent.InputDevicesHelper;
 import net.osmand.plus.keyevent.devices.InputDeviceProfile;
 import net.osmand.plus.routing.RouteService;
+import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.bottomsheets.DistanceDuringNavigationBottomSheet;
@@ -458,7 +459,6 @@ public class GeneralProfileSettingsFragment extends BaseSettingsFragment {
 	@Override
 	public void onApplyPreferenceChange(String prefId, boolean applyToAllProfiles, Object newValue) {
 		if (settings.DRIVING_REGION.getId().equals(prefId)) {
-			ApplicationMode selectedMode = getSelectedAppMode();
 			if (newValue instanceof String) {
 				applyPreference(settings.DRIVING_REGION_AUTOMATIC.getId(), applyToAllProfiles, true);
 				MapViewTrackingUtilities mapViewTrackingUtilities = app.getMapViewTrackingUtilities();
@@ -466,16 +466,13 @@ public class GeneralProfileSettingsFragment extends BaseSettingsFragment {
 					mapViewTrackingUtilities.resetDrivingRegionUpdate();
 				}
 			} else if (newValue instanceof DrivingRegion) {
+				RoutingHelper routingHelper = app.getRoutingHelper();
+				ApplicationMode mode = applyToAllProfiles ? routingHelper.getAppMode() : getSelectedAppMode();
+				DrivingRegion previousRegion = settings.DRIVING_REGION.getModeValue(mode);
 				applyPreference(settings.DRIVING_REGION_AUTOMATIC.getId(), applyToAllProfiles, false);
-				if (applyToAllProfiles) {
-					for (ApplicationMode appMode : ApplicationMode.allPossibleValues()) {
-						settings.DRIVING_REGION.setModeValue(appMode, (DrivingRegion) newValue);
-					}
-				} else {
-					settings.DRIVING_REGION.setModeValue(selectedMode, (DrivingRegion) newValue);
-				}
+				applyPreference(prefId, applyToAllProfiles, newValue);
+				routingHelper.onDrivingRegionChanged(mode, previousRegion);
 			}
-			updateAllSettings();
 		} else {
 			applyPreference(prefId, applyToAllProfiles, newValue);
 			MapViewTrackingUtilities mapViewTrackingUtilities = app.getMapViewTrackingUtilities();

@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.util.Base64;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.LocationsHolder;
@@ -390,31 +391,50 @@ public class RouteProvider {
 		return calcOfflineRouteImpl(params, env.getRouter(), env.getCtx(), env.getComplexCtx(), st, en, inters, env.getPrecalculated());
 	}
 
+	boolean hasRegionDependentHazmatRestrictions(@NonNull OsmandSettings settings, @NonNull ApplicationMode mode) {
+		GeneralRouter router = settings.getContext().getRouter(mode);
+		if (router == null) {
+			return false;
+		}
+		Map<String, RoutingParameter> parameters = RoutingHelperUtils.getParametersForDerivedProfile(mode, router);
+		HazmatParameterFilter filter = createHazmatFilter(settings, mode, parameters);
+		return filter.hasRegionDependentRestrictions(parameter -> getRoutingParameterValue(settings, mode, parameter));
+	}
+
+	@NonNull
+	private HazmatParameterFilter createHazmatFilter(@NonNull OsmandSettings settings, @NonNull ApplicationMode mode,
+	                                                 @NonNull Map<String, RoutingParameter> parameters) {
+		boolean usRegion = settings.DRIVING_REGION.getModeValue(mode) == DrivingRegion.US;
+		boolean adrEnabled = settings.HAZMAT_TRANSPORTING_ENABLED.getModeValue(mode);
+		return new HazmatParameterFilter(parameters, usRegion, adrEnabled);
+	}
+
+	@Nullable
+	private String getRoutingParameterValue(@NonNull OsmandSettings settings, @NonNull ApplicationMode mode,
+	                                        @NonNull RoutingParameter parameter) {
+		String key = parameter.getId();
+		if (GeneralRouter.USE_SHORTEST_WAY.equals(key)) {
+			return settings.FAST_ROUTE_MODE.getModeValue(mode) ? null : "true";
+		}
+		if (parameter.getType() == RoutingParameterType.BOOLEAN) {
+			CommonPreference<Boolean> pref = settings.getCustomRoutingBooleanProperty(key, parameter.getDefaultBoolean());
+			return pref.getModeValue(mode) ? "true" : null;
+		}
+		String value = settings.getCustomRoutingProperty(key, parameter.getDefaultString()).getModeValue(mode);
+		return Algorithms.isEmpty(value) ? null : value;
+	}
+
 	private RoutingConfiguration initOsmAndRoutingConfig(Builder builder, RouteCalculationParams params, OsmandSettings settings,
 	                                                     GeneralRouter generalRouter) {
-		Map<String, String> paramsR = new LinkedHashMap<String, String>();
+		Map<String, String> paramsR = new LinkedHashMap<>();
 		Map<String, RoutingParameter> parameters = RoutingHelperUtils.getParametersForDerivedProfile(params.mode, generalRouter);
-		for (Map.Entry<String, RoutingParameter> e : parameters.entrySet()) {
-			String key = e.getKey();
-			RoutingParameter pr = e.getValue();
-			String vl;
-			if (key.equals(GeneralRouter.USE_SHORTEST_WAY)) {
-				boolean bool = !settings.FAST_ROUTE_MODE.getModeValue(params.mode);
-				vl = bool ? "true" : null;
-			} else if (pr.getType() == RoutingParameterType.BOOLEAN) {
-				CommonPreference<Boolean> pref = settings.getCustomRoutingBooleanProperty(key, pr.getDefaultBoolean());
-				Boolean bool = pref.getModeValue(params.mode);
-				vl = bool ? "true" : null;
-			} else {
-				vl = settings.getCustomRoutingProperty(key, pr.getDefaultString()).getModeValue(params.mode);
-			}
-			if (vl != null && vl.length() > 0) {
-				paramsR.put(key, vl);
+		for (RoutingParameter parameter : parameters.values()) {
+			String value = getRoutingParameterValue(settings, params.mode, parameter);
+			if (value != null) {
+				paramsR.put(parameter.getId(), value);
 			}
 		}
-		boolean usRegion = settings.DRIVING_REGION.getModeValue(params.mode) == DrivingRegion.US;
-		boolean adrEnabled = settings.HAZMAT_TRANSPORTING_ENABLED.getModeValue(params.mode);
-		new HazmatParameterFilter(parameters, usRegion, adrEnabled).applyTo(paramsR);
+		createHazmatFilter(settings, params.mode, parameters).applyTo(paramsR);
 		Float defaultSpeed = params.mode.getDefaultSpeed();
 		if (defaultSpeed > 0) {
 			paramsR.put(GeneralRouter.DEFAULT_SPEED, String.valueOf(defaultSpeed));

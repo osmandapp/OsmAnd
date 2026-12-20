@@ -17,17 +17,33 @@ internal class HazmatParameterFilter(
 		}
 
 		values.keys.removeAll(::isUsClass)
-		if (adrEnabled) return
-
-		val defaultCategory = parameters[HAZMAT_CATEGORY]?.defaultNumeric ?: return
-		// The default also represents ADR A. Route links can supply B–E without the enabled flag.
-		if (values[HAZMAT_CATEGORY]?.toDoubleOrNull() == defaultCategory) {
+		if (!isAdrActive(values[HAZMAT_CATEGORY])) {
 			values.remove(HAZMAT_CATEGORY)
 		}
 	}
 
+	fun hasRegionDependentRestrictions(getValue: (RoutingParameter) -> String?): Boolean {
+		if (!supportsUsClasses()) return false
+
+		val category = parameters[HAZMAT_CATEGORY]?.let(getValue)
+		if (isAdrActive(category)) return true
+
+		return parameters.values.any { isUsClass(it.id) && getValue(it) != null }
+	}
+
+	private fun isAdrActive(value: String?): Boolean {
+		if (value == null) return false
+		if (adrEnabled) return true
+
+		// The default also represents ADR A. Route links can supply B–E without the enabled flag.
+		val defaultCategory = parameters[HAZMAT_CATEGORY]?.defaultNumeric ?: return true
+		return value.toDoubleOrNull() != defaultCategory
+	}
+
 	// A custom router may offer only ADR, even in the US.
-	private fun shouldUseUsClasses() = usRegion && parameters.keys.any(::isUsClass)
+	private fun shouldUseUsClasses() = usRegion && supportsUsClasses()
+
+	private fun supportsUsClasses() = parameters.keys.any(::isUsClass)
 
 	private fun isUsClass(id: String) = id.startsWith(HAZMAT_CATEGORY_USA_PREFIX)
 }

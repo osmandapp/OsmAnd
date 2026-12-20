@@ -21,6 +21,7 @@ import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization.OsmAndAppCustomizationListener;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.settings.enums.DrivingRegion;
 import net.osmand.plus.settings.enums.RouteCalculationMethod;
 import net.osmand.plus.simulation.SimulationProvider;
 import net.osmand.plus.utils.OsmAndFormatter;
@@ -924,6 +925,21 @@ public class RoutingHelper {
 		return new ArrayList<>(route.getRouteDirections(app));
 	}
 
+	private boolean hasActiveRouteFor(@Nullable ApplicationMode appMode) {
+		return (appMode == null || appMode.equals(mode)) && (isRouteCalculated() || isRouteBeingCalculated());
+	}
+
+	public void onDrivingRegionChanged(@NonNull ApplicationMode appMode, @NonNull DrivingRegion previousRegion) {
+		if (!isOsmandRouting() || !hasActiveRouteFor(appMode)) {
+			return;
+		}
+		boolean wasUsRegion = previousRegion == DrivingRegion.US;
+		boolean isUsRegion = settings.DRIVING_REGION.getModeValue(mode) == DrivingRegion.US;
+		if (wasUsRegion != isUsRegion && provider.hasRegionDependentHazmatRestrictions(settings, mode)) {
+			onSettingsChanged(mode);
+		}
+	}
+
 	public void onSettingsChanged() {
 		onSettingsChanged(false);
 	}
@@ -937,8 +953,7 @@ public class RoutingHelper {
 	}
 
 	public void onSettingsChanged(@Nullable ApplicationMode mode, boolean forceRouteRecalculation) {
-		if (forceRouteRecalculation ||
-				((mode == null || mode.equals(this.mode)) && (isRouteCalculated() || isRouteBeingCalculated()))) {
+		if (forceRouteRecalculation || hasActiveRouteFor(mode)) {
 			recalculateRouteDueToSettingsChange(true);
 		}
 		fireRouteSettingsChangedEvent(mode);
