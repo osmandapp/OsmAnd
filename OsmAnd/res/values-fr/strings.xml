@@ -5463,5 +5463,5 @@
     <string name="plan_route_cut_from">Couper à partir de ce point</string>
     <string name="plan_route_cut">Couper</string>
     <string name="media_export_to_gpx">Exporter en GPX</string>
-    <string name="media_locations_export_empty">Aucun des fichiers sélectionnés n\'a d\'emplacement défini.</string>
+    <string name="media_locations_export_empty">Aucun des fichiers sélectionnés n\'a d\'emplacement.</string>
 </resources>
