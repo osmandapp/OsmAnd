@@ -1058,10 +1058,9 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 				if (!Algorithms.objectEquals(highlightedPointLocationCached, highlightedPoint)) {
 					highlightedPointLocationCached = highlightedPoint;
 					setHighlightedPointMarkerLocation(highlightedPoint);
-					setHighlightedPointMarkerVisibility(true);
 				}
+				setHighlightedPointMarkerVisibility(true);
 			} else {
-				highlightedPointLocationCached = null;
 				setHighlightedPointMarkerVisibility(false);
 			}
 
@@ -1241,6 +1240,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 			builder.setIsHidden(true);
 			builder.setPinIcon(NativeUtilities.createSkImageFromBitmap(highlightedPointImage));
 			highlightedPointMarker = builder.buildAndAddToCollection(highlightedPointCollection);
+			highlightedPointLocationCached = null;
 			mapRenderer.addSymbolsProvider(highlightedPointCollection);
 		}
 	}
