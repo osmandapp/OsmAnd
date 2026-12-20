@@ -279,8 +279,8 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 				if (!Algorithms.objectEquals(highlightedPointLocationCached, highlightedPoint)) {
 					highlightedPointLocationCached = highlightedPoint;
 					setHighlightedPointMarkerLocation(highlightedPoint);
-					setHighlightedPointMarkerVisibility(true);
 				}
+				setHighlightedPointMarkerVisibility(true);
 			} else {
 				setHighlightedPointMarkerVisibility(false);
 			}
@@ -341,6 +341,7 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			builder.setPinIcon(NativeUtilities.createSkImageFromBitmap(
 					chartPointsHelper.createHighlightedPointBitmap()));
 			highlightedPointMarker = builder.buildAndAddToCollection(highlightedPointCollection);
+			highlightedPointLocationCached = null;
 			mapRenderer.addSymbolsProvider(highlightedPointCollection);
 		}
 	}
