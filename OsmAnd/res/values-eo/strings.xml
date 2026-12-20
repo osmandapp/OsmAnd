@@ -5530,4 +5530,12 @@
     <string name="tiles_failed">malsukcesis</string>
     <string name="download_complete_with_errors">Elŝuto finita kun eraroj</string>
     <string name="tiles_server_not_responding">La servilo ne respondas, reprovante…</string>
+    <string name="media_export_to_gpx">Elporti al GPX</string>
+    <string name="media_locations_export_empty">Neniu el la elektitaj dosieroj enhavas pozicion.</string>
+    <string name="copy_poi">Kopii interesejon</string>
+    <string name="paste_poi">Alglui interesejon</string>
+    <string name="poi_copied_paste_hint">Kopiis interesejon. Frapetadu alian lokon sur la mapo kaj elektu “Alglui interesejon”.</string>
+    <string name="plan_route_cut_from">Eltranĉi de tiu ĉi punkto</string>
+    <string name="plan_route_cut">Eltranĉi</string>
+    <string name="plan_route_cut_hint">Frapetu la finan punkton por forigi</string>
 </resources>
