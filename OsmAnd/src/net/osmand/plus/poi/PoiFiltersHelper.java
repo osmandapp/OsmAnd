@@ -503,6 +503,23 @@ public class PoiFiltersHelper {
 		overwrittenPoiFilters = null;
 	}
 
+	@Nullable
+	public PoiUIFilter getKeepablePoiFilter(@Nullable PoiUIFilter filter) {
+		if (filter == null || filter.isCustomPoiFilter() || PoiUIFilter.BY_NAME_FILTER_ID.equals(filter.getFilterId())
+				|| !Algorithms.isEmpty(filter.getFilterByName())) {
+			return null;
+		}
+		PoiUIFilter stored = getFilterById(filter.getFilterId());
+		return stored != null && !selectedPoiFilters.contains(stored) ? stored : null;
+	}
+
+	public void keepOverwrittenPoiFilter(@NonNull PoiUIFilter filter) {
+		Set<PoiUIFilter> overwritten = overwrittenPoiFilters;
+		overwrittenPoiFilters = null;
+		addSelectedPoiFilter(filter);
+		overwrittenPoiFilters = overwritten;
+	}
+
 	public void addSelectedPoiFilter(PoiUIFilter filter) {
 		if (filter != null) {
 			Set<PoiUIFilter> selectedPoiFilters = new TreeSet<>(getSelectedPoiFilters());

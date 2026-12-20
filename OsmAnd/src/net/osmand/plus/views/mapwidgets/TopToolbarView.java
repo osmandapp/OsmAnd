@@ -49,6 +49,7 @@ public class TopToolbarView extends FrameLayoutEx implements ViewChangeProvider 
 	private TextView titleView;
 	private TextView descrView;
 	private ImageButton actionButton;
+	private ImageButton secondaryButton;
 	private ImageButton closeButton;
 	private TextView saveView;
 	private TextView textBtn;
@@ -89,6 +90,7 @@ public class TopToolbarView extends FrameLayoutEx implements ViewChangeProvider 
 		topBarTitleLayout = findViewById(R.id.widget_top_bar_title_layout);
 		backButton = findViewById(R.id.widget_top_bar_back_button);
 		actionButton = findViewById(R.id.widget_top_bar_action_button);
+		secondaryButton = findViewById(R.id.widget_top_bar_secondary_button);
 		closeButton = findViewById(R.id.widget_top_bar_close_button);
 		titleView = findViewById(R.id.widget_top_bar_title);
 		saveView = findViewById(R.id.widget_top_bar_save);
@@ -141,6 +143,10 @@ public class TopToolbarView extends FrameLayoutEx implements ViewChangeProvider 
 
 	public SwitchCompat getTopBarSwitch() {
 		return topBarSwitch;
+	}
+
+	public ImageButton getSecondaryButton() {
+		return secondaryButton;
 	}
 
 	public ImageButton getActionButton() {
@@ -198,6 +204,7 @@ public class TopToolbarView extends FrameLayoutEx implements ViewChangeProvider 
 		topBarTitleLayout.setOnClickListener(controller.onTitleClickListener);
 		closeButton.setOnClickListener(controller.onCloseButtonClickListener);
 		actionButton.setOnClickListener(controller.onActionButtonClickListener);
+		secondaryButton.setVisibility(View.GONE);
 		saveView.setOnClickListener(controller.onSaveViewClickListener);
 		textBtn.setOnClickListener(controller.onTextBtnClickListener);
 		topBarSwitch.setOnCheckedChangeListener(controller.onSwitchCheckedChangeListener);

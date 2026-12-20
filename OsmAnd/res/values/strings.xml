@@ -11,6 +11,8 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="poi_filter_keep_on_map">Keep on map</string>
+	<string name="poi_filter_kept_on_map">%1$s added to POI overlay. Turn off in Configure map → POI overlay.</string>
 	<string name="media_export_to_gpx">Export to GPX</string>
 	<string name="media_locations_export_empty">None of the selected files has a location.</string>
 	<string name="copy_poi">Copy POI</string>
