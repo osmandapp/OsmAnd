@@ -32,6 +32,7 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.enums.ApproximationType;
+import net.osmand.plus.settings.enums.DrivingRegion;
 import net.osmand.router.*;
 import net.osmand.router.GeneralRouter.RoutingParameter;
 import net.osmand.router.GeneralRouter.RoutingParameterType;
@@ -392,7 +393,8 @@ public class RouteProvider {
 	private RoutingConfiguration initOsmAndRoutingConfig(Builder builder, RouteCalculationParams params, OsmandSettings settings,
 	                                                     GeneralRouter generalRouter) {
 		Map<String, String> paramsR = new LinkedHashMap<String, String>();
-		for (Map.Entry<String, RoutingParameter> e : RoutingHelperUtils.getParametersForDerivedProfile(params.mode, generalRouter).entrySet()) {
+		Map<String, RoutingParameter> parameters = RoutingHelperUtils.getParametersForDerivedProfile(params.mode, generalRouter);
+		for (Map.Entry<String, RoutingParameter> e : parameters.entrySet()) {
 			String key = e.getKey();
 			RoutingParameter pr = e.getValue();
 			String vl;
@@ -410,6 +412,9 @@ public class RouteProvider {
 				paramsR.put(key, vl);
 			}
 		}
+		boolean usRegion = settings.DRIVING_REGION.getModeValue(params.mode) == DrivingRegion.US;
+		boolean adrEnabled = settings.HAZMAT_TRANSPORTING_ENABLED.getModeValue(params.mode);
+		new HazmatParameterFilter(parameters, usRegion, adrEnabled).applyTo(paramsR);
 		Float defaultSpeed = params.mode.getDefaultSpeed();
 		if (defaultSpeed > 0) {
 			paramsR.put(GeneralRouter.DEFAULT_SPEED, String.valueOf(defaultSpeed));
