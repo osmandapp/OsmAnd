@@ -68,6 +68,13 @@ public class PanoramaxFiltersFragment extends BaseFullScreenFragment {
         view.findViewById(R.id.filters_linear_layout).setBackgroundColor(backgroundColor);
         // The layout is shared with Mapillary; only the description carries provider wording.
         ((TextView) view.findViewById(R.id.filters_description)).setText(R.string.panoramax_menu_filter_description_new);
+        // Date split timeline and overlay position are Mapillary-only filters.
+        AndroidUiHelper.updateVisibility(view.findViewById(R.id.multi_progress_container), false);
+        AndroidUiHelper.updateVisibility(view.findViewById(R.id.multi_progress_container_labels), false);
+        AndroidUiHelper.updateVisibility(view.findViewById(R.id.date_first_split_toggle_container), false);
+        AndroidUiHelper.updateVisibility(view.findViewById(R.id.date_second_split_toggle_container), false);
+        AndroidUiHelper.updateVisibility(view.findViewById(R.id.split_dates_row), false);
+        AndroidUiHelper.updateVisibility(view.findViewById(R.id.above_overlay_row), false);
 
         View toggleRow = view.findViewById(R.id.toggle_row);
         boolean selected = plugin.SHOW_PANORAMAX.get();
