@@ -1,15 +1,16 @@
 package net.osmand.plus.settings.bottomsheets;
 
+import static net.osmand.plus.settings.bottomsheets.BasePreferenceBottomSheet.PREFERENCE_ID;
+
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
-import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
+import net.osmand.plus.base.MenuBottomSheetDialogFragment;
 import net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.SimpleBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.LongDescriptionItem;
@@ -18,29 +19,14 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.utils.AndroidUtils;
 
-import org.apache.commons.logging.Log;
-
 import java.io.Serializable;
 
-public class ChangeGeneralProfilesPrefBottomSheet extends BasePreferenceBottomSheet {
+public class ChangeGeneralProfilesPrefBottomSheet extends MenuBottomSheetDialogFragment {
 
 	public static final String TAG = ChangeGeneralProfilesPrefBottomSheet.class.getSimpleName();
 
-	private static final Log LOG = PlatformUtil.getLog(ChangeGeneralProfilesPrefBottomSheet.class);
-
 	private static final String NEW_VALUE_KEY = "new_value_key";
-
 	private static final String CANCEL_TITLE_RES_KEY = "cancel_title_res_key";
-
-	@Nullable
-	private Serializable newValue;
-
-	@Nullable
-	private OnChangeSettingListener listener;
-
-	public void setListener(@Nullable OnChangeSettingListener listener) {
-		this.listener = listener;
-	}
 
 	@Override
 	public void createMenuItems(Bundle savedInstanceState) {
@@ -49,7 +35,7 @@ public class ChangeGeneralProfilesPrefBottomSheet extends BasePreferenceBottomSh
 
 		int cancelTitleRes = args.getInt(CANCEL_TITLE_RES_KEY);
 		String prefId = args.getString(PREFERENCE_ID);
-		newValue = AndroidUtils.getSerializable(args, NEW_VALUE_KEY, Serializable.class);
+		Serializable newValue = AndroidUtils.getSerializable(args, NEW_VALUE_KEY, Serializable.class);
 		if (newValue == null || prefId == null) {
 			return;
 		}
@@ -61,14 +47,7 @@ public class ChangeGeneralProfilesPrefBottomSheet extends BasePreferenceBottomSh
 				.setTitle(getString(R.string.apply_to_all_profiles))
 				.setIcon(getActiveIcon(R.drawable.ic_action_copy))
 				.setLayoutId(R.layout.bottom_sheet_item_simple)
-				.setOnClickListener(v -> {
-					settings.setPreferenceForAllModes(prefId, newValue);
-					updateTargetSettings(false, true);
-					if (listener != null) {
-						listener.onPreferenceApplied(false);
-					}
-					dismiss();
-				})
+				.setOnClickListener(v -> applyChanges(prefId, true, newValue))
 				.create();
 		items.add(applyToAllProfiles);
 
@@ -78,25 +57,17 @@ public class ChangeGeneralProfilesPrefBottomSheet extends BasePreferenceBottomSh
 				.setTitle(getString(R.string.apply_to_current_profile, selectedAppMode.toHumanString()))
 				.setIcon(getActiveIcon(selectedAppMode.getIconRes()))
 				.setLayoutId(R.layout.bottom_sheet_item_simple)
-				.setOnClickListener(v -> {
-					settings.setPreference(prefId, newValue, getAppMode());
-					updateTargetSettings(false, false);
-					if (listener != null) {
-						listener.onPreferenceApplied(true);
-					}
-					dismiss();
-				})
+				.setOnClickListener(v -> applyChanges(prefId, false, newValue))
 				.create();
 		items.add(applyToCurrentProfile);
 
 		BaseBottomSheetItem discardChanges = new SimpleBottomSheetItem.Builder()
-				.setTitle(cancelTitleRes == 0 ? getString(R.string.discard_changes) : getString(cancelTitleRes))
+				.setTitle(getString(cancelTitleRes))
 				.setIcon(getActiveIcon(R.drawable.ic_action_undo_dark))
 				.setLayoutId(R.layout.bottom_sheet_item_simple)
 				.setOnClickListener(v -> {
-					updateTargetSettings(true, false);
-					if (listener != null) {
-						listener.onDiscard();
+					if (getTargetFragment() instanceof BaseSettingsFragment target) {
+						target.updateSetting(prefId);
 					}
 					dismiss();
 				})
@@ -109,52 +80,30 @@ public class ChangeGeneralProfilesPrefBottomSheet extends BasePreferenceBottomSh
 		return true;
 	}
 
-	@Override
-	public void onSaveInstanceState(@NonNull Bundle outState) {
-		super.onSaveInstanceState(outState);
-		outState.putSerializable(NEW_VALUE_KEY, newValue);
-	}
-
-	private void updateTargetSettings(boolean discard, boolean applyToAllProfiles) {
-		BaseSettingsFragment target = (BaseSettingsFragment) getTargetFragment();
-		if (target != null) {
-			if (!discard) {
-				target.onApplyPreferenceChange(getPrefId(), applyToAllProfiles, newValue);
+	private void applyChanges(@NonNull String prefId, boolean applyToAllProfiles, @NonNull Object newValue) {
+		Fragment target = getTargetFragment();
+		if (target instanceof OnApplyPreferenceChange callback) {
+			callback.onApplyPreferenceChange(prefId, applyToAllProfiles, newValue);
+		}
+		if (target instanceof BaseSettingsFragment settingsFragment) {
+			settingsFragment.updateSetting(prefId);
+			if (settingsFragment.shouldDismissOnChange()) {
+				settingsFragment.dismiss();
 			}
-			target.updateSetting(getPrefId());
-			if (!discard) {
-				if (target.shouldDismissOnChange()) {
-					target.dismiss();
-				}
-				FragmentManager manager = getFragmentManager();
-				if (manager != null) {
-					BasePreferenceBottomSheet preferenceBottomSheet =
-							BasePreferenceBottomSheet.findPreferenceBottomSheet(manager, getPrefId());
-					if (preferenceBottomSheet != null && preferenceBottomSheet.shouldDismissOnChange()) {
-						preferenceBottomSheet.dismiss();
-					}
+			FragmentManager manager = getFragmentManager();
+			if (manager != null) {
+				BasePreferenceBottomSheet sheet = BasePreferenceBottomSheet.findPreferenceBottomSheet(manager, prefId);
+				if (sheet != null && sheet.shouldDismissOnChange()) {
+					sheet.dismiss();
 				}
 			}
 		}
+		dismiss();
 	}
 
-	public static void showInstance(@NonNull FragmentManager fm,
-									@Nullable String prefId,
-									@Nullable Serializable newValue,
-									Fragment target,
-									boolean usedOnMap,
-									@Nullable ApplicationMode appMode) {
-		showInstance(fm, prefId, newValue, target, usedOnMap, 0, appMode, null);
-	}
-
-	public static void showInstance(@NonNull FragmentManager fm,
-	                                 @Nullable String prefId,
-	                                 @Nullable Serializable newValue,
-	                                 Fragment target,
-	                                 boolean usedOnMap,
-	                                 @StringRes int cancelTitleRes,
-	                                 @Nullable ApplicationMode appMode,
-	                                 @Nullable OnChangeSettingListener listener) {
+	public static <T extends Fragment & OnApplyPreferenceChange> void showInstance(
+			@NonNull FragmentManager fm, @NonNull String prefId, @NonNull Serializable newValue,
+			@NonNull T target, @StringRes int cancelTitleRes, @NonNull ApplicationMode appMode) {
 		if (AndroidUtils.isFragmentCanBeAdded(fm, TAG, true)) {
 			Bundle args = new Bundle();
 			args.putString(PREFERENCE_ID, prefId);
@@ -163,19 +112,14 @@ public class ChangeGeneralProfilesPrefBottomSheet extends BasePreferenceBottomSh
 
 			ChangeGeneralProfilesPrefBottomSheet fragment = new ChangeGeneralProfilesPrefBottomSheet();
 			fragment.setArguments(args);
-			fragment.setUsedOnMap(usedOnMap);
+			fragment.setUsedOnMap(false);
 			fragment.setAppMode(appMode);
 			fragment.setTargetFragment(target, 0);
-			fragment.setListener(listener);
 			fragment.show(fm, TAG);
 		}
 	}
 
-	public interface OnChangeSettingListener {
-		default void onPreferenceApplied(boolean profileOnly) {
-		}
-
-		default void onDiscard() {
-		}
+	public interface OnApplyPreferenceChange {
+		void onApplyPreferenceChange(@NonNull String prefId, boolean applyToAllProfiles, @NonNull Object newValue);
 	}
 }

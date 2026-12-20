@@ -4,6 +4,7 @@ import static net.osmand.router.GeneralRouter.HAZMAT_CATEGORY;
 import static net.osmand.router.GeneralRouter.HAZMAT_CATEGORY_USA_PREFIX;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import net.osmand.router.GeneralRouter.RoutingParameter;
 import net.osmand.router.RoutingConfiguration;
@@ -45,6 +46,7 @@ public class HazmatParameterFilterTest {
 		values.put(HAZMAT_CATEGORY, "4.0");
 		values.put(US_GASES, "true");
 		values.put(US_LIQUIDS, "true");
+		assertRegionDependencyMatchesFiltering(true);
 		new HazmatParameterFilter(parameters, true, true).applyTo(values);
 		assertFalse(values.containsKey(HAZMAT_CATEGORY));
 		assertEquals("true", values.get(US_GASES));
@@ -71,7 +73,44 @@ public class HazmatParameterFilterTest {
 	public void routerWithoutUsClassesStillUsesAdr() {
 		parameters.keySet().removeIf(key -> key.startsWith(HAZMAT_CATEGORY_USA_PREFIX));
 		values.put(HAZMAT_CATEGORY, "2.0");
+		assertRegionDependencyMatchesFiltering(true);
 		new HazmatParameterFilter(parameters, true, true).applyTo(values);
 		assertEquals("2.0", values.get(HAZMAT_CATEGORY));
+	}
+
+	@Test
+	public void regionDependencyMatchesEffectiveRestrictions() {
+		values.put("weight", "3.0");
+		assertRegionDependencyMatchesFiltering(false);
+
+		values.put(HAZMAT_CATEGORY, "0.0");
+		assertRegionDependencyMatchesFiltering(false);
+		assertRegionDependencyMatchesFiltering(true);
+
+		values.put(HAZMAT_CATEGORY, "4");
+		assertRegionDependencyMatchesFiltering(false);
+
+		values.remove(HAZMAT_CATEGORY);
+		values.put(US_LIQUIDS, "true");
+		assertRegionDependencyMatchesFiltering(false);
+	}
+
+	private void assertRegionDependencyMatchesFiltering(boolean adrEnabled) {
+		HazmatParameterFilter adr = new HazmatParameterFilter(parameters, false, adrEnabled);
+		HazmatParameterFilter us = new HazmatParameterFilter(parameters, true, adrEnabled);
+		Map<String, String> adrValues = new HashMap<>(values);
+		Map<String, String> usValues = new HashMap<>(values);
+		adr.applyTo(adrValues);
+		us.applyTo(usValues);
+
+		boolean different = !adrValues.equals(usValues);
+		assertEquals(different, adr.hasRegionDependentRestrictions(this::getHazmatValue));
+		assertEquals(different, us.hasRegionDependentRestrictions(this::getHazmatValue));
+	}
+
+	private String getHazmatValue(RoutingParameter parameter) {
+		String id = parameter.getId();
+		assertTrue(id, HAZMAT_CATEGORY.equals(id) || id.startsWith(HAZMAT_CATEGORY_USA_PREFIX));
+		return values.get(id);
 	}
 }

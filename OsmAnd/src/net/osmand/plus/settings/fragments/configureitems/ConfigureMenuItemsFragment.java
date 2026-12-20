@@ -32,7 +32,7 @@ import net.osmand.plus.profiles.SelectCopyAppModeBottomSheet.CopyAppModePrefsLis
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.menuitems.ContextMenuItemsSettings;
 import net.osmand.plus.settings.bottomsheets.ChangeGeneralProfilesPrefBottomSheet;
-import net.osmand.plus.settings.bottomsheets.ChangeGeneralProfilesPrefBottomSheet.OnChangeSettingListener;
+import net.osmand.plus.settings.bottomsheets.ChangeGeneralProfilesPrefBottomSheet.OnApplyPreferenceChange;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
@@ -43,7 +43,7 @@ import net.osmand.plus.widgets.dialogbutton.DialogButton;
 
 import java.util.List;
 
-public class ConfigureMenuItemsFragment extends BaseFullScreenFragment implements CopyAppModePrefsListener, OnChangeSettingListener {
+public class ConfigureMenuItemsFragment extends BaseFullScreenFragment implements CopyAppModePrefsListener, OnApplyPreferenceChange {
 
 	public static final String TAG = ConfigureMenuItemsFragment.class.getName();
 
@@ -169,7 +169,7 @@ public class ConfigureMenuItemsFragment extends BaseFullScreenFragment implement
 			String prefId = itemsHelper.getSettingForScreen().getId();
 			ContextMenuItemsSettings preference = itemsHelper.getPreferenceToSave(ids);
 			ChangeGeneralProfilesPrefBottomSheet.showInstance(manager, prefId, preference,
-					getTargetFragment(), false, R.string.back_to_editing, itemsHelper.getAppMode(), this);
+					this, R.string.back_to_editing, itemsHelper.getAppMode());
 		}
 	}
 
@@ -203,7 +203,12 @@ public class ConfigureMenuItemsFragment extends BaseFullScreenFragment implement
 	}
 
 	@Override
-	public void onPreferenceApplied(boolean profileOnly) {
+	public void onApplyPreferenceChange(@NonNull String prefId, boolean applyToAllProfiles, @NonNull Object newValue) {
+		if (applyToAllProfiles) {
+			settings.setPreferenceForAllModes(prefId, newValue);
+		} else {
+			settings.setPreference(prefId, newValue, itemsHelper.getAppMode());
+		}
 		dismiss();
 	}
 

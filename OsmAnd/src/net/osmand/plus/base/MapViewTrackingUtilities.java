@@ -225,14 +225,17 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	public void detectDrivingRegion(@NonNull LatLon latLon) {
 		detectCurrentRegion(latLon, detectedRegion -> {
 			if (detectedRegion != null) {
-				DrivingRegion oldRegion = app.getSettings().DRIVING_REGION.get();
+				OsmandSettings currentSettings = app.getSettings();
+				ApplicationMode mode = currentSettings.getApplicationMode();
+				DrivingRegion oldRegion = currentSettings.DRIVING_REGION.get();
 
 				app.setupDrivingRegion(detectedRegion);
 
-				DrivingRegion currentRegion = app.getSettings().DRIVING_REGION.get();
+				DrivingRegion currentRegion = currentSettings.DRIVING_REGION.get();
 				if (oldRegion.leftHandDriving != currentRegion.leftHandDriving) {
-					ApplicationMode mode = routingHelper.getAppMode();
-					routingHelper.onSettingsChanged(mode, true);
+					routingHelper.onSettingsChanged(true);
+				} else if (oldRegion != currentRegion) {
+					routingHelper.onDrivingRegionChanged(mode, oldRegion);
 				}
 			}
 			return true;

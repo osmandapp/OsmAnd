@@ -57,6 +57,7 @@ import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.bottomsheets.BooleanPreferenceBottomSheet;
 import net.osmand.plus.settings.bottomsheets.ChangeGeneralProfilesPrefBottomSheet;
+import net.osmand.plus.settings.bottomsheets.ChangeGeneralProfilesPrefBottomSheet.OnApplyPreferenceChange;
 import net.osmand.plus.settings.bottomsheets.CustomizableSingleSelectionBottomSheet;
 import net.osmand.plus.settings.bottomsheets.EditTextPreferenceBottomSheet;
 import net.osmand.plus.settings.bottomsheets.MultiSelectPreferencesBottomSheet;
@@ -82,7 +83,8 @@ import java.util.Map;
 import java.util.Set;
 
 public abstract class BaseSettingsFragment extends PreferenceFragmentCompat implements IOsmAndFragment,
-		OnPreferenceChangeListener, OnPreferenceClickListener, AppModeChangedListener, OnConfirmPreferenceChange, OnPreferenceChanged, ISupportInsets {
+		OnPreferenceChangeListener, OnPreferenceClickListener, AppModeChangedListener, OnConfirmPreferenceChange,
+		OnApplyPreferenceChange, OnPreferenceChanged, ISupportInsets {
 
 	private static final Log LOG = PlatformUtil.getLog(BaseSettingsFragment.class);
 
@@ -341,7 +343,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 				FragmentManager fragmentManager = getFragmentManager();
 				if (fragmentManager != null) {
 					ChangeGeneralProfilesPrefBottomSheet.showInstance(fragmentManager, prefId,
-							(Serializable) newValue, this, false, getSelectedAppMode());
+							(Serializable) newValue, this, R.string.discard_changes, getSelectedAppMode());
 				}
 				return false;
 			} else if (applyQueryType == ApplyQueryType.NONE) {
@@ -632,6 +634,7 @@ public abstract class BaseSettingsFragment extends PreferenceFragmentCompat impl
 		updateAllSettings();
 	}
 
+	@Override
 	public void onApplyPreferenceChange(String prefId, boolean applyToAllProfiles, Object newValue) {
 		if (settings.getPreference(prefId) instanceof CommonPreference) {
 			applyPreference(prefId, applyToAllProfiles, newValue);
