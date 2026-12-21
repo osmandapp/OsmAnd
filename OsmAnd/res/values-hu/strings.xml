@@ -5452,4 +5452,5 @@
     <string name="plan_route_cut_hint">Koppintson az utolsó pontra az eltávolításhoz</string>
     <string name="media_export_to_gpx">Exportálás GPX-fájlba</string>
     <string name="media_locations_export_empty">A kiválasztott fájlok egyikének sincs helyszíne.</string>
+    <string name="delete_weather_cache_warning">Ez törli %1$s összes offline előrejelzését is.</string>
 </resources>
