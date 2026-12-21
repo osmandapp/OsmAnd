@@ -1215,9 +1215,9 @@
     <string name="poi_maxweight">Μέγιστο βάρος</string>
     <string name="poi_height">Ύψος</string>
     <string name="poi_ele">Υψόμετρο πάνω από την επιφάνεια της θάλασσας</string>
-    <string name="poi_abandoned">Παρατημένο</string>
-    <string name="poi_abandoned_poi">Παρατημένο αντικείμενο</string>
-    <string name="poi_disused">Αχρηστευμένο</string>
+    <string name="poi_abandoned">Εγκαταλελειμμένο: ναι</string>
+    <string name="poi_abandoned_poi">Εγκαταλελειμμένο αντικείμενο</string>
+    <string name="poi_disused">Αχρησιμοποίητο: ναι</string>
     <string name="poi_operator">Χειριστής</string>
     <string name="poi_brand">Επωνυμία</string>
     <string name="poi_fee_yes">Χρέωση: ναι</string>
@@ -4744,4 +4744,5 @@
     <string name="poi_permanent_camping_yes">Μόνιμη κατασκήνωση: ναι</string>
     <string name="poi_permanent_camping_only">Μόνιμη καταστήνωση: μόνο;Μόνο μόνιμη κατασκήνωση</string>
     <string name="poi_route_activity_type_motocross">Μοτοκρός</string>
+    <string name="poi_service_abbreviation">Δημόσια υπηρεσία</string>
 </resources>

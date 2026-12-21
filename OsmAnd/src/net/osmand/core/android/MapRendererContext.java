@@ -27,6 +27,7 @@ import net.osmand.data.BaseDetailsObject;
 import net.osmand.data.LatLon;
 import net.osmand.data.QuadRect;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.util.CollectionUtils;
 import net.osmand.plus.R;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.srtm.building.Buildings3DColorType;
@@ -106,6 +107,9 @@ public class MapRendererContext {
 	private float cachedReferenceTileSize;
 	private boolean heightmapsActive;
 
+	// Maps on other screens (the car's instrument cluster): they read the same map files and follow these settings
+	private List<MapRendererContext> secondaryContexts = new ArrayList<>();
+
 	public boolean showDebugPrimivitisationTiles = false;
 
 	public MapRendererContext(OsmandApplication app, float density) {
@@ -178,6 +182,42 @@ public class MapRendererContext {
 		}
 		if (mapPresentationEnvironment != null) {
 			updateMapPresentationEnvironment(forceUpdateProviders);
+		}
+		// A forced update is for this map, e.g. for its night mode or screen. A secondary map has its own,
+		// it reloads its tiles only when what it shows changes
+		for (MapRendererContext context : secondaryContexts) {
+			context.updateMapSettings(false);
+		}
+	}
+
+	/**
+	 * Creates a context for a map on another screen. It reads the map files of this context, and the style
+	 * and map settings reach it together with this one, until {@link #releaseSecondaryContext} is called.
+	 */
+	@NonNull
+	public MapRendererContext createSecondaryContext(float density) {
+		MapRendererContext context = new MapRendererContext(app, density);
+		context.setupObfMap(new MapStylesCollection(), obfsCollections);
+		secondaryContexts = CollectionUtils.addToList(secondaryContexts, context);
+		return context;
+	}
+
+	public void releaseSecondaryContext(@NonNull MapRendererContext context) {
+		secondaryContexts = CollectionUtils.removeFromList(secondaryContexts, context);
+		context.releaseMapRendererView(null);
+	}
+
+	/**
+	 * Hands the secondary contexts over to the context that replaces this one, e.g. for the density of a car screen.
+	 */
+	public void moveSecondaryContextsTo(@NonNull MapRendererContext context) {
+		context.secondaryContexts = CollectionUtils.addAllToList(context.secondaryContexts, secondaryContexts);
+		secondaryContexts = new ArrayList<>();
+	}
+
+	private void recreateSecondaryProviders() {
+		for (MapRendererContext context : secondaryContexts) {
+			context.recreateRasterAndSymbolsProvider(context.providerType);
 		}
 	}
 
@@ -392,6 +432,7 @@ public class MapRendererContext {
 			obfsCollection.removeDirectory(dirPath);
 		}
 		recreateRasterAndSymbolsProvider(this.providerType);
+		recreateSecondaryProviders();
 	}
 
 	public void addDirectory(String dirPath) {
@@ -400,6 +441,7 @@ public class MapRendererContext {
 			obfsCollection.addDirectory(dirPath);
 		}
 		recreateRasterAndSymbolsProvider(this.providerType);
+		recreateSecondaryProviders();
 	}
 
 	public void recreateRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
@@ -792,13 +834,19 @@ public class MapRendererContext {
 		}
 
 		public boolean styleSettingsChanged(@NonNull CachedMapPresentation other) {
-			QStringList names = other.styleSettings.keys();
+			// A setting back to its default has no key, so the keys are compared both ways
+			return hasChangedSettings(styleSettings, other.styleSettings)
+					|| hasChangedSettings(other.styleSettings, styleSettings);
+		}
+
+		private static boolean hasChangedSettings(@NonNull QStringStringHash settings, @NonNull QStringStringHash newSettings) {
+			QStringList names = newSettings.keys();
 			for (int i = 0; i < names.size(); i++) {
 				String name = names.get(i);
 				if (name.equals("appMode") || name.equals("baseAppMode")) {
 					continue;
 				}
-				if (!styleSettings.has_key(name) || !Algorithms.objectEquals(other.styleSettings.get(name), styleSettings.get(name))) {
+				if (!settings.has_key(name) || !Algorithms.objectEquals(newSettings.get(name), settings.get(name))) {
 					return true;
 				}
 			}

@@ -6,8 +6,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.IProgress;
+import net.osmand.core.jni.WeatherTileResourcesManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.utils.OsmAndFormatter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +47,12 @@ public class ReloadIndexesTask extends AsyncTask<Void, String, List<String>> {
 		warnings.addAll(resourceManager.indexFontFiles(progress));
 		warnings.addAll(PluginsHelper.onIndexingFiles(progress));
 		warnings.addAll(resourceManager.indexAdditionalMaps(progress));
+
+		// Startup already clears the weather cache after the region boundaries are indexed.
+		WeatherTileResourcesManager weather = app.getWeatherHelper().getWeatherResourcesManager();
+		if (weather != null && !app.getAppInitializer().isAppInitializing()) {
+			weather.clearDbCache(OsmAndFormatter.getStartOfToday());
+		}
 
 		return warnings;
 	}

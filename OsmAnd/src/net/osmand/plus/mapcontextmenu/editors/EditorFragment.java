@@ -478,7 +478,7 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		if (iconController == null) {
 			PaletteControllers controllers = getPaletteControllers();
 			if (controllers.iconController == null) {
-				EditorIconController controller = new EditorIconController(app);
+				EditorIconController controller = createIconController();
 				controller.setSelectedIconKey(iconName);
 				controller.setOriginalIconKey(getOriginalIconKey());
 				controller.init();
@@ -488,6 +488,11 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 			iconController.setTargetFragment(this);
 		}
 		return iconController;
+	}
+
+	@NonNull
+	protected EditorIconController createIconController() {
+		return new EditorIconController(app);
 	}
 
 	@NonNull

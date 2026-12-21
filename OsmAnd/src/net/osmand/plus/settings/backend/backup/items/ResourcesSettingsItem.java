@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.settings.backend.backup.SettingsItemWriter;
 import net.osmand.util.Algorithms;
@@ -45,16 +46,14 @@ public class ResourcesSettingsItem extends FileSettingsItem {
 		super.readFromJson(json);
 	}
 
+	@Nullable
 	@Override
-	void writeToJson(@NonNull JSONObject json) throws JSONException {
-		super.writeToJson(json);
+	protected String getFileNameForJson() {
 		String fileName = getFileName();
-		if (!Algorithms.isEmpty(fileName)) {
-			if (fileName.endsWith(File.separator)) {
-				fileName = fileName.substring(0, fileName.length() - 1);
-			}
-			json.put("file", fileName);
+		if (Algorithms.isEmpty(fileName)) {
+			return null;
 		}
+		return fileName.endsWith(File.separator) ? fileName.substring(0, fileName.length() - 1) : fileName;
 	}
 
 	@Override
@@ -77,7 +76,7 @@ public class ResourcesSettingsItem extends FileSettingsItem {
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		return null;
 	}
 }

@@ -1,6 +1,7 @@
 package net.osmand.util;
 
 import net.osmand.PlatformUtil;
+import net.osmand.shared.util.KTransliterationHelper;
 import net.sf.junidecode.Junidecode;
 
 import org.apache.commons.logging.Log;
@@ -33,6 +34,14 @@ public class TransliterationHelper {
 		} else {
 			return Junidecode.unidecode(text);
 		}
+	}
+
+	public static String transliterate(String text, String region) {
+		if (japanese) {
+			return text;
+		}
+		String byRegion = KTransliterationHelper.transliterateByRegion(text, region);
+		return byRegion != null ? byRegion : Junidecode.unidecode(text);
 	}
 
 	/*

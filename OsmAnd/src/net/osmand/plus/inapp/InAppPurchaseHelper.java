@@ -1204,6 +1204,7 @@ public abstract class InAppPurchaseHelper {
 
 				@Override
 				public void onRequestsSent(@NonNull List<RequestResponse> results) {
+					ctx.getSettings().BACKUP_FREE_ACCOUNT_TIME.resetToDefault();
 					for (RequestResponse rr : results) {
 						String sku = rr.getRequest().getParameters().get("sku");
 						PurchaseInfo info = getPurchaseInfo(sku);

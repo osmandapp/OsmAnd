@@ -110,7 +110,9 @@ class MediaLibraryController(app: OsmandApplication, private val plugin: AudioVi
 
 	override fun attach(view: IGalleryGridView) {
 		super.attach(view)
-		repository.subscribe(repositoryListener)
+		val scanStarted = repository.subscribe(repositoryListener)
+		// The Media layer of the map may already keep the library subscribed, and then nothing rescans it for the tab
+		if (!scanStarted) repository.refresh()
 	}
 
 	override fun detach() {

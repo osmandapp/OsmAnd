@@ -475,8 +475,8 @@ dependencies {
 	implementation 'org.bouncycastle:bcpkix-jdk15on:1.56'
 	implementation 'com.google.android.play:review:2.0.2'
 
-	implementation "androidx.car.app:app:1.7.0"
-	implementation "androidx.car.app:app-projected:1.7.0"
+	implementation "androidx.car.app:app:1.8.0"
+	implementation "androidx.car.app:app-projected:1.8.0"
 
 	implementation 'com.google.android.gms:play-services-location:21.3.0'
 
@@ -493,7 +493,7 @@ dependencies {
 	// the dropdown menus are Compose: Espresso cannot see their items
 	androidTestImplementation platform('androidx.compose:compose-bom:2026.06.00')
 	androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
-	androidTestImplementation('androidx.car.app:app-testing:1.7.0') {
+	androidTestImplementation('androidx.car.app:app-testing:1.8.0') {
 		exclude group: 'org.robolectric'
 	}
 	implementation 'com.facebook.shimmer:shimmer:0.5.0@aar'

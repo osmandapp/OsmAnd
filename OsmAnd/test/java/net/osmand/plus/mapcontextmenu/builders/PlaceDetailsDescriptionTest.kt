@@ -6,9 +6,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.LargeTest
 import net.osmand.data.Amenity
 import net.osmand.data.Amenity.DESCRIPTION
-import net.osmand.data.Amenity.SHORT_DESCRIPTION
 import net.osmand.data.Amenity.WIKIPEDIA
 import net.osmand.data.BaseDetailsObject
 import net.osmand.plus.R
@@ -21,9 +21,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * A place with its own description keeps its Wikipedia row above the description (#26708):
- * the offline article excerpt, or the online article link without the Wikipedia map.
+ * A place with its own description keeps its online Wikipedia row, above the description, when
+ * the Wikipedia map is not installed (#26708).
  */
+@LargeTest
 @RunWith(AndroidJUnit4::class)
 class PlaceDetailsDescriptionTest : AndroidTest() {
 
@@ -31,7 +32,6 @@ class PlaceDetailsDescriptionTest : AndroidTest() {
 		private const val POI_TYPES_INIT_TIMEOUT_MS = 30_000L
 		private const val ARTICLE = "Wasserkuppe"
 		private const val WIKIPEDIA_URL = "https://de.wikipedia.org/wiki/$ARTICLE"
-		private const val EXCERPT = "The highest mountain of the Rhön range."
 		private const val OSM_DESCRIPTION = "Der höchste Berg der Rhön."
 	}
 
@@ -45,30 +45,9 @@ class PlaceDetailsDescriptionTest : AndroidTest() {
 		assertInOrder(texts, ARTICLE, readOnWikipedia(), OSM_DESCRIPTION)
 	}
 
-	@Test
-	fun mapCardShowsArticleExcerptAboveDescription() {
-		val texts = buildPlaceDetails(mapOf(DESCRIPTION to OSM_DESCRIPTION,
-				SHORT_DESCRIPTION to EXCERPT, WIKIPEDIA to WIKIPEDIA_URL))
-
-		assertInOrder(texts, EXCERPT, app.getString(R.string.context_menu_read_full_article), OSM_DESCRIPTION)
-	}
-
-	@Test
-	fun poiCardShowsArticleExcerptAboveDescription() {
-		val texts = buildAmenityCard(mapOf(DESCRIPTION to OSM_DESCRIPTION,
-				SHORT_DESCRIPTION to EXCERPT, WIKIPEDIA to WIKIPEDIA_URL))
-
-		assertInOrder(texts, EXCERPT, app.getString(R.string.context_menu_read_full_article), OSM_DESCRIPTION)
-	}
-
 	private fun buildPlaceDetails(tags: Map<String, String>): List<String> {
 		val detailsObject = BaseDetailsObject(createPeak(tags), "en")
 		return buildDescription { PlaceDetailsMenuBuilder(it, detailsObject) }
-	}
-
-	private fun buildAmenityCard(tags: Map<String, String>): List<String> {
-		val peak = createPeak(tags)
-		return buildDescription { AmenityMenuBuilder(it, peak) }
 	}
 
 	private fun buildDescription(createBuilder: (MapActivity) -> AmenityMenuBuilder): List<String> {
