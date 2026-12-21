@@ -6,6 +6,9 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import net.osmand.plus.OsmandApplication
@@ -26,6 +29,7 @@ class CarWidgetsPanel(private val app: OsmandApplication) {
 		private const val CORNER_RADIUS_DP = 8f
 		private const val VALUE_TEXT_SIZE_DP = 26f
 		private const val UNITS_TEXT_SIZE_DP = 14f
+		private const val REFRESH_INTERVAL_MS = 3000L
 	}
 
 	private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -39,7 +43,32 @@ class CarWidgetsPanel(private val app: OsmandApplication) {
 	private var icons: List<Drawable?> = emptyList()
 	private var iconsNightMode = false
 
+	private val handler = Handler(Looper.getMainLooper())
+	private var refreshFrame: Runnable? = null
+	@Volatile
+	private var lastDrawTime = 0L
+	private val refreshTask = object : Runnable {
+		override fun run() {
+			if (widgets.isNotEmpty() && SystemClock.uptimeMillis() - lastDrawTime >= REFRESH_INTERVAL_MS) {
+				refreshFrame?.run()
+			}
+			handler.postDelayed(this, REFRESH_INTERVAL_MS)
+		}
+	}
+
+	fun startRefresh(refreshFrame: Runnable) {
+		this.refreshFrame = refreshFrame
+		handler.removeCallbacks(refreshTask)
+		handler.postDelayed(refreshTask, REFRESH_INTERVAL_MS)
+	}
+
+	fun stopRefresh() {
+		handler.removeCallbacks(refreshTask)
+		refreshFrame = null
+	}
+
 	fun draw(canvas: Canvas, visibleArea: Rect, top: Int, right: Int, density: Float, nightMode: Boolean) {
+		lastDrawTime = SystemClock.uptimeMillis()
 		updateWidgets(nightMode)
 		val rowHeight = ROW_HEIGHT_DP * density
 		val rows = min(widgets.size, ((visibleArea.bottom - top) / rowHeight).toInt())
