@@ -68,6 +68,8 @@ public class MapPoiTypes {
 	Map<String, String> poiAdditionalCategoryIconNames = new LinkedHashMap<String, String>();
 	Map<String, Integer> poiCategoryIndex = new HashMap<>();
 	Map<String, AbstractPoiType> dynCacheByKey = new ConcurrentHashMap<>();
+	private static final String KIND_TAG_SUFFIX = ":type";
+	private volatile Map<String, List<PoiType>> kindTypes;
 	public Map<String, PoiType> topIndexPoiAdditional = new LinkedHashMap<String, PoiType>();
 	
 
@@ -898,6 +900,63 @@ public class MapPoiTypes {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Icon of the POI's kind given by the {@code <tag>:type} sub-tag, e.g. internet_access=yes +
+	 * internet_access:type=wired gives internet_access_wired. Only one kind with its own icon counts:
+	 * with several kinds (wired + wlan) the POI keeps the icon of its main type.
+	 */
+	public String getKindIconName(Amenity amenity, PoiType poiType) {
+		String iconName = getKindIconName(amenity, poiType.getOsmTag());
+		return iconName != null ? iconName : getKindIconName(amenity, poiType.getOsmValue());
+	}
+
+	private String getKindIconName(Amenity amenity, String tag) {
+		List<PoiType> kinds = tag != null ? getKindTypes().get(tag) : null;
+		if (kinds == null) {
+			return null;
+		}
+		PoiType found = null;
+		for (PoiType kind : kinds) {
+			if (amenity.getAdditionalInfo(kind.getKeyName()) != null) {
+				if (found != null) {
+					return null;
+				}
+				found = kind;
+			}
+		}
+		return found != null && found.getOriginalIconName() != null ? found.getIconKeyName() : null;
+	}
+
+	// tag -> values of "<tag>:type", kept only for tags where some value has its own icon
+	private Map<String, List<PoiType>> getKindTypes() {
+		Map<String, List<PoiType>> kindTypes = this.kindTypes;
+		if (kindTypes == null) {
+			Map<String, PoiType> additionals = new LinkedHashMap<>();
+			for (PoiCategory category : categories) {
+				collectAdditionals(category, additionals);
+				category.getPoiFilters().forEach(filter -> collectAdditionals(filter, additionals));
+				category.getPoiTypes().forEach(type -> collectAdditionals(type, additionals));
+			}
+			kindTypes = new HashMap<>();
+			for (PoiType additional : additionals.values()) {
+				String osmTag = additional.getOsmTag();
+				if (osmTag != null && osmTag.endsWith(KIND_TAG_SUFFIX)) {
+					String tag = osmTag.substring(0, osmTag.length() - KIND_TAG_SUFFIX.length());
+					kindTypes.computeIfAbsent(tag, t -> new ArrayList<>()).add(additional);
+				}
+			}
+			kindTypes.values().removeIf(kinds -> kinds.stream().allMatch(kind -> kind.getOriginalIconName() == null));
+			this.kindTypes = kindTypes;
+		}
+		return kindTypes;
+	}
+
+	private void collectAdditionals(AbstractPoiType type, Map<String, PoiType> additionals) {
+		for (PoiType additional : type.getPoiAdditionals()) {
+			additionals.putIfAbsent(additional.getKeyName(), additional);
+		}
 	}
 
 	private static void print(String indent, PoiFilter f) {
