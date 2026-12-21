@@ -16,12 +16,15 @@ import net.osmand.data.MapObject;
 import net.osmand.data.TransportRoute;
 import net.osmand.data.TransportStop;
 import net.osmand.osm.MapPoiTypes;
+import net.osmand.osm.PoiType;
 import net.osmand.osm.MapRenderingTypes;
 import net.osmand.osm.edit.OSMSettings.OSMTagKey;
 import net.osmand.osm.edit.Relation.RelationMember;
 import net.osmand.util.Algorithms;
 
 public class EntityParser {
+
+	private static final String PLACE_OF_WORSHIP = "place_of_worship";
 
 	public static void parseMapObject(MapObject mo, Entity e, Map<String, String> tags) {
 		parseMapObject(mo, e, tags, true);
@@ -200,7 +203,30 @@ public class EntityParser {
 				}
 			}
 		}
+		mergePlaceOfWorship(amenitiesList);
 		return amenitiesList;
+	}
+
+	private static void mergePlaceOfWorship(List<Amenity> amenitiesList) {
+		Amenity placeOfWorship = null;
+		for (Amenity a : amenitiesList) {
+			if (PLACE_OF_WORSHIP.equals(a.getSubType())) {
+				placeOfWorship = a;
+			}
+		}
+		if (placeOfWorship == null) {
+			return;
+		}
+		for (Amenity a : amenitiesList) {
+			if (a != placeOfWorship && a.getType() == placeOfWorship.getType()) {
+				PoiType pt = a.getType().getPoiTypeByKeyName(a.getSubType().split(Amenity.SEPARATOR)[0]);
+				if (pt != null && "building".equals(pt.getOsmTag())) {
+					a.setSubType(a.getSubType() + Amenity.SEPARATOR + PLACE_OF_WORSHIP);
+					amenitiesList.remove(placeOfWorship);
+					return;
+				}
+			}
+		}
 	}
 
 	private static void addAmenity(Entity entity, List<Amenity> amenitiesList, Map<String, String> ts, 

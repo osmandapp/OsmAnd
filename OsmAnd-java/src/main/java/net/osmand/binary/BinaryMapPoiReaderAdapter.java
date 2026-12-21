@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
@@ -1046,6 +1047,7 @@ public class BinaryMapPoiReaderAdapter {
 		boolean hasSubcategoriesField = false;
 		boolean topIndexAdditonalFound = false;
 		Map<String, PoiCategory> otherSubTypes = null;
+		Map<String, PoiCategory> recordSubTypes = null;
 		while (true) {
 			int t = codedIS.readTag();
 			int tag = WireFormat.getTagFieldNumber(t);
@@ -1089,14 +1091,17 @@ public class BinaryMapPoiReaderAdapter {
 					}
 				}
 				if (req.poiTypeFilter != null && otherSubTypes != null) {
-					//multivalue amenity, add other subtypes
-					for (Map.Entry<String, PoiCategory> entry : otherSubTypes.entrySet()) {
-						PoiCategory cat = entry.getValue();
-						if (am.getType() == cat) {
-							String sub = entry.getKey();
-							am.setSubType(am.getSubType() + ";" + sub);
+					//multivalue amenity, add other subtypes in the record order (the first one is the main type)
+					StringBuilder subTypes = new StringBuilder();
+					for (Map.Entry<String, PoiCategory> entry : recordSubTypes.entrySet()) {
+						if (am.getType() == entry.getValue() || !otherSubTypes.containsKey(entry.getKey())) {
+							if (subTypes.length() > 0) {
+								subTypes.append(';');
+							}
+							subTypes.append(entry.getKey());
 						}
 					}
+					am.setSubType(subTypes.toString());
 				}
 				am.setRegionName(region.getName());
 				return am;
@@ -1161,6 +1166,12 @@ public class BinaryMapPoiReaderAdapter {
 					}
 				}
 				subtype = poiTypes.replaceDeprecatedSubtype(type, subtype);
+				if (req.poiTypeFilter != null) {
+					if (recordSubTypes == null) {
+						recordSubTypes = new LinkedHashMap<>();
+					}
+					recordSubTypes.put(subtype, type);
+				}
 				boolean isForbidden = poiTypes.isTypeForbidden(subtype);
 				if (!isForbidden && (req.poiTypeFilter == null || req.poiTypeFilter.accept(type, subtype))) {
 					if (amenityType == null) {
