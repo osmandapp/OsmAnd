@@ -2802,9 +2802,9 @@
     <string name="osm_edits_export_desc">匯出為 OSM 註記、POI 或兩者皆有。</string>
     <string name="all_data">所有的資料</string>
     <string name="osm_notes">OSM 註記</string>
-    <string name="will_open_tomorrow_at">明天營業於</string>
+    <string name="will_open_tomorrow_at">明天營業時間</string>
     <string name="shared_string_without_name">沒有名稱</string>
-    <string name="what_is_here">此地資訊：</string>
+    <string name="what_is_here">這個地點有：</string>
     <string name="parked_at">泊在</string>
     <string name="pick_up_till">取件截止時間</string>
     <string name="without_time_limit">沒有時間限制</string>
