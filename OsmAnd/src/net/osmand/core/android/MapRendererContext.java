@@ -464,6 +464,33 @@ public class MapRendererContext {
 		return false;
 	}
 
+	/**
+	 * Empties a terrain cache through the open terrain collection, so the file is not deleted under SQLite.
+	 * Returns false when the collection does not hold the cache.
+	 */
+	public boolean clearTerrainCache(@NonNull File file) {
+		RasterType rasterType = switch (file.getName()) {
+			case "heightmap_cache.sqlite" -> RasterType.Heightmap;
+			case "hillshade_cache.sqlite" -> RasterType.Hillshade;
+			case "slope_cache.sqlite" -> RasterType.Slope;
+			case "height_cache.sqlite" -> RasterType.Height;
+			default -> null;
+		};
+		// Not getGeoTiffCollection(): it would open the caches only to clear them.
+		GeoTiffCollection collection = geoTiffCollection;
+		if (rasterType == null || collection == null
+				|| !collection.removeOlderTilesFromCache(rasterType, Long.MAX_VALUE)) {
+			return false;
+		}
+		// The tiles are gone: a VACUUM that the collection's own connection blocks only keeps the file size.
+		TileSqliteDatabase database = new TileSqliteDatabase(file.getAbsolutePath());
+		if (database.open(true)) {
+			database.compact();
+			database.close(false);
+		}
+		return true;
+	}
+
 	public void resetRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
 		MapRendererView mapRendererView = this.mapRendererView;
 		ProviderType currentProviderType = this.providerType;

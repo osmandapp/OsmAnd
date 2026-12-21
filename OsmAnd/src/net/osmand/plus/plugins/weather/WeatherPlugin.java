@@ -3,6 +3,7 @@ package net.osmand.plus.plugins.weather;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_WEATHER_FORECAST_ID;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.PLUGIN_WEATHER;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.WEATHER_ID;
+import static net.osmand.IndexConstants.WEATHER_FORECAST_DIR;
 import static net.osmand.plus.AppInitEvents.INDEX_REGION_BOUNDARIES;
 import static net.osmand.plus.AppInitEvents.NATIVE_OPEN_GL_INITIALIZED;
 import static net.osmand.plus.chooseplan.OsmAndFeature.WEATHER;
@@ -47,6 +48,7 @@ import net.osmand.plus.chooseplan.button.PurchasingUtils;
 import net.osmand.plus.dashboard.DashboardOnMap;
 import net.osmand.plus.dashboard.DashboardType;
 import net.osmand.plus.download.IndexItem;
+import net.osmand.plus.download.local.LocalItem;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.plugins.OsmandPlugin;
 import net.osmand.plus.plugins.weather.WeatherBand.WeatherBandType;
@@ -91,6 +93,7 @@ import net.osmand.util.Algorithms;
 import org.apache.commons.logging.Log;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -204,6 +207,13 @@ public class WeatherPlugin extends OsmandPlugin {
 	@Override
 	public boolean isEnableByDefault() {
 		return !Version.isHMDBuild();
+	}
+
+	@Nullable
+	@Override
+	public List<? extends LocalItem> collectLocalItems(@NonNull File directory, @NonNull File[] files) {
+		File forecastCacheDir = new File(app.getCacheDir(), WEATHER_FORECAST_DIR);
+		return directory.equals(forecastCacheDir) ? WeatherCacheItem.collect(files) : null;
 	}
 
 	@Override
