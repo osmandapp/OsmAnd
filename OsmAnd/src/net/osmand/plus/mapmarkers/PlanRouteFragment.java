@@ -501,8 +501,6 @@ public class PlanRouteFragment extends BaseFullScreenFragment implements OsmAndL
 					boolean hasTargets = false;
 					TargetPointsHelper targetPointsHelper = app.getTargetPointsHelper();
 					List<MapMarker> markers = markersHelper.getSelectedMarkers();
-					RoutingHelper routingHelper = mapActivity.getRoutingHelper();
-					boolean updateRoute = routingHelper.isFollowingMode() || routingHelper.isRoutePlanningMode();
 					if (!markers.isEmpty()) {
 						int i = 0;
 						if (markersHelper.isStartFromMyLocation()) {
@@ -533,11 +531,13 @@ public class PlanRouteFragment extends BaseFullScreenFragment implements OsmAndL
 								targetPoints.add(end);
 							}
 						}
+						RoutingHelper routingHelper = mapActivity.getRoutingHelper();
+						boolean updateRoute = routingHelper.isFollowingMode() || routingHelper.isRoutePlanningMode();
 						targetPointsHelper.reorderAllTargetPoints(targetPoints, updateRoute);
 						hasTargets = true;
 					} else {
 						targetPointsHelper.clearStartPoint(false);
-						targetPointsHelper.clearPointToNavigate(updateRoute);
+						targetPointsHelper.clearPointToNavigate(false);
 					}
 					planRouteContext.setNavigationFromMarkers(true);
 					dismiss();

@@ -13,7 +13,6 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.util.Algorithms;
-import net.osmand.util.CollectionUtils;
 
 import org.apache.commons.logging.Log;
 
@@ -217,10 +216,7 @@ final class SaveFavoritesTask extends AsyncTask<Void, String, Void> {
 				all.remove(point.getKey());
 			}
 			// save favoritePoints from memory in order to update existing
-			if (!all.isEmpty()) {
-				// A new list, not addAll(): other threads may be iterating over the group's points
-				localGroup.setPoints(CollectionUtils.addAllToList(localGroup.getPoints(), all.values()));
-			}
+			localGroup.getPoints().addAll(all.values());
 			// Save file if group changed
 			if (isGroupChanged(localGroup, fileGroup)) {
 				if (!saveFavoriteGroup(localGroup)) {

@@ -137,7 +137,7 @@ public class ExternalDevicesListFragment extends ExternalDevicesBaseFragment imp
 		dismissButton.setOnClickListener(v -> {
 			Intent intentOpenBluetoothSettings = new Intent();
 			intentOpenBluetoothSettings.setAction(Settings.ACTION_BLUETOOTH_SETTINGS);
-			AndroidUtils.startActivityIfSafe(requireContext(), intentOpenBluetoothSettings);
+			startActivity(intentOpenBluetoothSettings);
 		});
 		AndroidUiHelper.updateVisibility(dismissButton, true);
 	}

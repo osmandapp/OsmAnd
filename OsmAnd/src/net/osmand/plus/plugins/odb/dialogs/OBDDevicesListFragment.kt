@@ -121,7 +121,7 @@ class OBDDevicesListFragment : OBDDevicesBaseFragment(),
 		dismissButton.setOnClickListener { _: View? ->
 			val intentOpenBluetoothSettings = Intent()
 			intentOpenBluetoothSettings.setAction(Settings.ACTION_BLUETOOTH_SETTINGS)
-			AndroidUtils.startActivityIfSafe(requireContext(), intentOpenBluetoothSettings)
+			startActivity(intentOpenBluetoothSettings)
 		}
 		AndroidUiHelper.updateVisibility(dismissButton, true)
 	}

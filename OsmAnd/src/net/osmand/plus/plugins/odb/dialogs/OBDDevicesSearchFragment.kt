@@ -73,7 +73,7 @@ class OBDDevicesSearchFragment : OBDDevicesBaseFragment(),
 		openSettingButton?.setOnClickListener {
 			val intentOpenBluetoothSettings = Intent()
 			intentOpenBluetoothSettings.action = Settings.ACTION_BLUETOOTH_SETTINGS
-			AndroidUtils.startActivityIfSafe(requireContext(), intentOpenBluetoothSettings)
+			startActivity(intentOpenBluetoothSettings)
 		}
 		val noBluetoothDescription =
 			parentView.findViewById<TextView>(R.id.no_bluetooth_description)
