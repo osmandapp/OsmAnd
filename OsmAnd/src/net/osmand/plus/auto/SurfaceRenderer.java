@@ -43,6 +43,8 @@ import net.osmand.plus.views.OsmandMapTileView.ElevationListener;
 import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 /**
  * A very simple implementation of a renderer for the app's background surface.
  */
@@ -60,6 +62,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 	private final CarSurfaceView surfaceView;
 	private OsmandMapTileView mapView;
 	private final Handler handler;
+	private final AtomicReference<AreaI> pendingViewport = new AtomicReference<>();
 
 	@Nullable
 	private AtlasMapRendererView offscreenMapRendererView;
@@ -75,8 +78,6 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	private float cachedRatioY = 0f;
 	private float cachedDefaultRatioY = 0f;
-	@Nullable
-	private volatile AreaI viewport;
 
 	private boolean darkMode;
 
@@ -107,7 +108,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 				// Center the 3D vanishing point on the visible map. Extend only the GL viewport
 				// to cover both edges of the surface, keeping the bitmap at the host's size.
 				int halfWidth = Math.max(centerX, containerWidth - centerX);
-				viewport = new AreaI(0, centerX - halfWidth, containerHeight, centerX + halfWidth);
+				pendingViewport.set(new AreaI(0, centerX - halfWidth, containerHeight, centerX + halfWidth));
 			}
 
 			float ratioY = cachedRatioY;
@@ -171,7 +172,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		public void onSurfaceDestroyed(@NonNull SurfaceContainer surfaceContainer) {
 			synchronized (SurfaceRenderer.this) {
 				Log.i(TAG, "Surface destroyed");
-				viewport = null;
+				pendingViewport.set(null);
 				if (surface != null) {
 					surface.release();
 					surface = null;
@@ -257,9 +258,9 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	@Override
 	public void onUpdateFrame(MapRendererView mapRendererView) {
-		// The core resets the viewport when it creates a surface or takes over a renderer.
-		AreaI viewport = this.viewport;
-		if (viewport != null) {
+		// Apply once after surface initialization, which resets the viewport in the core.
+		AreaI viewport = pendingViewport.get();
+		if (viewport != null && pendingViewport.compareAndSet(viewport, null)) {
 			mapRendererView.setViewport(viewport, false);
 		}
 	}
@@ -471,7 +472,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	public synchronized void stopOffscreenRenderer() {
 		Log.i(TAG, "stopOffscreenRenderer");
-		viewport = null;
+		pendingViewport.set(null);
 		if (offscreenMapRendererView != null) {
 			if (mapView != null) {
 				mapView.removeElevationListener(this);
