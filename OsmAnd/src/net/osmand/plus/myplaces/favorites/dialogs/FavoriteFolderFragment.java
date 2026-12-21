@@ -300,7 +300,7 @@ public class FavoriteFolderFragment extends BaseFavoriteListFragment
 		} else {
 			ab.setBackgroundDrawable(new ColorDrawable(ColorUtilities.getAppBarColor(app, isNightMode())));
 			ab.setTitle(getSelectedFolderTitle());
-			ab.setSubtitle(getSelectedFolderSubtitle());
+			activity.setToolbarSubtitle(getSelectedFolderSubtitle());
 			activity.updateStatusBarColor();
 		}
 	}
@@ -420,10 +420,7 @@ public class FavoriteFolderFragment extends BaseFavoriteListFragment
 	@Override
 	protected void changeTitle(@NonNull String title) {
 		super.changeTitle(title);
-		ActionBar actionBar = getSupportActionBar();
-		if (actionBar != null) {
-			actionBar.setSubtitle(selectionMode ? null : getSelectedFolderSubtitle());
-		}
+		requireMyActivity().setToolbarSubtitle(selectionMode ? null : getSelectedFolderSubtitle());
 	}
 
 	@Override
