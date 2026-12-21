@@ -1,36 +1,25 @@
 package net.osmand.plus.views.corenative
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
-import androidx.annotation.DrawableRes
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.graphics.drawable.DrawableCompat
 import net.osmand.Location
 import net.osmand.core.android.MapRendererView
 import net.osmand.core.jni.AnimatedValue
 import net.osmand.core.jni.MapMarker
-import net.osmand.core.jni.MapMarkerBuilder
 import net.osmand.core.jni.MapMarkersCollection
 import net.osmand.core.jni.Model3D
 import net.osmand.core.jni.PointI
-import net.osmand.core.jni.SingleSkImage
 import net.osmand.core.jni.SWIGTYPE_p_void
 import net.osmand.core.jni.SwigUtilities
 import net.osmand.core.jni.TimingFunction
 import net.osmand.core.jni.Utilities
-import net.osmand.data.LatLon
 import net.osmand.data.RotatedTileBox
 import net.osmand.data.RotatedTileBox.RotatedTileBoxBuilder
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.profiles.LocationIcon
-import net.osmand.plus.settings.backend.OsmAndAppCustomizationFields.ROUTE_INTERMEDIATE_POINT
-import net.osmand.plus.settings.backend.OsmAndAppCustomizationFields.ROUTE_TARGET_POINT
-import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.NativeUtilities
 import net.osmand.plus.views.AnimateDraggingMapThread
+import net.osmand.plus.views.layers.PointLocationLayer
 import net.osmand.plus.views.layers.RouteRenderState
 import net.osmand.plus.views.layers.core.FavoritesTileProvider
 import net.osmand.plus.views.layers.geometry.RouteGeometryWay
@@ -65,7 +54,7 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 	private var markerLocation31: PointI? = null
 	private var brokenModelName: String? = null
 	private var targetPointsMarkers: MapMarkersCollection? = null
-	private var targetPoints: List<LatLon> = emptyList()
+	private var targetPointsKey: List<Any>? = null
 	private var favorites: FavoritesTileProvider? = null
 	private var favoritesKey: List<Any>? = null
 	private var mapMarkers: MapMarkersCollection? = null
@@ -114,36 +103,24 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 	}
 
 	/**
-	 * Draws the flags of the intermediate points and the destination with the icons of the main map. They are
-	 * built again only when the points change.
+	 * Draws the flags of the start, the intermediate points and the destination as the main map draws them.
+	 * They are built again only when the points or the way the main map shows them change.
 	 */
 	protected fun updateTargetPoints() {
-		val points = app.targetPointsHelper.intermediatePointsWithTarget.map { it.latLon }
-		if (points == targetPoints) {
+		val layer = app.osmandMap.mapLayers.navigationLayer
+		val points = app.targetPointsHelper.allPoints.map { it.latLon }
+		val key = listOf(points, layer.textScale, map.isNightMode)
+		if (key == targetPointsKey) {
 			return
 		}
 		removeTargetPoints()
-		targetPoints = points
-		if (points.isEmpty()) {
-			return
+		targetPointsKey = key
+		if (points.isNotEmpty()) {
+			val collection = MapMarkersCollection()
+			layer.addTargetPoints(collection, map.isNightMode, iconScale)
+			view.addSymbolsProvider(collection)
+			targetPointsMarkers = collection
 		}
-		val intermediateIcon = createIcon(ROUTE_INTERMEDIATE_POINT) ?: return
-		val targetIcon = createIcon(ROUTE_TARGET_POINT) ?: return
-		val collection = MapMarkersCollection()
-		val order = app.osmandMap.mapLayers.navigationLayer.pointsOrder
-		points.forEachIndexed { index, latLon ->
-			val icon = if (index == points.lastIndex) targetIcon else intermediateIcon
-			MapMarkerBuilder()
-				.setPosition(NativeUtilities.getPoint31FromLatLon(latLon))
-				.setIsHidden(false)
-				.setBaseOrder(order)
-				.setPinIcon(icon)
-				.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.Top)
-				.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.Right)
-				.buildAndAddToCollection(collection)
-		}
-		view.addSymbolsProvider(collection)
-		targetPointsMarkers = collection
 	}
 
 	private fun removeTargetPoints() {
@@ -152,12 +129,7 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 			it.removeAllMarkers()
 		}
 		targetPointsMarkers = null
-		targetPoints = emptyList()
-	}
-
-	private fun createIcon(@DrawableRes iconId: Int): SingleSkImage? {
-		val bitmap = app.uiUtilities.getScaledBitmap(app, iconId, iconScale) ?: return null
-		return NativeUtilities.createSkImageFromBitmap(bitmap)
+		targetPointsKey = null
 	}
 
 	/**
@@ -213,10 +185,10 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 	}
 
 	/**
-	 * Draws the route like the main map does, for the part of the map [tileBox] covers.
+	 * Draws the route like the main map does, in the night mode of this map, for the part of the map [tileBox] covers.
 	 */
 	protected fun updateRoute(tileBox: RotatedTileBox) {
-		app.osmandMap.mapLayers.routeLayer.drawRoute(routeGeometry, routeRenderState, tileBox)
+		app.osmandMap.mapLayers.routeLayer.drawRoute(routeGeometry, routeRenderState, tileBox, map.isNightMode)
 	}
 
 	/**
@@ -333,47 +305,40 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 	}
 
 	/**
-	 * Draws my location like the main map does: as the 3D model of the profile's navigation icon,
-	 * which keeps its shape on a tilted map, or as a flat icon when the model can't be loaded.
+	 * Draws my location like the main map does while navigating: as the 3D model of the profile's navigation
+	 * icon, which keeps its shape on a tilted map, or as its flat icon.
 	 */
-	private fun recreateMyLocationMarker(): MapMarker? {
+	private fun recreateMyLocationMarker() {
 		myLocationMarker?.let { markers.removeMarker(it) }
 		myLocationMarker = null
 		myLocationIconKey = null
 		val appMode = app.settings.applicationMode
 		val profileColor = appMode.getProfileColor(map.isNightMode)
-		val builder = MapMarkerBuilder()
-			.setMarkerId(MY_LOCATION_MARKER_ID)
-			.setBaseOrder(app.osmandMap.mapLayers.locationLayer.pointsOrder)
-			.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.CenterVertical)
-			.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.CenterHorizontal)
-			.setIsHidden(true)
-
-		val model = getNavigationModel()
-		if (model != null) {
-			model.setMainColor(NativeUtilities.createFColorARGB(profileColor))
-			builder.setModel3D(model)
-			builder.setModel3DMaxSizeInPixels((MODEL_3D_MAX_SIZE_DP * map.density).toInt())
+		val iconName = PointLocationLayer.getIconName(appMode.navigationIcon, LocationIcon.MOVEMENT_DEFAULT,
+			true, brokenModelName)
+		val model = if (LocationIcon.isModel(iconName)) loadModel(iconName) else null
+		model?.setMainColor(NativeUtilities.createFColorARGB(profileColor))
+		// While the model loads, the flat icon stands in for it
+		val icon = if (model == null) {
+			val flatIconName = PointLocationLayer.getIconName(appMode.navigationIcon, LocationIcon.MOVEMENT_DEFAULT,
+				false, null)
+			PointLocationLayer.getNavigationIcon(app, flatIconName, profileColor)
 		} else {
-			val icon = createMyLocationIcon(profileColor) ?: return null
-			val iconKey = SwigUtilities.getOnSurfaceIconKey(1)
-			builder.addOnMapSurfaceIcon(iconKey, NativeUtilities.createSkImageFromBitmap(icon))
-			myLocationIconKey = iconKey
+			null
 		}
-		val marker = builder.buildAndAddToCollection(markers)
-		myLocationMarker = marker
-		return marker
+		val marker = PointLocationLayer.CoreMapMarker.createAndAddToCollection(app, markers, MY_LOCATION_MARKER_ID,
+			app.osmandMap.mapLayers.locationLayer.pointsOrder, icon, model, 0, iconScale, profileColor, false)
+			?: return
+		// The accuracy circle and the heading are of the main map only
+		marker.marker.setIsAccuracyCircleVisible(false)
+		myLocationMarker = marker.marker
+		myLocationIconKey = marker.onSurfaceIconKey
 	}
 
-	private fun getNavigationModel(): Model3D? {
-		var iconName = app.settings.applicationMode.navigationIcon
-		if (LocationIcon.isModelRepresented(iconName)) {
-			iconName = LocationIcon.fromName(iconName, false).represented3DModelKey
-		}
-		if (!LocationIcon.isModel(iconName) || iconName == brokenModelName) {
-			return null
-		}
-		val modelName = iconName
+	/**
+	 * The model, or null while it loads: my location is drawn again when it is loaded or found broken.
+	 */
+	private fun loadModel(modelName: String): Model3D? {
 		return app.model3dHelper.getModel(modelName) { model ->
 			handler.post {
 				if (model == null) {
@@ -388,34 +353,13 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 	private fun redrawMyLocation() {
 		val location = markerLocation
 		val location31 = markerLocation31
-		if (myLocationMarker != null && location != null && location31 != null) {
+		if (location != null && location31 != null) {
 			recreateMyLocationMarker()
 			updateMyLocation(location, location31, 0f)
 		}
 	}
 
-	/**
-	 * The flat icon in the map's own density: the drawable comes in the phone's.
-	 */
-	private fun createMyLocationIcon(profileColor: Int): Bitmap? {
-		val iconName = app.settings.applicationMode.navigationIcon
-		val locationIcon = if (LocationIcon.isModel(iconName)) {
-			LocationIcon.MOVEMENT_DEFAULT
-		} else {
-			LocationIcon.fromName(iconName, false)
-		}
-		val drawable = AppCompatResources.getDrawable(app, locationIcon.iconId) as? LayerDrawable ?: return null
-		DrawableCompat.setTint(drawable.getDrawable(1), profileColor)
-		val scale = map.density / app.resources.displayMetrics.density
-		val width = (drawable.intrinsicWidth * scale).toInt().coerceAtLeast(1)
-		val height = (drawable.intrinsicHeight * scale).toInt().coerceAtLeast(1)
-		val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-		AndroidUtils.drawScaledLayerDrawable(Canvas(bitmap), drawable, width / 2, height / 2, scale)
-		return bitmap
-	}
-
 	companion object {
 		private const val MY_LOCATION_MARKER_ID = 1
-		private const val MODEL_3D_MAX_SIZE_DP = 6f
 	}
 }

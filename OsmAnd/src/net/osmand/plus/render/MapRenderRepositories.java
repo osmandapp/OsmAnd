@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import net.osmand.NativeLibrary.NativeSearchResult;
 import net.osmand.PlatformUtil;
 import net.osmand.ResultMatcher;
@@ -40,6 +41,7 @@ import net.osmand.render.RenderingRuleSearchRequest;
 import net.osmand.render.RenderingRuleStorageProperties;
 import net.osmand.render.RenderingRulesStorage;
 import net.osmand.util.Algorithms;
+import net.osmand.util.CollectionUtils;
 import net.osmand.util.MapAlgorithms;
 import net.osmand.util.MapUtils;
 import net.osmand.util.TransliterationHelper;
@@ -73,7 +75,14 @@ public class MapRenderRepositories {
 	static int zoomForBaseRouteRendering  = 14;
 	private final Handler handler;
 	private Map<String, BinaryMapIndexReader> files = new LinkedHashMap<>();
-	private final Set<String> nativeFiles = new HashSet<>();
+	private final Set<String> nativeFiles;
+	// The renderer whose map files this one draws from, for a map on another screen; null for the main one
+	@Nullable
+	private final MapRenderRepositories filesOwner;
+	private List<MapRenderRepositories> secondaryRenderers = new ArrayList<>();
+	@Nullable
+	private Boolean nightMode;
+	private volatile boolean released;
 	private final Set<String> hiddenFileNames = new HashSet<>();
 	private final Set<String> hiddenFileExtensions = new HashSet<>();
 	private final OsmandRenderer renderer;
@@ -110,16 +119,58 @@ public class MapRenderRepositories {
 	private OsmandSettings settings;
 
 	public MapRenderRepositories(OsmandApplication app) {
+		this(app, null);
+	}
+
+	private MapRenderRepositories(@NonNull OsmandApplication app, @Nullable MapRenderRepositories filesOwner) {
 		this.app = app;
+		this.filesOwner = filesOwner;
+		this.nativeFiles = filesOwner != null ? filesOwner.nativeFiles : new HashSet<>();
 		this.renderer = new OsmandRenderer(app);
 		handler = new Handler(Looper.getMainLooper());
 		settings = app.getSettings();
 
-		OsmAndAppCustomizationListener customizationListener = () -> {
-			settings = MapRenderRepositories.this.app.getSettings();
-			clearCache();
-		};
-		app.getAppCustomization().addListener(customizationListener);
+		// a secondary renderer is cleared with this one
+		if (filesOwner == null) {
+			OsmAndAppCustomizationListener customizationListener = () -> {
+				settings = MapRenderRepositories.this.app.getSettings();
+				for (MapRenderRepositories secondaryRenderer : secondaryRenderers) {
+					secondaryRenderer.settings = settings;
+				}
+				clearCache();
+			};
+			app.getAppCustomization().addListener(customizationListener);
+		}
+	}
+
+	/**
+	 * Creates a renderer for a map on another screen, such as the car's instrument cluster: it draws from the map
+	 * files of this one and keeps its own view and bitmaps, until {@link #releaseSecondaryRenderer} is called.
+	 * Both must load their maps on the same thread, as the map files are read by one reader each.
+	 */
+	@NonNull
+	public MapRenderRepositories createSecondaryRenderer() {
+		MapRenderRepositories secondaryRenderer = new MapRenderRepositories(app, this);
+		secondaryRenderers = CollectionUtils.addToList(secondaryRenderers, secondaryRenderer);
+		return secondaryRenderer;
+	}
+
+	public void releaseSecondaryRenderer(@NonNull MapRenderRepositories secondaryRenderer) {
+		secondaryRenderers = CollectionUtils.removeFromList(secondaryRenderers, secondaryRenderer);
+		secondaryRenderer.released = true;
+		secondaryRenderer.interruptLoadingMap();
+	}
+
+	/**
+	 * Draws the map in this night mode instead of the one of the main map, null for the main map's.
+	 */
+	public void setNightMode(@Nullable Boolean nightMode) {
+		this.nightMode = nightMode;
+	}
+
+	@NonNull
+	private Map<String, BinaryMapIndexReader> getFiles() {
+		return filesOwner != null ? filesOwner.files : files;
 	}
 
 	public OsmandApplication getApp() {
@@ -200,7 +251,7 @@ public class MapRenderRepositories {
 	public boolean containsLatLonMapData(double lat, double lon, int zoom) {
 		int x = MapUtils.get31TileNumberX(lon);
 		int y = MapUtils.get31TileNumberY(lat);
-		for (BinaryMapIndexReader reader : files.values()) {
+		for (BinaryMapIndexReader reader : getFiles().values()) {
 			if (reader.containsMapData(x, y, zoom)) {
 				return true;
 			}
@@ -253,7 +304,7 @@ public class MapRenderRepositories {
 	}
 
 	public boolean isEmpty() {
-		return files.isEmpty();
+		return getFiles().isEmpty();
 	}
 
 	public void interruptLoadingMap() {
@@ -280,7 +331,7 @@ public class MapRenderRepositories {
 	}
 
 	public boolean basemapExists() {
-		for (BinaryMapIndexReader f : files.values()) {
+		for (BinaryMapIndexReader f : getFiles().values()) {
 			if (f.isBasemap()) {
 				return true;
 			}
@@ -323,7 +374,7 @@ public class MapRenderRepositories {
 		}
 		boolean containsJapanMapData = false;
 		boolean useLive = app.getSettings().USE_OSM_LIVE_FOR_ROUTING.get();
-		for (Map.Entry<String, BinaryMapIndexReader> entry : files.entrySet()) {
+		for (Map.Entry<String, BinaryMapIndexReader> entry : getFiles().entrySet()) {
 			String mapName = entry.getKey();
 			BinaryMapIndexReader fr = entry.getValue();
 			if (fr != null && (fr.containsMapData(leftX, topY, rightX, bottomY, zoom) ||
@@ -450,7 +501,7 @@ public class MapRenderRepositories {
 		boolean objectsFromMapSectionRead = tempResult.size() > 0;
 		if (renderRouteDataFile >= 0 && zoom >= zoomOnlyForBasemaps ) {
 			searchRequest = BinaryMapIndexReader.buildSearchRequest(leftX, rightX, topY, bottomY, zoom, null);
-			for (BinaryMapIndexReader c : files.values()) {
+			for (BinaryMapIndexReader c : getFiles().values()) {
 				// false positive case when we have 2 sep maps Country-roads & Country
 				if(c.getMapIndexes().size() == 0 || renderRouteDataFile == 1) {
 					readRouteDataAsMapObjects(searchRequest, c, tempResult, ids);
@@ -553,7 +604,7 @@ public class MapRenderRepositories {
 		MapIndex mi = null;
 		searchRequest = BinaryMapIndexReader.buildSearchRequest(leftX, rightX, topY, bottomY, zoom, searchFilter);
 		boolean containsJapanMapData = false;
-		for (BinaryMapIndexReader c : files.values()) {
+		for (BinaryMapIndexReader c : getFiles().values()) {
 			boolean basemap = c.isBasemap();
 			searchRequest.clearSearchResults();
 			List<BinaryMapDataObject> res;
@@ -639,7 +690,20 @@ public class MapRenderRepositories {
 		return checkedRenderedState;
 	}
 
-	public synchronized void loadMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader) {
+	public void loadMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader) {
+		if (filesOwner == null) {
+			loadOwnMap(tileRect, mapTileDownloader);
+			return;
+		}
+		// The map files belong to the main renderer: it doesn't close them while this one reads them
+		synchronized (filesOwner) {
+			if (!released) {
+				loadOwnMap(tileRect, mapTileDownloader);
+			}
+		}
+	}
+
+	private synchronized void loadOwnMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader) {
 		boolean prevInterrupted = interrupted;
 		interrupted = false;
 		// added to avoid zoomAnimation != 0 which produces wrong map position on the screen
@@ -652,7 +716,8 @@ public class MapRenderRepositories {
 		}
 		try {
 			// find selected rendering type
-			boolean nightMode= app.getDaynightHelper().isNightMode(app.getSettings().getApplicationMode(), ThemeUsageContext.MAP, true);
+			boolean nightMode = this.nightMode != null ? this.nightMode
+					: app.getDaynightHelper().isNightMode(app.getSettings().getApplicationMode(), ThemeUsageContext.MAP, true);
 
 			// boolean moreDetail = prefs.SHOW_MORE_MAP_DETAIL.get();
 			RenderingRulesStorage storage = app.getRendererRegistry().getCurrentSelectedRenderer();
@@ -899,7 +964,14 @@ public class MapRenderRepositories {
 		return prevBmpLocation == null ? null : prevBmp ;
 	}
 
-	public synchronized void clearCache() {
+	public void clearCache() {
+		clearOwnCache();
+		for (MapRenderRepositories secondaryRenderer : secondaryRenderers) {
+			secondaryRenderer.clearOwnCache();
+		}
+	}
+
+	private synchronized void clearOwnCache() {
 		cObjects = new ArrayList<BinaryMapDataObject>();
 		cObjectsBox = new QuadRect();
 
@@ -911,7 +983,7 @@ public class MapRenderRepositories {
 	}
 	
 	public Map<String, BinaryMapIndexReader> getMetaInfoFiles() {
-		return files;
+		return getFiles();
 	}
 
 	/// MULTI POLYGONS (coastline)

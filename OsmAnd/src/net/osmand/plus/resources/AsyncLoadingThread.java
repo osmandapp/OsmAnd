@@ -6,10 +6,13 @@ import androidx.annotation.Nullable;
 
 import net.osmand.PlatformUtil;
 import net.osmand.data.RotatedTileBox;
+import net.osmand.plus.render.MapRenderRepositories;
 
 import org.apache.commons.logging.Log;
 
 import java.io.File;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Stack;
 
 /**
@@ -40,17 +43,21 @@ public class AsyncLoadingThread extends Thread {
 					updateBitmapTilesCache();
 				}
 				boolean tileLoaded = false;
-				boolean mapLoaded = false;
+				// the newest request of each renderer is loaded, the older ones of it are outdated
+				Set<MapRenderRepositories> loadedRenderers = new HashSet<>();
 				while (!requests.isEmpty()) {
 					cacheCounter++;
 					Object req = requests.pop();
 					if (req instanceof TileLoadDownloadRequest request) {
 						tileLoaded |= resourceManger.hasRequestedTile(request);
 					} else if (req instanceof MapLoadRequest request) {
-						if (!mapLoaded || request.forceLoadMap) {
-							resourceManger.getRenderer().loadMap(request.tileBox, resourceManger.getMapTileDownloader());
-							mapLoaded = !resourceManger.getRenderer().wasInterrupted();
-
+						MapRenderRepositories renderer = request.renderer;
+						if (!loadedRenderers.contains(renderer) || request.forceLoadMap) {
+							renderer.loadMap(request.tileBox, resourceManger.getMapTileDownloader());
+							boolean mapLoaded = !renderer.wasInterrupted();
+							if (mapLoaded) {
+								loadedRenderers.add(renderer);
+							}
 							if (request.listener != null) {
 								request.listener.onMapLoaded(!mapLoaded);
 							}
@@ -62,7 +69,8 @@ public class AsyncLoadingThread extends Thread {
 					}
 					lastRequestTimestamp = System.currentTimeMillis();
 				}
-				if (tileLoaded || mapLoaded) {
+				// a map on another screen is told by the listener of its request
+				if (tileLoaded || loadedRenderers.contains(resourceManger.getRenderer())) {
 					// use downloader callback
 					resourceManger.getMapTileDownloader().fireLoadCallback(null);
 				}
@@ -122,15 +130,14 @@ public class AsyncLoadingThread extends Thread {
 
 	protected static class MapLoadRequest {
 
+		public final MapRenderRepositories renderer;
 		public final RotatedTileBox tileBox;
 		public final OnMapLoadedListener listener;
 		public final boolean forceLoadMap;
 
-		public MapLoadRequest(@NonNull RotatedTileBox tileBox) {
-			this(tileBox, null, false);
-		}
-
-		public MapLoadRequest(@NonNull RotatedTileBox tileBox, @Nullable OnMapLoadedListener listener, boolean forceLoadMap) {
+		public MapLoadRequest(@NonNull MapRenderRepositories renderer, @NonNull RotatedTileBox tileBox,
+		                      @Nullable OnMapLoadedListener listener, boolean forceLoadMap) {
+			this.renderer = renderer;
 			this.tileBox = tileBox;
 			this.listener = listener;
 			this.forceLoadMap = forceLoadMap;

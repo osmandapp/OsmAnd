@@ -92,7 +92,12 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 	}
 
 	protected void initAttrs(float density) {
-		attrs = new RenderingLineAttributes("route");
+		attrs = createRouteAttrs(density);
+	}
+
+	@NonNull
+	protected RenderingLineAttributes createRouteAttrs(float density) {
+		RenderingLineAttributes attrs = new RenderingLineAttributes("route");
 		attrs.defaultWidth = (int) (12 * density);
 		attrs.defaultWidth3 = (int) (7 * density);
 		attrs.defaultColor = ContextCompat.getColor(getContext(), R.color.nav_track);
@@ -100,6 +105,7 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 		attrs.paint3.setColor(Color.WHITE);
 		attrs.paint2.setStrokeCap(Paint.Cap.BUTT);
 		attrs.paint2.setColor(Color.BLACK);
+		return attrs;
 	}
 
 	protected void initPaints() {
@@ -124,20 +130,22 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 	}
 
 	private void updateCustomColor(boolean night) {
-		int customColor;
-		if (previewRouteLineInfo != null) {
-			customColor = previewRouteLineInfo.getCustomColor(night);
-		} else {
-			CommonPreference<Integer> colorPreference = night
-					? view.getSettings().CUSTOM_ROUTE_COLOR_NIGHT
-					: view.getSettings().CUSTOM_ROUTE_COLOR_DAY;
-			customColor = colorPreference.getModeValue(getAppMode());
-		}
-
+		int customColor = getCustomColor(night);
 		if (routeLineColor != customColor) {
 			setDirectionArrowsColor(ColorUtilities.getContrastColor(getContext(), customColor, false));
 		}
 		routeLineColor = customColor;
+	}
+
+	@ColorInt
+	protected int getCustomColor(boolean night) {
+		if (previewRouteLineInfo != null) {
+			return previewRouteLineInfo.getCustomColor(night);
+		}
+		CommonPreference<Integer> colorPreference = night
+				? view.getSettings().CUSTOM_ROUTE_COLOR_NIGHT
+				: view.getSettings().CUSTOM_ROUTE_COLOR_DAY;
+		return colorPreference.getModeValue(getAppMode());
 	}
 
 	protected void updateRouteColoringType() {
@@ -197,14 +205,17 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 	}
 
 	protected float getRouteLineWidth(@NonNull RotatedTileBox tileBox) {
-		String widthKey;
-		if (previewRouteLineInfo != null) {
-			widthKey = previewRouteLineInfo.getWidth();
-		} else {
-			widthKey = view.getSettings().ROUTE_LINE_WIDTH.getModeValue(getAppMode());
-		}
+		String widthKey = getRouteLineWidthKey();
 		Float width = widthKey != null ? getWidthByKey(tileBox, widthKey) : null;
 		return width != null ? width : attrs.paint.getStrokeWidth();
+	}
+
+	@Nullable
+	protected String getRouteLineWidthKey() {
+		if (previewRouteLineInfo != null) {
+			return previewRouteLineInfo.getWidth();
+		}
+		return view.getSettings().ROUTE_LINE_WIDTH.getModeValue(getAppMode());
 	}
 
 	@Nullable
@@ -213,18 +224,35 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 		if (resultValue != null) {
 			return resultValue;
 		}
+		float dpDensity = view.getApplication().getResources().getDisplayMetrics().density;
+		resultValue = calculateWidthByKey(tileBox, widthKey, nightMode, dpDensity, view.getDensity());
+		// the default width stands in only until the map style is loaded
+		boolean styleLoaded = view.getApplication().getRendererRegistry().getCurrentSelectedRenderer() != null;
+		if (styleLoaded || Algorithms.isInt(widthKey)) {
+			cachedRouteLineWidth.put(widthKey, resultValue);
+		}
+		return resultValue;
+	}
+
+	/**
+	 * The width of the line for a width setting: a number of dp in [dpDensity], or a width of the map style.
+	 */
+	@Nullable
+	protected Float calculateWidthByKey(@NonNull RotatedTileBox tileBox, @NonNull String widthKey,
+			boolean nightMode, float dpDensity, float defaultDensity) {
+		Float resultValue = null;
 		if (!Algorithms.isEmpty(widthKey) && Algorithms.isInt(widthKey)) {
 			try {
 				int widthDp = Integer.parseInt(widthKey);
-				resultValue = (float) AndroidUtils.dpToPx(view.getApplication(), widthDp);
+				resultValue = (float) (int) (widthDp * dpDensity);
 			} catch (NumberFormatException e) {
 				log.error(e.getMessage(), e);
-				resultValue = DEFAULT_WIDTH_MULTIPLIER * view.getDensity();
+				resultValue = DEFAULT_WIDTH_MULTIPLIER * defaultDensity;
 			}
 		} else {
 			RenderingRulesStorage rrs = view.getApplication().getRendererRegistry().getCurrentSelectedRenderer();
 			if (rrs == null) {
-				return DEFAULT_WIDTH_MULTIPLIER * view.getDensity();
+				return DEFAULT_WIDTH_MULTIPLIER * defaultDensity;
 			}
 			RenderingRuleSearchRequest req = new RenderingRuleSearchRequest(rrs);
 			req.setBooleanFilter(rrs.PROPS.R_NIGHT_MODE, nightMode);
@@ -240,7 +268,6 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 				resultValue = rc.getComplexValue(req, req.ALL.R_STROKE_WIDTH);
 			}
 		}
-		cachedRouteLineWidth.put(widthKey, resultValue);
 		return resultValue;
 	}
 
@@ -258,6 +285,14 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 	}
 
 	protected void drawTurnArrow(Canvas canvas, Matrix matrix, float x, float y, float px, float py) {
+		drawTurnArrow(canvas, matrix, x, y, px, py, attrs.paint3.getStrokeWidth(), paintIconAction);
+	}
+
+	/**
+	 * Draws the head of a turn arrow whose line is {@code lineWidth} wide with {@code paint}.
+	 */
+	protected void drawTurnArrow(@NonNull Canvas canvas, @NonNull Matrix matrix, float x, float y, float px, float py,
+			float lineWidth, @NonNull Paint paint) {
 		double angleRad = Math.atan2(y - py, x - px);
 		double angle = (angleRad * 180 / Math.PI) + 90f;
 		double distSegment = Math.sqrt((y - py) * (y - py) + (x - px) * (x - px));
@@ -267,7 +302,7 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 
 		float pdx = x - px;
 		float pdy = y - py;
-		float scale = attrs.paint3.getStrokeWidth() / (actionArrow.getWidth() / 2.25f);
+		float scale = lineWidth / (actionArrow.getWidth() / 2.25f);
 		float scaledWidth = actionArrow.getWidth();
 		matrix.reset();
 		matrix.postTranslate(0, -actionArrow.getHeight() / 2f);
@@ -277,7 +312,7 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 			scaledWidth *= scale;
 		}
 		matrix.postTranslate(px + pdx - scaledWidth / 2f, py + pdy);
-		canvas.drawBitmap(actionArrow, matrix, paintIconAction);
+		canvas.drawBitmap(actionArrow, matrix, paint);
 	}
 
 	protected void drawIcon(Canvas canvas, Drawable drawable, int locationX, int locationY) {
