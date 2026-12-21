@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.*;
 import android.graphics.Paint.Style;
 import android.graphics.PointF;
-import android.hardware.GeomagneticField;
 import android.os.Handler;
 import android.os.Message;
 import android.util.Pair;
@@ -26,13 +25,8 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.render.OsmandDashPathEffect;
-import net.osmand.plus.settings.backend.OsmandSettings;
-import net.osmand.plus.settings.enums.DistanceByTapBearing;
 import net.osmand.plus.settings.enums.DistanceByTapTextSize;
-import net.osmand.plus.utils.HeightsResolverTask;
 import net.osmand.plus.utils.NativeUtilities;
-import net.osmand.plus.OsmAndTaskManager;
-import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
@@ -42,7 +36,6 @@ import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class DistanceRulerControlLayer extends OsmandMapLayer {
@@ -52,7 +45,6 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 	private static final long DELAY_BEFORE_DRAW = 50;
 	private static final int DISTANCE_TEXT_SIZE = 16;
 	private static final int LABEL_OFFSET = 20;
-	private static final String LABEL_SEPARATOR = " \u00B7 ";
 
 	private OsmandApplication app;
 
@@ -97,11 +89,7 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 
 	private StateChangedListener<DistanceByTapTextSize> textSizeListener;
 
-	// Elevation of the ruler ends resolved from the terrain files when the renderer has no heightmap for them
-	private LatLon resolvedHeightsFrom;
-	private LatLon resolvedHeightsTo;
-	private Double resolvedElevationDiff;
-	private boolean resolvingHeights;
+	private DistanceByTapLabelFormatter labelFormatter;
 	private boolean labelChanged;
 
 	public DistanceRulerControlLayer(@NonNull Context ctx) {
@@ -153,8 +141,17 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 				view.refreshMap();
 			}
 		};
+		labelFormatter = new DistanceByTapLabelFormatter(app, () -> {
+			labelChanged = true;
+			view.refreshMap();
+		});
 		addTextSizeListener();
 		updateTextSize();
+	}
+
+	@NonNull
+	private String getRulerText(@NonNull LatLon from, @NonNull LatLon to) {
+		return labelFormatter.getText(getMapRenderer(), from, to);
 	}
 
 	private void createBitmaps(@NonNull OsmandMapTileView view) {
@@ -307,83 +304,6 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 		drawFingerTouchIcon(canvas, x2, y2, nightMode);
 		drawTextOnCenterOfPath(canvas, path, text, x1 >= x2);
 		canvas.rotate(tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
-	}
-
-	/**
-	 * Distance, then optional bearing and elevation difference from {@code from} to {@code to}
-	 * (from my location to the tapped point, or from the first finger to the second one).
-	 */
-	@NonNull
-	private String getRulerText(@NonNull LatLon from, @NonNull LatLon to) {
-		OsmandSettings settings = app.getSettings();
-		StringBuilder text = new StringBuilder(OsmAndFormatter.getFormattedDistance((float) MapUtils.getDistance(from, to), app));
-
-		DistanceByTapBearing bearingType = settings.DISTANCE_BY_TAP_BEARING.get();
-		if (bearingType != DistanceByTapBearing.OFF) {
-			text.append(LABEL_SEPARATOR).append(OsmAndFormatter.getFormattedAzimuth(getBearing(from, to, bearingType), app));
-		}
-		if (settings.DISTANCE_BY_TAP_SHOW_ELEVATION.get()) {
-			Double diff = getElevationDifference(from, to);
-			if (diff != null) {
-				String sign = diff >= 0 ? "+" : "-";
-				text.append(LABEL_SEPARATOR).append(sign).append(OsmAndFormatter.getFormattedAlt(Math.abs(diff), app));
-			}
-		}
-		return text.toString();
-	}
-
-	private float getBearing(@NonNull LatLon from, @NonNull LatLon to, @NonNull DistanceByTapBearing bearingType) {
-		float[] results = new float[2];
-		Location.distanceBetween(from.getLatitude(), from.getLongitude(), to.getLatitude(), to.getLongitude(), results);
-		float bearing = results[1];
-		if (bearingType == DistanceByTapBearing.MAGNETIC) {
-			GeomagneticField field = new GeomagneticField((float) from.getLatitude(), (float) from.getLongitude(),
-					0, System.currentTimeMillis());
-			bearing -= field.getDeclination();
-		}
-		while (bearing < 0) {
-			bearing += 360;
-		}
-		while (bearing >= 360) {
-			bearing -= 360;
-		}
-		return bearing;
-	}
-
-	/**
-	 * Terrain height of {@code to} minus terrain height of {@code from}, in meters. Both ends use the terrain
-	 * (heightmap / SRTM data), not the GPS altitude, so the difference does not depend on the GPS error.
-	 * Returns null while the heights are being resolved or when there is no terrain data for them.
-	 */
-	@Nullable
-	private Double getElevationDifference(@NonNull LatLon from, @NonNull LatLon to) {
-		MapRendererView mapRenderer = getMapRenderer();
-		Double fromHeight = NativeUtilities.getAltitudeForLatLon(mapRenderer, from);
-		Double toHeight = NativeUtilities.getAltitudeForLatLon(mapRenderer, to);
-		if (fromHeight != null && toHeight != null) {
-			return toHeight - fromHeight;
-		}
-		if (from.equals(resolvedHeightsFrom) && to.equals(resolvedHeightsTo)) {
-			return resolvedElevationDiff;
-		}
-		if (!resolvingHeights) {
-			resolvingHeights = true;
-			HeightsResolverTask task = new HeightsResolverTask(Arrays.asList(from, to), heights -> {
-				resolvingHeights = false;
-				resolvedHeightsFrom = from;
-				resolvedHeightsTo = to;
-				resolvedElevationDiff = heights != null && heights.length == 2 && isValidHeight(heights[0]) && isValidHeight(heights[1])
-						? (double) (heights[1] - heights[0]) : null;
-				labelChanged = true;
-				view.refreshMap();
-			});
-			OsmAndTaskManager.executeTask(task);
-		}
-		return null;
-	}
-
-	private static boolean isValidHeight(float height) {
-		return !Float.isNaN(height) && height > NativeUtilities.MIN_ALTITUDE_VALUE;
 	}
 
 	private void drawTextOnCenterOfPath(Canvas canvas, Path path, String text, boolean rotate) {
