@@ -5528,4 +5528,6 @@
     <string name="plan_route_cut_from">Iseci od ove tačke</string>
     <string name="plan_route_cut">Iseci</string>
     <string name="plan_route_cut_hint">Dodirnite poslednju tačku da biste uklonili</string>
+    <string name="media_export_to_gpx">Izvoz u GPX</string>
+    <string name="media_locations_export_empty">Nijedna od izabranih datoteka nema lokaciju.</string>
 </resources>

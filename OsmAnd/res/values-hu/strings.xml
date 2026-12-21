@@ -5450,4 +5450,6 @@
     <string name="plan_route_cut_from">Vágás ennél a pontnál</string>
     <string name="plan_route_cut">Vágás</string>
     <string name="plan_route_cut_hint">Koppintson az utolsó pontra az eltávolításhoz</string>
+    <string name="media_export_to_gpx">Exportálás GPX-fájlba</string>
+    <string name="media_locations_export_empty">A kiválasztott fájlok egyikének sincs helyszíne.</string>
 </resources>

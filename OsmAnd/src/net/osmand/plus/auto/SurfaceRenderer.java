@@ -27,6 +27,7 @@ import net.osmand.core.android.AtlasMapRendererView;
 import net.osmand.core.android.MapRendererContext;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.core.android.MapRendererView.MapRendererViewListener;
+import net.osmand.core.jni.AreaI;
 import net.osmand.core.jni.ZoomLevel;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.AppInitEvents;
@@ -41,6 +42,8 @@ import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.OsmandMapTileView.ElevationListener;
 import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * A very simple implementation of a renderer for the app's background surface.
@@ -59,6 +62,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 	private final CarSurfaceView surfaceView;
 	private OsmandMapTileView mapView;
 	private final Handler handler;
+	private final AtomicReference<AreaI> pendingViewport = new AtomicReference<>();
 
 	@Nullable
 	private AtlasMapRendererView offscreenMapRendererView;
@@ -73,19 +77,11 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 	private Rect stableArea;
 
 	private float cachedRatioY = 0f;
-	private float cachedRatioX = 0f;
 	private float cachedDefaultRatioY = 0f;
-	private Rect cachedVisibleArea;
 
 	private boolean darkMode;
 
 	private SurfaceRendererCallback callback;
-
-	private static final float surfaceWidthMultiply = 0.5f;
-	private int surfaceAdditionalWidth = 0;
-	// Ratios are calculated dynamically using surfaceWidthMultiply
-	private float minRatio = 0.5f;
-	private float maxRatio = 0.5f;
 
 	public void setCallback(@Nullable SurfaceRendererCallback callback) {
 		this.callback = callback;
@@ -96,20 +92,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		void onElevationChanging(float angle);
 	}
 
-	private void setupSurfaceView(@NonNull SurfaceContainer surfaceContainer) {
-		if (getApp().useOpenGlRenderer()) {
-			surfaceAdditionalWidth = (int) ((float) surfaceContainer.getWidth() * surfaceWidthMultiply);
-		}
-
-		surfaceView.setSurfaceParams(surfaceContainer.getWidth() + surfaceAdditionalWidth,
-				surfaceContainer.getHeight(), surfaceContainer.getDpi());
-
-		minRatio = (1f - surfaceWidthMultiply) / 2.0f;
-		maxRatio = 1f - (1f - surfaceWidthMultiply) / 2.0f;
-	}
-
 	private void changeVisibleArea(@NonNull Rect visibleArea) {
-		cachedVisibleArea = visibleArea;
 		Log.i(TAG, "Visible area changed " + surface + ". stableArea: "
 				+ stableArea + " visibleArea:" + visibleArea);
 		SurfaceRenderer.this.visibleArea = visibleArea;
@@ -121,21 +104,11 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 			int containerHeight = surfaceContainer.getHeight();
 
 			int centerX = visibleArea.centerX();
-			cachedRatioX = (float) centerX / containerWidth;
-
-			float cameraCenterShiftX = 0.5f;
 			if (offscreenMapRendererView != null) {
-				float dRatio = 0.5f + (1.0f - surfaceWidthMultiply) * (((1.0f - maxRatio) + minRatio) * 0.5f);
-
-				if (cachedRatioX < minRatio) {
-					cameraCenterShiftX = 0.5f - (minRatio - cachedRatioX) * dRatio;
-					cachedRatioX = minRatio;
-				} else if (cachedRatioX > maxRatio) {
-					cameraCenterShiftX = 0.5f + (cachedRatioX - maxRatio) * dRatio;
-					cachedRatioX = maxRatio;
-				}
-			} else {
-				cameraCenterShiftX = cachedRatioX;
+				// Center the 3D vanishing point on the visible map. Extend only the GL viewport
+				// to cover both edges of the surface, keeping the bitmap at the host's size.
+				int halfWidth = Math.max(centerX, containerWidth - centerX);
+				pendingViewport.set(new AreaI(0, centerX - halfWidth, containerHeight, centerX + halfWidth));
 			}
 
 			float ratioY = cachedRatioY;
@@ -146,7 +119,8 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 				cachedRatioY = ratioY;
 				cachedDefaultRatioY = defaultRatioY;
 			}
-			displayPositionManager.setCustomMapRatio(cameraCenterShiftX, ratioY);
+			displayPositionManager.setCustomMapRatio((float) centerX / containerWidth, ratioY);
+			mapView.refreshMap();
 		}
 		renderFrame();
 	}
@@ -162,10 +136,10 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 				SurfaceRenderer.this.surfaceContainer = surfaceContainer;
 				surface = surfaceContainer.getSurface();
-				setupSurfaceView(surfaceContainer);
+				surfaceView.setSurfaceParams(surfaceContainer.getWidth(), surfaceContainer.getHeight(), surfaceContainer.getDpi());
 
-				if (cachedVisibleArea != null) {
-					changeVisibleArea(cachedVisibleArea);
+				if (visibleArea != null) {
+					changeVisibleArea(visibleArea);
 				}
 
 				darkMode = isNightMode();
@@ -198,6 +172,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		public void onSurfaceDestroyed(@NonNull SurfaceContainer surfaceContainer) {
 			synchronized (SurfaceRenderer.this) {
 				Log.i(TAG, "Surface destroyed");
+				pendingViewport.set(null);
 				if (surface != null) {
 					surface.release();
 					surface = null;
@@ -283,6 +258,11 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	@Override
 	public void onUpdateFrame(MapRendererView mapRendererView) {
+		// Apply once after surface initialization, which resets the viewport in the core.
+		AreaI viewport = pendingViewport.get();
+		if (viewport != null && pendingViewport.compareAndSet(viewport, null)) {
+			mapRendererView.setViewport(viewport, false);
+		}
 	}
 
 	/**
@@ -438,10 +418,6 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 						NativeCoreContext.setMapRendererContext(getApp(), surfaceView.getDensity());
 						mapRendererContext = NativeCoreContext.getMapRendererContext();
 						if (mapRendererContext != null) {
-							if (surfaceContainer != null) {
-								setupSurfaceView(surfaceContainer);
-							}
-
 							offscreenMapRendererView = new AtlasMapRendererView(carContext);
 
 							boolean enableMSAA = getApp().getSettings().ENABLE_MSAA.get();
@@ -468,8 +444,8 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 							offscreenMapRendererView.addListener(this);
 							mapView.getAnimatedDraggingThread().toggleAnimations();
 
-							if (cachedVisibleArea != null) {
-								changeVisibleArea(cachedVisibleArea);
+							if (visibleArea != null) {
+								changeVisibleArea(visibleArea);
 							}
 						}
 					}
@@ -496,6 +472,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	public synchronized void stopOffscreenRenderer() {
 		Log.i(TAG, "stopOffscreenRenderer");
+		pendingViewport.set(null);
 		if (offscreenMapRendererView != null) {
 			if (mapView != null) {
 				mapView.removeElevationListener(this);
@@ -563,11 +540,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 			darkMode = newDarkMode;
 			drawSettings = new DrawSettings(newDarkMode, updateVectorRendering);
 			if (offscreenMapRendererView != null) {
-				float leftOffset = 0.0f;
-				if (surfaceAdditionalWidth != 0) {
-					leftOffset = -surfaceAdditionalWidth * ((maxRatio - cachedRatioX) / (maxRatio - minRatio));
-				}
-				canvas.drawBitmap(offscreenMapRendererView.getBitmap(), leftOffset, 0, null);
+				canvas.drawBitmap(offscreenMapRendererView.getBitmap(), 0, 0, null);
 			}
 			mapView.drawOverMap(canvas, tileBox, drawSettings);
 			SurfaceRendererCallback callback = this.callback;
@@ -593,17 +566,9 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		return visibleArea != null ? visibleArea.width() : 0f;
 	}
 
-	public int getSurfaceAdditionalWidth() {
-		return surfaceAdditionalWidth;
-	}
-
 	private boolean isNightMode() {
 		OsmandApplication app = (OsmandApplication) carContext.getApplicationContext();
 		return app.getDaynightHelper().isNightModeForCar(carContext);
-	}
-
-	public float getCachedRatioX() {
-		return cachedRatioX;
 	}
 
 	public float getCachedRatioY() {
