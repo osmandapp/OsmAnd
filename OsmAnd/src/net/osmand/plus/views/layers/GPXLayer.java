@@ -719,8 +719,9 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 					GpxAdditionalIconsProvider additionalIconsProvider = new GpxAdditionalIconsProvider(getPointsOrder() - selectedGPXFiles.size() - 800, tileBox.getDensity(),
 							startFinishPoints, startFinishExtraIds, splitLabels,
 							NativeUtilities.createSkImageFromBitmap(startPointImage),
-							NativeUtilities.createSkImageFromBitmap(finishPointImage),
-							NativeUtilities.createSkImageFromBitmap(startAndFinishImage),
+							isShowFinish(selectedGpxFile) ? NativeUtilities.createSkImageFromBitmap(finishPointImage) : SwigUtilities.nullSkImage(),
+							// without a finish, the start icon also stands where the track ends overlap
+							NativeUtilities.createSkImageFromBitmap(isShowFinish(selectedGpxFile) ? startAndFinishImage : startPointImage),
 							startFinishHeights,
 							track3DStyle.getExaggeration());
 					mapRenderer.addSymbolsProvider(additionalIconsProvider);
@@ -929,12 +930,16 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 						if (segment.getPoints().size() >= 2) {
 							WptPt start = segment.getPoints().get(0);
 							WptPt end = segment.getPoints().get(segment.getPoints().size() - 1);
-							drawStartEndPoints(canvas, tileBox, start, selectedGpxFile.isShowCurrentTrack() ? null : end);
+							drawStartEndPoints(canvas, tileBox, start, isShowFinish(selectedGpxFile) ? end : null);
 						}
 					}
 				}
 			}
 		}
+	}
+
+	private boolean isShowFinish(@NonNull SelectedGpxFile selectedGpxFile) {
+		return !selectedGpxFile.isShowCurrentTrack();
 	}
 
 	private void drawStartEndPoints(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox, @Nullable WptPt start, @Nullable WptPt end) {
