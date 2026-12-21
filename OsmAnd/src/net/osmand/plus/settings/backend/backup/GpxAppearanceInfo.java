@@ -184,7 +184,7 @@ public class GpxAppearanceInfo {
 		writeValidDouble(json, TAG_MIN_FILTER_SPEED, minFilterSpeed);
 		writeValidDouble(json, TAG_MAX_FILTER_SPEED, maxFilterSpeed);
 		writeValidDouble(json, TAG_MIN_FILTER_ALTITUDE, minFilterAltitude);
-		writeValidDouble(json, TAG_MAX_FILTER_ALTITUDE, maxFilterSpeed);
+		writeValidDouble(json, TAG_MAX_FILTER_ALTITUDE, maxFilterAltitude);
 		writeValidDouble(json, TAG_MAX_FILTER_HDOP, maxFilterHdop);
 	}
 
@@ -281,9 +281,9 @@ public class GpxAppearanceInfo {
 		}
 		if (json.has(TAG_MAX_FILTER_ALTITUDE)) {
 			maxFilterAltitude = json.optDouble(TAG_MAX_FILTER_ALTITUDE);
-			if (json.has(TAG_MAX_FILTER_HDOP)) {
-				maxFilterHdop = json.optDouble(TAG_MAX_FILTER_HDOP);
-			}
+		}
+		if (json.has(TAG_MAX_FILTER_HDOP)) {
+			maxFilterHdop = json.optDouble(TAG_MAX_FILTER_HDOP);
 		}
 	}
 
