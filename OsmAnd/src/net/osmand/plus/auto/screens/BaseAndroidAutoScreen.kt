@@ -19,7 +19,6 @@ import net.osmand.search.core.SearchResult
 import net.osmand.util.Algorithms
 import kotlin.math.max
 import kotlin.math.min
-import net.osmand.data.RotatedTileBox
 
 abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext),
 	DefaultLifecycleObserver {
@@ -135,10 +134,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		app.carNavigationSession?.navigationCarSurface?.let { surfaceRenderer ->
 			if (!mapRect.hasInitialState()) {
 				val mapView = app.osmandMap.mapView
-				val tb = RotatedTileBox(mapView.rotatedTileBox)
-				val surfaceAdditionalWidth = surfaceRenderer.surfaceAdditionalWidth
-				val adjustedPixWidth = tb.pixWidth - surfaceAdditionalWidth
-				tb.setPixelDimensions(adjustedPixWidth, tb.pixHeight, surfaceRenderer.cachedRatioX, surfaceRenderer.cachedRatioY)
+				val tb = mapView.rotatedTileBox
 				tb.rotate = 0f;
 				tb.setZoomAndAnimation(tb.zoom, 0.0, 0.0);
 //				tb.mapDensity = surfaceRenderer.density.toDouble() * app.settings.MAP_DENSITY.get();
