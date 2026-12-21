@@ -77,9 +77,22 @@ public class ConfigureWidgetsCard extends MapBaseCard {
 		setupWidgetGroupView(view.findViewById(R.id.top_panel), widgets, TOP, appMode);
 		setupWidgetGroupView(view.findViewById(R.id.bottom_panel), widgets, BOTTOM, appMode);
 
-		boolean useSeparateLayouts = settings.USE_SEPARATE_LAYOUTS.get();
+		boolean car = layoutMode != null && layoutMode.isCar();
+		boolean useSeparateLayouts = settings.USE_SEPARATE_LAYOUTS.get() && !car;
 		setupAppearanceButton(appMode, useSeparateLayouts);
 		setupPanelsLayout(view.findViewById(R.id.panels_layout), useSeparateLayouts);
+		if (car) {
+			setupCarPanels();
+		}
+	}
+
+	// Android Auto shows only the right panel, as one column next to the map
+	private void setupCarPanels() {
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.left_panel), false);
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.top_panel), false);
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.bottom_panel), false);
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.appearance_button), false);
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.right_panel).findViewById(R.id.short_divider), false);
 	}
 
 	private void setupWidgetGroupView(@NonNull View view, @NonNull List<MapWidgetInfo> widgets,

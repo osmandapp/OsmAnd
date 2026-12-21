@@ -128,6 +128,7 @@ class PanelAppearanceSettings internal constructor(
 	private val basePreferences = createLayoutPreferences(null)
 	private val portraitPreferences = createLayoutPreferences(ScreenLayoutMode.PORTRAIT)
 	private val landscapePreferences = createLayoutPreferences(ScreenLayoutMode.LANDSCAPE)
+	private val carPreferences = createLayoutPreferences(ScreenLayoutMode.CAR)
 
 	private fun createLayoutPreferences(layoutMode: ScreenLayoutMode?): LayoutPreferences = LayoutPreferences(
 		settings.getLayoutPreference(sizeMode, layoutMode),
@@ -146,6 +147,7 @@ class PanelAppearanceSettings internal constructor(
 	private fun getLayoutPreferences(layoutMode: ScreenLayoutMode?): LayoutPreferences = when (layoutMode) {
 		ScreenLayoutMode.PORTRAIT -> portraitPreferences
 		ScreenLayoutMode.LANDSCAPE -> landscapePreferences
+		ScreenLayoutMode.CAR -> carPreferences
 		null -> basePreferences
 	}
 
@@ -242,12 +244,14 @@ class PanelAppearanceSettings internal constructor(
 		basePreferences.addListener(listener)
 		portraitPreferences.addListener(listener)
 		landscapePreferences.addListener(listener)
+		carPreferences.addListener(listener)
 	}
 
 	internal fun removeListener(listener: StateChangedListener<Any?>) {
 		basePreferences.removeListener(listener)
 		portraitPreferences.removeListener(listener)
 		landscapePreferences.removeListener(listener)
+		carPreferences.removeListener(listener)
 	}
 
 	@Suppress("UNCHECKED_CAST")

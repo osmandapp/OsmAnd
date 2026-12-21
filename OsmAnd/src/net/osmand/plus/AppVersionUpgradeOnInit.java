@@ -1099,19 +1099,19 @@ public class AppVersionUpgradeOnInit {
 		for (ApplicationMode appMode : ApplicationMode.allPossibleValues()) {
 			if (originalMapControls.isSetForMode(appMode)) {
 				String value = originalMapControls.getModeValue(appMode);
-				for (ScreenLayoutMode layoutMode : ScreenLayoutMode.values()) {
+				for (ScreenLayoutMode layoutMode : ScreenLayoutMode.PHONE_MODES) {
 					settings.getMapInfoControls(layoutMode).setModeValue(appMode, value);
 				}
 			}
 			if (originalCustomWidgetsKeys.isSetForMode(appMode)) {
 				String value = originalCustomWidgetsKeys.getModeValue(appMode);
-				for (ScreenLayoutMode layoutMode : ScreenLayoutMode.values()) {
+				for (ScreenLayoutMode layoutMode : ScreenLayoutMode.PHONE_MODES) {
 					settings.getCustomWidgetsKeys(layoutMode).setModeValue(appMode, value);
 				}
 			}
 			if (originalTransparentPreference.isSetForMode(appMode)) {
 				Boolean value = originalTransparentPreference.getModeValue(appMode);
-				for (ScreenLayoutMode layoutMode : ScreenLayoutMode.values()) {
+				for (ScreenLayoutMode layoutMode : ScreenLayoutMode.PHONE_MODES) {
 					settings.getTransparentMapThemePreference(layoutMode).setModeValue(appMode, value);
 				}
 			}
@@ -1120,7 +1120,7 @@ public class AppVersionUpgradeOnInit {
 
 	private void migrateTransparentWidgetsToPanelsAppearance() {
 		OsmandSettings settings = app.getSettings();
-		List<ScreenLayoutMode> layoutModes = new ArrayList<>(Arrays.asList(ScreenLayoutMode.values()));
+		List<ScreenLayoutMode> layoutModes = new ArrayList<>(Arrays.asList(ScreenLayoutMode.PHONE_MODES));
 		layoutModes.add(null);
 
 		for (ApplicationMode appMode : ApplicationMode.allPossibleValues()) {
@@ -1238,7 +1238,7 @@ public class AppVersionUpgradeOnInit {
 			for (ApplicationMode appMode : ApplicationMode.allPossibleValues()) {
 				if (originalPreference.isSetForMode(appMode)) {
 					String value = originalPreference.getModeValue(appMode);
-					for (ScreenLayoutMode layoutMode : ScreenLayoutMode.values()) {
+					for (ScreenLayoutMode layoutMode : ScreenLayoutMode.PHONE_MODES) {
 						ListStringPreference preference = panel.getOrderPreference(settings, layoutMode);
 						if (!preference.isSetForMode(appMode)) {
 							preference.setModeValue(appMode, value);

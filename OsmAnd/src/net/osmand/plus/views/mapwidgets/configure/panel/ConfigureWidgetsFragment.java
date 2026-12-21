@@ -395,7 +395,7 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 				bottomButtonsShadow.setTranslationY(0f);
 			}
 		} else {
-			tabLayout.setVisibility(View.VISIBLE);
+			AndroidUiHelper.updateVisibility(tabLayout, getPanels().size() > 1);
 
 			params.setScrollFlags(AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL | AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS);
 			tabLayout.setClickable(true);
@@ -495,12 +495,13 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 	}
 
 	private void setupTabLayout() {
-		WidgetsTabAdapter widgetsTabAdapter = new WidgetsTabAdapter(this);
+		List<WidgetsPanel> panels = getPanels();
+		WidgetsTabAdapter widgetsTabAdapter = new WidgetsTabAdapter(this, panels);
 		viewPager.setAdapter(widgetsTabAdapter);
 		viewPager.registerOnPageChangeCallback(new OnPageChangeCallback() {
 			@Override
 			public void onPageSelected(int position) {
-				selectedPanel = WidgetsPanel.values()[position];
+				selectedPanel = panels.get(position);
 				updateToolbarName();
 			}
 		});
@@ -530,7 +531,6 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 
 		});
 
-		List<WidgetsPanel> panels = Arrays.asList(WidgetsPanel.values());
 		for (int i = 0; i < tabLayout.getTabCount(); i++) {
 			Tab tab = tabLayout.getTabAt(i);
 			WidgetsPanel panel = panels.get(i);
@@ -547,6 +547,17 @@ public class ConfigureWidgetsFragment extends BaseFullScreenFragment implements 
 			Tab tab = tabLayout.getTabAt(position);
 			setupTabIconColor(tab, profileColor);
 		}
+	}
+
+	/**
+	 * Android Auto shows only the right panel.
+	 */
+	@NonNull
+	private List<WidgetsPanel> getPanels() {
+		if (layoutMode != null && layoutMode.isCar()) {
+			return Collections.singletonList(WidgetsPanel.RIGHT);
+		}
+		return Arrays.asList(WidgetsPanel.values());
 	}
 
 	public void setupTabIconColor(@Nullable Tab tab, int color) {

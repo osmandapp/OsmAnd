@@ -447,7 +447,7 @@ public class SearchWidgetsFragment extends BaseFullScreenFragment implements Sea
 
 	@Nullable
 	private ScreenLayoutMode getScreenLayoutMode() {
-		Fragment fragment = getParentFragment();
+		Fragment fragment = getTargetFragment();
 		if (fragment instanceof ConfigureWidgetsFragment configureFragment) {
 			return configureFragment.getScreenLayoutMode();
 		}

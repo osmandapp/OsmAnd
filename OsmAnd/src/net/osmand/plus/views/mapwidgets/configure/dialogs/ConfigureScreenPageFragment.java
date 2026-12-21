@@ -79,13 +79,19 @@ public class ConfigureScreenPageFragment extends BaseOsmAndFragment implements Q
 		cards.clear();
 		cardsContainer.removeAllViews();
 
-		if (!settings.MAP_SCREEN_LAYOUT_CARD_DISMISSED.get() && !settings.USE_SEPARATE_LAYOUTS.get()) {
+		boolean car = layoutMode != null && layoutMode.isCar();
+		if (!car && !settings.MAP_SCREEN_LAYOUT_CARD_DISMISSED.get() && !settings.USE_SEPARATE_LAYOUTS.get()) {
 			inflate(R.layout.list_item_divider, cardsContainer);
 			addCard(cardsContainer, new MapScreenLayoutCard(activity));
 		}
 
 		inflate(R.layout.list_item_divider, cardsContainer);
 		addCard(cardsContainer, new ConfigureWidgetsCard(activity, layoutMode));
+
+		if (car) {
+			inflate(R.layout.card_bottom_divider, cardsContainer);
+			return;
+		}
 
 		inflate(R.layout.list_item_divider, cardsContainer);
 		addCard(cardsContainer, new ConfigureButtonsCard(activity));

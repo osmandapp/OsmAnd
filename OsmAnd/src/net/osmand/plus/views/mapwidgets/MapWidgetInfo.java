@@ -31,6 +31,8 @@ import java.util.List;
 public abstract class MapWidgetInfo implements Comparable<MapWidgetInfo> {
 
 	public static final String DELIMITER = "__";
+	// Stored in a layout's visibility list: widgets that are not listed stay hidden instead of using their defaults
+	public static final String NO_DEFAULT_WIDGETS = "no_default_widgets";
 	public static final int INVALID_ID = 0;
 
 	public final String key;
@@ -190,7 +192,7 @@ public abstract class MapWidgetInfo implements Comparable<MapWidgetInfo> {
 	                                           @NonNull ApplicationMode appMode, @NonNull List<String> widgetsVisibility) {
 		if (widgetsVisibility.contains(key) || widgetsVisibility.contains(collapsedKey)) {
 			return true;
-		} else if (widgetsVisibility.contains(hiddenKey)) {
+		} else if (widgetsVisibility.contains(hiddenKey) || widgetsVisibility.contains(NO_DEFAULT_WIDGETS)) {
 			return false;
 		}
 		return WidgetsAvailabilityHelper.isWidgetVisibleByDefault(app, key, appMode);

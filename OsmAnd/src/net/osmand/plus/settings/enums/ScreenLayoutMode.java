@@ -15,7 +15,10 @@ import net.osmand.plus.utils.AndroidUtils;
 public enum ScreenLayoutMode {
 
 	PORTRAIT(R.string.map_orientation_portrait),
-	LANDSCAPE(R.string.map_orientation_landscape);
+	LANDSCAPE(R.string.map_orientation_landscape),
+	CAR(R.string.shared_string_android_auto);
+
+	public static final ScreenLayoutMode[] PHONE_MODES = {PORTRAIT, LANDSCAPE};
 
 	@StringRes
 	private final int nameId;
@@ -40,5 +43,9 @@ public enum ScreenLayoutMode {
 
 	public boolean isPortrait() {
 		return this == PORTRAIT;
+	}
+
+	public boolean isCar() {
+		return this == CAR;
 	}
 }

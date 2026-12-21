@@ -50,6 +50,7 @@ import net.osmand.plus.widgets.popup.PopUpMenuDisplayData;
 import net.osmand.plus.widgets.popup.PopUpMenuItem;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class ConfigureScreenFragment extends BaseFullScreenFragment implements ConfirmationDialogListener,
@@ -214,8 +215,10 @@ public class ConfigureScreenFragment extends BaseFullScreenFragment implements C
 		viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
 			@Override
 			public void onPageSelected(int position) {
-				boolean separate = settings.USE_SEPARATE_LAYOUTS.get();
-				setLayoutMode(separate ? ScreenLayoutMode.values()[position] : null);
+				List<ScreenLayoutMode> layoutModes = getLayoutModes();
+				if (position < layoutModes.size()) {
+					setLayoutMode(layoutModes.get(position));
+				}
 			}
 		});
 		updateTabsAndPager();
@@ -225,22 +228,41 @@ public class ConfigureScreenFragment extends BaseFullScreenFragment implements C
 		if (tabLayoutMediator != null) {
 			tabLayoutMediator.detach();
 		}
-
-		boolean separate = settings.USE_SEPARATE_LAYOUTS.get();
-		AndroidUiHelper.updateVisibility(tabLayout, separate);
-
-		adapter.notifyDataSetChanged();
-
-		if (separate) {
-			tabLayoutMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) ->
-					tab.setText(ScreenLayoutMode.values()[position].toHumanString(app))
-			);
-			tabLayoutMediator.attach();
-
-			if (layoutMode[0] != null) {
-				viewPager.setCurrentItem(layoutMode[0].ordinal(), false);
-			}
+		List<ScreenLayoutMode> layoutModes = getLayoutModes();
+		if (!layoutModes.contains(layoutMode[0])) {
+			setLayoutMode(layoutModes.get(0));
 		}
+		boolean showTabs = layoutModes.size() > 1;
+		AndroidUiHelper.updateVisibility(tabLayout, showTabs);
+
+		adapter.setLayoutModes(layoutModes);
+
+		if (showTabs) {
+			tabLayoutMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
+				ScreenLayoutMode mode = layoutModes.get(position);
+				tab.setText(mode != null ? mode.toHumanString(app) : getString(R.string.phone));
+			});
+			tabLayoutMediator.attach();
+		}
+		viewPager.setCurrentItem(layoutModes.indexOf(layoutMode[0]), false);
+	}
+
+	/**
+	 * Portrait and landscape tabs when the phone layouts are separate, one phone tab otherwise
+	 * (null layout), and an Android Auto tab for car profiles.
+	 */
+	@NonNull
+	private List<ScreenLayoutMode> getLayoutModes() {
+		List<ScreenLayoutMode> layoutModes = new ArrayList<>();
+		if (settings.USE_SEPARATE_LAYOUTS.get()) {
+			layoutModes.addAll(Arrays.asList(ScreenLayoutMode.PHONE_MODES));
+		} else {
+			layoutModes.add(null);
+		}
+		if (appMode.isAppModeDerivedFromCar()) {
+			layoutModes.add(ScreenLayoutMode.CAR);
+		}
+		return layoutModes;
 	}
 
 	@Override

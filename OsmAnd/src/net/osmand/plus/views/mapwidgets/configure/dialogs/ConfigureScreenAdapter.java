@@ -1,44 +1,58 @@
 package net.osmand.plus.views.mapwidgets.configure.dialogs;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 
-import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
-import net.osmand.plus.utils.AndroidUtils;
+
+import java.util.ArrayList;
+import java.util.List;
 
 class ConfigureScreenAdapter extends FragmentStateAdapter {
 
-	private final OsmandSettings settings;
+	private static final long COMMON_LAYOUT_ID = -1;
+
+	private final List<ScreenLayoutMode> layoutModes = new ArrayList<>();
 
 	public ConfigureScreenAdapter(@NonNull Fragment fragment) {
 		super(fragment);
-		this.settings = AndroidUtils.getApp(fragment.requireContext()).getSettings();
+	}
+
+	public void setLayoutModes(@NonNull List<ScreenLayoutMode> layoutModes) {
+		this.layoutModes.clear();
+		this.layoutModes.addAll(layoutModes);
+		notifyDataSetChanged();
 	}
 
 	@NonNull
 	@Override
 	public Fragment createFragment(int position) {
-		ScreenLayoutMode layoutMode = settings.USE_SEPARATE_LAYOUTS.get() ? ScreenLayoutMode.values()[position] : null;
-		return ConfigureScreenPageFragment.newInstance(layoutMode);
+		return ConfigureScreenPageFragment.newInstance(layoutModes.get(position));
 	}
 
 	@Override
 	public int getItemCount() {
-		return settings.USE_SEPARATE_LAYOUTS.get() ? ScreenLayoutMode.values().length : 1;
+		return layoutModes.size();
 	}
 
 	@Override
 	public long getItemId(int position) {
-		return settings.USE_SEPARATE_LAYOUTS.get() ? ScreenLayoutMode.values()[position].ordinal() : -1;
+		return getLayoutId(layoutModes.get(position));
 	}
 
 	@Override
 	public boolean containsItem(long itemId) {
-		if (settings.USE_SEPARATE_LAYOUTS.get()) {
-			return itemId >= 0 && itemId < ScreenLayoutMode.values().length;
+		for (ScreenLayoutMode layoutMode : layoutModes) {
+			if (getLayoutId(layoutMode) == itemId) {
+				return true;
+			}
 		}
-		return itemId == -1;
+		return false;
+	}
+
+	private static long getLayoutId(@Nullable ScreenLayoutMode layoutMode) {
+		return layoutMode != null ? layoutMode.ordinal() : COMMON_LAYOUT_ID;
 	}
 }
