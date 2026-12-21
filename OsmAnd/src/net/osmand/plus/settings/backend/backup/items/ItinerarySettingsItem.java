@@ -7,6 +7,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
@@ -150,7 +151,7 @@ public class ItinerarySettingsItem extends CollectionSettingsItem<MapMarkersGrou
 
 	@Nullable
 	@Override
-	public SettingsItemReader<ItinerarySettingsItem> getReader() {
+	public SettingsItemReader<ItinerarySettingsItem> getReader(@NonNull SettingsContext settingsContext) {
 		return new SettingsItemReader<ItinerarySettingsItem>(this) {
 
 			@Override
@@ -175,7 +176,7 @@ public class ItinerarySettingsItem extends CollectionSettingsItem<MapMarkersGrou
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		GpxFile gpxFile = dataHelper.generateGpx(items, null);
 		return getGpxWriter(gpxFile);
 	}

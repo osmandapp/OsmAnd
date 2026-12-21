@@ -1,6 +1,7 @@
 package net.osmand.plus.mapcontextmenu;
 
 import android.graphics.drawable.Drawable;
+import android.view.View;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -75,4 +76,8 @@ public abstract class TitleButtonController {
 	}
 
 	public abstract void buttonPressed();
+
+	public void buttonPressed(@NonNull View view) {
+		buttonPressed();
+	}
 }

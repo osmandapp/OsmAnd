@@ -7,7 +7,6 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentManager;
 
 import net.osmand.plus.R;
-import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.MenuBottomSheetDialogFragment;
 import net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.SimpleBottomSheetItem;
@@ -23,8 +22,8 @@ public class ShareMenuFragment extends MenuBottomSheetDialogFragment {
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
-		if (savedInstanceState != null && getActivity() instanceof MapActivity) {
-			menu = ShareMenu.restoreMenu(savedInstanceState, (MapActivity) getActivity());
+		if (savedInstanceState != null) {
+			menu = ShareMenu.restoreMenu(savedInstanceState, requireActivity());
 		}
 	}
 

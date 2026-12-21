@@ -206,15 +206,18 @@ public class WaypointHelper {
 		}
 		LocationPointWrapper found = null;
 		AnnounceTimeDistances atd = getVoiceRouter().getAnnounceTimeDistances();
-		for (int type = 0; type < locationPoints.size(); type++) {
+		// setLocationPoints() may replace both lists between the reads, e.g. from the routing thread
+		List<List<LocationPointWrapper>> points = locationPoints;
+		TIntArrayList progress = pointsProgress;
+		for (int type = 0; type < points.size() && type < progress.size(); type++) {
 			if (type == ALARMS || type == TARGETS) {
 				continue;
 			}
-			int kIterator = pointsProgress.get(type);
-			List<LocationPointWrapper> lp = locationPoints.get(type);
+			int kIterator = progress.get(type);
+			List<LocationPointWrapper> lp = points.get(type);
 			while (kIterator < lp.size()) {
 				LocationPointWrapper lwp = lp.get(kIterator);
-				if (lp.get(kIterator).routeIndex < route.getCurrentRoute()) {
+				if (lwp.routeIndex < route.getCurrentRoute()) {
 					// skip
 				} else {
 					if (atd.isTurnStateActive(0,
@@ -404,13 +407,15 @@ public class WaypointHelper {
 	public void announceVisibleLocations() {
 		Location lastKnownLocation = app.getRoutingHelper().getLastProjection();
 		if (lastKnownLocation != null && app.getRoutingHelper().isFollowingMode()) {
-			for (int type = 0; type < locationPoints.size(); type++) {
+			List<List<LocationPointWrapper>> points = locationPoints;
+			TIntArrayList progress = pointsProgress;
+			for (int type = 0; type < points.size() && type < progress.size(); type++) {
 				int currentRoute = route.getCurrentRoute();
 				List<LocationPointWrapper> approachPoints = new ArrayList<>();
 				List<LocationPointWrapper> announcePoints = new ArrayList<>();
-				List<LocationPointWrapper> lp = locationPoints.get(type);
+				List<LocationPointWrapper> lp = points.get(type);
 				if (lp != null) {
-					int kIterator = pointsProgress.get(type);
+					int kIterator = progress.get(type);
 					while (kIterator < lp.size() && lp.get(kIterator).routeIndex < currentRoute) {
 						if (type == ALARMS) {
 							AlarmInfo alarm = (AlarmInfo) lp.get(kIterator).getPoint();
@@ -420,7 +425,7 @@ public class WaypointHelper {
 						}
 						kIterator++;
 					}
-					pointsProgress.set(type, kIterator);
+					progress.set(type, kIterator);
 
 					VoiceRouter voiceRouter = getVoiceRouter();
 					AnnounceTimeDistances atd = voiceRouter.getAnnounceTimeDistances();
@@ -438,10 +443,12 @@ public class WaypointHelper {
 									- lwp.getDeviationDistance());
 							Integer state = locationPointsStates.get(point);
 							if (state != null && state == ANNOUNCED_ONCE
+									&& announcePoints.size() < ANNOUNCE_POI_LIMIT
 									&& atd.isTurnStateActive(atdSpeed, d1, STATE_SHORT_PNT_APPROACH)) {
 								locationPointsStates.put(point, ANNOUNCED_DONE);
 								announcePoints.add(lwp);
 							} else if (type != ALARMS && (state == null || state == NOT_ANNOUNCED)
+									&& approachPoints.size() < APPROACH_POI_LIMIT
 									&& atd.isTurnStateActive(atdSpeed, d1, STATE_LONG_PNT_APPROACH)) {
 								locationPointsStates.put(point, ANNOUNCED_ONCE);
 								approachPoints.add(lwp);
@@ -490,7 +497,7 @@ public class WaypointHelper {
 										}
 									}
 								}
-								if (proceed) {
+								if (proceed && approachPoints.size() < APPROACH_POI_LIMIT) {
 									locationPointsStates.put(point, ANNOUNCED_ONCE);
 									approachPoints.add(lwp);
 								}
@@ -499,9 +506,6 @@ public class WaypointHelper {
 						kIterator++;
 					}
 					if (!announcePoints.isEmpty()) {
-						if (announcePoints.size() > ANNOUNCE_POI_LIMIT) {
-							announcePoints = announcePoints.subList(0, ANNOUNCE_POI_LIMIT);
-						}
 						if (type == WAYPOINTS) {
 							voiceRouter.announceWaypoint(announcePoints);
 						} else if (type == POI) {
@@ -513,9 +517,6 @@ public class WaypointHelper {
 						}
 					}
 					if (!approachPoints.isEmpty()) {
-						if (approachPoints.size() > APPROACH_POI_LIMIT) {
-							approachPoints = approachPoints.subList(0, APPROACH_POI_LIMIT);
-						}
 						if (type == WAYPOINTS) {
 							voiceRouter.approachWaypoint(lastKnownLocation, approachPoints);
 						} else if (type == POI) {

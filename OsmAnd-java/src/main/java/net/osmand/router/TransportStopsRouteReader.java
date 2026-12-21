@@ -227,7 +227,7 @@ public class TransportStopsRouteReader {
 		return new TransportRoute(route, finalList, allWays);
 	}
 
-	private List<TransportStop> findAndDeleteMinDistance(LatLon location, List<List<TransportStop>> mergedSegments,
+	List<TransportStop> findAndDeleteMinDistance(LatLon location, List<List<TransportStop>> mergedSegments,
 			boolean attachToBegin) {
 		int ind = attachToBegin ? 0 : mergedSegments.get(0).size() - 1;
 		double minDist = MapUtils.getDistance(mergedSegments.get(0).get(ind).getLocation(), location);
@@ -237,6 +237,7 @@ public class TransportStopsRouteReader {
 			double dist = MapUtils.getDistance(mergedSegments.get(i).get(ind).getLocation(), location);
 			if (dist < minDist) {
 				minInd = i;
+				minDist = dist;
 			}
 		}
 		return mergedSegments.remove(minInd);
@@ -250,7 +251,7 @@ public class TransportStopsRouteReader {
 		return w;
 	}
 
-	private List<List<TransportStop>> combineSegmentsOfSameRoute(LinkedList<List<TransportStop>> segments) {
+	List<List<TransportStop>> combineSegmentsOfSameRoute(LinkedList<List<TransportStop>> segments) {
 		LinkedList<List<TransportStop>> tempResultSegments = mergeSegments(segments, new LinkedList<List<TransportStop>>(), false);
 		return mergeSegments(tempResultSegments, new ArrayList<List<TransportStop>>(), true);
 	}
@@ -338,16 +339,14 @@ public class TransportStopsRouteReader {
 		// no common stops, so try to connect to the end or beginning
 		// beginning
 		boolean merged = false;
-		if (MapUtils.getDistance(firstSegment.get(0).getLocation(),
-				segmentToMerge.get(segmentToMerge.size() - 1).getLocation()) < MISSING_STOP_SEARCH_RADIUS 
+		if (holeDistance(segmentToMerge, firstSegment) < MISSING_STOP_SEARCH_RADIUS
 				&& firstSegment.get(0).isMissingStop() && segmentToMerge.get(segmentToMerge.size() - 1).isMissingStop()) {
 			firstSegment.remove(0);
 			for (int i = segmentToMerge.size() - 2; i >= 0; i--) {
 				firstSegment.add(0, segmentToMerge.get(i));
 			}
 			merged = true;
-		} else if (MapUtils.getDistance(firstSegment.get(firstSegment.size() - 1).getLocation(),
-				segmentToMerge.get(0).getLocation()) < MISSING_STOP_SEARCH_RADIUS
+		} else if (holeDistance(firstSegment, segmentToMerge) < MISSING_STOP_SEARCH_RADIUS
 				&& segmentToMerge.get(0).isMissingStop() && firstSegment.get(firstSegment.size() - 1).isMissingStop()) {
 			firstSegment.remove(firstSegment.size() - 1);
 			for (int i = 1; i < segmentToMerge.size(); i++) {
@@ -356,6 +355,19 @@ public class TransportStopsRouteReader {
 			merged = true;
 		}
 		return merged;
+	}
+
+	// Size of the hole between <..., A, MISSING> and <MISSING, B, ...>.
+	// The generator does not always put a missing stop at the map border: it may stand at the end of
+	// any piece of the route geometry, far from the border (#16569). The real stops A and B next to the
+	// hole are reliable, so the smaller of the two distances is used.
+	static double holeDistance(List<TransportStop> before, List<TransportStop> after) {
+		double missing = MapUtils.getDistance(before.get(before.size() - 1).getLocation(), after.get(0).getLocation());
+		if (before.size() < 2 || after.size() < 2) {
+			return missing;
+		}
+		double real = MapUtils.getDistance(before.get(before.size() - 2).getLocation(), after.get(1).getLocation());
+		return Math.min(missing, real);
 	}
 
 	private LinkedList<List<TransportStop>> parseRoutePartsToSegments(List<TransportRoute> routeParts) {

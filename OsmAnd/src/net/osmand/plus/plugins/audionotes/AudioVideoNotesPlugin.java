@@ -51,6 +51,7 @@ import net.osmand.plus.activities.TabActivity.TabItem;
 import net.osmand.plus.dashboard.tools.DashFragmentData;
 import net.osmand.plus.gallery.attached.helpers.AttachedMediaDataHelper;
 import net.osmand.plus.gallery.controller.GalleryGridController;
+import net.osmand.plus.gallery.library.MediaMapPoints;
 import net.osmand.plus.gallery.model.GalleryDisplayMode;
 import net.osmand.plus.gallery.model.GallerySortMode;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -146,6 +147,7 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 	public final CommonPreference<Integer> MEDIA_LIBRARY_SPAN_COUNT_LANDSCAPE;
 
 	private AudioNotesLayer audioNotesLayer;
+	private final MediaMapPoints mediaMapPoints;
 
 	@Nullable
 	private MapActivity mapActivity;
@@ -207,6 +209,7 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 		registerPreference(cameraRecorder.AV_PHOTO_PLAY_SOUND);
 
 		SHOW_RECORDINGS = registerBooleanPreference("show_recordings", true);
+		mediaMapPoints = new MediaMapPoints(app);
 
 		recordingsFileHelper = new RecordingsFileHelper(app);
 		registerPreference(recordingsFileHelper.AV_RECORDER_SPLIT);
@@ -267,6 +270,11 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 		}
 		audioNotesLayer = new AudioNotesLayer(context, this);
 		app.getOsmandMap().getMapView().addLayer(audioNotesLayer, 3.5f);
+	}
+
+	@NonNull
+	public MediaMapPoints getMediaMapPoints() {
+		return mediaMapPoints;
 	}
 
 	public CurrentRecording getCurrentRecording() {
@@ -353,10 +361,12 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 				mapView.refreshMap();
 			} else if (audioNotesLayer != null) {
 				mapView.removeLayer(audioNotesLayer);
+				mediaMapPoints.stop();
 				mapView.refreshMap();
 			}
 		} else if (audioNotesLayer != null) {
 			mapView.removeLayer(audioNotesLayer);
+			mediaMapPoints.stop();
 			mapView.refreshMap();
 			audioNotesLayer = null;
 		}

@@ -134,14 +134,18 @@ public abstract class MenuTitleController {
 			searchAddressStr = PointDescription.getSearchAddressStr(mapActivity);
 			addressNotFoundStr = PointDescription.getAddressNotFoundStr(mapActivity);
 
-			if (searchingAddress()) {
-				cancelSearchAddress();
-			}
-
 			acquireIcons();
 			acquireNameAndType();
 			if (needStreetName()) {
+				// a lookup left without requests is stopped and gives no address, so when the point stays
+				// the same, the new request has to join it before the previous one is cancelled
+				AddressLookupRequest previousRequest = addressLookupRequest;
 				acquireStreetName();
+				if (previousRequest != null) {
+					mapActivity.getApp().getGeocodingLookupService().cancel(previousRequest);
+				}
+			} else {
+				cancelSearchAddress();
 			}
 			if (needAsyncAmenityName()) {
 				acquireAsyncAmenityName();

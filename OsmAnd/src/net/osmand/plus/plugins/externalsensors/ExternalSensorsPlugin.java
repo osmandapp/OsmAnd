@@ -22,13 +22,13 @@ import com.github.mikephil.charting.charts.LineChart;
 
 import net.osmand.Location;
 import net.osmand.PlatformUtil;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.settings.backend.preferences.CommonPreferenceProvider;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.GpxTrackAnalysis.TrackPointsAnalyser;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
-import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.charts.GPXDataSetAxisType;
 import net.osmand.plus.charts.GPXDataSetType;
@@ -126,7 +126,7 @@ public class ExternalSensorsPlugin extends OsmandPlugin {
 
 	@Override
 	public boolean isLocked() {
-		return !Version.isPaidVersion(app);
+		return !InAppPurchaseUtils.isPaidVersion(app);
 	}
 
 	@Override

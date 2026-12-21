@@ -16,7 +16,6 @@ import net.osmand.data.BaseDetailsObject;
 import net.osmand.data.LatLon;
 import net.osmand.data.PointDescription;
 import net.osmand.plus.R;
-import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.MenuBottomSheetDialogFragment;
 import net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem;
@@ -31,6 +30,7 @@ import net.osmand.plus.download.DownloadIndexesThread;
 import net.osmand.plus.download.DownloadResources;
 import net.osmand.plus.download.DownloadValidationManager;
 import net.osmand.plus.download.IndexItem;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.MapLayers;
@@ -98,7 +98,7 @@ public class WikipediaArticleWikiLinkFragment extends MenuBottomSheetDialogFragm
 		items.add(new TitleDividerItem(ctx));
 		items.add(wikiLinkitem);
 
-		if (Version.isPaidVersion(app)) {
+		if (InAppPurchaseUtils.isPaidVersion(app)) {
 			Drawable osmandLiveIcon = getContentIcon(R.drawable.ic_action_wikipedia);
 			Drawable downloadIcon = getActiveIcon(R.drawable.ic_action_download);
 
