@@ -17,7 +17,6 @@ import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.slider.Slider;
 
-import net.osmand.core.jni.WeatherTileResourcesManager;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenFragment;
@@ -42,12 +41,9 @@ public class WeatherLayerFragment extends BaseFullScreenFragment {
 	private static final String WEATHER_BAND_KEY = "weather_band_key";
 	private static final int TRANSPARENCY_MIN = 0;
 	private static final int TRANSPARENCY_MAX = 100;
-	private static final int MAX_FORECAST_DAYS = 7;
-	private static final long MS_IN_DAY = 24 * 60 * 60 * 1000;
 
 	private WeatherBand weatherBand;
 	private WeatherHelper weatherHelper;
-	private boolean isSliderDragging = false;
 
 	@Override
 	protected boolean isUsedOnMap() {
@@ -138,43 +134,16 @@ public class WeatherLayerFragment extends BaseFullScreenFragment {
 			setupSliderValueIndicator(view, value);
 			slider.setValue(value);
 
-			slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
-				@Override
-				public void onStartTrackingTouch(@NonNull Slider slider) {
-					isSliderDragging = true;
-				}
-
-				@Override
-				public void onStopTrackingTouch(@NonNull Slider slider) {
-					isSliderDragging = false;
-					applyTransparency(view, slider.getValue(), true);
-				}
-			});
-
 			slider.addOnChangeListener((slider_, newValue, fromUser) -> {
 				if (fromUser) {
-					applyTransparency(view, newValue, !isSliderDragging);
+					alphaPref.set(newValue);
+					setupSliderValueIndicator(view, newValue);
 				}
 			});
 			int activeColor = settings.getApplicationMode().getProfileColor(nightMode);
 			UiUtilities.setupSlider(slider, nightMode, activeColor, false);
 		}
 		AndroidUiHelper.updateVisibility(view.findViewById(R.id.transparency_card), alphaPref != null);
-	}
-
-	private void applyTransparency(@NonNull View view, float newValue, boolean updateTiles) {
-		CommonPreference<Float> alphaPref = weatherBand.getAlphaPreference();
-		if (alphaPref != null) {
-			alphaPref.set(newValue);
-			setupSliderValueIndicator(view, newValue);
-			if (updateTiles) {
-				WeatherTileResourcesManager manager = weatherHelper.getWeatherResourcesManager();
-				if (manager != null) {
-					long now = System.currentTimeMillis();
-					manager.clearDbCache(now + MAX_FORECAST_DAYS * MS_IN_DAY);
-				}
-			}
-		}
 	}
 
 	private void setupSliderValueIndicator(@NonNull View view, float value) {
