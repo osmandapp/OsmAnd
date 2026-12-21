@@ -720,7 +720,8 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 							startFinishPoints, startFinishExtraIds, splitLabels,
 							NativeUtilities.createSkImageFromBitmap(startPointImage),
 							isShowFinish(selectedGpxFile) ? NativeUtilities.createSkImageFromBitmap(finishPointImage) : SwigUtilities.nullSkImage(),
-							NativeUtilities.createSkImageFromBitmap(startAndFinishImage),
+							// without a finish, the start icon also stands where the track ends overlap
+							NativeUtilities.createSkImageFromBitmap(isShowFinish(selectedGpxFile) ? startAndFinishImage : startPointImage),
 							startFinishHeights,
 							track3DStyle.getExaggeration());
 					mapRenderer.addSymbolsProvider(additionalIconsProvider);
