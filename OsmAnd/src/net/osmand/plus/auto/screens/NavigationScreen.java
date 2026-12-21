@@ -31,6 +31,7 @@ import androidx.lifecycle.LifecycleOwner;
 import net.osmand.data.ValueHolder;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.auto.CarWidgetsPanel;
 import net.osmand.plus.auto.NavigationListener;
 import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.auto.SurfaceRenderer;
@@ -78,6 +79,7 @@ public final class NavigationScreen extends BaseAndroidAutoScreen implements Sur
 
 	private final AlarmWidget alarmWidget;
 	private final SpeedometerWidget speedometerWidget;
+	private final CarWidgetsPanel widgetsPanel;
 	@DrawableRes
 	private int compassResId = R.drawable.ic_compass_niu;
 
@@ -94,6 +96,7 @@ public final class NavigationScreen extends BaseAndroidAutoScreen implements Sur
 		OsmandApplication app = getApp();
 		alarmWidget = new AlarmWidget(app, null);
 		speedometerWidget = new SpeedometerWidget(app, ThemeUsageContext.MAP);
+		widgetsPanel = new CarWidgetsPanel(app);
 		updateUse3DButton();
 		getLifecycle().addObserver(this);
 	}
@@ -111,6 +114,7 @@ public final class NavigationScreen extends BaseAndroidAutoScreen implements Sur
 			SurfaceRenderer surfaceRenderer = navigationSession.getNavigationCarSurface();
 			if (surfaceRenderer != null) {
 				surfaceRenderer.setCallback(this);
+				widgetsPanel.startRefresh(surfaceRenderer::renderFrame);
 			}
 		}
 	}
@@ -118,6 +122,7 @@ public final class NavigationScreen extends BaseAndroidAutoScreen implements Sur
 	@Override
 	public void onPause(@NonNull LifecycleOwner owner) {
 		super.onPause(owner);
+		widgetsPanel.stopRefresh();
 		NavigationSession navigationSession = getApp().getCarNavigationSession();
 		if (navigationSession != null) {
 			SurfaceRenderer surfaceRenderer = navigationSession.getNavigationCarSurface();
@@ -146,6 +151,9 @@ public final class NavigationScreen extends BaseAndroidAutoScreen implements Sur
 
 			Bitmap alarmBitmap = alarmWidget.getWidgetBitmap();
 			Bitmap speedometerBitmap = speedometerWidget.getWidgetBitmap();
+
+			int panelTop = visibleArea.top + 10 + (speedometerBitmap != null ? speedometerBitmap.getHeight() + 10 : 0);
+			widgetsPanel.draw(canvas, visibleArea, panelTop, visibleArea.right - 10, surfaceRenderer.getDensity(), drawSettings);
 
 			if (speedometerBitmap != null) {
 				canvas.drawBitmap(speedometerBitmap, visibleArea.right - speedometerBitmap.getWidth() - 10, visibleArea.top + 10, new Paint());
