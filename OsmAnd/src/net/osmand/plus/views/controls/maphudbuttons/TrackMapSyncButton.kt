@@ -16,7 +16,6 @@ import kotlin.math.roundToInt
 
 class TrackMapSyncButton : MapButton {
 
-	private var inSync = false
 	private var toolbarButton = false
 
 	constructor(context: Context) : super(context)
@@ -58,7 +57,6 @@ class TrackMapSyncButton : MapButton {
 	}
 
 	fun setInSync(inSync: Boolean) {
-		this.inSync = inSync
 		isSelected = inSync
 		update()
 	}
@@ -74,7 +72,7 @@ class TrackMapSyncButton : MapButton {
 	}
 
 	override fun updateColors(nightMode: Boolean) {
-		val iconColor = if (inSync) {
+		val iconColor = if (isSelected) {
 			ColorUtilities.getColor(context, R.color.color_myloc_distance)
 		} else {
 			ColorUtilities.getMapButtonIconColor(context, nightMode)

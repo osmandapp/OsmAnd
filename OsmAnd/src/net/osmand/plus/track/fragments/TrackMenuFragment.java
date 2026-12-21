@@ -155,7 +155,6 @@ import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxHelper;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
-import net.osmand.shared.gpx.GpxUtilities;
 import net.osmand.shared.gpx.RouteActivityHelper;
 import net.osmand.shared.gpx.primitives.Metadata;
 import net.osmand.shared.gpx.primitives.RouteActivity;
@@ -166,6 +165,7 @@ import net.osmand.util.MapUtils;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -185,6 +185,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public static final String RETURN_SCREEN_NAME = "return_screen_name";
 	public static final String CALLING_FRAGMENT_TAG = "calling_fragment_tag";
 	public static final String ADJUST_MAP_POSITION = "adjust_map_position";
+	private static final String SELECTED_POINTS_GROUP = "selected_points_group";
 
 	private TrackDisplayHelper displayHelper;
 	private GpxSelectionHelper gpxSelectionHelper;
@@ -202,6 +203,11 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private OverviewCard overviewCard;
 	private TrackPointsCard pointsCard;
 	private PointsGroupsCard groupsCard;
+
+	@Nullable
+	private String selectedGroupName;
+	private DisplayGroupsHolder groupsHolder;
+	private List<GpxDisplayGroup> groupsHolderSource;
 
 	private TextView headerTitle;
 	private ImageView headerIcon;
@@ -335,6 +341,9 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		updateLocationViewCache = UpdateLocationUtils.getUpdateLocationViewCache(activity);
 
 		toolbarHeightPx = getResources().getDimensionPixelSize(R.dimen.dashboard_map_toolbar);
+		if (savedInstanceState != null) {
+			selectedGroupName = savedInstanceState.getString(SELECTED_POINTS_GROUP);
+		}
 		if (selectedGpxFile == null && savedInstanceState != null) {
 			String path = savedInstanceState.getString(TRACK_FILE_NAME);
 			boolean showCurrentTrack = savedInstanceState.getBoolean(CURRENT_RECORDING);
@@ -342,9 +351,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			loadSelectedGpxFile(mapActivity, path, showCurrentTrack, result -> {
 				setSelectedGpxFile(result);
 				onSelectedGpxFileAvailable();
-				if (mapSync != null) {
-					mapSync.onTargetChanged();
-				}
+				onPointsChanged();
 				if (getView() != null) {
 					initContent(getView());
 				}
@@ -360,6 +367,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		}
 		TrackMapSyncStart start = adjustMapPosition ? TrackMapSyncStart.SYNC : TrackMapSyncStart.OFF;
 		mapSync = TrackScreenMapSync.attach(this, start, this::getMapSyncTarget, this::getTrackMenuCoveredRects);
+		mapSync.setOnSyncRequested(this::resetSelectedGroup);
 	}
 
 	private void onSelectedGpxFileAvailable() {
@@ -621,13 +629,42 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	}
 
 	private void addPointsGroupsCardToHeader() {
-		if (groupsCard != null) {
+		MapActivity mapActivity = requireMapActivity();
+		if (groupsCard != null && groupsCard.getMapActivity() == mapActivity) {
 			addCardViewToHeader(groupsCard);
 		} else {
-			MapActivity mapActivity = requireMapActivity();
 			groupsCard = new PointsGroupsCard(mapActivity, pointsCard.getGroups(), selectedGpxFile);
-			groupsCard.setListener(this);
+			groupsCard.setGroupSelectionListener(this::onPointsGroupSelected);
+			groupsCard.setSelectedGroupName(selectedGroupName);
 			headerContainer.addView(groupsCard.build(mapActivity));
+		}
+	}
+
+	private void applySelectedGroupToCards() {
+		MapActivity mapActivity = getMapActivity();
+		if (groupsCard != null && groupsCard.getMapActivity() == mapActivity) {
+			groupsCard.setSelectedGroupName(selectedGroupName);
+		}
+		if (pointsCard != null && pointsCard.getMapActivity() == mapActivity) {
+			pointsCard.setSelectedGroup(selectedGroupName);
+		}
+	}
+
+	private void resetSelectedGroup() {
+		if (selectedGroupName != null) {
+			selectedGroupName = null;
+			applySelectedGroupToCards();
+		}
+	}
+
+	private void onPointsChanged() {
+		groupsHolder = null;
+		if (displayHelper.getGpx() != null && selectedGroupName != null
+				&& getDisplayGroupsHolder().getBoundsByGroupName(selectedGroupName) == null) {
+			resetSelectedGroup();
+		}
+		if (mapSync != null) {
+			mapSync.onTargetChanged();
 		}
 	}
 
@@ -761,6 +798,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		if (mapActivity != null) {
 			gpxSelectionHelper.updateSelectedGpxFile(selectedGpxFile);
 			mapActivity.refreshMap();
+			onPointsChanged();
 			updateDisplayGroupsWidget();
 			updatePointGroupsCard();
 
@@ -795,12 +833,14 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			} else if (menuType == TrackMenuTab.OVERVIEW) {
 				setupOverviewCards(mapActivity, cardsContainer, shouldReattachCards);
 			} else if (menuType == TrackMenuTab.POINTS) {
-				if (shouldReattachCards && pointsCard != null && pointsCard.getView() != null) {
+				if (shouldReattachCards && pointsCard != null && pointsCard.getView() != null
+						&& pointsCard.getMapActivity() == mapActivity) {
 					reattachCard(cardsContainer, pointsCard);
 				} else {
 					pointsCard = new TrackPointsCard(mapActivity, displayHelper, selectedGpxFile);
 					pointsCard.setListener(this);
 					cardsContainer.addView(pointsCard.build(mapActivity));
+					pointsCard.setSelectedGroup(selectedGroupName);
 				}
 			}
 		}
@@ -962,10 +1002,10 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 	@Nullable
 	private KQuadRect getMapSyncTarget() {
-		if (menuType == TrackMenuTab.POINTS && pointsCard != null) {
-			GpxDisplayGroup group = pointsCard.getSelectedGroup();
-			if (group != null) {
-				return getPointsGroupRect(group);
+		if (menuType == TrackMenuTab.POINTS && selectedGroupName != null) {
+			KQuadRect groupRect = getDisplayGroupsHolder().getBoundsByGroupName(selectedGroupName);
+			if (groupRect != null) {
+				return groupRect;
 			}
 		}
 		GpxFile gpxFile = displayHelper.getGpxFileToDisplay();
@@ -1193,6 +1233,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			outState.putDouble(KEY_LATITUDE, latLon.getLatitude());
 			outState.putDouble(KEY_LONGITUDE, latLon.getLongitude());
 		}
+		outState.putString(SELECTED_POINTS_GROUP, selectedGroupName);
 		super.onSaveInstanceState(outState);
 	}
 
@@ -1254,7 +1295,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 				updateContent();
 				mapActivity.refreshMap();
 			} else if (buttonIndex == APPEARANCE_BUTTON_INDEX) {
-				TrackAppearanceFragment.showInstance(mapActivity, selectedGpxFile, this);
+				TrackAppearanceFragment.showInstance(mapActivity, selectedGpxFile, this, TrackMapSyncStart.CONTINUE);
 			} else if (buttonIndex == DIRECTIONS_BUTTON_INDEX) {
 				GpxFile gpxFileToDisplay = displayHelper.getGpxFileToDisplay();
 				if (gpxFileToDisplay != null) {
@@ -1376,33 +1417,23 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 					}
 				}
 			}
-		} else if (card instanceof PointsGroupsCard) {
-			PointsGroupsCard groupsCard = (PointsGroupsCard) card;
-			GpxDisplayGroup group = groupsCard.getSelectedGroup();
-			if (pointsCard != null) {
-				pointsCard.setSelectedGroup(group);
-				mapSync.onTargetChanged();
-			}
 		}
 	}
 
-	@Nullable
-	private KQuadRect getPointsGroupRect(@NonNull GpxDisplayGroup group) {
-		DisplayGroupsHolder groupsHolder = getDisplayGroupsHolder();
-		List<GpxDisplayItem> points = groupsHolder.getItemsByGroupName(group.getName());
-		if (points == null) {
-			return null;
-		}
-		KQuadRect pointsRect = new KQuadRect();
-		for (GpxDisplayItem point : points) {
-			GpxUtilities.INSTANCE.updateQR(pointsRect, point.locationStart, 0, 0);
-		}
-		return pointsRect;
+	private void onPointsGroupSelected(@Nullable String groupName) {
+		selectedGroupName = groupName;
+		applySelectedGroupToCards();
+		mapSync.onTargetChanged();
 	}
 
 	@NonNull
 	private DisplayGroupsHolder getDisplayGroupsHolder() {
-		return DisplayPointsGroupsHelper.getGroups(app, displayHelper.getPointsOriginalGroups(), null);
+		List<GpxDisplayGroup> sourceGroups = displayHelper.getPointsOriginalGroups();
+		if (groupsHolder == null || !sourceGroups.equals(groupsHolderSource)) {
+			groupsHolderSource = new ArrayList<>(sourceGroups);
+			groupsHolder = DisplayPointsGroupsHelper.getGroups(app, sourceGroups, null);
+		}
+		return groupsHolder;
 	}
 
 	public void updateToolbar(int y, boolean animated) {
@@ -1526,6 +1557,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 	@Override
 	public void updateContent() {
+		onPointsChanged();
 		if (overviewCard != null) {
 			overviewCard.updateContent();
 		}
@@ -1576,6 +1608,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public void onPointsDeleted() {
 		if (pointsCard != null) {
 			pointsCard.onPointsDeleted();
+		} else {
+			onPointsChanged();
 		}
 	}
 
@@ -1806,6 +1840,8 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		analysis = selectedGpxFile.getTrackSummaryAnalysisToDisplay(app);
 		if (getCardsContainer() != null) {
 			updateContent();
+		} else {
+			onPointsChanged();
 		}
 	}
 

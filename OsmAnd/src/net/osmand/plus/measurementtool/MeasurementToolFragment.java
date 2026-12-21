@@ -347,21 +347,22 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 			@Override
 			public void hideProgressBar() {
-				boolean wasVisible = progressBarVisible;
 				mainView.findViewById(R.id.snap_to_road_progress_bar).setVisibility(View.INVISIBLE);
 				progressBarVisible = false;
 				updateInfoView();
 				updateInfoViewAppearance();
 				recalculateHeightmapIfNeeded();
-				if (wasVisible) {
-					mapSync.onTargetChanged();
-				}
 			}
 
 			@Override
 			public void refresh() {
 				measurementLayer.refreshMap();
 				updateDistancePointsText();
+			}
+
+			@Override
+			public void onGeometryChanged() {
+				mapSync.onTargetChanged();
 			}
 		});
 		editingCtx.getCommandManager().setChangeListener(mapSync::onTargetChanged);
@@ -618,6 +619,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			if (filePath != null) {
 				getGpxFile(filePath, gpxFile -> {
 					addNewGpxData(gpxFile);
+					mapSync.onTrackOpened();
 					return true;
 				});
 			} else if (gpxData != null && isCalculateSrtmMode()) {
@@ -1616,17 +1618,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	public void addNewGpxData(GpxFile gpxFile) {
-		addNewGpxData(gpxFile, true);
-	}
-
-	private void addNewGpxData(GpxFile gpxFile, boolean trackOpened) {
 		GpxData gpxData = setupGpxData(gpxFile);
 		initMeasurementMode(gpxData, true);
-		if (gpxData != null && trackOpened) {
-			mapSync.onTrackOpened();
-		} else {
-			mapSync.onTargetChanged();
-		}
 	}
 
 	@Nullable
@@ -2595,7 +2588,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 					updateUndoRedoCommonStuff();
 
 					GpxFileLoaderTask.loadGpxFile(new File(savedFilePath), mapActivity, gpxFile -> {
-						addNewGpxData(gpxFile, false);
+						addNewGpxData(gpxFile);
+						mapSync.onTargetChanged();
 						return true;
 					});
 				}

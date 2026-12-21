@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.ViewGroup.LayoutParams;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -18,12 +19,14 @@ import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class PointsGroupsCard extends MapBaseCard {
 
-	public static final int SELECT_GROUP_INDEX = 0;
-
-	private GpxDisplayGroup selectedGroup;
+	@Nullable
+	private String selectedGroupName;
+	@Nullable
+	private Consumer<String> groupSelectionListener;
 	private final SelectedGpxFile selectedGpxFile;
 	private final List<GpxDisplayGroup> displayGroups = new ArrayList<>();
 
@@ -40,8 +43,33 @@ public class PointsGroupsCard extends MapBaseCard {
 		return R.layout.track_groups_card;
 	}
 
-	public GpxDisplayGroup getSelectedGroup() {
-		return selectedGroup;
+	public void setGroupSelectionListener(@Nullable Consumer<String> listener) {
+		groupSelectionListener = listener;
+	}
+
+	public void setSelectedGroupName(@Nullable String groupName) {
+		selectedGroupName = groupName;
+		if (view != null) {
+			HorizontalChipsView chipsView = view.findViewById(R.id.chips_view);
+			ChipItem selected = applySelection(chipsView);
+			if (selected != null) {
+				chipsView.smoothScrollTo(selected);
+			}
+		}
+	}
+
+	@Nullable
+	private ChipItem applySelection(@NonNull HorizontalChipsView chipsView) {
+		String selectedId = app.getString(R.string.shared_string_all);
+		if (selectedGroupName != null) {
+			selectedId = Algorithms.isEmpty(selectedGroupName)
+					? app.getString(R.string.shared_string_gpx_points)
+					: selectedGroupName;
+		}
+		ChipItem selected = chipsView.getChipById(selectedId);
+		chipsView.setSelected(selected);
+		chipsView.notifyDataSetChanged();
+		return selected;
 	}
 
 	public void updateContent(@NonNull List<GpxDisplayGroup> updatedGroups) {
@@ -92,25 +120,17 @@ public class PointsGroupsCard extends MapBaseCard {
 		}
 		chipsView.setItems(items);
 
-		String selectedId = categoryAll.id;
-		if (selectedGroup != null) {
-			selectedId = selectedGroup.getName();
-			if (Algorithms.isEmpty(selectedId)) {
-				selectedId = app.getString(R.string.shared_string_gpx_points);
-			}
+		ChipItem selected = applySelection(chipsView);
+		if (selected != null) {
+			chipsView.scrollTo(selected);
 		}
-		ChipItem selected = chipsView.getChipById(selectedId);
-		chipsView.setSelected(selected);
 
 		chipsView.setOnSelectChipListener(chip -> {
-			selectedGroup = (GpxDisplayGroup) chip.tag;
-			CardListener listener = getListener();
-			if (listener != null) {
-				listener.onCardButtonPressed(this, SELECT_GROUP_INDEX);
+			GpxDisplayGroup group = (GpxDisplayGroup) chip.tag;
+			if (groupSelectionListener != null) {
+				groupSelectionListener.accept(group != null ? group.getName() : null);
 			}
-			chipsView.smoothScrollTo(chip);
-			return true;
+			return false;
 		});
-		chipsView.notifyDataSetChanged();
 	}
 }

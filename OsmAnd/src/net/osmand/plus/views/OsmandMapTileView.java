@@ -1877,28 +1877,36 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				marginTopPx, marginLeftPx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false);
 	}
 
-	public void fitRectToVisibleMap(double left, double right, double top, double bottom) {
+	public void fitRectToVisibleMap(double left, double right, double top, double bottom, @NonNull Rect area) {
 		if (view == null) {
 			return;
 		}
-		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
-		displayPositionManager.updateMapDisplayPosition(true);
-		Rect box = calculateFitArea();
-		if (box == null || box.isEmpty()) {
-			return;
-		}
-		PointF ratio = displayPositionManager.getMapRatio();
-		int dx = box.centerX() - (int) (ratio.x * view.getWidth());
-		int dy = box.centerY() - (int) (ratio.y * view.getHeight());
+		PointF ratio = mapViewTrackingUtilities.getMapDisplayPositionManager().getMapRatio();
+		int dx = area.centerX() - (int) (ratio.x * view.getWidth());
+		int dy = area.centerY() - (int) (ratio.y * view.getHeight());
 		RotatedTileBox tb = currentViewport.copy();
 		boolean ignoreRouteMenu = true;
-		fitRectToMap(tb, left, right, top, bottom, box.width(), box.height(),
+		fitRectToMap(tb, left, right, top, bottom, area.width(), area.height(),
 				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, null, ignoreRouteMenu);
 	}
 
 	@Nullable
 	public Rect calculateFitArea() {
 		Rect box = mapViewTrackingUtilities.getMapDisplayPositionManager().calculateVisibleMapRect();
+		if (box != null) {
+			cutTopToolbar(box);
+		}
+		return box;
+	}
+
+	@Nullable
+	public Rect updatePositionAndCalculateFitArea() {
+		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
+		displayPositionManager.updateMapDisplayPosition(true);
+		Rect box = displayPositionManager.getVisibleMapRect();
+		if (box == null) {
+			box = displayPositionManager.calculateVisibleMapRect();
+		}
 		if (box != null) {
 			cutTopToolbar(box);
 		}

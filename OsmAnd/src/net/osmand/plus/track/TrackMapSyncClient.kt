@@ -6,4 +6,6 @@ import net.osmand.shared.data.KQuadRect
 interface TrackMapSyncClient : ICoveredScreenRectProvider {
 
 	fun getMapSyncTarget(): KQuadRect?
+
+	fun onSyncRequested()
 }

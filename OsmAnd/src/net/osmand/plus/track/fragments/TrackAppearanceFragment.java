@@ -112,6 +112,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 	private GpxDataItem gpxDataItem;
 	private TrackDrawInfo trackDrawInfo;
 	private TrackScreenMapSync mapSync;
+	private TrackMapSyncStart mapSyncStart = TrackMapSyncStart.SYNC;
 	private SelectedGpxFile selectedGpxFile;
 	private List<GpxDisplayGroup> displayGroups;
 
@@ -225,7 +226,7 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 				trackDrawInfo = new TrackDrawInfo(app, gpxFile, gpxDataItem);
 			}
 		}
-		mapSync = TrackScreenMapSync.attach(this, TrackMapSyncStart.SYNC, this::getTrackRect, this::getAppearanceCoveredRects);
+		mapSync = TrackScreenMapSync.attach(this, mapSyncStart, this::getTrackRect, this::getAppearanceCoveredRects);
 	}
 
 	@Nullable
@@ -845,10 +846,12 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 
 	public static boolean showInstance(@NonNull MapActivity mapActivity,
 	                                   @NonNull SelectedGpxFile selectedGpxFile,
-	                                   @Nullable Fragment target) {
+	                                   @Nullable Fragment target,
+	                                   @NonNull TrackMapSyncStart start) {
 		FragmentManager manager = mapActivity.getSupportFragmentManager();
 		if (AndroidUtils.isFragmentCanBeAdded(manager, TAG)) {
 			TrackAppearanceFragment fragment = new TrackAppearanceFragment();
+			fragment.mapSyncStart = start;
 			fragment.setRetainInstance(true);
 			fragment.setSelectedGpxFile(selectedGpxFile);
 			fragment.setTargetFragment(target, 0);

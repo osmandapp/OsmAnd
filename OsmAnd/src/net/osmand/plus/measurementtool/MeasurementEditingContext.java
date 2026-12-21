@@ -460,6 +460,9 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 		}
 		if (changed) {
 			updateSegmentsForSnap(false);
+			if (progressListener != null) {
+				progressListener.onGeometryChanged();
+			}
 		}
 	}
 
@@ -1187,6 +1190,7 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 					application.getRoutingHelper().startRouteCalculationThread(params1);
 				} else {
 					progressListener.hideProgressBar();
+					progressListener.onGeometryChanged();
 				}
 			});
 		};

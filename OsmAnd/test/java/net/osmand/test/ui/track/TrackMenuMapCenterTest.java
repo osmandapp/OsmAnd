@@ -6,7 +6,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
@@ -24,6 +23,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
@@ -68,6 +68,7 @@ import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.TrackMapSync;
+import net.osmand.plus.track.TrackMapSyncStart;
 import net.osmand.plus.track.cards.OptionsCard;
 import net.osmand.plus.track.fragments.GpsFilterFragment;
 import net.osmand.plus.track.fragments.TrackAppearanceFragment;
@@ -127,6 +128,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	private static final String SELECTED_GPX_NAME = "gpx_recalc_test.gpx";
 	private static final String TALL_GPX_NAME = "track_menu_chart_point_test.gpx";
 	private static final String WAYPOINTS_GPX_NAME = "track_sync_waypoints_only_test.gpx";
+	private static final String SOUTH_GROUP_NAME = "South group";
 	private static final String BOTTOM_WIDGET_ID = WidgetType.CURRENT_TIME.id + MapWidgetInfo.DELIMITER + "bottom_panel_test";
 	private static final float RATIO_TOLERANCE = 0.05f;
 	private static final float TRACK_CENTER_TOLERANCE = 0.03f;
@@ -574,7 +576,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		setRotation((rotation + 1) % 4);
 		waitUntil(() -> isPortrait() != portrait, 5000);
 		assertNotEquals("The screen did not turn", portrait, isPortrait());
-		onActivity(activity -> assertNotSame("The rotation did not recreate the activity", activityBefore, activity));
+		assertTrue("The rotation did not recreate the activity", waitUntil(() -> fromActivity(activity -> activity) != activityBefore, 5000));
 	}
 
 	private static void setRotation(int rotation) {
@@ -734,7 +736,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	@Test
 	public void testAppearanceSyncButton() throws Throwable {
 		zoomIntoTrack();
-		onActivitySettled(activity -> TrackAppearanceFragment.showInstance(activity, selectedGpxFile, null));
+		onActivitySettled(activity -> TrackAppearanceFragment.showInstance(activity, selectedGpxFile, null, TrackMapSyncStart.SYNC));
 		assertTrue("Appearance opened with a track off My location has to start in sync", isTopSyncButtonSelected());
 		assertTrackFitted("when Appearance opens", false);
 		assertDragTurnsSyncOffAndTapFits(false);
@@ -833,7 +835,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	public void testBackFromPlanRouteKeepsTrackMenuSync() throws Throwable {
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
 		openTrackMenu();
-		onMenuSettled(fragment -> getTrackMapSync().turnOn());
+		tapSyncButton();
 		openPlanRouteFromTrackMenu();
 		assertFalse("Plan route has to start out of sync", getTrackMapSync().isInSync());
 		pressBackUntilPlanRouteClosed("Back did not close Plan route");
@@ -920,7 +922,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		GpxFile gpxFile = selectTallTrackAsCurrent();
 		TrkSegment segment = gpxFile.getTracks().get(0).getSegments().get(0);
 		openTrackTab();
-		onMenuSettled(fragment -> getTrackMapSync().turnOn());
+		tapSyncButton();
 		zoomIntoTrack();
 		onMenuSettled(fragment -> fragment.openMenuScreen(MenuState.FULL_SCREEN, true));
 		onTrackMenu(fragment -> assertEquals("Menu state", MenuState.FULL_SCREEN, fragment.getCurrentMenuState()));
@@ -992,26 +994,10 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	@Test
 	public void testTrackTabRefitsTrackAfterPointsGroupInSync() throws Throwable {
 		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
-		String groupName = "South group";
 		GpxFile gpxFile = createTallTrack();
-		List<WptPt> groupPoints = new ArrayList<>();
-		groupPoints.add(new WptPt(50.1855, 18.437));
-		groupPoints.add(new WptPt(50.1858, 18.443));
-		for (WptPt point : groupPoints) {
-			point.setCategory(groupName);
-			gpxFile.addPoint(point);
-		}
-		openTrackMenu(selectTallTrack(gpxFile));
-		onMenuSettled(fragment -> getTrackMapSync().turnOn());
-		assertTrue("The track menu has to be in sync", isTrackMenuInSync());
-		clickTrackMenuTab(R.id.action_points);
-		onMenuSettled(fragment -> {
-			ArrayList<View> candidates = new ArrayList<>();
-			fragment.requireView().findViewsWithText(candidates, groupName, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-			View chip = candidates.stream().filter(view -> view.getId() == R.id.buttons_container && view.isShown()).findFirst().orElse(null);
-			assertNotNull("The Points tab shows no group " + groupName, chip);
-			assertTrue("The group chip click was not handled", chip.performClick());
-		});
+		List<WptPt> groupPoints = addSouthGroup(gpxFile);
+		openPointsTabInSync(gpxFile);
+		selectPointsGroup(SOUTH_GROUP_NAME);
 		assertTrue("Selecting a points group has to keep the sync", isTrackMenuInSync());
 		assertPointsInVisibleMapRect("The selected points group", groupPoints);
 		assertRectOutsideVisibleMapRect("The track while the points group is shown", gpxFile.getRect());
@@ -1028,6 +1014,102 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		LatLon target = getMapTarget();
 		assertTrue("The map center is not at a waypoint, it is at " + target,
 				groupPoints.stream().anyMatch(point -> MapUtils.getDistance(target, point.getLat(), point.getLon()) < 5));
+	}
+
+	@Test
+	public void testSyncButtonOnPointsTabFitsWholeTrackAndSelectsAllGroups() throws Throwable {
+		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
+		GpxFile gpxFile = createTallTrack();
+		addSouthGroup(gpxFile);
+		openPointsTabInSync(gpxFile);
+		ChipColors chips = readChipColors();
+		selectPointsGroup(SOUTH_GROUP_NAME);
+		assertChipSelected(chips, SOUTH_GROUP_NAME, "after the group is selected");
+		dragVisibleMapUntilMoved(getMapView().getRotatedTileBox().getPixHeight() * 0.1f);
+		assertFalse("A manual move has to turn the sync off", isTopSyncButtonSelected());
+		tapSyncButton();
+		awaitMapAnimationFinished();
+		assertTrue("The sync button has to be on after a tap", isTopSyncButtonSelected());
+		assertChipSelected(chips, getAllChipName(), "after the Sync tap");
+		assertRectFittedAboveMenu("The track after the Sync tap with a points group selected", gpxFile.getRect());
+	}
+
+	@Test
+	public void testPointsGroupAndCameraKeptAfterRotation() throws Throwable {
+		assumeTrue("The menu covers the lower part of the map only in portrait", isPortrait());
+		GpxFile gpxFile = createTallTrack();
+		List<WptPt> groupPoints = addSouthGroup(gpxFile);
+		openPointsTabInSync(gpxFile);
+		ChipColors chips = readChipColors();
+		selectPointsGroup(SOUTH_GROUP_NAME);
+		assertChipSelected(chips, SOUTH_GROUP_NAME, "before the rotation");
+		assertPointsInVisibleMapRect("The selected points group before the rotation", groupPoints);
+		rotateQuarterTurn();
+		awaitMapAnimationFinished();
+		assertChipSelected(chips, SOUTH_GROUP_NAME, "after the rotation before any tap");
+		assertPointsInVisibleMapRect("The selected points group after the rotation", groupPoints);
+	}
+
+	@NonNull
+	private List<WptPt> addSouthGroup(@NonNull GpxFile gpxFile) {
+		List<WptPt> groupPoints = new ArrayList<>();
+		groupPoints.add(new WptPt(50.1855, 18.437));
+		groupPoints.add(new WptPt(50.1858, 18.443));
+		for (WptPt point : groupPoints) {
+			point.setCategory(SOUTH_GROUP_NAME);
+			gpxFile.addPoint(point);
+		}
+		return groupPoints;
+	}
+
+	private void openPointsTabInSync(@NonNull GpxFile gpxFile) {
+		openTrackMenu(selectTallTrack(gpxFile));
+		tapSyncButton();
+		assertTrue("The track menu has to be in sync", isTrackMenuInSync());
+		clickTrackMenuTab(R.id.action_points);
+	}
+
+	private void selectPointsGroup(@NonNull String groupName) {
+		onMenuSettled(fragment -> {
+			View chip = findGroupChip(fragment, groupName);
+			assertNotNull("The Points tab shows no group " + groupName, chip);
+			assertTrue("The group chip click was not handled", chip.performClick());
+		});
+	}
+
+	private String getAllChipName() {
+		return app.getString(R.string.shared_string_all);
+	}
+
+	@Nullable
+	private static View findGroupChip(@NonNull TrackMenuFragment fragment, @NonNull String name) {
+		return findView(fragment.requireView(), view -> view.getId() == R.id.buttons_container && view.isShown()
+				&& view.getContentDescription() != null && name.equals(view.getContentDescription().toString()));
+	}
+
+	@Nullable
+	private Integer getChipTitleColor(@NonNull String name) {
+		return fromTrackMenu(fragment -> {
+			View chip = findGroupChip(fragment, name);
+			TextView title = chip != null ? chip.findViewById(R.id.chip_title) : null;
+			return title != null ? title.getCurrentTextColor() : null;
+		});
+	}
+
+	private ChipColors readChipColors() {
+		assertTrue("The Points tab shows no group chips", waitUntil(() -> getChipTitleColor(getAllChipName()) != null && getChipTitleColor(SOUTH_GROUP_NAME) != null, 5000));
+		ChipColors chips = new ChipColors(getChipTitleColor(getAllChipName()), getChipTitleColor(SOUTH_GROUP_NAME));
+		assertNotEquals("The selected and the plain group chips look the same", chips.selected, chips.plain);
+		return chips;
+	}
+
+	private void assertChipSelected(@NonNull ChipColors chips, @NonNull String selectedName, @NonNull String when) {
+		String otherName = selectedName.equals(getAllChipName()) ? SOUTH_GROUP_NAME : getAllChipName();
+		assertTrue("The chip " + selectedName + " is not highlighted " + when, waitUntil(() ->
+				Integer.valueOf(chips.selected).equals(getChipTitleColor(selectedName)) && Integer.valueOf(chips.plain).equals(getChipTitleColor(otherName)), 3000));
+	}
+
+	private record ChipColors(int selected, int plain) {
 	}
 
 	private void assertPointsInVisibleMapRect(@NonNull String message, @NonNull List<WptPt> points) {
@@ -1089,7 +1171,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	}
 
 	private void openAppearance(@NonNull MapActivity activity) {
-		TrackAppearanceFragment.showInstance(activity, selectedGpxFile, activity.getFragmentsHelper().getTrackMenuFragment());
+		TrackAppearanceFragment.showInstance(activity, selectedGpxFile, activity.getFragmentsHelper().getTrackMenuFragment(), TrackMapSyncStart.CONTINUE);
 	}
 
 	@Test
@@ -1261,7 +1343,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		clickTrackMenuTab(R.id.action_track);
 		onTrackMenu(fragment -> assertEquals("Menu state", MenuState.HALF_SCREEN, fragment.getCurrentMenuState()));
 		assertMapAt(target, 1, "Opening the Track tab has to keep the track centered");
-		onMenuSettled(fragment -> getTrackMapSync().turnOn());
+		tapSyncButton();
 		onActivitySettled(activity -> activity.getMapView().setIntZoom(ZOOM_INTO_TRACK));
 		boolean chartShown = fromTrackMenu(fragment -> findChart(fragment.requireView()) != null);
 		assumeTrue("The Track tab list creates the chart only when it fits into the half screen menu", chartShown);

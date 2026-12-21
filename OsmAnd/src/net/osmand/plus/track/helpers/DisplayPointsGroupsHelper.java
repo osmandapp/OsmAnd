@@ -7,6 +7,8 @@ import net.osmand.OsmAndCollator;
 import net.osmand.plus.track.helpers.GpxSelectionHelper.GpxDisplayItemType;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.shared.data.KQuadRect;
+import net.osmand.shared.gpx.GpxUtilities;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
@@ -26,6 +28,7 @@ public class DisplayPointsGroupsHelper {
 
 	private final List<GpxDisplayGroup> groups = new ArrayList<>();
 	private final Map<GpxDisplayGroup, List<GpxDisplayItem>> itemGroups = new LinkedHashMap<>();
+	private final Map<GpxDisplayGroup, KQuadRect> bounds = new LinkedHashMap<>();
 
 	private DisplayPointsGroupsHelper(OsmandApplication app) {
 		this.app = app;
@@ -59,7 +62,7 @@ public class DisplayPointsGroupsHelper {
 		}
 		processDisplayGroups(trackPointsGroups, filteredItems);
 		processDisplayGroups(routePointsGroups, filteredItems);
-		return new DisplayGroupsHolder(groups, itemGroups);
+		return new DisplayGroupsHolder(groups, itemGroups, bounds);
 	}
 
 	private void processDisplayGroups(List<GpxDisplayGroup> displayGroups, Set<?> filteredItems) {
@@ -145,26 +148,41 @@ public class DisplayPointsGroupsHelper {
 			categoryGroup.clearDisplayItems();
 			categoryGroup.addDisplayItems(values);
 			itemGroups.put(categoryGroup, values);
+			bounds.put(categoryGroup, calculateBounds(values));
 			this.groups.add(categoryGroup);
 		}
+	}
+
+	@NonNull
+	private KQuadRect calculateBounds(@NonNull List<GpxDisplayItem> items) {
+		KQuadRect rect = new KQuadRect();
+		for (GpxDisplayItem item : items) {
+			if (item.locationStart != null) {
+				GpxUtilities.INSTANCE.updateQR(rect, item.locationStart, 0, 0);
+			}
+		}
+		return rect;
 	}
 
 	public static class DisplayGroupsHolder {
 
 		public List<GpxDisplayGroup> groups;
 		public Map<GpxDisplayGroup, List<GpxDisplayItem>> itemGroups;
+		private final Map<GpxDisplayGroup, KQuadRect> bounds;
 
 		public DisplayGroupsHolder(@NonNull List<GpxDisplayGroup> groups,
-		                           @NonNull Map<GpxDisplayGroup, List<GpxDisplayItem>> itemGroups) {
+		                           @NonNull Map<GpxDisplayGroup, List<GpxDisplayItem>> itemGroups,
+		                           @NonNull Map<GpxDisplayGroup, KQuadRect> bounds) {
 			this.groups = groups;
 			this.itemGroups = itemGroups;
+			this.bounds = bounds;
 		}
 
 		@Nullable
-		public List<GpxDisplayItem> getItemsByGroupName(@NonNull String name) {
-			for (GpxDisplayGroup group : itemGroups.keySet()) {
-				if (Algorithms.objectEquals(name, group.getName())) {
-					return itemGroups.get(group);
+		public KQuadRect getBoundsByGroupName(@NonNull String name) {
+			for (Entry<GpxDisplayGroup, KQuadRect> entry : bounds.entrySet()) {
+				if (Algorithms.objectEquals(name, entry.getKey().getName())) {
+					return entry.getValue();
 				}
 			}
 			return null;

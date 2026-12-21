@@ -1085,7 +1085,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 						selectedGpxFile = app.getSelectedGpxHelper().selectGpxFile(gpxFile, params);
 					}
 
-					TrackAppearanceFragment.showInstance(this, selectedGpxFile, null);
+					TrackAppearanceFragment.showInstance(this, selectedGpxFile, null, TrackMapSyncStart.SYNC);
 				} else if (toShow instanceof QuadRect qr) {
 					mapView.fitRectToMap(qr.left, qr.right, qr.top, qr.bottom, (int) qr.width(), (int) qr.height(), 0);
 				} else if (toShow instanceof NewGpxPoint newGpxPoint) {

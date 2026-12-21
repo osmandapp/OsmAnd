@@ -14,10 +14,12 @@ import net.osmand.data.LatLon
 import net.osmand.data.QuadRect
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.helpers.AndroidUiHelper
 import net.osmand.plus.mapcontextmenu.other.ChartMapFollower
 import net.osmand.plus.mapcontextmenu.other.TrackDetailsMenu
 import net.osmand.plus.views.controls.MapHudLayout
+import net.osmand.plus.views.layers.MapControlsLayer
 import net.osmand.plus.views.controls.maphudbuttons.TrackMapSyncButton
 import net.osmand.shared.data.KQuadRect
 import java.util.function.BooleanSupplier
@@ -31,21 +33,18 @@ class TrackScreenMapSync private constructor(
 
 	private val sync = app.mapViewTrackingUtilities.trackMapSync
 	private val positionManager = app.mapViewTrackingUtilities.mapDisplayPositionManager
-	private var open = false
 	private var fragment: Fragment? = null
-	private var shown = false
 
 	private var view: View? = null
 	private var treeObserver: ViewTreeObserver? = null
-	private val reportedRects = mutableListOf<Rect>()
-	private var rectsReported = false
+	private var reportedRects: List<Rect>? = null
 
 	private var button: TrackMapSyncButton? = null
 	private var buttonAvailable: BooleanSupplier? = null
-	private var buttonGiven = false
-	private var buttonOnMapHud = false
+	private val stateListener: (Boolean) -> Unit = { inSync -> button?.setInSync(inSync) }
 	private var hudLayout: MapHudLayout? = null
 	private var hudButtonContainer: View? = null
+	private var onSyncRequestedAction: Runnable? = null
 
 	private var chartMenu: TrackDetailsMenu? = null
 	private var chartFollower: ChartMapFollower? = null
@@ -75,25 +74,14 @@ class TrackScreenMapSync private constructor(
 
 	private val savedStateProvider = SavedStateRegistry.SavedStateProvider {
 		Bundle().apply {
-			putBoolean(SYNC_KEY, sync.getSyncToSave(this@TrackScreenMapSync))
-			putBoolean(CONTINUED_KEY, sync.isContinued(this@TrackScreenMapSync))
+			putString(START_KEY, sync.getStartToSave(this@TrackScreenMapSync).name)
 		}
 	}
 
 	private fun attach(fragment: Fragment, start: TrackMapSyncStart) {
-		val restored = consumeRestoredState(fragment)
-		open = true
+		val restoredStart = consumeRestoredState(fragment)?.getString(START_KEY)
 		this.fragment = fragment
-		if (restored != null && restored.getBoolean(CONTINUED_KEY)) {
-			sync.open(this, TrackMapSyncStart.CONTINUE, null)
-		} else {
-			val restoredSync = if (restored != null && restored.containsKey(SYNC_KEY)) {
-				restored.getBoolean(SYNC_KEY)
-			} else {
-				null
-			}
-			sync.open(this, start, restoredSync)
-		}
+		sync.open(this, if (restoredStart != null) TrackMapSyncStart.valueOf(restoredStart) else start)
 		fragment.lifecycle.addObserver(this)
 		fragment.savedStateRegistry.registerSavedStateProvider(SAVED_STATE_KEY, savedStateProvider)
 		fragment.viewLifecycleOwnerLiveData.observeForever(viewOwnerObserver)
@@ -125,16 +113,19 @@ class TrackScreenMapSync private constructor(
 		sync.onExplicitMapMove()
 	}
 
-	fun setButton(button: TrackMapSyncButton?, available: BooleanSupplier?) {
-		unbindButton()
-		buttonGiven = button != null
-		if (button != null && open) {
-			bindButton(button, available)
-		}
+	fun setOnSyncRequested(action: Runnable?) {
+		onSyncRequestedAction = action
 	}
 
-	fun showButtonOnMapHud() {
-		buttonOnMapHud = true
+	override fun onSyncRequested() {
+		onSyncRequestedAction?.run()
+	}
+
+	fun setButton(button: TrackMapSyncButton?, available: BooleanSupplier?) {
+		unbindButton()
+		if (button != null && fragment != null) {
+			bindButton(button, available)
+		}
 	}
 
 	fun followChart(menu: TrackDetailsMenu, alwaysMove: BooleanSupplier?) {
@@ -187,12 +178,11 @@ class TrackScreenMapSync private constructor(
 	}
 
 	private fun close() {
-		if (!open) {
+		if (fragment == null) {
 			return
 		}
-		open = false
-		detach()
 		unbindButton()
+		detach()
 		stopFollowingChart()
 		positionManager.unregisterCoveredScreenRectProvider(this)
 		sync.close(this)
@@ -222,16 +212,16 @@ class TrackScreenMapSync private constructor(
 		}
 		onViewDestroyed()
 		view = fragmentView
-		rectsReported = false
+		reportedRects = null
 		fragmentView.addOnAttachStateChangeListener(attachStateListener)
 		if (fragmentView.isAttachedToWindow) {
 			addPreDrawListener(fragmentView)
 		}
-		if (!buttonGiven) {
+		if (button == null) {
 			val found = fragmentView.findViewById<View>(R.id.map_center_on_track)
 			if (found is TrackMapSyncButton) {
 				bindButton(found, null)
-			} else if (buttonOnMapHud) {
+			} else {
 				addMapHudButton()
 			}
 		}
@@ -244,9 +234,7 @@ class TrackScreenMapSync private constructor(
 		hudLayout = hud
 		hudButtonContainer = container
 		bindButton(hudButton, null)
-		if (shown) {
-			hud.addWidget(container)
-		}
+		updateMapHudButton()
 	}
 
 	private fun removeMapHudButton() {
@@ -262,7 +250,7 @@ class TrackScreenMapSync private constructor(
 	private fun updateMapHudButton() {
 		val hud = hudLayout ?: return
 		val container = hudButtonContainer ?: return
-		if (shown) {
+		if (sync.isShown(this)) {
 			hud.addWidget(container)
 		} else {
 			hud.removeWidget(container)
@@ -274,10 +262,9 @@ class TrackScreenMapSync private constructor(
 		removePreDrawListener()
 		destroyed.removeOnAttachStateChangeListener(attachStateListener)
 		view = null
-		rectsReported = false
+		reportedRects = null
 		unbindButton()
 		removeMapHudButton()
-		buttonGiven = false
 		sync.onVisibleAreaLost(this)
 	}
 
@@ -304,53 +291,26 @@ class TrackScreenMapSync private constructor(
 		sync.captureMissingTarget(this)
 		updateButtonVisibility()
 		val rects = getCoveredScreenRects()
-		if (!isReported(rects)) {
-			rememberReported(rects)
-			if (shown) {
+		if (rects != reportedRects) {
+			reportedRects = rects.map { Rect(it) }
+			if (sync.isShown(this)) {
 				positionManager.updateMapDisplayPosition(true)
 			}
 			sync.onVisibleAreaChanged(this)
 		}
 	}
 
-	private fun isReported(rects: List<Rect>): Boolean {
-		if (!rectsReported || rects.size != reportedRects.size) {
-			return false
-		}
-		for (i in rects.indices) {
-			if (rects[i] != reportedRects[i]) {
-				return false
-			}
-		}
-		return true
-	}
-
-	private fun rememberReported(rects: List<Rect>) {
-		for (i in rects.indices) {
-			if (i < reportedRects.size) {
-				reportedRects[i].set(rects[i])
-			} else {
-				reportedRects.add(Rect(rects[i]))
-			}
-		}
-		while (reportedRects.size > rects.size) {
-			reportedRects.removeAt(reportedRects.size - 1)
-		}
-		rectsReported = true
-	}
-
 	private fun setShown(shown: Boolean) {
-		if (this.shown == shown) {
+		if (sync.isShown(this) == shown) {
 			return
 		}
-		this.shown = shown
+		sync.setShown(this, shown)
 		if (shown) {
 			positionManager.registerCoveredScreenRectProvider(this)
 		} else {
 			positionManager.unregisterCoveredScreenRectProvider(this)
 		}
 		positionManager.updateMapDisplayPosition(true)
-		sync.setShown(this, shown)
 		updateMapHudButton()
 		updateButtonVisibility()
 	}
@@ -358,26 +318,36 @@ class TrackScreenMapSync private constructor(
 	private fun bindButton(button: TrackMapSyncButton, available: BooleanSupplier?) {
 		this.button = button
 		buttonAvailable = available
-		sync.bindButton(button)
+		button.contentDescription = app.getString(R.string.track_map_sync)
+		button.setOnClickListener { sync.turnOn(this) }
+		mapControlsLayer()?.addCustomizedDefaultMapButton(button)
+		sync.addStateListener(stateListener)
 		updateButtonVisibility()
 	}
 
 	private fun unbindButton() {
-		button?.let { sync.unbindButton(it) }
+		sync.removeStateListener(stateListener)
+		button?.let {
+			it.setOnClickListener(null)
+			mapControlsLayer()?.removeCustomMapButtons(listOf(it))
+		}
 		button = null
 		buttonAvailable = null
 	}
 
+	private fun mapControlsLayer(): MapControlsLayer? {
+		return (fragment?.activity as? MapActivity)?.mapLayers?.mapControlsLayer
+	}
+
 	private fun updateButtonVisibility() {
 		val button = button ?: return
-		AndroidUiHelper.updateVisibility(button, shown && sync.hasTarget(this) && buttonAvailable?.asBoolean != false)
+		AndroidUiHelper.updateVisibility(button, sync.isShown(this) && sync.hasTarget(this) && buttonAvailable?.asBoolean != false)
 	}
 
 	companion object {
 
 		private const val SAVED_STATE_KEY = "track_map_sync"
-		private const val SYNC_KEY = "sync"
-		private const val CONTINUED_KEY = "continued"
+		private const val START_KEY = "start"
 
 		@JvmStatic
 		fun attach(

@@ -63,6 +63,7 @@ import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.track.GpxBlockStatisticsBuilder;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.TrackMapSyncStart;
 import net.osmand.plus.track.fragments.TrackAppearanceFragment;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
@@ -417,7 +418,8 @@ public class TripRecordingBottomSheet extends MenuBottomSheetDialogFragment impl
 			buttonAppearance.setOnClickListener(v -> {
 				if (showTrackCompound.isChecked()) {
 					hideOnClickButtonAppearance.run();
-					TrackAppearanceFragment.showInstance((MapActivity) activity, selectedGpxFile, target);
+					TrackAppearanceFragment.showInstance((MapActivity) activity, selectedGpxFile, target,
+							TrackMapSyncStart.SYNC);
 				}
 			});
 		}

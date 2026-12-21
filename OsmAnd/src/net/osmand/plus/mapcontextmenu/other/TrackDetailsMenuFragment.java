@@ -69,7 +69,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		menu = mapActivity.getTrackDetailsMenu();
 		mapSync = TrackScreenMapSync.attach(this, getMapSyncStart(), this::getMapSyncTarget, this::getMapSyncCoveredRects);
 		mapSync.followChart(menu, null);
-		mapSync.showButtonOnMapHud();
 		displayPositionManager = mapActivity.getMapViewTrackingUtilities().getMapDisplayPositionManager();
 		boundsChangeListener = new BoundsChangeListener(displayPositionManager, false);
 
