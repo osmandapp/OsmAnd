@@ -1159,7 +1159,13 @@ object TurnLanes {
 			return pair
 		}
 
-		if (findActiveIndexByLanes(pair, directions, split, rawLanes, prevSegm, currentSegm)) {
+		val prevCntLanes = parseLanes(prevSegm.getObject(), prevSegm.getBearingBegin() * PI / 180)
+		val curCntLanes = parseLanes(currentSegm.getObject(), currentSegm.getBearingBegin() * PI / 180)
+		if (findActiveIndexByLanes(pair, directions, split, rawLanes, prevCntLanes, curCntLanes)) {
+			return pair
+		}
+
+		if (findActiveIndexByDividedLanes(pair, split, rawLanes, prevSegm, prevCntLanes, curCntLanes)) {
 			return pair
 		}
 
@@ -1177,11 +1183,9 @@ object TurnLanes {
 		directions: IntArray,
 		rs: RoadSplitStructure,
 		rawLanes: IntArray,
-		prevSegm: RouteSegmentResult,
-		currentSegm: RouteSegmentResult
+		prevCntLanes: IntArray?,
+		curCntLanes: IntArray?
 	): Boolean {
-		val prevCntLanes = parseLanes(prevSegm.getObject(), prevSegm.getBearingBegin() * PI / 180)
-		val curCntLanes = parseLanes(currentSegm.getObject(), currentSegm.getBearingBegin() * PI / 180)
 		val attachedLanesCount = getAttachedLanesCount(rs)
 		if (prevCntLanes != null && curCntLanes != null &&
 			prevCntLanes.size > curCntLanes.size &&
@@ -1205,6 +1209,54 @@ object TurnLanes {
 		}
 		return false
 	}
+
+	private fun findActiveIndexByDividedLanes(
+		pair: IntArray,
+		rs: RoadSplitStructure,
+		rawLanes: IntArray,
+		prevSegm: RouteSegmentResult,
+		prevCntLanes: IntArray?,
+		curCntLanes: IntArray?
+	): Boolean {
+		val right = rs.roadsOnLeft == 1 && rs.roadsOnRight == 0 && rs.leftLanesInfo.size == 1 && rs.rightLanesInfo.isEmpty()
+		val left = rs.roadsOnRight == 1 && rs.roadsOnLeft == 0 && rs.rightLanesInfo.size == 1 && rs.leftLanesInfo.isEmpty()
+		val n = rawLanes.size
+		val a = getAttachedLanesCount(rs)
+		if (!(right || left) || a < 1 || prevCntLanes == null || curCntLanes == null || prevCntLanes.size != n
+			|| n != a + curCntLanes.size - 1 || hasNoneLane(getTurnLanesString(prevSegm))) {
+			return false
+		}
+		val s = if (right) 1 else -1
+		val arrows = Array(n) { j -> laneTurns(rawLanes[if (right) j else n - 1 - j], s) }
+		val d = a - 1
+		var edge = Int.MIN_VALUE
+		for (j in 0..d) {
+			val k = arrows[j].size - (if (j < d) 1 else 2)
+			if (k >= 0) {
+				edge = max(edge, order(arrows[j][k], s))
+			}
+		}
+		for (j in d until n) {
+			val turns = arrows[j]
+			for (k in 1 until turns.size) {
+				if (order(turns[k - 1], s) <= edge && order(turns[k], s) > edge) {
+					pair[0] = if (right) j else 0
+					pair[1] = if (right) n - 1 else n - 1 - j
+					pair[2] = turns[k]
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	private fun laneTurns(lane: Int, s: Int): IntArray {
+		val turns = LinkedHashSet<Int>()
+		TurnType.collectTurnTypes(lane, turns)
+		return turns.sortedBy { order(it, s) }.toIntArray()
+	}
+
+	private fun order(turn: Int, s: Int): Int = s * TurnType.orderFromLeftToRight(turn)
 
 	/**
 	 * The active run taken from the directions on offer: the roads leaving on the left take the
