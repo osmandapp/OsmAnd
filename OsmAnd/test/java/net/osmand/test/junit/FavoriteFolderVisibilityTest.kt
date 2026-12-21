@@ -163,7 +163,7 @@ class FavoriteFolderVisibilityTest {
 
 	@Test
 	fun hiddenFavoriteAddedToFolderWithoutGroupKeepsSubfoldersShown() {
-		val cases = listOf("added directly", "added in a bulk update", "added in the bulk update that creates the subfolder")
+		val cases = listOf("added directly", "added in a bulk update", "imported before its subfolder in one file")
 		for ((index, case) in cases.withIndex()) {
 			val folder = "$prefix/Y$index"
 			val hidden = FavouritePoint(50.1, 30.0, "$prefix-yh$index", folder)
@@ -179,9 +179,10 @@ class FavoriteFolderVisibilityTest {
 					addPoint("y$index", "$folder/Z")
 					helper.runBulkUpdate { helper.addFavourite(hidden, options) }
 				}
-				else -> helper.runBulkUpdate {
-					addPoint("y$index", "$folder/Z")
-					helper.addFavourite(hidden, options)
+				else -> {
+					val child = FavouritePoint(50.0, 30.0, "$prefix-y$index", "$folder/Z")
+					child.altitude = 10.0
+					helper.importFavourites(listOf(hidden, child), emptyMap())
 				}
 			}
 			pointsByName = null
@@ -217,7 +218,7 @@ class FavoriteFolderVisibilityTest {
 			imported.altitude = 10.0
 			val pointsGroup = PointsGroup(folderA)
 			pointsGroup.hidden = !visible
-			helper.addFavourite(imported, pointsGroup, AddFavoriteOptions().setSortAndSave(false).setLookupAddress(false))
+			helper.importFavourites(listOf(imported), mapOf(folderA to pointsGroup))
 			pointsByName = null
 			assertImportedFlag(case, visible, "a", "b", "i")
 			assertPointOwnVisible("a", visible)

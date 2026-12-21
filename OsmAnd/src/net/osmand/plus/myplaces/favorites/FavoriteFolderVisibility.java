@@ -133,12 +133,14 @@ final class FavoriteFolderVisibility {
 	}
 
 	synchronized void refresh(@NonNull Set<FavoriteGroup> syncGroups) {
-		refreshedSource = helper.getFlatGroups();
+		FolderGroups groups = getFolderGroups();
+		refreshedSource = groups.source();
+		Map<String, Boolean> hiddenPaths = new HashMap<>();
 		Set<String> current = new HashSet<>();
 		Set<String> previous = hiddenByParentPaths;
 		for (FavoriteGroup group : helper.getFavoriteGroups()) {
-			String path = normalize(group.getName());
-			boolean hiddenByParent = isHiddenByParent(group.getName());
+			String path = groups.pathOf(group.getName());
+			boolean hiddenByParent = isHiddenPath(groups.byPath(), normalizedParent(path), hiddenPaths);
 			if (hiddenByParent) {
 				current.add(path);
 			}
@@ -149,20 +151,21 @@ final class FavoriteFolderVisibility {
 		hiddenByParentPaths = current;
 	}
 
-	boolean getOwnFlagForNewFolder(@NonNull String category, boolean ownFlag) {
+	boolean getOwnFlagForNewFolder(@NonNull String category, boolean ownFlag,
+	                               @NonNull Set<String> extraParentPaths) {
 		String path = normalize(category);
 		FolderGroups groups = getFolderGroups();
 		FavoriteGroup variant = groups.byPath().get(path);
 		if (variant != null) {
 			return variant.isVisible();
 		}
-		if (groups.parentPaths().contains(path)) {
+		if (groups.parentPaths().contains(path) || extraParentPaths.contains(path)) {
 			return true;
 		}
 		return ownFlag;
 	}
 
-	private static void addParentPaths(@NonNull Set<String> paths, @NonNull String fullPath) {
+	static void addParentPaths(@NonNull Set<String> paths, @NonNull String fullPath) {
 		for (String path = FavoriteFolderPath.parentPath(normalize(fullPath)); !Algorithms.isEmpty(path);
 		     path = FavoriteFolderPath.parentPath(path)) {
 			if (!paths.add(path)) {
@@ -181,26 +184,56 @@ final class FavoriteFolderVisibility {
 		Map<String, FavoriteGroup> source = helper.getFlatGroups();
 		FolderGroups groups = folderGroups;
 		if (groups == null || groups.source() != source) {
+			Map<String, FavoriteGroup> byPath = new HashMap<>();
+			Map<String, String> paths = new HashMap<>();
 			Set<String> parentPaths = new HashSet<>();
-			for (String name : source.keySet()) {
-				addParentPaths(parentPaths, name);
+			for (Map.Entry<String, FavoriteGroup> entry : source.entrySet()) {
+				String name = entry.getKey();
+				String path = normalize(name);
+				paths.put(name, path);
+				if (path.equals(name) || !byPath.containsKey(path)) {
+					byPath.put(path, entry.getValue());
+				}
+				addParentPaths(parentPaths, path);
 			}
-			groups = new FolderGroups(source, buildByPath(source), parentPaths);
+			groups = new FolderGroups(source, byPath, paths, parentPaths);
 			folderGroups = groups;
 		}
 		return groups;
 	}
 
-	@NonNull
-	private static Map<String, FavoriteGroup> buildByPath(@NonNull Map<String, FavoriteGroup> groups) {
-		Map<String, FavoriteGroup> byPath = new HashMap<>();
-		for (Map.Entry<String, FavoriteGroup> entry : groups.entrySet()) {
-			String path = normalize(entry.getKey());
-			if (path.equals(entry.getKey()) || !byPath.containsKey(path)) {
-				byPath.put(path, entry.getValue());
+	/**
+	 * Whether the folder at a normalized path or one of its parents is hidden. Answers are kept in
+	 * {@code hiddenPaths}, so one pass over the folder tree checks every path once.
+	 */
+	private static boolean isHiddenPath(@NonNull Map<String, FavoriteGroup> byPath, @NonNull String path,
+	                                    @NonNull Map<String, Boolean> hiddenPaths) {
+		List<String> visited = new ArrayList<>();
+		boolean hidden = false;
+		for (String current = path; !Algorithms.isEmpty(current); current = normalizedParent(current)) {
+			Boolean known = hiddenPaths.get(current);
+			if (known != null) {
+				hidden = known;
+				break;
+			}
+			visited.add(current);
+			FavoriteGroup group = byPath.get(current);
+			if (group != null && !group.isVisible()) {
+				hidden = true;
+				break;
 			}
 		}
-		return byPath;
+		for (String visitedPath : visited) {
+			hiddenPaths.put(visitedPath, hidden);
+		}
+		return hidden;
+	}
+
+	/** The parent of a normalized path: it has no empty segments, so the last delimiter splits it. */
+	@NonNull
+	private static String normalizedParent(@NonNull String path) {
+		int index = path.lastIndexOf(FavoriteFolderPath.DELIMITER);
+		return index > 0 ? path.substring(0, index) : "";
 	}
 
 	private static boolean hasHiddenParent(@NonNull Map<String, FavoriteGroup> byPath, @NonNull String fullPath) {
@@ -264,7 +297,14 @@ final class FavoriteFolderVisibility {
 
 	private record FolderGroups(@NonNull Map<String, FavoriteGroup> source,
 	                            @NonNull Map<String, FavoriteGroup> byPath,
+	                            @NonNull Map<String, String> paths,
 	                            @NonNull Set<String> parentPaths) {
+
+		@NonNull
+		String pathOf(@NonNull String name) {
+			String path = paths.get(name);
+			return path != null ? path : normalize(name);
+		}
 
 		@Nullable
 		FavoriteGroup find(@NonNull String fullPath) {

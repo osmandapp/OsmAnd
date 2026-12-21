@@ -12,7 +12,6 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions;
 import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.data.BackgroundType;
@@ -41,6 +40,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -206,8 +206,9 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 					}
 				}
 			}
+			List<FavouritePoint> points = new ArrayList<>();
 			for (FavoriteGroup group : appliedItems) {
-				// Empty groups have no points to trigger addFavourite(), but still need a local file.
+				// Empty groups have no points to import, but still need a local file.
 				FavoriteGroup localGroup = favoritesHelper.getGroup(group.getName());
 				if (localGroup == null) {
 					localGroup = favoritesHelper.addFavoriteGroup(group.getName(), group.getColor(),
@@ -219,12 +220,10 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 				// addFavoriteGroup() may resolve the name, so collect it from the local group.
 				appliedGroupNames.add(localGroup.getName());
 
-				for (FavouritePoint point : group.getPoints()) {
-					favoritesHelper.addFavourite(point, null, new AddFavoriteOptions());
-				}
+				points.addAll(group.getPoints());
 			}
+			favoritesHelper.importFavourites(points, Collections.emptyMap());
 			journalRemovedPoints(replacedPoints);
-			favoritesHelper.sortAll();
 			favoritesHelper.saveCurrentPointsIntoFile(false);
 			favoritesHelper.loadFavorites();
 		}

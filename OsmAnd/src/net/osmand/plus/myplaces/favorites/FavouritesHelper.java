@@ -45,9 +45,12 @@ import org.apache.commons.logging.Log;
 
 import java.io.File;
 import java.text.Collator;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -702,19 +705,174 @@ public class FavouritesHelper {
 		}
 	}
 
+	/**
+	 * Adds imported favorites: an imported point replaces an equal local one, a point whose name is already
+	 * in its folder is skipped, and a folder takes the look and flag of its {@link PointsGroup} when one is
+	 * given and the folder is new or gets at least one point.
+	 */
+	public void importFavourites(@NonNull List<FavouritePoint> favourites,
+	                             @NonNull Map<String, PointsGroup> pointsGroups) {
+		if (favourites.isEmpty()) {
+			return;
+		}
+		Map<String, List<FavouritePoint>> pointsByCategory = new LinkedHashMap<>();
+		for (FavouritePoint point : favourites) {
+			pointsByCategory.computeIfAbsent(point.getCategory(), category -> new ArrayList<>()).add(point);
+		}
+		Set<String> parentPaths = new HashSet<>();
+		for (String category : pointsByCategory.keySet()) {
+			FavoriteFolderVisibility.addParentPaths(parentPaths, category);
+		}
+		// new FavoriteGroup(point) looks the icon name up among all map icons, so new groups are built before the lock.
+		Map<String, FavoriteGroup> newGroups = new HashMap<>();
+		for (Entry<String, List<FavouritePoint>> entry : pointsByCategory.entrySet()) {
+			if (!flatGroups.containsKey(entry.getKey())) {
+				newGroups.put(entry.getKey(), new FavoriteGroup(entry.getValue().get(0)));
+			}
+		}
+		List<FavouritePoint> addedPoints = new ArrayList<>();
+		runBulkUpdate(() -> addedPoints.addAll(applyImportedFavourites(pointsByCategory, newGroups, pointsGroups,
+				parentPaths)));
+		for (FavouritePoint point : addedPoints) {
+			if (Double.isNaN(point.getAltitude()) || point.getAltitude() == 0) {
+				initAltitude(point);
+			}
+		}
+	}
+
+	@NonNull
+	private List<FavouritePoint> applyImportedFavourites(@NonNull Map<String, List<FavouritePoint>> pointsByCategory,
+	                                                     @NonNull Map<String, FavoriteGroup> newGroups,
+	                                                     @NonNull Map<String, PointsGroup> pointsGroups,
+	                                                     @NonNull Set<String> parentPaths) {
+		Collator collator = getCollator();
+		Comparator<FavouritePoint> comparator = new FavouritePointComparator(collator);
+		Map<String, FavoriteGroup> tmpFlatGroups = new LinkedHashMap<>(flatGroups);
+		List<FavoriteGroup> tmpFavoriteGroups = new ArrayList<>(favoriteGroups);
+		Set<FavouritePoint> replacedPoints = Collections.newSetFromMap(new IdentityHashMap<>());
+		List<FavouritePoint> addedPoints = new ArrayList<>();
+		boolean groupCreated = false;
+		for (Entry<String, List<FavouritePoint>> entry : pointsByCategory.entrySet()) {
+			String category = entry.getKey();
+			PointsGroup pointsGroup = pointsGroups.get(category);
+			FavoriteGroup group = tmpFlatGroups.get(category);
+			boolean newGroup = group == null;
+			if (newGroup) {
+				FavouritePoint firstPoint = entry.getValue().get(0);
+				group = newGroups.get(category);
+				if (group == null) {
+					group = new FavoriteGroup(firstPoint);
+				}
+				if (pointsGroup != null) {
+					group.setVisible(!pointsGroup.isHidden());
+					updateGroupAppearance(group, pointsGroup);
+				} else {
+					group.setVisible(folderVisibility.getOwnFlagForNewFolder(category, firstPoint.isVisible(), parentPaths));
+				}
+				tmpFlatGroups.put(category, group);
+				tmpFavoriteGroups.add(group);
+				groupCreated = true;
+			}
+			List<FavouritePoint> groupAddedPoints = new ArrayList<>();
+			List<FavouritePoint> points = mergeImportedPoints(group, entry.getValue(), replacedPoints, groupAddedPoints);
+			boolean applyPointsGroup = !newGroup && pointsGroup != null && !groupAddedPoints.isEmpty();
+			if (applyPointsGroup) {
+				updateGroupAppearance(group, pointsGroup);
+				folderVisibility.applyGroupVisibility(group, !pointsGroup.isHidden());
+			}
+			for (FavouritePoint point : groupAddedPoints) {
+				point.setVisible(group.isVisible());
+				if (SpecialPointType.PARKING == point.getSpecialPointType()) {
+					point.setColor(getParkingIconColor());
+				} else if (point.getColor() == 0) {
+					point.setColor(group.getColor());
+				}
+			}
+			if (newGroup || points.size() != group.getPoints().size() || !groupAddedPoints.isEmpty()) {
+				points.sort(comparator);
+				group.setPoints(points);
+				deferSyncWithMarkers(group);
+			}
+			addedPoints.addAll(groupAddedPoints);
+		}
+		tmpFavoriteGroups.sort(getFavoriteGroupComparator(collator));
+		List<FavouritePoint> tmpCachedPoints = new ArrayList<>(cachedFavoritePoints);
+		tmpCachedPoints.removeIf(replacedPoints::contains);
+		tmpCachedPoints.addAll(addedPoints);
+		tmpCachedPoints.sort(comparator);
+
+		flatGroups = tmpFlatGroups;
+		favoriteGroups = tmpFavoriteGroups;
+		cachedFavoritePoints = tmpCachedPoints;
+		invalidateFavoriteFolderCache();
+		if (groupCreated || !addedPoints.isEmpty()) {
+			app.getSettings().SHOW_FAVORITES.set(true);
+		}
+		if (hasHomeOrWork(replacedPoints) || hasHomeOrWork(addedPoints)) {
+			app.getLauncherShortcutsHelper().updateLauncherShortcuts();
+		}
+		return addedPoints;
+	}
+
+	/**
+	 * Applies the rules of adding one point at a time, in import order: an imported point first replaces
+	 * an equal point of the folder, then it is skipped when its name is empty or already in the folder.
+	 * Returns the folder's points after the import; the group itself is not changed.
+	 */
+	@NonNull
+	private static List<FavouritePoint> mergeImportedPoints(@NonNull FavoriteGroup group,
+	                                                       @NonNull List<FavouritePoint> importedPoints,
+	                                                       @NonNull Set<FavouritePoint> replacedPoints,
+	                                                       @NonNull List<FavouritePoint> addedPoints) {
+		Set<FavouritePoint> imported = new HashSet<>(importedPoints);
+		Map<FavouritePoint, ArrayDeque<FavouritePoint>> equalPoints = new HashMap<>();
+		Map<String, Integer> names = new HashMap<>();
+		for (FavouritePoint point : group.getPoints()) {
+			names.merge(point.getName(), 1, Integer::sum);
+			if (imported.contains(point)) {
+				equalPoints.computeIfAbsent(point, key -> new ArrayDeque<>()).add(point);
+			}
+		}
+		Map<String, FavouritePoint> accepted = new LinkedHashMap<>();
+		for (FavouritePoint point : importedPoints) {
+			String name = point.getName();
+			ArrayDeque<FavouritePoint> equal = equalPoints.get(point);
+			if (!Algorithms.isEmpty(equal)) {
+				replacedPoints.add(equal.poll());
+				names.computeIfPresent(name, (key, count) -> count == 1 ? null : count - 1);
+			} else if (point.equals(accepted.get(name))) {
+				accepted.remove(name);
+			}
+			if (!Algorithms.isEmpty(name) && !names.containsKey(name) && !accepted.containsKey(name)) {
+				accepted.put(name, point);
+			}
+		}
+		List<FavouritePoint> points = new ArrayList<>();
+		for (FavouritePoint point : group.getPoints()) {
+			if (!replacedPoints.contains(point)) {
+				points.add(point);
+			}
+		}
+		points.addAll(accepted.values());
+		addedPoints.addAll(accepted.values());
+		return points;
+	}
+
+	private static boolean hasHomeOrWork(@NonNull Collection<FavouritePoint> points) {
+		for (FavouritePoint point : points) {
+			if (point.isHomeOrWork()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public boolean addFavourite(@NonNull FavouritePoint point) {
 		return addFavourite(point, new AddFavoriteOptions().enableAll()) == AddFavoriteResult.ADDED;
 	}
 
 	@NonNull
 	public AddFavoriteResult addFavourite(@NonNull FavouritePoint point, @NonNull AddFavoriteOptions options) {
-		return addFavourite(point, null, options);
-	}
-
-	@NonNull
-	public AddFavoriteResult addFavourite(@NonNull FavouritePoint point,
-	                                      @Nullable PointsGroup pointsGroup,
-	                                      @NonNull AddFavoriteOptions options) {
 		if (Double.isNaN(point.getAltitude()) || point.getAltitude() == 0) {
 			initAltitude(point);
 		}
@@ -733,7 +891,7 @@ public class FavouritesHelper {
 		}
 		app.getSettings().SHOW_FAVORITES.set(true);
 
-		FavoriteGroup group = getOrCreateGroup(point, pointsGroup);
+		FavoriteGroup group = getOrCreateGroup(point);
 		if (!Algorithms.isEmpty(pointName)) {
 			point.setVisible(group.isVisible());
 			if (SpecialPointType.PARKING == point.getSpecialPointType()) {
@@ -1116,8 +1274,7 @@ public class FavouritesHelper {
 	public void sortAll() {
 		Collator collator = getCollator();
 		List<FavoriteGroup> tmpFavoriteGroups = new ArrayList<>(favoriteGroups);
-		Collections.sort(tmpFavoriteGroups, (lhs, rhs) -> lhs.isPersonal() ? -1
-				: rhs.isPersonal() ? 1 : collator.compare(lhs.getName(), rhs.getName()));
+		tmpFavoriteGroups.sort(getFavoriteGroupComparator(collator));
 
 		Comparator<FavouritePoint> comparator = new FavouritePointComparator(collator);
 		for (FavoriteGroup group : tmpFavoriteGroups) {
@@ -1129,6 +1286,12 @@ public class FavouritesHelper {
 		List<FavouritePoint> tmpCechPoints = new ArrayList<>(cachedFavoritePoints);
 		Collections.sort(tmpCechPoints, comparator);
 		cachedFavoritePoints = tmpCechPoints;
+	}
+
+	@NonNull
+	private static Comparator<FavoriteGroup> getFavoriteGroupComparator(@NonNull Collator collator) {
+		return (lhs, rhs) -> lhs.isPersonal() ? -1
+				: rhs.isPersonal() ? 1 : collator.compare(lhs.getName(), rhs.getName());
 	}
 
 	@NonNull
@@ -1535,39 +1698,25 @@ public class FavouritesHelper {
 
 	@NonNull
 	private FavoriteGroup getOrCreateGroup(@NonNull FavouritePoint point) {
-		return getOrCreateGroup(point, null);
-	}
-
-	@NonNull
-	private FavoriteGroup getOrCreateGroup(@NonNull FavouritePoint point, @Nullable PointsGroup pointsGroup) {
 		FavoriteGroup favoriteGroup = flatGroups.get(point.getCategory());
 		if (favoriteGroup == null) {
 			favoriteGroup = new FavoriteGroup(point);
-			if (pointsGroup == null) {
-				favoriteGroup.setVisible(folderVisibility.getOwnFlagForNewFolder(favoriteGroup.getName(),
-						point.isVisible()));
-			}
+			favoriteGroup.setVisible(folderVisibility.getOwnFlagForNewFolder(favoriteGroup.getName(),
+					point.isVisible(), Collections.emptySet()));
 			Map<String, FavoriteGroup> tmpFlatGroups = new LinkedHashMap<>(flatGroups);
 			tmpFlatGroups.put(favoriteGroup.getName(), favoriteGroup);
 			flatGroups = tmpFlatGroups;
 			favoriteGroups = CollectionUtils.addToList(favoriteGroups, favoriteGroup);
 			invalidateFavoriteFolderCache();
 		}
-		updateGroupAppearance(favoriteGroup, pointsGroup);
-		if (pointsGroup != null) {
-			applyGroupVisibility(favoriteGroup, !pointsGroup.isHidden());
-		}
-
 		return favoriteGroup;
 	}
 
-	private void updateGroupAppearance(@Nullable FavoriteGroup favoriteGroup, @Nullable PointsGroup pointsGroup) {
-		if (favoriteGroup != null && pointsGroup != null) {
-			favoriteGroup.setColor(pointsGroup.getColor());
-			favoriteGroup.setIconName(pointsGroup.getIconName());
-			favoriteGroup.setBackgroundType(BackgroundType.getByTypeName(pointsGroup.getBackgroundType(), DEFAULT_BACKGROUND_TYPE));
-			favoriteGroup.setPinned(Boolean.TRUE.equals(pointsGroup.isPinned()));
-		}
+	private void updateGroupAppearance(@NonNull FavoriteGroup favoriteGroup, @NonNull PointsGroup pointsGroup) {
+		favoriteGroup.setColor(pointsGroup.getColor());
+		favoriteGroup.setIconName(pointsGroup.getIconName());
+		favoriteGroup.setBackgroundType(BackgroundType.getByTypeName(pointsGroup.getBackgroundType(), DEFAULT_BACKGROUND_TYPE));
+		favoriteGroup.setPinned(Boolean.TRUE.equals(pointsGroup.isPinned()));
 	}
 
 	private void notifySavingFavoritesFinished(@Nullable FavoritesListener saveListener, boolean success) {
