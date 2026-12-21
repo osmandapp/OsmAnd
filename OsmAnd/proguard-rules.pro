@@ -98,7 +98,9 @@
 -keep,allowshrinking,allowoptimization class net.osmand.osm.MapRenderingTypes
 -keep,allowshrinking,allowoptimization class net.osmand.map.OsmandRegions
 # ICU4J (Reshaper: Bidi, ArabicShaping) reads data/icudt49b/*.icu relative to its own classes.
--keep,allowshrinking,allowoptimization class com.ibm.icu.**
+# Member names and signatures stay as well: Fire OS has com.ibm.icu on the boot class path, and it is
+# loaded instead of the bundled copy, so calls must match the original API.
+-keep,allowshrinking class com.ibm.icu.** { *; }
 
 # --- Class names used as strings ---
 -keep class net.osmand.plus.base.EnableStrictMode { <init>(); }
