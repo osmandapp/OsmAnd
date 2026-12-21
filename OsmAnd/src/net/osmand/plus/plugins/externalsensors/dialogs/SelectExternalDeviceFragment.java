@@ -125,7 +125,7 @@ public class SelectExternalDeviceFragment extends ExternalDevicesBaseFragment im
 		openSettingButton.setOnClickListener(v -> {
 					Intent intentOpenBluetoothSettings = new Intent();
 					intentOpenBluetoothSettings.setAction(Settings.ACTION_BLUETOOTH_SETTINGS);
-					AndroidUtils.startActivityIfSafe(requireContext(), intentOpenBluetoothSettings);
+					startActivity(intentOpenBluetoothSettings);
 				}
 		);
 		AndroidUiHelper.updateVisibility(openSettingButton, true);
@@ -142,7 +142,7 @@ public class SelectExternalDeviceFragment extends ExternalDevicesBaseFragment im
 		dismissButton.setOnClickListener(v -> {
 			Intent intentOpenBluetoothSettings = new Intent();
 			intentOpenBluetoothSettings.setAction(Settings.ACTION_BLUETOOTH_SETTINGS);
-			AndroidUtils.startActivityIfSafe(requireContext(), intentOpenBluetoothSettings);
+			startActivity(intentOpenBluetoothSettings);
 		});
 		AndroidUiHelper.updateVisibility(dismissButton, true);
 	}
