@@ -1550,6 +1550,7 @@ public class OsmandSettings {
 	public final CommonPreference<Float> AA_MAP_DENSITY = new FloatPreference(this, "aa_map_density_n", 1f).makeProfile().cache();
 	public final CommonPreference<AndroidAutoMapMode> AA_MAP_NIGHT_MODE =
 			new EnumStringPreference<>(this, "aa_map_mode", AndroidAutoMapMode.AUTOMATIC, AndroidAutoMapMode.values()).makeProfile().cache();
+	public final ListStringPreference AA_WIDGETS = (ListStringPreference) new ListStringPreference(this, "aa_widgets", null, ",").makeProfile().cache();
 
 	public final OsmandPreference<Boolean> SHOW_POI_LABEL = new BooleanPreference(this, "show_poi_label", false).makeProfile();
 

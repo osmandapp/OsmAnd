@@ -27,6 +27,7 @@ import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.activities.TabActivity.TabItem;
 import net.osmand.plus.api.SettingsAPI;
+import net.osmand.plus.auto.CarWidget;
 import net.osmand.plus.charts.GPXDataSetAxisType;
 import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.charts.OrderedLineDataSet;
@@ -627,6 +628,17 @@ public class PluginsHelper {
 	public static MapWidget createMapWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		for (OsmandPlugin plugin : getEnabledPlugins()) {
 			MapWidget widget = plugin.createMapWidgetForParams(mapActivity, widgetType, customId, widgetsPanel);
+			if (widget != null) {
+				return widget;
+			}
+		}
+		return null;
+	}
+
+	@Nullable
+	public static CarWidget createCarWidget(@NonNull WidgetType widgetType) {
+		for (OsmandPlugin plugin : getActivePlugins()) {
+			CarWidget widget = plugin.createCarWidget(widgetType);
 			if (widget != null) {
 				return widget;
 			}

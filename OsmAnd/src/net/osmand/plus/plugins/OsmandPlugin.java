@@ -30,6 +30,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.activities.TabActivity.TabItem;
+import net.osmand.plus.auto.CarWidget;
 import net.osmand.plus.charts.GPXDataSetAxisType;
 import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.charts.OrderedLineDataSet;
@@ -432,6 +433,11 @@ public abstract class OsmandPlugin {
 
 	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType) {
 		return createMapWidgetForParams(mapActivity, widgetType, null, null);
+	}
+
+	@Nullable
+	public CarWidget createCarWidget(@NonNull WidgetType widgetType) {
+		return null;
 	}
 
 	public List<String> indexingFiles(@Nullable IProgress progress) {

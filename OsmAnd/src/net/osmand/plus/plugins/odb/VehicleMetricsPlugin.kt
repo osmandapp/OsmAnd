@@ -26,6 +26,7 @@ import net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_VEHICLE_METRICS_ID
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
+import net.osmand.plus.auto.CarWidget
 import net.osmand.plus.charts.GPXDataSetAxisType
 import net.osmand.plus.charts.GPXDataSetType
 import net.osmand.plus.charts.OrderedLineDataSet
@@ -172,113 +173,39 @@ class VehicleMetricsPlugin(app: OsmandApplication) : OsmandPlugin(app), OBDReadS
 		widgetType: WidgetType,
 		customId: String?,
 		widgetsPanel: WidgetsPanel?): OBDTextWidget? {
-
+		val fieldType = getOBDTypeWidget(widgetType) ?: return null
 		return when (widgetType) {
-			WidgetType.OBD_SPEED -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_SPEED,
-				OBDDataComputer.OBDTypeWidget.SPEED,
-				customId,
-				widgetsPanel)
+			WidgetType.OBD_FUEL_CONSUMPTION ->
+				OBDFuelConsumptionWidget(mapActivity, widgetType, fieldType, customId, widgetsPanel)
 
-			WidgetType.OBD_RPM -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_RPM,
-				OBDDataComputer.OBDTypeWidget.RPM,
-				customId,
-				widgetsPanel)
+			WidgetType.OBD_REMAINING_FUEL ->
+				OBDRemainingFuelWidget(mapActivity, widgetType, fieldType, customId, widgetsPanel)
 
-			WidgetType.OBD_ENGINE_RUNTIME -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_ENGINE_RUNTIME,
-				OBDDataComputer.OBDTypeWidget.ENGINE_RUNTIME,
-				customId,
-				widgetsPanel)
+			else -> OBDTextWidget(mapActivity, widgetType, fieldType, customId, widgetsPanel)
+		}
+	}
 
-			WidgetType.OBD_FUEL_PRESSURE -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_FUEL_PRESSURE,
-				OBDDataComputer.OBDTypeWidget.FUEL_PRESSURE,
-				customId,
-				widgetsPanel)
+	override fun createCarWidget(widgetType: WidgetType): CarWidget? {
+		val fieldType = getOBDTypeWidget(widgetType) ?: return null
+		return OBDCarWidget(this, widgetType, fieldType)
+	}
 
-			WidgetType.OBD_AIR_INTAKE_TEMP -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_AIR_INTAKE_TEMP,
-				OBDDataComputer.OBDTypeWidget.TEMPERATURE_INTAKE,
-				customId,
-				widgetsPanel)
-
-			WidgetType.ENGINE_OIL_TEMPERATURE -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.ENGINE_OIL_TEMPERATURE,
-				OBDDataComputer.OBDTypeWidget.ENGINE_OIL_TEMPERATURE,
-				customId,
-				widgetsPanel)
-
-			WidgetType.OBD_AMBIENT_AIR_TEMP -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_AMBIENT_AIR_TEMP,
-				OBDDataComputer.OBDTypeWidget.TEMPERATURE_AMBIENT,
-				customId,
-				widgetsPanel)
-
-			WidgetType.OBD_ALT_BATTERY_VOLTAGE -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_ALT_BATTERY_VOLTAGE,
-				OBDDataComputer.OBDTypeWidget.ADAPTER_BATTERY_VOLTAGE,
-				customId,
-				widgetsPanel)
-
-			WidgetType.OBD_BATTERY_VOLTAGE -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_BATTERY_VOLTAGE,
-				OBDDataComputer.OBDTypeWidget.BATTERY_VOLTAGE,
-				customId,
-				widgetsPanel)
-
-			WidgetType.OBD_CALCULATED_ENGINE_LOAD -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_CALCULATED_ENGINE_LOAD,
-				OBDDataComputer.OBDTypeWidget.CALCULATED_ENGINE_LOAD,
-				customId,
-				widgetsPanel)
-
-			WidgetType.OBD_THROTTLE_POSITION -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_THROTTLE_POSITION,
-				OBDDataComputer.OBDTypeWidget.THROTTLE_POSITION,
-				customId,
-				widgetsPanel)
-
-			WidgetType.OBD_FUEL_CONSUMPTION -> return OBDFuelConsumptionWidget(
-				mapActivity,
-				WidgetType.OBD_FUEL_CONSUMPTION,
-				OBDDataComputer.OBDTypeWidget.FUEL_CONSUMPTION_RATE_PERCENT_HOUR,
-				customId,
-				widgetsPanel)
-
-			WidgetType.OBD_REMAINING_FUEL -> return OBDRemainingFuelWidget(
-				mapActivity,
-				WidgetType.OBD_REMAINING_FUEL,
-				OBDDataComputer.OBDTypeWidget.FUEL_LEFT_PERCENT,
-				customId,
-				widgetsPanel)
-
-//			WidgetType.OBD_FUEL_TYPE -> return OBDTextWidget(
-//				mapActivity,
-//				WidgetType.OBD_FUEL_TYPE,
-//				OBDDataComputer.OBDTypeWidget.FUEL_TYPE,
-//				customId,
-//				widgetsPanel)
-
-			WidgetType.OBD_ENGINE_COOLANT_TEMP -> return OBDTextWidget(
-				mapActivity,
-				WidgetType.OBD_ENGINE_COOLANT_TEMP,
-				OBDDataComputer.OBDTypeWidget.TEMPERATURE_COOLANT,
-				customId,
-				widgetsPanel)
-
+	private fun getOBDTypeWidget(widgetType: WidgetType): OBDTypeWidget? {
+		return when (widgetType) {
+			WidgetType.OBD_SPEED -> OBDTypeWidget.SPEED
+			WidgetType.OBD_RPM -> OBDTypeWidget.RPM
+			WidgetType.OBD_ENGINE_RUNTIME -> OBDTypeWidget.ENGINE_RUNTIME
+			WidgetType.OBD_FUEL_PRESSURE -> OBDTypeWidget.FUEL_PRESSURE
+			WidgetType.OBD_AIR_INTAKE_TEMP -> OBDTypeWidget.TEMPERATURE_INTAKE
+			WidgetType.ENGINE_OIL_TEMPERATURE -> OBDTypeWidget.ENGINE_OIL_TEMPERATURE
+			WidgetType.OBD_AMBIENT_AIR_TEMP -> OBDTypeWidget.TEMPERATURE_AMBIENT
+			WidgetType.OBD_ALT_BATTERY_VOLTAGE -> OBDTypeWidget.ADAPTER_BATTERY_VOLTAGE
+			WidgetType.OBD_BATTERY_VOLTAGE -> OBDTypeWidget.BATTERY_VOLTAGE
+			WidgetType.OBD_CALCULATED_ENGINE_LOAD -> OBDTypeWidget.CALCULATED_ENGINE_LOAD
+			WidgetType.OBD_THROTTLE_POSITION -> OBDTypeWidget.THROTTLE_POSITION
+			WidgetType.OBD_FUEL_CONSUMPTION -> OBDTypeWidget.FUEL_CONSUMPTION_RATE_PERCENT_HOUR
+			WidgetType.OBD_REMAINING_FUEL -> OBDTypeWidget.FUEL_LEFT_PERCENT
+			WidgetType.OBD_ENGINE_COOLANT_TEMP -> OBDTypeWidget.TEMPERATURE_COOLANT
 			else -> null
 		}
 	}

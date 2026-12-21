@@ -15,6 +15,7 @@ import net.osmand.plus.routepreparationmenu.cards.MapBaseCard;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.controllers.MapFocusDialogController;
 import net.osmand.plus.settings.enums.MapFocus;
+import net.osmand.plus.views.mapwidgets.configure.dialogs.CarWidgetsDialog;
 import net.osmand.plus.views.mapwidgets.configure.dialogs.DistanceByTapFragment;
 import net.osmand.plus.views.mapwidgets.configure.dialogs.SpeedometerSettingsFragment;
 
@@ -38,6 +39,7 @@ public class ConfigureOtherCard extends MapBaseCard {
 		setupDisplayPositionButton(appMode);
 		setupDistanceRulerButton(appMode);
 		setupSpeedometerButton(appMode);
+		setupAndroidAutoWidgetsButton(appMode);
 
 		AndroidUiHelper.updateVisibility(view.findViewById(R.id.description), false);
 		AndroidUiHelper.updateVisibility(view.findViewById(R.id.bottom_divider), false);
@@ -89,5 +91,25 @@ public class ConfigureOtherCard extends MapBaseCard {
 		description.setTextSize(COMPLEX_UNIT_PX, app.getResources().getDimensionPixelSize(R.dimen.default_sub_text_size));
 
 		AndroidUiHelper.updateVisibility(description, true);
+	}
+
+	private void setupAndroidAutoWidgetsButton(@NonNull ApplicationMode appMode) {
+		CarWidgetsDialog dialog = new CarWidgetsDialog(activity, appMode, nightMode);
+		View button = view.findViewById(R.id.android_auto_widgets);
+		boolean visible = !dialog.getAvailableWidgetTypes().isEmpty();
+		AndroidUiHelper.updateVisibility(button, visible);
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.speedometer).findViewById(R.id.short_divider), visible);
+		if (!visible) {
+			return;
+		}
+		int count = dialog.getSelectedCount();
+		ConfigureButtonsCard.setupButton(button, getString(R.string.android_auto_widgets), null, R.drawable.ic_action_car_info, count > 0, nightMode);
+		button.setOnClickListener(v -> dialog.show(this::update));
+
+		TextView description = button.findViewById(R.id.items_count_descr);
+		description.setText(count > 0 ? String.valueOf(count) : getString(R.string.shared_string_off));
+		description.setTextSize(COMPLEX_UNIT_PX, app.getResources().getDimensionPixelSize(R.dimen.default_sub_text_size));
+		AndroidUiHelper.updateVisibility(description, true);
+		AndroidUiHelper.updateVisibility(button.findViewById(R.id.short_divider), false);
 	}
 }
