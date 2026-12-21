@@ -880,10 +880,36 @@ object GpxUtilities {
 			}
 		}
 		if (regularExtensions.isNotEmpty()) {
-			wptPt.setExtensionsWriter(regularExtensionsKey, createExtensionsWriter(regularExtensions, true))
+			val writer = if (keepDeferred) {
+				createDeferredExtensionsWriter(wptPt, false)
+			} else {
+				createExtensionsWriter(regularExtensions, true)
+			}
+			wptPt.setExtensionsWriter(regularExtensionsKey, writer)
 		}
 		if (gpxtpxExtensions.isNotEmpty()) {
-			wptPt.setExtensionsWriter(GPXTPX_TRACK_POINT_EXTENSION, createGpxTpxExtensionsWriter(gpxtpxExtensions, false))
+			val writer = if (keepDeferred) {
+				createDeferredExtensionsWriter(wptPt, true)
+			} else {
+				createGpxTpxExtensionsWriter(gpxtpxExtensions, false)
+			}
+			wptPt.setExtensionsWriter(GPXTPX_TRACK_POINT_EXTENSION, writer)
+		}
+	}
+
+	// a recorded point keeps its values once, in the point itself, and its writers read them from there
+	private fun createDeferredExtensionsWriter(wptPt: WptPt, gpxtpx: Boolean): GpxExtensionsWriter {
+		return object : GpxExtensionsWriter {
+			override fun writeExtensions(serializer: XmlSerializer) {
+				val extensions = wptPt.getDeferredExtensionsToRead()
+					.filterKeys { it.startsWith(GPXTPX_PREFIX) == gpxtpx }
+				val writer = if (gpxtpx) {
+					createGpxTpxExtensionsWriter(extensions, false)
+				} else {
+					createExtensionsWriter(extensions, true)
+				}
+				writer.writeExtensions(serializer)
+			}
 		}
 	}
 
