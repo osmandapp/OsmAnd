@@ -70,10 +70,7 @@ public class SendSearchQueryBottomSheet extends MenuBottomSheetDialogFragment {
 		} else {
 			AndroidNetworkUtils.sendRequestAsync(app, "https://osmand.net/api/missing_search", params,
 					null, true, true, (result, error, resultCode) -> {
-						if (!isAdded()) {
-							return;
-						}
-						if (result != null) {
+						if (result != null && isAdded()) {
 							try {
 								JSONObject obj = new JSONObject(result);
 								if (!obj.has("error")) {
