@@ -54,9 +54,7 @@ class CarWidgetsPanel(private val app: OsmandApplication) {
 		dividerPaint.color = ColorUtilities.getDividerColor(app, nightMode)
 		dividerPaint.strokeWidth = density
 		valuePaint.color = ColorUtilities.getPrimaryTextColor(app, nightMode)
-		valuePaint.textSize = VALUE_TEXT_SIZE_DP * density
 		unitsPaint.color = ColorUtilities.getSecondaryTextColor(app, nightMode)
-		unitsPaint.textSize = UNITS_TEXT_SIZE_DP * density
 
 		val corner = CORNER_RADIUS_DP * density
 		canvas.drawRoundRect(panelRect, corner, corner, backgroundPaint)
@@ -83,11 +81,23 @@ class CarWidgetsPanel(private val app: OsmandApplication) {
 			x += iconSize + padding
 		}
 		val value = widget.value
+		val units = widget.units
+		valuePaint.textSize = VALUE_TEXT_SIZE_DP * density
+		unitsPaint.textSize = UNITS_TEXT_SIZE_DP * density
+		var gap = padding / 2
+		val width = valuePaint.measureText(value) +
+				if (units.isNullOrEmpty()) 0f else gap + unitsPaint.measureText(units)
+		val available = panelRect.right - padding - x
+		if (width > available) {
+			val scale = available / width
+			valuePaint.textSize *= scale
+			unitsPaint.textSize *= scale
+			gap *= scale
+		}
 		val baseline = top + (rowHeight - valuePaint.ascent() - valuePaint.descent()) / 2
 		canvas.drawText(value, x, baseline, valuePaint)
-		val units = widget.units
 		if (!units.isNullOrEmpty()) {
-			canvas.drawText(units, x + valuePaint.measureText(value) + padding / 2, baseline, unitsPaint)
+			canvas.drawText(units, x + valuePaint.measureText(value) + gap, baseline, unitsPaint)
 		}
 	}
 
