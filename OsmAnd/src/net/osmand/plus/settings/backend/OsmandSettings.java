@@ -974,6 +974,8 @@ public class OsmandSettings {
 	public final CommonPreference<Integer> SIMULATE_POSITION_SPEED = new IntPreference(this, "simulate_position_movement_speed", 1).makeGlobal();
 
 	public final CommonPreference<DistanceByTapTextSize> DISTANCE_BY_TAP_TEXT_SIZE = new EnumStringPreference<>(this, "distance_by_tap_text_size", DistanceByTapTextSize.NORMAL, DistanceByTapTextSize.values()).makeProfile();
+	public final CommonPreference<Boolean> DISTANCE_BY_TAP_SHOW_ELEVATION = new BooleanPreference(this, "distance_by_tap_show_elevation", false).makeProfile();
+	public final CommonPreference<DistanceByTapBearing> DISTANCE_BY_TAP_BEARING = new EnumStringPreference<>(this, "distance_by_tap_bearing", DistanceByTapBearing.OFF, DistanceByTapBearing.values()).makeProfile();
 
 	public final CommonPreference<RadiusRulerMode> RADIUS_RULER_MODE = new EnumStringPreference<>(this, "ruler_mode", RadiusRulerMode.FIRST, RadiusRulerMode.values()).makeProfile();
 	public final OsmandPreference<Boolean> SHOW_COMPASS_ON_RADIUS_RULER = new BooleanPreference(this, "show_compass_ruler", true).makeProfile();
