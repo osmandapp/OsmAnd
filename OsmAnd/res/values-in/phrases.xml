@@ -388,7 +388,7 @@
     <string name="poi_operator_type_public">Jenis operator: publik</string>
     <string name="poi_tree">Pohon</string>
     <string name="poi_wood">Kayu</string>
-    <string name="poi_water">Air</string>
+    <string name="poi_water">Perairan</string>
     <string name="poi_reef">Terumbu karang</string>
     <string name="poi_fjord">Fyord</string>
     <string name="poi_bay">Teluk</string>
@@ -943,7 +943,7 @@
     <string name="poi_wheelchair_limited">Kursi roda: terbatas</string>
     <string name="poi_wheelchair_no">Kursi roda: tidak</string>
     <string name="poi_wheelchair_yes">Kursi roda: ya</string>
-    <string name="poi_crossing_uncontrolled">Tidak dikendalikan</string>
+    <string name="poi_crossing_uncontrolled">Tanpa pengaturan</string>
     <string name="poi_crossing_traffic_signals">Dengan lampu lalu lintas</string>
     <string name="poi_seasonal_winter">Musim dingin</string>
     <string name="poi_seasonal_autumn">Musim gugur</string>
@@ -953,8 +953,8 @@
     <string name="poi_seasonal_dry_season">Musim kemarau</string>
     <string name="poi_seasonal_no">Bermusim: tidak</string>
     <string name="poi_seasonal_yes">Bermusim: ya</string>
-    <string name="poi_supervised_no">Tanpa pengawasan</string>
-    <string name="poi_supervised_yes">Diawasi</string>
+    <string name="poi_supervised_no">Pengawasan: tidak</string>
+    <string name="poi_supervised_yes">Pengawasan: ya</string>
     <string name="poi_drinking_water_no">Air minum: tidak</string>
     <string name="poi_drinking_water_yes">Air minum: ya</string>
     <string name="poi_fee_no">Berbayar: tidak</string>
@@ -1470,7 +1470,7 @@
     <string name="poi_heating_filter">Penghangat</string>
     <string name="poi_computer_parts">Bagian untuk komputer</string>
     <string name="poi_traffic_calming_hump">Punuk kecepatan</string>
-    <string name="poi_slipway">Tempat peluncuran kapal</string>
+    <string name="poi_slipway">Galangan</string>
     <string name="poi_ferry_terminal">Terminal feri</string>
     <string name="poi_aerialway_station">Stasiun jalan udara;Stasiun kereta gantung</string>
     <string name="poi_dog">Anjing</string>
@@ -1841,7 +1841,7 @@
     <string name="poi_wetland">Lahan basah</string>
     <string name="poi_car_sharing">Berbagi mobil</string>
     <string name="poi_valley">Lembah</string>
-    <string name="poi_anchor_berth">Tempat berlabuh</string>
+    <string name="poi_anchor_berth">Titik labuh</string>
     <string name="poi_craft_chimney_sweeper">Penyapuan</string>
     <string name="poi_cutline">Garis potong</string>
     <string name="poi_craft_stand_builder">Pembangun stand</string>
@@ -1870,7 +1870,7 @@
     <string name="poi_nature_reserve">Cagar alam</string>
     <string name="poi_strait">Selat</string>
     <string name="poi_islet">Pulau kecil</string>
-    <string name="poi_anchorage">Pelabuhan</string>
+    <string name="poi_anchorage">Area labuh kapal</string>
     <string name="poi_pawnbroker">Pegadaian;Rumah Gadai</string>
     <string name="poi_funeral_directors">Direktur pemakaman</string>
     <string name="poi_craft_watchmaker">Pembuat jam tangan</string>
@@ -1885,7 +1885,7 @@
     <string name="poi_beacon_cardinal">Suar kardinal</string>
     <string name="poi_beacon_safe_water">Suar air aman</string>
     <string name="poi_beacon_special_purpose">Suar tujuan khusus</string>
-    <string name="poi_berth">Tempat tidur</string>
+    <string name="poi_berth">Punggahan</string>
     <string name="poi_seamark_bridge">Jembatan tanda laut</string>
     <string name="poi_buoy_cardinal">Pelampung kardinal</string>
     <string name="poi_buoy_isolated_danger">Pelampung, bahaya terisolasi</string>
@@ -1968,8 +1968,8 @@
     <string name="poi_state_inuse">Status: digunakan</string>
     <string name="poi_recycling_pet_drink_bottles">Botol minuman PET</string>
     <string name="poi_buoy_safe_water">Pelampung air aman</string>
-    <string name="poi_seamark_light_vessel">Cahaya kapal, tanda laut</string>
-    <string name="poi_radar_transponder">Transponder radar, tanda laut</string>
+    <string name="poi_seamark_light_vessel">Lampu kapal, tanda laut</string>
+    <string name="poi_radar_transponder">Pemancar-penanggap radar, tanda laut</string>
     <string name="poi_radio_station">Stasiun radio, tanda laut</string>
     <string name="poi_signal_station_warning">Stasiun sinyal, peringatan</string>
     <string name="poi_seamark_clearance_height_closed">Tinggi bebas (tertutup)</string>
@@ -1988,7 +1988,7 @@
     <string name="poi_abandoned">Terbengkalai</string>
     <string name="poi_nudism_obligatory">Wajib</string>
     <string name="poi_trade_tile">Perlengkapan keramik</string>
-    <string name="poi_bicycle_parking_anchors">Jangkar</string>
+    <string name="poi_bicycle_parking_anchors">Cincin pengunci</string>
     <string name="poi_taxon">Takson</string>
     <string name="poi_trees_plum">Plum</string>
     <string name="poi_trees_peach">Persik</string>
@@ -2363,7 +2363,7 @@
     <string name="poi_us_maps_recreation_area_facility_horse_corral">Kandang kuda</string>
     <string name="poi_seamark_clearance_height_open">Tinggi bebas (terbuka)</string>
     <string name="poi_wiki_lang_oc">Wiki bahasa Oksitan</string>
-    <string name="poi_crossing_unmarked">Tidak bertanda</string>
+    <string name="poi_crossing_unmarked">Tidak marka jalan</string>
     <string name="poi_medical_system_tibetan_yes">Tradisional Tibet</string>
     <string name="poi_zoo_birds">Burung</string>
     <string name="poi_zero_waste_only">Hanya nol sampah</string>
@@ -2461,7 +2461,7 @@
     <string name="poi_diet_vegan_limited">Vegan: terbatas</string>
     <string name="poi_playground_springy">Mainan pegas</string>
     <string name="poi_live_music">Musik live</string>
-    <string name="poi_dry_dock">Dok kering</string>
+    <string name="poi_dry_dock">Gudi</string>
     <string name="poi_seamark_dyke">Tanggul tanda laut</string>
     <string name="poi_military_airfield">Lapangan udara militer</string>
     <string name="poi_wiki_lang_als">Wiki bahasa Alsatian</string>
@@ -2585,8 +2585,8 @@
     <string name="poi_us_maps_recreation_area_facility_rv_dump_station">Stasiun pembuangan RV</string>
     <string name="poi_music_venue">Tempat musik</string>
     <string name="poi_cash_in">Setor tunai</string>
-    <string name="poi_seamark_light">Cahaya, tanda laut</string>
-    <string name="poi_seamark_light_float">Cahaya pelampung, tanda laut</string>
+    <string name="poi_seamark_light">Lampu, tanda laut</string>
+    <string name="poi_seamark_light_float">Lampu rambu laut, tanda laut</string>
     <string name="poi_wiki_lang_sh">Wiki bahasa Serbo-Kroasia</string>
     <string name="poi_start_date">Tanggal mulai</string>
     <string name="poi_wheelchair_accessibility">Aksesibilitas kursi roda</string>
@@ -2875,7 +2875,7 @@
     <string name="poi_fumarole">Fumarol</string>
     <string name="poi_faculty_aerospace">Dirgantara</string>
     <string name="poi_water_filter">Air;Air minum</string>
-    <string name="poi_floating_dock">Dok terapung</string>
+    <string name="poi_floating_dock">Gudi apung</string>
     <string name="poi_buoy_lateral">Pelampung lateral</string>
     <string name="poi_fog_signal">Sinyal kabut</string>
     <string name="poi_seamark_clearance_width">Lebar bebas</string>
@@ -2904,8 +2904,8 @@
     <string name="poi_content_slurry">Isi: lumpur</string>
     <string name="poi_bicycle_parking_stands">Standar</string>
     <string name="poi_bicycle_parking_rack">Rak</string>
-    <string name="poi_bicycle_parking_building">Gedung khusus</string>
-    <string name="poi_bicycle_parking_wall_loops">Pengait dinding</string>
+    <string name="poi_bicycle_parking_building">Bangunan khusus parkir</string>
+    <string name="poi_bicycle_parking_wall_loops">Dudukan roda di dinding</string>
     <string name="poi_bicycle_parking_shed">Gudang</string>
     <string name="poi_trees_persimmon">Kesemek</string>
     <string name="poi_trees_walnut">Kenari</string>
@@ -3364,7 +3364,7 @@
     <string name="poi_water_source_water_works">Perusahaan air</string>
     <string name="poi_water_source_powered_pump">Pompa bertenaga</string>
     <string name="poi_ranger_station">Stasiun penjaga hutan</string>
-    <string name="poi_wildlife_crossing">Penyeberangan satwa liar</string>
+    <string name="poi_wildlife_crossing">Perlintasan satwa liar</string>
     <string name="poi_wildlife_crossing_bat_bridge">Jembatan kelelawar</string>
     <string name="poi_wildlife_crossing_bat_tunnel">Terowongan kelelawar</string>
     <string name="poi_piste_ski_jump">Lompat ski</string>
@@ -3601,7 +3601,7 @@
     <string name="poi_clothes_fur">Bulu</string>
     <string name="poi_socket_cee_red_125a_yes">CEE merah 125A</string>
     <string name="poi_ultralight_aviation">Penerbangan ultralight</string>
-    <string name="poi_access_permit">Diperlukan izin</string>
+    <string name="poi_access_permit">Perlu izin masuk</string>
     <string name="poi_barrier_planter">Penanam</string>
     <string name="poi_camp_site_type">Jenis tempat perkemahan</string>
     <string name="poi_buoy_special_purpose">Pelampung tujuan khusus</string>
@@ -3937,7 +3937,7 @@
     <string name="poi_tactile_paving_contrasted">Kontras</string>
     <string name="poi_seamark_water_level_dry">Permukaan air: kering</string>
     <string name="poi_seamark_water_level_floating">Permukaan air: mengambang</string>
-    <string name="poi_seamark_obstruction">Rintangan</string>
+    <string name="poi_seamark_obstruction">Obstruksi</string>
     <string name="poi_borough">Wilayah kota</string>
     <string name="poi_parking_layby">Tempat istirahat</string>
     <string name="poi_embassy_delegation">Delegasi</string>
@@ -4054,7 +4054,7 @@
     <string name="poi_distance_mark">Tanda jarak</string>
     <string name="poi_border_zone">Zona perbatasan</string>
     <string name="poi_piste_grooming_backcountry">Daerah terpencil</string>
-    <string name="poi_topmark">Tanda atas, tanda laut</string>
+    <string name="poi_topmark">Tanda puncak, tanda laut</string>
     <string name="poi_wiki_lang_cy">Wiki bahasa Wales</string>
     <string name="poi_wiki_lang_tg">Wiki bahasa Tajik</string>
     <string name="poi_wiki_lang_ba">Wiki bahasa Bashkir</string>
@@ -4401,14 +4401,14 @@
     <string name="poi_healthcare_speciality_otolaryngology">Otolaringologi</string>
     <string name="poi_healthcare_speciality_urology">Urologi</string>
     <string name="poi_mooring">Tambatan</string>
-    <string name="poi_lock_basin">Basin kunci</string>
+    <string name="poi_lock_basin">Ruang pintu air</string>
     <string name="poi_us_maps_recreation_area_facility">Fasilitas area rekreasi</string>
-    <string name="poi_seamark_light_major">Cahaya utama, tanda laut</string>
-    <string name="poi_seamark_light_minor">Cahaya kecil, tanda laut</string>
+    <string name="poi_seamark_light_major">Lampu suar utama, tanda laut</string>
+    <string name="poi_seamark_light_minor">Lampu suar tambahan, tanda laut</string>
     <string name="poi_notice">Pemberitahuan, tanda laut</string>
     <string name="poi_small_craft_facility">Fasilitas perahu kecil</string>
     <string name="poi_seamark_rock">Batu, tanda laut</string>
-    <string name="poi_seamark_wreck">Puing kapal, tanda laut</string>
+    <string name="poi_seamark_wreck">Bangkai, tanda laut</string>
     <string name="poi_military_range">Daerah latihan militer</string>
     <string name="poi_military_office">Kantor militer</string>
     <string name="poi_military_naval_base">Pangkalan angkatan laut militer</string>
@@ -4869,7 +4869,7 @@
     <string name="poi_cafe_filter">Kafe</string>
     <string name="poi_harbour_basin">Basin pelabuhan</string>
     <string name="poi_seamark_harbour">Pelabuhan</string>
-    <string name="poi_landmark">Marka tanah</string>
+    <string name="poi_landmark">Tanda darat</string>
     <string name="poi_wiki_lang_ur">Wiki bahasa Urdu</string>
     <string name="poi_full_height_turnstile">Turnstile tinggi penuh</string>
     <string name="poi_barrier_entrance">Jalan di dinding atau pagar</string>
@@ -5049,7 +5049,7 @@
     <string name="poi_graphic_design">Kantor desain grafis</string>
     <string name="poi_office_university">Kantor universitas</string>
     <string name="poi_transport">Kantor transportasi</string>
-    <string name="poi_harbour_master">Komendur</string>
+    <string name="poi_harbour_master">Kantor syahbandar</string>
     <string name="poi_bail_bond_agent">Agen jaminan</string>
     <string name="poi_translator">Penerjemah</string>
     <string name="poi_private_investigator">Detektif swasta</string>
