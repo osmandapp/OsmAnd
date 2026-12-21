@@ -1261,6 +1261,7 @@ object TurnLanes {
 	@JvmStatic
 	fun getTurnLanesInfo(prevSegm: RouteSegmentResult, currentSegm: RouteSegmentResult, mainTurnType: Int): IntArray? {
 		var turnLanes = getTurnLanesString(prevSegm)
+		val inherited = turnLanes == null
 		val lanesArray: IntArray
 		if (turnLanes == null) {
 			val prevTurn = prevSegm.getTurnType()
@@ -1324,6 +1325,10 @@ object TurnLanes {
 		if (!isSet) {
 			// Manually set the allowed lanes.
 			isSet = setAllowedLanes(mainTurnType, lanesArray)
+		}
+		if (!isSet && inherited) {
+			// Lanes taken over from the previous turn that allow none of this turn would show no lane to take (#20765)
+			return null
 		}
 		return lanesArray
 	}

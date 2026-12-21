@@ -277,25 +277,19 @@ public class RouteResultPreparation {
 		justifyUTurns(ctx.leftSideNavigation, result);
 		avoidKeepForThroughMoving(result);
 		muteAndRemoveTurns(result, ctx);
-		removeLanesForNonDrivingProfile(result, ctx);
+		removeLanesForPedestrian(result, ctx);
 		addTurnInfoDescriptions(result);
 	}
 
-	// Lanes made up from the attached roads count sidewalks and cycleways as lanes, so a cyclist keeps only
-	// lanes tagged with turn:lanes on the road before the turn, and a pedestrian gets none (#20765)
-	private void removeLanesForNonDrivingProfile(List<RouteSegmentResult> result, RoutingContext ctx) {
+	// A pedestrian does not use lanes (#20765)
+	private void removeLanesForPedestrian(List<RouteSegmentResult> result, RoutingContext ctx) {
 		GeneralRouterProfile profile = ctx.getRouter() instanceof GeneralRouter ? ((GeneralRouter) ctx.getRouter()).getProfile() : null;
-		if (profile != GeneralRouterProfile.BICYCLE && profile != GeneralRouterProfile.PEDESTRIAN) {
+		if (profile != GeneralRouterProfile.PEDESTRIAN) {
 			return;
 		}
-		for (int i = 0; i < result.size(); i++) {
-			TurnType t = result.get(i).getTurnType();
-			if (t == null || t.getLanes() == null) {
-				continue;
-			}
-			boolean tagged = profile == GeneralRouterProfile.BICYCLE && i > 0 && getTurnLanesString(result.get(i - 1)) != null;
-			if (!tagged) {
-				t.setLanes(null);
+		for (RouteSegmentResult r : result) {
+			if (r.getTurnType() != null) {
+				r.getTurnType().setLanes(null);
 			}
 		}
 	}
@@ -1451,6 +1445,7 @@ public class RouteResultPreparation {
 
 	private int[] getTurnLanesInfo(RouteSegmentResult prevSegm, RouteSegmentResult currentSegm, int mainTurnType) {
 		String turnLanes = getTurnLanesString(prevSegm);
+		boolean inherited = turnLanes == null;
 		int[] lanesArray;
 		if (turnLanes == null) {
 			if (prevSegm.getTurnType() != null && prevSegm.getTurnType().getLanes() != null
@@ -1509,6 +1504,10 @@ public class RouteResultPreparation {
 		if (!isSet) {
 			// Manually set the allowed lanes.
 			isSet = setAllowedLanes(mainTurnType, lanesArray);
+		}
+		if (!isSet && inherited) {
+			// Lanes taken over from the previous turn that allow none of this turn would show no lane to take (#20765)
+			return null;
 		}
 		return lanesArray;
 	}

@@ -60,27 +60,16 @@ object TurnPreparation {
 		justifyUTurns(request.leftSideNavigation, result)
 		avoidKeepForThroughMoving(result)
 		muteAndRemoveTurns(result, request)
-		removeLanesForNonDrivingProfile(result, request)
+		removeLanesForPedestrian(result, request)
 	}
 
-	/**
-	 * Lanes made up from the attached roads count sidewalks and cycleways as lanes, so a cyclist keeps
-	 * only lanes tagged with turn:lanes on the road before the turn, and a pedestrian gets none (#20765).
-	 */
-	private fun removeLanesForNonDrivingProfile(result: List<RouteSegmentResult>, request: RoutingRequest) {
-		val profile = (request.getRouter() as? GeneralRouter)?.getProfile()
-		if (profile != GeneralRouterProfile.BICYCLE && profile != GeneralRouterProfile.PEDESTRIAN) {
+	/** A pedestrian does not use lanes (#20765). */
+	private fun removeLanesForPedestrian(result: List<RouteSegmentResult>, request: RoutingRequest) {
+		if ((request.getRouter() as? GeneralRouter)?.getProfile() != GeneralRouterProfile.PEDESTRIAN) {
 			return
 		}
-		for (i in result.indices) {
-			val t = result[i].getTurnType()
-			if (t?.lanes == null) {
-				continue
-			}
-			val tagged = profile == GeneralRouterProfile.BICYCLE && i > 0 && TurnLanes.getTurnLanesString(result[i - 1]) != null
-			if (!tagged) {
-				t.lanes = null
-			}
+		for (r in result) {
+			r.getTurnType()?.lanes = null
 		}
 	}
 
