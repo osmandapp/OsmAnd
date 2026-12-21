@@ -74,7 +74,16 @@ object GpxUtilities {
 	const val LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION = "line_3d_visualization_position_type"
 	const val VERTICAL_EXAGGERATION_SCALE_EXTENSION = "vertical_exaggeration_scale"
 	const val ELEVATION_METERS_EXTENSION = "elevation_meters"
+	const val TIME_SPAN_EXTENSION = "time_span"
+	const val WPT_POINTS_EXTENSION = "wpt_points"
+	const val TOTAL_DISTANCE_EXTENSION = "total_distance"
 	const val GRADIENT_SCALE_TYPE_EXTENSION = "gradient_scale_type"
+	const val SMOOTHING_THRESHOLD_EXTENSION = "smoothing_threshold"
+	const val MIN_FILTER_SPEED_EXTENSION = "min_filter_speed"
+	const val MAX_FILTER_SPEED_EXTENSION = "max_filter_speed"
+	const val MIN_FILTER_ALTITUDE_EXTENSION = "min_filter_altitude"
+	const val MAX_FILTER_ALTITUDE_EXTENSION = "max_filter_altitude"
+	const val MAX_FILTER_HDOP_EXTENSION = "max_filter_hdop"
 	const val IS_JOIN_SEGMENTS_EXTENSION = "is_join_segments"
 
 	@JvmField
