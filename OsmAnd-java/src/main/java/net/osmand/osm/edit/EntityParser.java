@@ -3,6 +3,7 @@ package net.osmand.osm.edit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -237,13 +238,32 @@ public class EntityParser {
 	}
 
 	private static boolean checkAmenitiesToAdd(Amenity a, List<Amenity> amenitiesList){
-		// check amenity for duplication
-		for(Amenity b : amenitiesList){
-			if(b.getType() == a.getType() && Algorithms.objectEquals(a.getSubType(), b.getSubType())){
+		if ("no".equals(a.getSubType())) {
+			return false;
+		}
+		// check amenity for duplication: building=synagogue next to osmand_poi_types=synagogue;place_of_worship
+		List<String> subtypes = a.getSubType() == null ? null : Arrays.asList(a.getSubType().split(";"));
+		Iterator<Amenity> it = amenitiesList.iterator();
+		while (it.hasNext()) {
+			Amenity b = it.next();
+			if (b.getType() != a.getType()) {
+				continue;
+			}
+			if (subtypes == null || b.getSubType() == null) {
+				if (Algorithms.objectEquals(a.getSubType(), b.getSubType())) {
+					return false;
+				}
+				continue;
+			}
+			List<String> other = Arrays.asList(b.getSubType().split(";"));
+			if (other.containsAll(subtypes)) {
 				return false;
 			}
+			if (subtypes.containsAll(other)) {
+				it.remove();
+			}
 		}
-		return !"no".equals(a.getSubType());
+		return true;
 	}
 
 	public static Building parseBuilding(Entity e){
