@@ -57,11 +57,6 @@ public class TrackSelectSegmentBottomSheet extends MenuBottomSheetDialogFragment
 
 	@Override
 	public void createMenuItems(Bundle savedInstanceState) {
-		if (gpxFile == null) {
-			// the track and the listener are not saved, so a sheet restored with its activity has nothing to show
-			dismiss();
-			return;
-		}
 		RecyclerView recyclerView = (RecyclerView) inflate(R.layout.bottom_sheet_select_segment);
 		items.add(new BaseBottomSheetItem.Builder().setCustomView(recyclerView).create());
 
