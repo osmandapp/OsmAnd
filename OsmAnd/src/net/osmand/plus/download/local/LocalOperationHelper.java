@@ -78,6 +78,9 @@ public class LocalOperationHelper {
 	}
 
 	private boolean deleteItem(@NonNull LocalItem item) {
+		if (item instanceof WeatherCacheItem weather) {
+			return weather.clear(app);
+		}
 		File file = item.getFile();
 		if (OBF_RASTER_CACHE_FILE.equals(file.getName())) {
 			// The renderer keeps this database open: empty it in place instead of unlinking it.

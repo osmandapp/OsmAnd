@@ -31,6 +31,7 @@ import net.osmand.plus.helpers.ColorsPaletteUtils;
 import net.osmand.plus.helpers.FileNameTranslationHelper;
 import net.osmand.plus.mapmarkers.ItineraryDataHelper;
 import net.osmand.plus.plugins.audionotes.Recording;
+import net.osmand.plus.plugins.weather.enums.WeatherSource;
 import net.osmand.plus.render.RendererRegistry;
 import net.osmand.plus.resources.ResourceManager;
 import net.osmand.plus.resources.SQLiteTileSource;
@@ -205,16 +206,34 @@ public class LocalItemUtils {
 			return LIVE_UPDATES;
 		} else if (name.endsWith(BINARY_MAP_INDEX_EXT)) {
 			return name.endsWith(BINARY_ROAD_MAP_INDEX_EXT) ? ROAD_DATA : MAP_DATA;
-		} else if (path.startsWith(app.getCacheDir().getAbsolutePath()) && (path.contains(WEATHER_FORECAST_DIR)
-				|| path.contains(GEOTIFF_SQLITE_CACHE_DIR) || name.equals(OBF_RASTER_CACHE_FILE))) {
-			return file.isFile() ? CACHE : null;
 		} else if (path.contains(COLOR_PALETTE_DIR) && name.endsWith(TXT_EXT)) {
 			return COLOR_DATA;
+		}
+		File cacheDir = app.getCacheDir();
+		if (path.startsWith(cacheDir.getAbsolutePath() + File.separator)) {
+			File parent = file.getParentFile();
+			if (new File(cacheDir, WEATHER_FORECAST_DIR).equals(parent)) {
+				return WeatherCacheItem.sourceFor(name) != null && file.isFile() ? CACHE : null;
+			} else if (new File(cacheDir, GEOTIFF_SQLITE_CACHE_DIR).equals(parent)) {
+				return getTerrainCacheTitle(name) != 0 && file.isFile() ? CACHE : null;
+			} else if (cacheDir.equals(parent) && name.equals(OBF_RASTER_CACHE_FILE) && file.isFile()) {
+				return CACHE;
+			}
 		}
 		if (file.isFile() && file.length() >= OTHER_MIN_SIZE) {
 			return OTHER;
 		}
 		return null;
+	}
+
+	private static int getTerrainCacheTitle(@NonNull String name) {
+		return switch (name) {
+			case "heightmap_cache.sqlite" -> R.string.relief_3d;
+			case "height_cache.sqlite" -> R.string.altitude;
+			case "hillshade_cache.sqlite" -> R.string.shared_string_hillshade;
+			case "slope_cache.sqlite" -> R.string.shared_string_slope;
+			default -> 0;
+		};
 	}
 
 	@NonNull
@@ -227,18 +246,17 @@ public class LocalItemUtils {
 		if (CollectionUtils.equalsToAny(type, OSM_EDITS, OSM_NOTES, ACTIVE_MARKERS)) {
 			return type.toHumanString(context);
 		} else if (type == CACHE) {
-			if (fileName.startsWith("heightmap")) {
-				return context.getString(R.string.relief_3d);
-			} else if (fileName.startsWith("height_cache")) {
-				return context.getString(R.string.altitude);
-			} else if (fileName.startsWith("hillshade")) {
-				return context.getString(R.string.shared_string_hillshade);
-			} else if (fileName.startsWith("slope")) {
-				return context.getString(R.string.shared_string_slope);
-			} else if (fileName.equals("weather_tiffs.db")) {
-				return context.getString(R.string.weather_online);
-			} else if (fileName.equals(OBF_RASTER_CACHE_FILE)) {
-				return context.getString(R.string.map_rendering);
+			if (fileName.equals(OBF_RASTER_CACHE_FILE)) {
+				return context.getString(R.string.shared_string_map);
+			}
+			WeatherSource source = WeatherCacheItem.sourceFor(fileName);
+			if (source != null) {
+				return context.getString(R.string.ltr_or_rtl_combine_via_space,
+						context.getString(R.string.shared_string_weather), context.getString(source.getTitleId()));
+			}
+			int titleId = getTerrainCacheTitle(fileName);
+			if (titleId != 0) {
+				return context.getString(titleId);
 			}
 		} else if (CollectionUtils.equalsToAny(type, VOICE_DATA, TTS_VOICE_DATA)) {
 			return FileNameTranslationHelper.getVoiceName(context, fileName);

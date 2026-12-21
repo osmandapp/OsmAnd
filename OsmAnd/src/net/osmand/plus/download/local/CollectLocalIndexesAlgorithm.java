@@ -1,5 +1,7 @@
 package net.osmand.plus.download.local;
 
+import static net.osmand.IndexConstants.WEATHER_FORECAST_DIR;
+import static net.osmand.plus.download.local.LocalItemType.CACHE;
 import static net.osmand.plus.download.local.LocalItemType.LIVE_UPDATES;
 import static net.osmand.plus.download.local.LocalItemType.OTHER;
 import static net.osmand.plus.download.local.LocalItemType.TILES_DATA;
@@ -22,12 +24,14 @@ public class CollectLocalIndexesAlgorithm {
 
 	private final OsmandApplication app;
 	private final CollectLocalIndexesRules rules;
+	private final File weatherCacheDir;
 	private final OnResultCallback<LocalItem> onLocalItemAddedCallback;
 
 	private CollectLocalIndexesAlgorithm(@NonNull CollectLocalIndexesRules rules,
 	                                     @NonNull OnResultCallback<LocalItem> onLocalItemAddedCallback) {
 		this.app = rules.getApp();
 		this.rules = rules;
+		this.weatherCacheDir = new File(app.getCacheDir(), WEATHER_FORECAST_DIR);
 		this.onLocalItemAddedCallback = onLocalItemAddedCallback;
 	}
 
@@ -44,7 +48,16 @@ public class CollectLocalIndexesAlgorithm {
 	                          @NonNull File directory, boolean addUnknown) {
 		addUnknown = rules.shouldAddUnknown(directory, addUnknown);
 		File[] listFiles = directory.listFiles();
-		if (!Algorithms.isEmpty(listFiles)) {
+		if (Algorithms.isEmpty(listFiles)) {
+			return;
+		}
+		if (directory.equals(weatherCacheDir)) {
+			for (WeatherCacheItem item : WeatherCacheItem.collect(listFiles)) {
+				LocalCategory category = categories.computeIfAbsent(CACHE.getCategoryType(), LocalCategory::new);
+				category.addLocalItem(item);
+				onLocalItemAddedCallback.onResult(item);
+			}
+		} else {
 			for (File file : listFiles) {
 				LocalItemType type = addFile(categories, file, addUnknown);
 
@@ -59,12 +72,7 @@ public class CollectLocalIndexesAlgorithm {
 	private LocalItemType addFile(@NonNull Map<CategoryType, LocalCategory> categories, @NonNull File file, boolean addUnknown) {
 		LocalItemType itemType = LocalItemUtils.getItemType(app, file);
 		if (itemType != null && (itemType != OTHER || addUnknown)) {
-			CategoryType categoryType = itemType.getCategoryType();
-			LocalCategory category = categories.get(categoryType);
-			if (category == null) {
-				category = new LocalCategory(categoryType);
-				categories.put(categoryType, category);
-			}
+			LocalCategory category = categories.computeIfAbsent(itemType.getCategoryType(), LocalCategory::new);
 			addLocalItem(category, file, itemType);
 		}
 		return itemType;
