@@ -7,6 +7,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
@@ -17,9 +18,9 @@ public class CameraTiltWidget extends SimpleWidget {
 	private final OsmandMapTileView mapView;
 	private double cachedMapTilt;
 
-	public CameraTiltWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, DEV_CAMERA_TILT, customId, widgetsPanel);
-		this.mapView = mapActivity.getMapView();
+	public CameraTiltWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, DEV_CAMERA_TILT, customId, widgetsPanel);
+		this.mapView = app.getOsmandMap().getMapView();
 	}
 
 	@Override

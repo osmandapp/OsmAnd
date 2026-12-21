@@ -14,6 +14,7 @@ import net.osmand.core.jni.WeatherTileResourcesManager.IObtainValueAsyncCallback
 import net.osmand.core.jni.WeatherTileResourcesManager.ValueRequest;
 import net.osmand.core.jni.ZoomLevel;
 import net.osmand.data.RotatedTileBox;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.OsmAndConstants;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.plugins.PluginsHelper;
@@ -70,9 +71,9 @@ public class WeatherWidget extends SimpleWidget {
 	private long lastDisplayedForecastTime;
 	private WeatherSource cachedWeatherSource;
 
-	public WeatherWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType,
+	public WeatherWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull WidgetType widgetType,
 			@Nullable String customId, @Nullable WidgetsPanel panel, short band) {
-		super(mapActivity, widgetType, customId, panel);
+		super(app, mapActivity, widgetType, customId, panel);
 		this.band = band;
 		this.hideOldDataMessageId = OsmAndConstants.UI_HANDLER_WEATHER_WIDGET + band;
 		this.weatherHelper = app.getWeatherHelper();
@@ -157,7 +158,9 @@ public class WeatherWidget extends SimpleWidget {
 		} else {
 			setText(NO_VALUE, null);
 		}
-		mapActivity.getMapLayers().getMapInfoLayer().updateSideWidgets();
+		if (mapActivity != null) {
+			mapActivity.getMapLayers().getMapInfoLayer().updateSideWidgets();
+		}
 	}
 
 	public void setDateTime(@Nullable Date date) {

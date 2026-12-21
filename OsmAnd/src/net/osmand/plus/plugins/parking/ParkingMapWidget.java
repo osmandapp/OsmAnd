@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.data.LatLon;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.views.AnimateDraggingMapThread;
@@ -29,8 +30,8 @@ public class ParkingMapWidget extends SimpleWidget {
 	private final float[] calculations = new float[1];
 	private int cachedMeters;
 
-	public ParkingMapWidget(@NonNull ParkingPositionPlugin plugin, @NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, PARKING, customId, widgetsPanel);
+	public ParkingMapWidget(@NonNull ParkingPositionPlugin plugin, @NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, PARKING, customId, widgetsPanel);
 		this.plugin = plugin;
 	}
 

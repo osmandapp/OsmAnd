@@ -10,6 +10,7 @@ import net.osmand.Location;
 import net.osmand.OnResultCallback;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.data.LatLon;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.mapmarkers.MapMarker;
@@ -40,8 +41,8 @@ public class GlideTargetWidget extends GlideBaseWidget {
 	private boolean cachedTargetAltitudeMode;
 	private boolean forceUpdate; // becomes 'true' when widget state switched or the altitude units changed
 
-	public GlideTargetWidget(@NonNull MapActivity mapActivity, @NonNull GlideTargetWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, WidgetType.GLIDE_TARGET, customId, widgetsPanel);
+	public GlideTargetWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull GlideTargetWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, WidgetType.GLIDE_TARGET, customId, widgetsPanel);
 		this.widgetState = widgetState;
 	}
 
@@ -208,7 +209,7 @@ public class GlideTargetWidget extends GlideBaseWidget {
 	}
 
 	private void calculateAltitude(@Nullable LatLon location, @NonNull OnResultCallback<Double> callback) {
-		MapRendererView mapRenderer = mapActivity.getMapView().getMapRenderer();
+		MapRendererView mapRenderer = app.getOsmandMap().getMapView().getMapRenderer();
 		if (mapRenderer == null || location == null) {
 			callback.onResult(null);
 		} else {

@@ -5,6 +5,7 @@ import static net.osmand.plus.views.mapwidgets.WidgetType.*;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -38,8 +39,8 @@ public class AverageSpeedWidget extends SimpleWidget {
 	private long resetTimestamp; // Timestamp when the widget was last reset
 
 
-	public AverageSpeedWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, AVERAGE_SPEED, customId, widgetsPanel);
+	public AverageSpeedWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, AVERAGE_SPEED, customId, widgetsPanel);
 		averageSpeedComputer = app.getAverageSpeedComputer();
 		resetTimestamp = System.currentTimeMillis();
 		setIcons(AVERAGE_SPEED);

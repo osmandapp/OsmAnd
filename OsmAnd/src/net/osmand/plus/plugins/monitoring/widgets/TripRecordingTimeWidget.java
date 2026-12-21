@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.settings.controllers.BatteryOptimizationController;
 import net.osmand.plus.track.fragments.TrackMenuFragment;
@@ -29,8 +30,8 @@ public class TripRecordingTimeWidget extends SimpleWidget {
 
 	private float cachedTimeSpan = -1;
 
-	public TripRecordingTimeWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, TRIP_RECORDING_TIME, customId, widgetsPanel);
+	public TripRecordingTimeWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, TRIP_RECORDING_TIME, customId, widgetsPanel);
 		savingTrackHelper = app.getSavingTrackHelper();
 	}
 

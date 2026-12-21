@@ -3,6 +3,7 @@ package net.osmand.plus.plugins.monitoring.widgets;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.plugins.monitoring.SavingTrackHelper;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
@@ -21,8 +22,8 @@ public class BaseRecordingWidget extends SimpleWidget {
 	protected SlopeInfo slopeDownhillInfo;
 
 
-	public BaseRecordingWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel panel) {
-		super(mapActivity, widgetType, customId, panel);
+	public BaseRecordingWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel panel) {
+		super(app, mapActivity, widgetType, customId, panel);
 		this.savingTrackHelper = app.getSavingTrackHelper();
 	}
 

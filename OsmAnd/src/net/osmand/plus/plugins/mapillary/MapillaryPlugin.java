@@ -156,8 +156,8 @@ public class MapillaryPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		if (widgetType == WidgetType.MAPILLARY) {
+	protected MapWidget createMapWidgetForParams(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		if (mapActivity != null && widgetType == WidgetType.MAPILLARY) {
 			return new MapillaryMapWidget(mapActivity, customId, widgetsPanel);
 		}
 		return null;
@@ -241,8 +241,11 @@ public class MapillaryPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	public void createWidgets(@NonNull MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
+	public void createWidgets(@Nullable MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
 			@NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
+		if (mapActivity == null) {
+			return;
+		}
 		WidgetInfoCreator creator = new WidgetInfoCreator(app, appMode, layoutMode);
 		MapWidget widget = createMapWidgetForParams(mapActivity, WidgetType.MAPILLARY);
 		widgetsInfos.add(creator.createWidgetInfo(widget));

@@ -8,6 +8,7 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.plugins.PluginsHelper;
@@ -42,10 +43,10 @@ public class SensorTextWidget extends SimpleWidget {
 	private Number cachedNumber;
 	private boolean forceUpdate;
 
-	public SensorTextWidget(@NonNull MapActivity mapActivity, @NonNull ApplicationMode appMode,
+	public SensorTextWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull ApplicationMode appMode,
 	                        @NonNull SensorWidgetDataFieldType fieldType, @Nullable String customId,
 	                        @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, fieldType.getWidgetType(), customId, widgetsPanel);
+		super(app, mapActivity, fieldType.getWidgetType(), customId, widgetsPanel);
 		this.fieldType = fieldType;
 		plugin = PluginsHelper.getPlugin(ExternalSensorsPlugin.class);
 		deviceIdPref = registerSensorDevicePref(customId);
@@ -123,9 +124,9 @@ public class SensorTextWidget extends SimpleWidget {
 		}
 	}
 
-	public SensorTextWidget(@NonNull MapActivity mapActivity, @NonNull ApplicationMode appMode,
+	public SensorTextWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull ApplicationMode appMode,
 	                        @NonNull SensorWidgetDataFieldType fieldType) {
-		this(mapActivity, appMode, fieldType, null, null);
+		this(app, mapActivity, appMode, fieldType, null, null);
 	}
 
 	@Nullable

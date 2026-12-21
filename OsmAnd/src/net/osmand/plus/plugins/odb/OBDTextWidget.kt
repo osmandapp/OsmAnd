@@ -19,13 +19,14 @@ import net.osmand.shared.obd.OBDDataComputer.OBDTypeWidget
 import net.osmand.util.Algorithms
 
 open class OBDTextWidget(
-	mapActivity: MapActivity,
+	app: OsmandApplication,
+	mapActivity: MapActivity?,
 	widgetType: WidgetType,
 	private val fieldType: OBDTypeWidget,
 	customId: String?,
 	widgetsPanel: WidgetsPanel?
 ) :
-	SimpleWidget(mapActivity, widgetType, customId, widgetsPanel) {
+	SimpleWidget(app, mapActivity, widgetType, customId, widgetsPanel) {
 	private val plugin = PluginsHelper.requirePlugin(VehicleMetricsPlugin::class.java)
 	protected var widgetComputer: OBDComputerWidget
 	private var cacheTextData: String? = null

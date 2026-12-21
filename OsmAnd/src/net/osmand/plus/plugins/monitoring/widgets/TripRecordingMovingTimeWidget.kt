@@ -2,6 +2,7 @@ package net.osmand.plus.plugins.monitoring.widgets
 
 import android.view.View
 import net.osmand.plus.R
+import net.osmand.plus.OsmandApplication
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.plugins.monitoring.widgets.TripRecordingElevationWidget.showOnMap
 import net.osmand.plus.plugins.monitoring.widgets.TripRecordingMovingTimeWidgetState.MovingTimeMode
@@ -15,12 +16,13 @@ import net.osmand.plus.widgets.popup.PopUpMenuItem
 import net.osmand.util.Algorithms
 
 class TripRecordingMovingTimeWidget(
-	mapActivity: MapActivity,
+	app: OsmandApplication,
+	mapActivity: MapActivity?,
 	private val widgetState: TripRecordingMovingTimeWidgetState,
 	widgetType: WidgetType,
 	customId: String?,
 	widgetsPanel: WidgetsPanel?
-) : BaseRecordingWidget(mapActivity, widgetType, customId, widgetsPanel) {
+) : BaseRecordingWidget(app, mapActivity, widgetType, customId, widgetsPanel) {
 
 	private val minute = getString(R.string.shared_string_minute_lowercase)
 
@@ -39,7 +41,7 @@ class TripRecordingMovingTimeWidget(
 			forceUpdate = true
 			widgetState.changeToNextState()
 			updateInfo(null)
-			mapActivity.refreshMap()
+			mapActivity?.refreshMap()
 			updateWidgetName()
 			updateIcon()
 		}
@@ -85,7 +87,7 @@ class TripRecordingMovingTimeWidget(
 			PopUpMenuItem.Builder(app)
 				.setIcon(uiUtilities.getPaintedIcon(R.drawable.ic_action_center_on_track, iconColor))
 				.setTitleId(R.string.show_track_on_map)
-				.setOnClickListener { showOnMap(mapActivity) }
+				.setOnClickListener { mapActivity?.let { showOnMap(it) } }
 				.showTopDivider(true)
 				.create()
 		)

@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.data.RotatedTileBox;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -45,11 +46,11 @@ public class ZoomLevelWidget extends SimpleWidget {
 	private int cachedCenterX = -1;
 	private int cachedCenterY = -1;
 
-	public ZoomLevelWidget(@NonNull MapActivity mapActivity, @NonNull ZoomLevelWidgetState widgetState,
+	public ZoomLevelWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull ZoomLevelWidgetState widgetState,
 	                       @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, DEV_ZOOM_LEVEL, customId, widgetsPanel);
+		super(app, mapActivity, DEV_ZOOM_LEVEL, customId, widgetsPanel);
 		this.osmandMap = app.getOsmandMap();
-		this.mapView = mapActivity.getMapView();
+		this.mapView = app.getOsmandMap().getMapView();
 		this.widgetState = widgetState;
 	}
 
@@ -140,7 +141,7 @@ public class ZoomLevelWidget extends SimpleWidget {
 
 	private int calculateMapScale() {
 		DisplayMetrics metrics = new DisplayMetrics();
-		AndroidUtils.getDisplay(mapActivity).getMetrics(metrics);
+		AndroidUtils.getDisplay(app).getMetrics(metrics);
 
 		RotatedTileBox tileBox = mapView.getRotatedTileBox();
 		int pixWidth = tileBox.getPixWidth();

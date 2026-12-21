@@ -255,7 +255,7 @@ public class WeatherPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	public void createWidgets(@NonNull MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetInfos,
+	public void createWidgets(@Nullable MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetInfos,
 			@NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
 		WidgetInfoCreator creator = new WidgetInfoCreator(app, appMode, layoutMode);
 
@@ -283,25 +283,25 @@ public class WeatherPlugin extends OsmandPlugin {
 
 	@Nullable
 	@Override
-	public WeatherWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+	public WeatherWidget createMapWidgetForParams(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		return switch (widgetType) {
 			case WEATHER_TEMPERATURE_WIDGET ->
-					new WeatherWidget(mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_TEMPERATURE);
+					new WeatherWidget(app, mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_TEMPERATURE);
 			case WEATHER_PRECIPITATION_WIDGET ->
-					new WeatherWidget(mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_PRECIPITATION);
+					new WeatherWidget(app, mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_PRECIPITATION);
 			case WEATHER_WIND_WIDGET ->
-					new WeatherWidget(mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_WIND_SPEED);
+					new WeatherWidget(app, mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_WIND_SPEED);
 			case WEATHER_CLOUDS_WIDGET ->
-					new WeatherWidget(mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_CLOUD);
+					new WeatherWidget(app, mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_CLOUD);
 			case WEATHER_AIR_PRESSURE_WIDGET ->
-					new WeatherWidget(mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_PRESSURE);
+					new WeatherWidget(app, mapActivity, widgetType, customId, widgetsPanel, WEATHER_BAND_PRESSURE);
 			default -> null;
 		};
 	}
 
 	@Nullable
 	@Override
-	public WeatherWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType) {
+	public WeatherWidget createMapWidgetForParams(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType) {
 		return createMapWidgetForParams(mapActivity, widgetType, null, null);
 	}
 

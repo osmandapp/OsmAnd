@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.core.android.MapRendererView;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.utils.FormattedValue;
 import net.osmand.plus.utils.OsmAndFormatter;
@@ -22,9 +23,9 @@ public class CameraDistanceWidget extends SimpleWidget {
 	private final OsmandMapTileView mapView;
 	private int cachedCameraDistance = -1;
 
-	public CameraDistanceWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, WidgetType.DEV_CAMERA_DISTANCE, customId, widgetsPanel);
-		this.mapView = mapActivity.getMapView();
+	public CameraDistanceWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, WidgetType.DEV_CAMERA_DISTANCE, customId, widgetsPanel);
+		this.mapView = app.getOsmandMap().getMapView();
 	}
 
 	@Override

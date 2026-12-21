@@ -616,7 +616,7 @@ public class PluginsHelper {
 		}
 	}
 
-	public static void createMapWidgets(@NonNull MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetInfos,
+	public static void createMapWidgets(@Nullable MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetInfos,
 			@NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
 		for (OsmandPlugin plugin : getEnabledPlugins()) {
 			plugin.createWidgets(mapActivity, widgetInfos, appMode, layoutMode);
@@ -624,7 +624,7 @@ public class PluginsHelper {
 	}
 
 	@Nullable
-	public static MapWidget createMapWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+	public static MapWidget createMapWidget(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		for (OsmandPlugin plugin : getEnabledPlugins()) {
 			MapWidget widget = plugin.createMapWidgetForParams(mapActivity, widgetType, customId, widgetsPanel);
 			if (widget != null) {

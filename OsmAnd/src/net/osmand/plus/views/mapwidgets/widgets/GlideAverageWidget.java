@@ -5,6 +5,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -34,8 +35,8 @@ public class GlideAverageWidget extends GlideBaseWidget {
 	private boolean cachedVerticalSpeedMode;
 	private boolean forceUpdate; // becomes 'true' when widget state switched
 
-	public GlideAverageWidget(@NonNull MapActivity mapActivity, @NonNull GlideAverageWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, WidgetType.GLIDE_AVERAGE, customId, widgetsPanel);
+	public GlideAverageWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull GlideAverageWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, WidgetType.GLIDE_AVERAGE, customId, widgetsPanel);
 		this.widgetState = widgetState;
 		averageGlideComputer = app.getAverageGlideComputer();
 		measuredIntervalPref = registerMeasuredIntervalPref(customId);

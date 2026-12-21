@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.data.LatLon;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.TargetPoint;
@@ -34,8 +35,8 @@ public class BearingWidget extends SimpleWidget {
 
 	private int cachedBearing;
 
-	public BearingWidget(@NonNull MapActivity mapActivity, @NonNull BearingType bearingType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, bearingType.widgetType, customId, widgetsPanel);
+	public BearingWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull BearingType bearingType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, bearingType.widgetType, customId, widgetsPanel);
 		this.locationProvider = app.getLocationProvider();
 		this.bearingType = bearingType;
 	}

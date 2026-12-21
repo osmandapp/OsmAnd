@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.plugins.monitoring.SavingTrackHelper;
@@ -39,9 +40,9 @@ public abstract class TripRecordingElevationWidget extends BaseRecordingWidget {
 	private final boolean isUphillType;
 	private boolean forceUpdate;
 
-	public TripRecordingElevationWidget(@NonNull MapActivity mapActivity, @NonNull TripRecordingElevationWidgetState widgetState,
+	public TripRecordingElevationWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull TripRecordingElevationWidgetState widgetState,
 	                                    @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, widgetType, customId, widgetsPanel);
+		super(app, mapActivity, widgetType, customId, widgetsPanel);
 		this.widgetState = widgetState;
 		isUphillType = widgetState.isUphillType;
 		this.savingTrackHelper = app.getSavingTrackHelper();
@@ -165,8 +166,8 @@ public abstract class TripRecordingElevationWidget extends BaseRecordingWidget {
 
 		private double diffElevationUp;
 
-		public TripRecordingUphillWidget(@NonNull MapActivity mapActivity, @NonNull TripRecordingElevationWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-			super(mapActivity, widgetState, TRIP_RECORDING_UPHILL, customId, widgetsPanel);
+		public TripRecordingUphillWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull TripRecordingElevationWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+			super(app, mapActivity, widgetState, TRIP_RECORDING_UPHILL, customId, widgetsPanel);
 		}
 
 		@Override
@@ -190,8 +191,8 @@ public abstract class TripRecordingElevationWidget extends BaseRecordingWidget {
 	public static class TripRecordingDownhillWidget extends TripRecordingElevationWidget {
 		private double diffElevationDown;
 
-		public TripRecordingDownhillWidget(@NonNull MapActivity mapActivity, @NonNull TripRecordingElevationWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-			super(mapActivity, widgetState, TRIP_RECORDING_DOWNHILL, customId, widgetsPanel);
+		public TripRecordingDownhillWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull TripRecordingElevationWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+			super(app, mapActivity, widgetState, TRIP_RECORDING_DOWNHILL, customId, widgetsPanel);
 		}
 
 		@Override

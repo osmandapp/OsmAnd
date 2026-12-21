@@ -2,6 +2,7 @@ package net.osmand.plus.plugins.monitoring.widgets
 
 import android.view.View
 import net.osmand.plus.R
+import net.osmand.plus.OsmandApplication
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.plugins.monitoring.widgets.TripRecordingAvgSpeedWidgetState.AvgSpeedMode
 import net.osmand.plus.plugins.monitoring.widgets.TripRecordingElevationWidget.showOnMap
@@ -15,12 +16,13 @@ import net.osmand.plus.views.mapwidgets.WidgetsPanel
 import net.osmand.plus.widgets.popup.PopUpMenuItem
 
 class TripRecordingAvgSpeedWidget(
-	mapActivity: MapActivity,
+	app: OsmandApplication,
+	mapActivity: MapActivity?,
 	private val widgetState: TripRecordingAvgSpeedWidgetState,
 	widgetType: WidgetType,
 	customId: String?,
 	widgetsPanel: WidgetsPanel?
-) : BaseRecordingWidget(mapActivity, widgetType, customId, widgetsPanel) {
+) : BaseRecordingWidget(app, mapActivity, widgetType, customId, widgetsPanel) {
 
 	private var cachedAvgSpeed: Float = -1f
 	private var forceUpdate: Boolean = false
@@ -37,7 +39,7 @@ class TripRecordingAvgSpeedWidget(
 			forceUpdate = true
 			widgetState.changeToNextState()
 			updateInfo(null)
-			mapActivity.refreshMap()
+			mapActivity?.refreshMap()
 			updateWidgetName()
 			updateIcon()
 		}
@@ -95,7 +97,7 @@ class TripRecordingAvgSpeedWidget(
 			PopUpMenuItem.Builder(app)
 				.setIcon(uiUtilities.getPaintedIcon(R.drawable.ic_action_center_on_track, iconColor))
 				.setTitleId(R.string.show_track_on_map)
-				.setOnClickListener { showOnMap(mapActivity) }
+				.setOnClickListener { mapActivity?.let { showOnMap(it) } }
 				.showTopDivider(true)
 				.create()
 		)

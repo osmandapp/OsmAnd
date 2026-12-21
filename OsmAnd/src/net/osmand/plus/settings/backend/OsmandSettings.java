@@ -107,6 +107,8 @@ import net.osmand.plus.settings.enums.*;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FileUtils;
 import net.osmand.plus.views.layers.RadiusRulerControlLayer.RadiusRulerMode;
+import net.osmand.plus.views.mapwidgets.MapWidgetInfo;
+import net.osmand.plus.views.mapwidgets.MapWidgetRegistry;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.plus.wikipedia.WikiArticleShowImages;
 import net.osmand.render.RenderingClass;
@@ -1936,6 +1938,10 @@ public class OsmandSettings {
 			MAP_INFO_CONTROLS.setModeDefaultValue(mode, "");
 		}
 	}
+
+	// The car layout starts empty: no widget is shown in Android Auto until the user adds one
+	private final CommonPreference<String> CAR_MAP_INFO_CONTROLS = new StringPreference(this,
+			"car_map_info_controls", MapWidgetInfo.NO_DEFAULT_WIDGETS + MapWidgetRegistry.SETTINGS_SEPARATOR).makeProfile();
 
 	public CommonPreference<String> getMapInfoControls(@Nullable ScreenLayoutMode layoutMode) {
 		return getLayoutPreference(MAP_INFO_CONTROLS, layoutMode);

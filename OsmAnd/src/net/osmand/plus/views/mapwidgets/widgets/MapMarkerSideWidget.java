@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.data.LatLon;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.mapmarkers.MapMarker;
@@ -49,8 +50,8 @@ public class MapMarkerSideWidget extends SimpleWidget implements CustomLatLonLis
 
 	private LatLon customLatLon;
 
-	public MapMarkerSideWidget(@NonNull MapActivity mapActivity, @NonNull MapMarkerSideWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, getWidgetType(widgetState.isFirstMarker()), customId, widgetsPanel);
+	public MapMarkerSideWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull MapMarkerSideWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, getWidgetType(widgetState.isFirstMarker()), customId, widgetsPanel);
 		this.widgetState = widgetState;
 		this.mapMarkersHelper = app.getMapMarkersHelper();
 		this.markerModePref = widgetState.getMapMarkerModePref();

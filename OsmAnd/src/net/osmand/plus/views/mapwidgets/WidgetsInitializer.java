@@ -50,6 +50,7 @@ import java.util.List;
 
 public class WidgetsInitializer {
 
+	@Nullable
 	private final MapActivity mapActivity;
 	private final OsmandSettings settings;
 	private final ApplicationMode appMode;
@@ -61,20 +62,24 @@ public class WidgetsInitializer {
 
 	private final List<MapWidgetInfo> mapWidgetsCache = new ArrayList<>();
 
-	private WidgetsInitializer(MapActivity mapActivity, ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
-		this.mapActivity = mapActivity;
+	private WidgetsInitializer(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity,
+			@NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
+		this.app = app;
 		this.appMode = appMode;
 		this.layoutMode = layoutMode;
-		app = mapActivity.getApp();
+		// Android Auto widgets are drawn without a map activity, even when the phone has one
+		this.mapActivity = layoutMode != null && layoutMode.isCar() ? null : mapActivity;
 		settings = app.getSettings();
-		factory = new MapWidgetsFactory(mapActivity);
+		factory = new MapWidgetsFactory(app, this.mapActivity);
 		creator = new WidgetInfoCreator(app, appMode, layoutMode);
 	}
 
 	private List<MapWidgetInfo> createAllControls() {
 		createCommonWidgets();
 		PluginsHelper.createMapWidgets(mapActivity, mapWidgetsCache, appMode, layoutMode);
-		app.getAidlApi().createWidgetControls(mapActivity, mapWidgetsCache, appMode, layoutMode);
+		if (mapActivity != null) {
+			app.getAidlApi().createWidgetControls(mapActivity, mapWidgetsCache, appMode, layoutMode);
+		}
 		createCustomWidgets();
 		return mapWidgetsCache;
 	}
@@ -156,7 +161,13 @@ public class WidgetsInitializer {
 	public static List<MapWidgetInfo> createAllControls(@NonNull MapActivity mapActivity,
 	                                                    @NonNull ApplicationMode appMode,
 	                                                    @Nullable ScreenLayoutMode layoutMode) {
-		WidgetsInitializer initializer = new WidgetsInitializer(mapActivity, appMode, layoutMode);
+		WidgetsInitializer initializer = new WidgetsInitializer(mapActivity.getApp(), mapActivity, appMode, layoutMode);
+		return initializer.createAllControls();
+	}
+
+	@NonNull
+	public static List<MapWidgetInfo> createCarControls(@NonNull OsmandApplication app, @NonNull ApplicationMode appMode) {
+		WidgetsInitializer initializer = new WidgetsInitializer(app, null, appMode, ScreenLayoutMode.CAR);
 		return initializer.createAllControls();
 	}
 }

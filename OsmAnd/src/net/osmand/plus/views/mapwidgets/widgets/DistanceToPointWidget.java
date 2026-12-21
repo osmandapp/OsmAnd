@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.data.LatLon;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.TargetPointsHelper;
 import net.osmand.plus.helpers.TargetPoint;
@@ -31,9 +32,9 @@ public abstract class DistanceToPointWidget extends SimpleWidget {
 	private final float[] calculations = new float[1];
 	private int cachedMeters;
 
-	public DistanceToPointWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, widgetType, customId, widgetsPanel);
-		this.view = mapActivity.getMapView();
+	public DistanceToPointWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, widgetType, customId, widgetsPanel);
+		this.view = app.getOsmandMap().getMapView();
 	}
 
 	@Override
@@ -92,13 +93,13 @@ public abstract class DistanceToPointWidget extends SimpleWidget {
 
 	public static class DistanceToDestinationWidget extends DistanceToPointWidget {
 
-		public DistanceToDestinationWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel panel) {
-			super(mapActivity, DISTANCE_TO_DESTINATION, customId, panel);
+		public DistanceToDestinationWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel panel) {
+			super(app, mapActivity, DISTANCE_TO_DESTINATION, customId, panel);
 		}
 
 		@Override
 		public LatLon getPointToNavigate() {
-			TargetPoint targetPoint = mapActivity.getPointToNavigate();
+			TargetPoint targetPoint = app.getTargetPointsHelper().getPointToNavigate();
 			return targetPoint == null ? null : targetPoint.getLatLon();
 		}
 
@@ -114,8 +115,8 @@ public abstract class DistanceToPointWidget extends SimpleWidget {
 
 		private final TargetPointsHelper targetPointsHelper;
 
-		public DistanceToIntermediateDestinationWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel panel) {
-			super(mapActivity, INTERMEDIATE_DESTINATION, customId, panel);
+		public DistanceToIntermediateDestinationWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel panel) {
+			super(app, mapActivity, INTERMEDIATE_DESTINATION, customId, panel);
 			targetPointsHelper = app.getTargetPointsHelper();
 		}
 
