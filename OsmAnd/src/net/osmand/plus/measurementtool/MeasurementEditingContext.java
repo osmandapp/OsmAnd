@@ -910,6 +910,7 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 				addPoints(segment.getPoints());
 			}
 		} else {
+			// rebuild the segments once: a rebuild per track segment went over the whole growing track each time
 			for (int i = 0; i < segments.size(); i++) {
 				TrkSegment segment = segments.get(i);
 				if (segment.hasRoute()) {
@@ -917,15 +918,16 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 					if (!routePoints.isEmpty() && i < segments.size() - 1) {
 						routePoints.get(routePoints.size() - 1).setGap();
 					}
-					addPoints(routePoints);
+					before.getPoints().addAll(routePoints);
 				} else {
 					List<WptPt> points = segment.getPoints();
-					addPoints(points);
+					before.getPoints().addAll(points);
 					if (!points.isEmpty() && i < segments.size() - 1) {
 						points.get(points.size() - 1).setGap();
 					}
 				}
 			}
+			updateSegmentsForSnap(false);
 		}
 	}
 
