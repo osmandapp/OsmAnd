@@ -50,6 +50,7 @@ OsmAnd uses an internal plugin system to modularize features.
   - Widgets (`createWidgets`)
   - Context menus (`registerMapContextMenuActions`)
   - Settings (`getPreferences`, `getSettingsScreenType`)
+- **Isolation:** core code and other plugins do not use a plugin directly: no imports of its classes, no `getActivePlugin(XPlugin.class)`, no plugin branches in core classes like `WidgetType`. Add an `OsmandPlugin` hook instead. Existing uses are moved under OsmAnd-Issues#3492, not in unrelated fixes.
 
 ### Main Classes
 - **Application:** `net.osmand.plus.OsmandApplication` - central entry point, provides access to managers and settings.
