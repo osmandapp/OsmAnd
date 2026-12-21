@@ -1,5 +1,7 @@
 package net.osmand.plus.inapp;
 
+import static net.osmand.plus.backup.BackupHelper.SERVER_ERROR_CODE_NO_VALID_SUBSCRIPTION;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
@@ -20,6 +22,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
 import net.osmand.plus.auto.NavigationSession;
+import net.osmand.plus.backup.BackupError;
 import net.osmand.plus.inapp.InAppPurchases.InAppPurchase;
 import net.osmand.plus.inapp.InAppPurchases.InAppPurchase.PurchaseOrigin;
 import net.osmand.plus.inapp.InAppPurchases.InAppPurchase.PurchaseState;
@@ -847,6 +850,11 @@ public abstract class InAppPurchaseHelper {
 						} else {
 							anyActive = activeByOrderId;
 						}
+					} else if (Algorithms.isEmpty(promocode)) {
+						// No valid subscription on the server: hide the one an earlier check stored
+						OsmandSettings settings = ctx.getSettings();
+						settings.BACKUP_SUBSCRIPTION_SKU.resetToDefault();
+						settings.BACKUP_SUBSCRIPTION_ORIGIN.resetToDefault();
 					}
 				}
 			} catch (Exception e) {
@@ -922,6 +930,12 @@ public abstract class InAppPurchaseHelper {
 		return active;
 	}
 
+	/**
+	 * @return null when nothing was verified (not logged in to OsmAnd Cloud, or no answer from
+	 *         the server), an empty string when the server answered that the account has no
+	 *         valid OsmAnd Pro subscription.
+	 */
+	@Nullable
 	private String getOrderIdByDeviceIdAndToken() {
 		String[] orderId = new String[1];
 		String deviceId = ctx.getSettings().BACKUP_DEVICE_ID.get();
@@ -931,22 +945,30 @@ public abstract class InAppPurchaseHelper {
 			params.put("deviceid", deviceId);
 			params.put("accessToken", accessToken);
 			AndroidNetworkUtils.sendRequest(ctx, USER_VALIDATE_SUBSCRIPTION_URL,
-					params, "Validate user subscription", false, false, (result, error, resultCode) -> {
-						if (Algorithms.isEmpty(error)) {
-							if (result != null) {
-								try {
-									JSONObject obj = new JSONObject(result);
-									orderId[0] = obj.optString("orderid");
-								} catch (JSONException e) {
-									logError("Json parsing error", e);
-								}
-							}
-						} else {
-							logError(error);
-						}
-					});
+					params, "Validate user subscription", false, false,
+					(result, error, resultCode) -> orderId[0] = parseOrderId(result, error));
 		}
 		return orderId[0];
+	}
+
+	@Nullable
+	static String parseOrderId(@Nullable String result, @Nullable String error) {
+		if (Algorithms.isEmpty(error)) {
+			if (result != null) {
+				try {
+					JSONObject obj = new JSONObject(result);
+					return obj.optString("orderid");
+				} catch (JSONException e) {
+					Log.e(TAG, "Error: Json parsing error", e);
+				}
+			}
+		} else if (new BackupError(error).getCode() == SERVER_ERROR_CODE_NO_VALID_SUBSCRIPTION) {
+			// An answer, not a failure: the account has no order id
+			return "";
+		} else {
+			Log.e(TAG, error);
+		}
+		return null;
 	}
 
 	private Map<String, SubscriptionStateHolder> getSubscriptionStatesByOrderId(@NonNull String orderId) {
