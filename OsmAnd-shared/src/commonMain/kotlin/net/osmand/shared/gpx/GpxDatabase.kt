@@ -12,15 +12,23 @@ import net.osmand.shared.gpx.GpxParameter.*
 import net.osmand.shared.io.KFile
 import net.osmand.shared.routing.ColoringType
 import net.osmand.shared.util.DbUtils
+import net.osmand.shared.util.KLock
 import net.osmand.shared.util.LoggerFactory
 import net.osmand.shared.util.PlatformUtil
+import net.osmand.shared.util.synchronized
 
-class GpxDatabase {
+class GpxDatabase(private val dbName: String) {
+
+	constructor() : this(DB_NAME)
+
+	// Other threads must not read the version stored before the upgrade and query its columns too early
+	private val upgradeLock = KLock()
 
 	companion object {
 		val log = LoggerFactory.getLogger("GpxDatabase")
 
-		const val DB_VERSION = 37
+		// 38 repeats the upgrade to 37 where it was cut short after setVersion(): columns and triggers
+		const val DB_VERSION = 38
 		const val DB_NAME = "gpx_database"
 		const val GPX_TABLE_NAME = "gpxTable"
 		const val GPX_DIR_TABLE_NAME = "gpxDirTable"
@@ -85,13 +93,16 @@ class GpxDatabase {
 	}
 
 	fun openConnection(readonly: Boolean): SQLiteConnection? {
-		var conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, readonly)
-		if (conn == null) return null
+		val conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(dbName, readonly) ?: return null
+		return synchronized(upgradeLock) { upgradeIfNeeded(conn, readonly) }
+	}
 
-		if (conn.getVersion() < DB_VERSION) {
+	private fun upgradeIfNeeded(connection: SQLiteConnection, readonly: Boolean): SQLiteConnection? {
+		var conn: SQLiteConnection? = connection
+		if (connection.getVersion() < DB_VERSION) {
 			if (readonly) {
-				conn.close()
-				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(DB_NAME, false)
+				connection.close()
+				conn = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(dbName, false)
 			}
 			if (conn == null) return null
 			val version = conn.getVersion()

@@ -241,11 +241,19 @@ object GpxDbUtils {
 		if (oldVersion < 33) {
 			db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
 		}
-		if (oldVersion < 37) {
-			db.execSQL("DROP TRIGGER IF EXISTS $GPX_APPEARANCE_TRIGGER")
-			db.execSQL("DROP TRIGGER IF EXISTS $GPX_DIR_APPEARANCE_TRIGGER")
-			db.execSQL(getCreateAppearanceTriggerQuery(GPX_TABLE_NAME, GPX_APPEARANCE_TRIGGER))
-			db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
+		// Also from 37: an upgrade to 37 cut short could leave the old triggers. In one transaction, so that
+		// a process killed in between does not leave none
+		if (oldVersion < 38) {
+			db.beginTransaction()
+			try {
+				db.execSQL("DROP TRIGGER IF EXISTS $GPX_APPEARANCE_TRIGGER")
+				db.execSQL("DROP TRIGGER IF EXISTS $GPX_DIR_APPEARANCE_TRIGGER")
+				db.execSQL(getCreateAppearanceTriggerQuery(GPX_TABLE_NAME, GPX_APPEARANCE_TRIGGER))
+				db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
+				db.setTransactionSuccessful()
+			} finally {
+				db.endTransaction()
+			}
 		}
 	}
 
@@ -343,7 +351,8 @@ object GpxDbUtils {
 	}
 
 	fun createDataVersion(analysisVersion: Int): Int {
-		return (GpxDatabase.DB_VERSION shl 10) + analysisVersion
+		// - 1: the step to 38 added no track data and must not make every track be analysed again
+		return ((GpxDatabase.DB_VERSION - 1) shl 10) + analysisVersion
 	}
 
 	private fun getCreateAppearanceTriggerQuery(tableName: String, triggerName: String): String {

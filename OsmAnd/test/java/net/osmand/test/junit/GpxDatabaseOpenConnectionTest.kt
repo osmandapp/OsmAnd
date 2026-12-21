@@ -10,6 +10,9 @@ import net.osmand.plus.OsmandApplication
 import net.osmand.shared.api.SQLiteAPI.SQLiteConnection
 import net.osmand.shared.gpx.GpxDatabase
 import net.osmand.shared.gpx.GpxDbHelper
+import net.osmand.shared.gpx.GpxDbUtils
+import net.osmand.shared.gpx.GpxParameter
+import net.osmand.shared.util.PlatformUtil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -140,6 +143,42 @@ class GpxDatabaseOpenConnectionTest {
 			writer.join(TRANSACTION_HOLD_MS + WAIT_TIMEOUT_MS)
 		}
 		assertNull("writer failed: ${writerError.get()}", writerError.get())
+	}
+
+	/** OsmAnd-Issues #3491: an upgrade to 37 cut short left 37 without line_style, a crash on every start. */
+	@Test
+	fun upgradeToLineStyleCutShortIsRepeated() {
+		val name = "gpx_database_test_3491"
+		app.deleteDatabase(name)
+		try {
+			val stuck = PlatformUtil.getSQLiteAPI().getOrCreateDatabase(name, false)
+				?: throw AssertionError("could not create $name")
+			try {
+				for ((table, parameters) in mapOf(GpxDatabase.GPX_TABLE_NAME to GpxParameter.entries,
+						GpxDatabase.GPX_DIR_TABLE_NAME to GpxParameter.getGpxDirParameters())) {
+					stuck.execSQL(GpxDbUtils.getCreateTableQuery(parameters - GpxParameter.LINE_STYLE, table))
+					stuck.execSQL("INSERT INTO $table (${GpxParameter.FILE_NAME.columnName}) VALUES ('a')")
+				}
+				stuck.setVersion(37)
+			} finally {
+				stuck.close()
+			}
+
+			val db = GpxDatabase(name).openConnection(false)
+				?: throw AssertionError("could not open $name")
+			try {
+				val stamp = GpxParameter.APPEARANCE_LAST_MODIFIED_TIME.columnName
+				for (table in listOf(GpxDatabase.GPX_TABLE_NAME, GpxDatabase.GPX_DIR_TABLE_NAME)) {
+					db.execSQL("UPDATE $table SET ${GpxParameter.LINE_STYLE.columnName} = 'dash'")
+					// The appearance trigger sees line_style
+					assertEquals(table, "1", queryString(db, "SELECT COUNT(*) FROM $table WHERE $stamp > 0"))
+				}
+			} finally {
+				db.close()
+			}
+		} finally {
+			app.deleteDatabase(name)
+		}
 	}
 
 	/** The open that SQLiteAPIImpl.getOrCreateDatabase() makes, with the exception it swallowed. */
