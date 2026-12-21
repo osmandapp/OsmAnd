@@ -41,6 +41,7 @@ import net.osmand.plus.views.layers.geometry.PublicTransportGeometryWay;
 import net.osmand.plus.views.layers.geometry.PublicTransportGeometryWayContext;
 import net.osmand.plus.views.layers.geometry.RouteGeometryWay;
 import net.osmand.plus.views.layers.geometry.RouteGeometryWayContext;
+import net.osmand.render.RenderingRulesStorage;
 import net.osmand.router.TransportRouteResult;
 import net.osmand.shared.routing.ColoringType;
 import net.osmand.util.Algorithms;
@@ -51,6 +52,8 @@ import org.apache.commons.logging.Log;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 
@@ -75,6 +78,11 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 	private final ColoringTypeAvailabilityCache coloringAvailabilityCache;
 
 	private LayerDrawable projectionIcon;
+
+	// The maps on other screens draw on their own threads
+	private final Map<OtherMapWidthKey, Float> otherMapWidths = new ConcurrentHashMap<>();
+	@Nullable
+	private volatile RenderingRulesStorage otherMapWidthsStyle;
 
 	private boolean isCreated;
 
@@ -250,12 +258,37 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			directionArrowsColor = null;
 		}
 		String widthKey = getRouteLineWidthKey();
-		float density = tileBox.getDensity();
-		Float width = widthKey != null ? calculateWidthByKey(tileBox, widthKey, nightMode, density, density) : null;
-		boolean gradient = routeColoringType.isGradient() && isColoringAvailable(routeColoringType, null);
-		int turnArrowColor = gradient ? Color.WHITE : routeAttrs.paint3.getColor();
+		Float width = widthKey != null ? getOtherMapWidth(tileBox, widthKey, nightMode) : null;
 		return new RouteLineStyle(color, width != null ? width : routeAttrs.paint.getStrokeWidth(),
-				directionArrowsColor, turnArrowColor);
+				directionArrowsColor, getTurnArrowColor(routeAttrs));
+	}
+
+	/**
+	 * The width of the route line on another map: looked up in the map style once for each zoom.
+	 */
+	@Nullable
+	private Float getOtherMapWidth(@NonNull RotatedTileBox tileBox, @NonNull String widthKey, boolean nightMode) {
+		RenderingRulesStorage style = getApplication().getRendererRegistry().getCurrentSelectedRenderer();
+		if (otherMapWidthsStyle != style) {
+			otherMapWidths.clear();
+			otherMapWidthsStyle = style;
+		}
+		float density = tileBox.getDensity();
+		OtherMapWidthKey key = new OtherMapWidthKey(widthKey, tileBox.getZoom(), nightMode, density,
+				(float) tileBox.getMapDensity());
+		Float width = otherMapWidths.get(key);
+		if (width == null) {
+			width = calculateWidthByKey(tileBox, widthKey, nightMode, density, density);
+			// the default width stands in only until the map style is loaded
+			if (width != null && style != null) {
+				otherMapWidths.put(key, width);
+			}
+		}
+		return width;
+	}
+
+	private record OtherMapWidthKey(@NonNull String widthKey, int zoom, boolean nightMode, float density,
+	                                float mapDensity) {
 	}
 
 	/**
@@ -450,12 +483,14 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 
 	@Override
 	protected void updateTurnArrowColor() {
-		if (routeColoringType.isGradient() && isColoringAvailable(routeColoringType, null)) {
-			customTurnArrowColor = Color.WHITE;
-		} else {
-			customTurnArrowColor = attrs.paint3.getColor();
-		}
+		customTurnArrowColor = getTurnArrowColor(attrs);
 		paintIconAction.setColorFilter(new PorterDuffColorFilter(customTurnArrowColor, PorterDuff.Mode.MULTIPLY));
+	}
+
+	@ColorInt
+	private int getTurnArrowColor(@NonNull RenderingLineAttributes attrs) {
+		boolean gradient = routeColoringType.isGradient() && isColoringAvailable(routeColoringType, null);
+		return gradient ? Color.WHITE : attrs.paint3.getColor();
 	}
 
 	private void drawActionArrows(@NonNull RotatedTileBox tb, @NonNull Canvas canvas,

@@ -170,7 +170,7 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 			MapMarkersCollection markersCollection = this.mapMarkersCollection;
 			if (markersCollection == null && !allPoints.isEmpty()) {
 				markersCollection = new MapMarkersCollection();
-				addTargetPoints(markersCollection, nightMode, 1f);
+				addScaledTargetPoints(markersCollection, nightMode, 1f);
 				renderedCaptionSize = mTextPaint.getTextSize();
 				mapRenderer.addSymbolsProvider(markersCollection);
 				this.mapMarkersCollection = markersCollection;
@@ -361,11 +361,23 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 	}
 
 	/**
-	 * OpenGL. Adds the flags of the start, the numbered intermediate points and the destination to
-	 * {@code collection}: to the one of this layer, or to the one of a map on another screen, whose icons and
-	 * captions are {@code scale} times as large.
+	 * OpenGL. Adds the flags of the start, the numbered intermediate points and the destination to the
+	 * {@code collection} of a map on another screen, whose icons and captions are {@code scale} times as large as
+	 * on the phone.
 	 */
 	public void addTargetPoints(@NonNull MapMarkersCollection collection, boolean nightMode, float scale) {
+		addScaledTargetPoints(collection, nightMode, getOtherMapScale(scale));
+	}
+
+	/**
+	 * How much the flags of this layer are scaled for a map on another screen: they are also scaled by the car
+	 * screen's density while this map is shown in the car, the other map takes the text scale only.
+	 */
+	private float getOtherMapScale(float scale) {
+		return scale * getOriginalTextScale() / textScale;
+	}
+
+	private void addScaledTargetPoints(@NonNull MapMarkersCollection collection, boolean nightMode, float scale) {
 		TargetPoint pointToStart = targetPoints.getPointToStart();
 		if (pointToStart != null) {
 			addTargetPoint(collection, scaleIcon(mStartPoint, scale), pointToStart, null, null);
