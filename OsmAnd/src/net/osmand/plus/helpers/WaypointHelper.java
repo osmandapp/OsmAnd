@@ -206,18 +206,15 @@ public class WaypointHelper {
 		}
 		LocationPointWrapper found = null;
 		AnnounceTimeDistances atd = getVoiceRouter().getAnnounceTimeDistances();
-		// setLocationPoints() may replace both lists between the reads, e.g. from the routing thread
-		List<List<LocationPointWrapper>> points = locationPoints;
-		TIntArrayList progress = pointsProgress;
-		for (int type = 0; type < points.size() && type < progress.size(); type++) {
+		for (int type = 0; type < locationPoints.size(); type++) {
 			if (type == ALARMS || type == TARGETS) {
 				continue;
 			}
-			int kIterator = progress.get(type);
-			List<LocationPointWrapper> lp = points.get(type);
+			int kIterator = pointsProgress.get(type);
+			List<LocationPointWrapper> lp = locationPoints.get(type);
 			while (kIterator < lp.size()) {
 				LocationPointWrapper lwp = lp.get(kIterator);
-				if (lwp.routeIndex < route.getCurrentRoute()) {
+				if (lp.get(kIterator).routeIndex < route.getCurrentRoute()) {
 					// skip
 				} else {
 					if (atd.isTurnStateActive(0,
@@ -407,15 +404,13 @@ public class WaypointHelper {
 	public void announceVisibleLocations() {
 		Location lastKnownLocation = app.getRoutingHelper().getLastProjection();
 		if (lastKnownLocation != null && app.getRoutingHelper().isFollowingMode()) {
-			List<List<LocationPointWrapper>> points = locationPoints;
-			TIntArrayList progress = pointsProgress;
-			for (int type = 0; type < points.size() && type < progress.size(); type++) {
+			for (int type = 0; type < locationPoints.size(); type++) {
 				int currentRoute = route.getCurrentRoute();
 				List<LocationPointWrapper> approachPoints = new ArrayList<>();
 				List<LocationPointWrapper> announcePoints = new ArrayList<>();
-				List<LocationPointWrapper> lp = points.get(type);
+				List<LocationPointWrapper> lp = locationPoints.get(type);
 				if (lp != null) {
-					int kIterator = progress.get(type);
+					int kIterator = pointsProgress.get(type);
 					while (kIterator < lp.size() && lp.get(kIterator).routeIndex < currentRoute) {
 						if (type == ALARMS) {
 							AlarmInfo alarm = (AlarmInfo) lp.get(kIterator).getPoint();
@@ -425,7 +420,7 @@ public class WaypointHelper {
 						}
 						kIterator++;
 					}
-					progress.set(type, kIterator);
+					pointsProgress.set(type, kIterator);
 
 					VoiceRouter voiceRouter = getVoiceRouter();
 					AnnounceTimeDistances atd = voiceRouter.getAnnounceTimeDistances();
