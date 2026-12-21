@@ -229,6 +229,12 @@ public class MapDataMenuController extends MenuController {
 			}
 		} else if (indexItem != null) {
 			mb = indexItem.getArchiveSizeMB();
+		} else {
+			MultipleDownloadItem partsItem = getRegionMultipleDownloadItem();
+			MapActivity mapActivity = getMapActivity();
+			if (partsItem != null && mapActivity != null) {
+				return partsItem.getSizeWithMapsCount(mapActivity);
+			}
 		}
 		if (mb != 0) {
 			MapActivity mapActivity = getMapActivity();
@@ -352,6 +358,12 @@ public class MapDataMenuController extends MenuController {
 			}
 			addPlainMenuItem(R.drawable.ic_action_info_dark, null, sizeStr.toString(),
 					getString(R.string.shared_string_size), false, false, null);
+		} else {
+			MultipleDownloadItem partsItem = getRegionMultipleDownloadItem();
+			if (partsItem != null) {
+				addPlainMenuItem(R.drawable.ic_action_info_dark, null, partsItem.getSizeWithMapsCount(mapActivity),
+						getString(R.string.shared_string_size), false, false, null);
+			}
 		}
 		if (!Algorithms.isEmpty(mapObject.getWorldRegion().getParams().getWikiLink())) {
 			String[] items = mapObject.getWorldRegion().getParams().getWikiLink().split(":");
