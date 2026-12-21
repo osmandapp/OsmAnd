@@ -147,8 +147,8 @@ public class RenderingIcons {
 		if (poiType == null) {
 			return null;
 		}
-		String kindIconName = poiTypes.getKindIconName(amenity, poiType);
-		return containsSmallIcon(kindIconName) ? kindIconName : getIconNameForPoiType(poiType);
+		String tagIconName = poiTypes.getIconTagIconName(amenity, poiType);
+		return containsSmallIcon(tagIconName) ? tagIconName : getIconNameForPoiType(poiType);
 	}
 
 	@Nullable
@@ -186,9 +186,9 @@ public class RenderingIcons {
 		if (poiType == null) {
 			return null;
 		}
-		String kindIconName = ((OsmandApplication) ctx).getPoiTypes().getKindIconName(amenity, poiType);
-		if (containsBigIcon(kindIconName)) {
-			return kindIconName;
+		String tagIconName = ((OsmandApplication) ctx).getPoiTypes().getIconTagIconName(amenity, poiType);
+		if (containsBigIcon(tagIconName)) {
+			return tagIconName;
 		} else if (containsBigIcon(poiType.getIconKeyName())) {
 			return poiType.getIconKeyName();
 		} else if (containsBigIcon(poiType.getOsmTag() + "_" + poiType.getOsmValue())) {
