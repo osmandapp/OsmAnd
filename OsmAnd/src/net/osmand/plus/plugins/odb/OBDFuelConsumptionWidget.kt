@@ -15,13 +15,14 @@ import net.osmand.shared.settings.enums.MetricsConstants
 import net.osmand.util.Algorithms
 
 class OBDFuelConsumptionWidget(
-	mapActivity: MapActivity,
+	app: OsmandApplication,
+	mapActivity: MapActivity?,
 	widgetType: WidgetType,
 	fieldType: OBDTypeWidget,
 	customId: String?,
 	widgetsPanel: WidgetsPanel?
 ) :
-	OBDTextWidget(mapActivity, widgetType, fieldType, customId, widgetsPanel) {
+	OBDTextWidget(app, mapActivity, widgetType, fieldType, customId, widgetsPanel) {
 
 	var fuelConsumptionMode: OsmandPreference<FuelConsumptionMode> =
 		registerFuelConsumptionPref(customId)

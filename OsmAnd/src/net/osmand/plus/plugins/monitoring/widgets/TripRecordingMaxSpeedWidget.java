@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.plugins.monitoring.widgets.TripRecordingMaxSpeedWidgetState.MaxSpeedMode;
@@ -32,9 +33,9 @@ public class TripRecordingMaxSpeedWidget extends BaseRecordingWidget {
 	private int lastMaxSpeed;
 	private boolean forceUpdate;
 
-	public TripRecordingMaxSpeedWidget(@NonNull MapActivity mapActivity, @NonNull TripRecordingMaxSpeedWidgetState widgetState, @NonNull WidgetType widgetType,
+	public TripRecordingMaxSpeedWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull TripRecordingMaxSpeedWidgetState widgetState, @NonNull WidgetType widgetType,
 	                                   @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, widgetType, customId, widgetsPanel);
+		super(app, mapActivity, widgetType, customId, widgetsPanel);
 		this.widgetState = widgetState;
 	}
 

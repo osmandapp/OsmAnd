@@ -7,6 +7,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.OsmAndLocationProvider.GPSInfo;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -26,8 +27,8 @@ public class GpsInfoWidget extends SimpleWidget {
 	private int usedSatellites = -1;
 	private int foundSatellites = -1;
 
-	public GpsInfoWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, GPS_INFO, customId, widgetsPanel);
+	public GpsInfoWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, GPS_INFO, customId, widgetsPanel);
 	}
 
 	@Override

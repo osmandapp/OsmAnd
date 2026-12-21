@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.core.jni.PointI;
 import net.osmand.data.RotatedTileBox;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.utils.FormattedValue;
 import net.osmand.plus.utils.OsmAndFormatter;
@@ -23,9 +24,9 @@ public class TargetDistanceWidget extends SimpleWidget {
 	private final OsmandMapTileView mapView;
 	private int cachedTargetDistance = -1;
 
-	public TargetDistanceWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, DEV_TARGET_DISTANCE, customId, widgetsPanel);
-		this.mapView = mapActivity.getMapView();
+	public TargetDistanceWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, DEV_TARGET_DISTANCE, customId, widgetsPanel);
+		this.mapView = app.getOsmandMap().getMapView();
 	}
 
 	@Override

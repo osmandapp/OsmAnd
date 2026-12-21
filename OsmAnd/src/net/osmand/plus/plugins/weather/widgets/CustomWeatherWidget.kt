@@ -9,7 +9,7 @@ class CustomWeatherWidget(
 	mapActivity: MapActivity,
 	widgetType: WidgetType,
 	customId: String?,
-	band: Short) : WeatherWidget(mapActivity, widgetType, customId, null, band) {
+	band: Short) : WeatherWidget(mapActivity.app, mapActivity, widgetType, customId, null, band) {
 
 	@LayoutRes
 	override fun getContentLayoutId(): Int {

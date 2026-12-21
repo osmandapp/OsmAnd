@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.data.LatLon;
 import net.osmand.data.RotatedTileBox;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.DayNightHelper;
@@ -55,11 +56,11 @@ public class SunriseSunsetWidget extends SimpleWidget {
 	private Boolean cachedShowTimeLeft;
 	private SunPositionMode cachedSunPositionMode;
 
-	public SunriseSunsetWidget(@NonNull MapActivity mapActivity, @NonNull SunriseSunsetWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, widgetState.getWidgetType(), customId, widgetsPanel);
+	public SunriseSunsetWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull SunriseSunsetWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, widgetState.getWidgetType(), customId, widgetsPanel);
 		this.dayNightHelper = app.getDaynightHelper();
 		this.widgetState = widgetState;
-		this.mapView = mapActivity.getMapView();
+		this.mapView = app.getOsmandMap().getMapView();
 	}
 
 	@Override

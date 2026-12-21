@@ -12,6 +12,7 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -50,6 +51,11 @@ public abstract class TextInfoWidget extends MapWidget implements ISupportSidePa
 	public TextInfoWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType,
 			@Nullable String customId, @Nullable WidgetsPanel panel) {
 		super(mapActivity, widgetType, customId, panel);
+	}
+
+	public TextInfoWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity,
+			@NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel panel) {
+		super(app, mapActivity, widgetType, customId, panel);
 	}
 
 	@Override

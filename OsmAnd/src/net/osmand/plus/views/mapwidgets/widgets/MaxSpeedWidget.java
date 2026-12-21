@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.binary.RouteDataObject;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.MapViewTrackingUtilities;
@@ -22,8 +23,8 @@ public class MaxSpeedWidget extends SimpleWidget {
 
 	private float cachedMaxSpeed;
 
-	public MaxSpeedWidget(@NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, MAX_SPEED, customId, widgetsPanel);
+	public MaxSpeedWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, MAX_SPEED, customId, widgetsPanel);
 		mapViewTrackingUtilities = app.getMapViewTrackingUtilities();
 	}
 

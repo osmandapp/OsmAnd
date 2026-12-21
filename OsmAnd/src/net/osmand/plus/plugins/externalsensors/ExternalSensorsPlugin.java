@@ -303,45 +303,45 @@ public class ExternalSensorsPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	public void createWidgets(@NonNull MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
+	public void createWidgets(@Nullable MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
 	                          @NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
 		WidgetInfoCreator creator = new WidgetInfoCreator(app, appMode, layoutMode);
 
-		MapWidget heartRateWidget = new SensorTextWidget(mapActivity, appMode, HEART_RATE);
+		MapWidget heartRateWidget = new SensorTextWidget(app, mapActivity, appMode, HEART_RATE);
 		widgetsInfos.add(creator.createWidgetInfo(heartRateWidget));
 
-		MapWidget bikePowerWidget = new SensorTextWidget(mapActivity, appMode, BIKE_POWER);
+		MapWidget bikePowerWidget = new SensorTextWidget(app, mapActivity, appMode, BIKE_POWER);
 		widgetsInfos.add(creator.createWidgetInfo(bikePowerWidget));
 
-		MapWidget bikeCadenceWidget = new SensorTextWidget(mapActivity, appMode, BIKE_SPEED);
+		MapWidget bikeCadenceWidget = new SensorTextWidget(app, mapActivity, appMode, BIKE_SPEED);
 		widgetsInfos.add(creator.createWidgetInfo(bikeCadenceWidget));
 
-		MapWidget bikeSpeedWidget = new SensorTextWidget(mapActivity, appMode, BIKE_CADENCE);
+		MapWidget bikeSpeedWidget = new SensorTextWidget(app, mapActivity, appMode, BIKE_CADENCE);
 		widgetsInfos.add(creator.createWidgetInfo(bikeSpeedWidget));
 
-		MapWidget bikeDistanceWidget = new SensorTextWidget(mapActivity, appMode, BIKE_DISTANCE);
+		MapWidget bikeDistanceWidget = new SensorTextWidget(app, mapActivity, appMode, BIKE_DISTANCE);
 		widgetsInfos.add(creator.createWidgetInfo(bikeDistanceWidget));
 
-		MapWidget temperatureWidget = new SensorTextWidget(mapActivity, appMode, TEMPERATURE);
+		MapWidget temperatureWidget = new SensorTextWidget(app, mapActivity, appMode, TEMPERATURE);
 		widgetsInfos.add(creator.createWidgetInfo(temperatureWidget));
 	}
 
 	@Override
-	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+	protected MapWidget createMapWidgetForParams(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		ApplicationMode appMode = settings.getApplicationMode();
 		switch (widgetType) {
 			case HEART_RATE:
-				return new SensorTextWidget(mapActivity, appMode, HEART_RATE, customId, widgetsPanel);
+				return new SensorTextWidget(app, mapActivity, appMode, HEART_RATE, customId, widgetsPanel);
 			case BICYCLE_POWER:
-				return new SensorTextWidget(mapActivity, appMode, BIKE_POWER, customId, widgetsPanel);
+				return new SensorTextWidget(app, mapActivity, appMode, BIKE_POWER, customId, widgetsPanel);
 			case BICYCLE_CADENCE:
-				return new SensorTextWidget(mapActivity, appMode, BIKE_CADENCE, customId, widgetsPanel);
+				return new SensorTextWidget(app, mapActivity, appMode, BIKE_CADENCE, customId, widgetsPanel);
 			case BICYCLE_SPEED:
-				return new SensorTextWidget(mapActivity, appMode, BIKE_SPEED, customId, widgetsPanel);
+				return new SensorTextWidget(app, mapActivity, appMode, BIKE_SPEED, customId, widgetsPanel);
 			case BICYCLE_DISTANCE:
-				return new SensorTextWidget(mapActivity, appMode, BIKE_DISTANCE, customId, widgetsPanel);
+				return new SensorTextWidget(app, mapActivity, appMode, BIKE_DISTANCE, customId, widgetsPanel);
 			case TEMPERATURE:
-				return new SensorTextWidget(mapActivity, appMode, TEMPERATURE, customId, widgetsPanel);
+				return new SensorTextWidget(app, mapActivity, appMode, TEMPERATURE, customId, widgetsPanel);
 		}
 		return null;
 	}

@@ -2,6 +2,7 @@ package net.osmand.plus.views.mapwidgets.widgets;
 
 import android.graphics.Paint.Style;
 import android.graphics.Typeface;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -35,10 +36,12 @@ public abstract class MapWidget implements PanelAppearanceConsumer {
 
 	protected final OsmandApplication app;
 	protected final OsmandSettings settings;
+	@Nullable
 	protected final MapActivity mapActivity;
 	protected final UiUtilities iconsCache;
 	protected final OsmAndLocationProvider locationProvider;
 	protected final RoutingHelper routingHelper;
+	@Nullable
 	protected final WidgetsVisibilityHelper visibilityHelper;
 
 	protected final WidgetType widgetType;
@@ -54,7 +57,15 @@ public abstract class MapWidget implements PanelAppearanceConsumer {
 
 	public MapWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType,
 			@Nullable String customId, @Nullable WidgetsPanel panel) {
-		this.app = mapActivity.getApp();
+		this(mapActivity.getApp(), mapActivity, widgetType, customId, panel);
+	}
+
+	/**
+	 * @param mapActivity null for a widget drawn in Android Auto, where there is no map activity
+	 */
+	public MapWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity,
+			@NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel panel) {
+		this.app = app;
 		this.settings = app.getSettings();
 		this.mapActivity = mapActivity;
 		this.customId = customId;
@@ -63,10 +74,10 @@ public abstract class MapWidget implements PanelAppearanceConsumer {
 		this.locationProvider = app.getLocationProvider();
 		this.routingHelper = app.getRoutingHelper();
 		this.nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.MAP);
-		this.visibilityHelper = mapActivity.getWidgetsVisibilityHelper();
+		this.visibilityHelper = mapActivity != null ? mapActivity.getWidgetsVisibilityHelper() : null;
 
 		String id = customId != null ? customId : widgetType.id;
-		ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(mapActivity);
+		ScreenLayoutMode layoutMode = mapActivity != null ? ScreenLayoutMode.getDefault(mapActivity) : ScreenLayoutMode.CAR;
 		WidgetsPanel selectedPanel = panel != null ? panel : widgetType.getPanel(id, settings, layoutMode);
 		setPanel(selectedPanel);
 	}
@@ -83,7 +94,7 @@ public abstract class MapWidget implements PanelAppearanceConsumer {
 	@NonNull
 	public View getView() {
 		if (view == null) {
-			view = UiUtilities.getInflater(mapActivity, nightMode).inflate(getLayoutId(), null);
+			view = getInflater().inflate(getLayoutId(), null);
 			setupView(view);
 		}
 		return view;
@@ -106,9 +117,15 @@ public abstract class MapWidget implements PanelAppearanceConsumer {
 	}
 
 	@NonNull
+	protected LayoutInflater getInflater() {
+		return UiUtilities.getInflater(mapActivity != null ? mapActivity : app, nightMode);
+	}
+
+	@Nullable
 	public MapActivity getMapActivity() {
 		return mapActivity;
 	}
+
 
 	/**
 	 * @return preference that needs to be reset after deleting widget

@@ -351,7 +351,11 @@ public abstract class OsmandPlugin {
 	public void registerLayers(@NonNull Context context, @Nullable MapActivity mapActivity) {
 	}
 
-	public void createWidgets(@NonNull MapActivity activity, @NonNull List<MapWidgetInfo> widgetInfos,
+	/**
+	 * @param mapActivity null when the widgets are created for Android Auto, where only the widgets
+	 *                    that work without a map activity are added
+	 */
+	public void createWidgets(@Nullable MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetInfos,
 	                          @NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
 	}
 
@@ -426,11 +430,16 @@ public abstract class OsmandPlugin {
 		return null;
 	}
 
-	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+	/**
+	 * @param mapActivity null for Android Auto: return null for a widget that needs a map activity
+	 */
+	@Nullable
+	protected MapWidget createMapWidgetForParams(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		return null;
 	}
 
-	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType) {
+	@Nullable
+	protected MapWidget createMapWidgetForParams(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType) {
 		return createMapWidgetForParams(mapActivity, widgetType, null, null);
 	}
 

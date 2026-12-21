@@ -210,7 +210,7 @@ public class OsmandDevelopmentPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	public void createWidgets(@NonNull MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
+	public void createWidgets(@Nullable MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
 			@NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
 		WidgetInfoCreator creator = new WidgetInfoCreator(app, appMode, layoutMode);
 
@@ -234,22 +234,22 @@ public class OsmandDevelopmentPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+	protected MapWidget createMapWidgetForParams(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		switch (widgetType) {
 			case DEV_FPS:
-				return new FPSTextInfoWidget(mapActivity, customId, widgetsPanel);
+				return new FPSTextInfoWidget(app, mapActivity, customId, widgetsPanel);
 			case DEV_CAMERA_TILT:
-				return new CameraTiltWidget(mapActivity, customId, widgetsPanel);
+				return new CameraTiltWidget(app, mapActivity, customId, widgetsPanel);
 			case DEV_CAMERA_DISTANCE:
-				return new CameraDistanceWidget(mapActivity, customId, widgetsPanel);
+				return new CameraDistanceWidget(app, mapActivity, customId, widgetsPanel);
 			case DEV_ZOOM_LEVEL:
 				ZoomLevelWidgetState zoomLevelWidgetState = new ZoomLevelWidgetState(app, customId);
-				return new ZoomLevelWidget(mapActivity, zoomLevelWidgetState, customId, widgetsPanel);
+				return new ZoomLevelWidget(app, mapActivity, zoomLevelWidgetState, customId, widgetsPanel);
 			case DEV_TARGET_DISTANCE:
-				return new TargetDistanceWidget(mapActivity, customId, widgetsPanel);
+				return new TargetDistanceWidget(app, mapActivity, customId, widgetsPanel);
 			case DEV_MEMORY:
 				MemoryWidgetState memoryWidgetState = new MemoryWidgetState(app, customId);
-				return new MemoryInfoWidget(mapActivity, memoryWidgetState, customId, widgetsPanel);
+				return new MemoryInfoWidget(app, mapActivity, memoryWidgetState, customId, widgetsPanel);
 		}
 		return null;
 	}

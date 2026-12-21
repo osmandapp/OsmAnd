@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.core.android.MapRendererView;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.views.OsmandMapTileView;
@@ -21,9 +22,10 @@ public class FPSTextInfoWidget extends SimpleWidget {
 	private float cachedFps = -1f;
 	private int cachedSecondaryFps = -1;
 
-	public FPSTextInfoWidget(@NonNull MapActivity activity, @Nullable String customId, @Nullable WidgetsPanel panel) {
-		super(activity, DEV_FPS, customId, panel);
-		this.mapView = activity.getMapView();
+	public FPSTextInfoWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity,
+			@Nullable String customId, @Nullable WidgetsPanel panel) {
+		super(app, mapActivity, DEV_FPS, customId, panel);
+		this.mapView = app.getOsmandMap().getMapView();
 	}
 
 	@Override

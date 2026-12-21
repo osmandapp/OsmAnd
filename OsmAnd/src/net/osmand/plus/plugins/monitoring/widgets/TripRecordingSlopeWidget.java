@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.plugins.monitoring.SavingTrackHelper;
@@ -32,9 +33,9 @@ public class TripRecordingSlopeWidget extends BaseRecordingWidget {
 	protected double cachedSlope = -1;
 	private boolean forceUpdate;
 
-	public TripRecordingSlopeWidget(@NonNull MapActivity mapActivity, @NonNull TripRecordingSlopeWidgetState widgetState, @NonNull WidgetType widgetType,
+	public TripRecordingSlopeWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull TripRecordingSlopeWidgetState widgetState, @NonNull WidgetType widgetType,
 	                                @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, widgetType, customId, widgetsPanel);
+		super(app, mapActivity, widgetType, customId, widgetsPanel);
 		this.widgetState = widgetState;
 		savingTrackHelper = app.getSavingTrackHelper();
 	}

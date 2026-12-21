@@ -11,6 +11,7 @@ import net.osmand.OnResultCallback;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.data.LatLon;
 import net.osmand.data.RotatedTileBox;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.utils.OsmAndFormatter;
@@ -25,9 +26,9 @@ public class AltitudeWidget extends SimpleWidget {
 	private final OsmandMapTileView mapView;
 	private int cachedAltitude;
 
-	public AltitudeWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, widgetType, customId, widgetsPanel);
-		this.mapView = mapActivity.getMapView();
+	public AltitudeWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, widgetType, customId, widgetsPanel);
+		this.mapView = app.getOsmandMap().getMapView();
 	}
 
 	@Override

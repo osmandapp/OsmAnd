@@ -373,8 +373,11 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	public void createWidgets(@NonNull MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
+	public void createWidgets(@Nullable MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
 			@NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
+		if (mapActivity == null) {
+			return;
+		}
 		WidgetInfoCreator creator = new WidgetInfoCreator(app, appMode, layoutMode);
 
 		MapWidget onRequestWidget = createMapWidgetForParams(mapActivity, AV_NOTES_ON_REQUEST);
@@ -391,9 +394,12 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity,
+	protected MapWidget createMapWidgetForParams(@Nullable MapActivity mapActivity,
 			@NonNull WidgetType widgetType, @Nullable String customId,
 			@Nullable WidgetsPanel widgetsPanel) {
+		if (mapActivity == null) {
+			return null;
+		}
 		return switch (widgetType) {
 			case AV_NOTES_ON_REQUEST ->
 					new AudioVideoNotesWidget(mapActivity, widgetType, AV_DEFAULT_ACTION.CHOOSE, customId, widgetsPanel);

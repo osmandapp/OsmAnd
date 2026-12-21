@@ -10,6 +10,7 @@ import android.view.View.OnClickListener;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
@@ -34,9 +35,9 @@ public class MemoryInfoWidget extends SimpleWidget {
 	private long lastUpdateTime;
 	private long cachedMemoryValue;
 
-	public MemoryInfoWidget(@NonNull MapActivity mapActivity, @NonNull MemoryWidgetState widgetState,
+	public MemoryInfoWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull MemoryWidgetState widgetState,
 			@Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, DEV_MEMORY, customId, widgetsPanel);
+		super(app, mapActivity, DEV_MEMORY, customId, widgetsPanel);
 		this.widgetState = widgetState;
 		this.memoryInfoType = widgetState.getMemoryInfoType();
 	}

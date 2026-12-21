@@ -8,6 +8,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.routing.RoutingHelper;
@@ -34,8 +35,8 @@ public class TimeToNavigationPointWidget extends SimpleWidget {
 	private boolean cachedArrivalTimeOtherwiseTimeToGo;
 	private long cachedMetric = -1;
 
-	public TimeToNavigationPointWidget(@NonNull MapActivity mapActivity, @NonNull TimeToNavigationPointWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, getWidgetType(widgetState.isIntermediate()), customId, widgetsPanel);
+	public TimeToNavigationPointWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity, @NonNull TimeToNavigationPointWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(app, mapActivity, getWidgetType(widgetState.isIntermediate()), customId, widgetsPanel);
 		this.widgetState = widgetState;
 		this.routingHelper = app.getRoutingHelper();
 		this.arrivalTimeOtherwiseTimeToGoPref = widgetState.getPreference();

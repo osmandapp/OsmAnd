@@ -20,6 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -28,7 +29,6 @@ import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.plus.settings.enums.WidgetSize;
-import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.controls.ViewChangeProvider.ViewChangeListener;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
@@ -57,7 +57,12 @@ public abstract class SimpleWidget extends TextInfoWidget implements ISupportWid
 
 	public SimpleWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType,
 	                    @Nullable String customId, @Nullable WidgetsPanel panel) {
-		super(mapActivity, widgetType, customId, panel);
+		this(mapActivity.getApp(), mapActivity, widgetType, customId, panel);
+	}
+
+	public SimpleWidget(@NonNull OsmandApplication app, @Nullable MapActivity mapActivity,
+	                    @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel panel) {
+		super(app, mapActivity, widgetType, customId, panel);
 		widgetState = new SimpleWidgetState(app, customId, widgetType, getDefaultWidgetSize());
 	}
 
@@ -75,16 +80,19 @@ public abstract class SimpleWidget extends TextInfoWidget implements ISupportWid
 
 		int layoutId = getContentLayoutId();
 		renderedWidgetSize = widgetState.getWidgetSizePref().get();
-		UiUtilities.getInflater(mapActivity, nightMode).inflate(layoutId, container);
+		getInflater().inflate(layoutId, container);
 		findViews();
 		setupWidgetName();
-		container.setOnLongClickListener(v -> {
-			List<PopUpMenuItem> actions = getWidgetActions();
-			ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(v.getContext());
-			WidgetsContextMenu.showMenu(v, mapActivity, widgetType, customId, actions, layoutMode, panel, nightMode, true);
-			return true;
-		});
-		container.setOnClickListener(getOnClickListener());
+		if (mapActivity != null) {
+			MapActivity activity = mapActivity;
+			container.setOnLongClickListener(v -> {
+				List<PopUpMenuItem> actions = getWidgetActions();
+				ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(v.getContext());
+				WidgetsContextMenu.showMenu(v, activity, widgetType, customId, actions, layoutMode, panel, nightMode, true);
+				return true;
+			});
+			container.setOnClickListener(getOnClickListener());
+		}
 	}
 
 	private void setupWidgetName() {
@@ -250,6 +258,9 @@ public abstract class SimpleWidget extends TextInfoWidget implements ISupportWid
 	}
 
 	protected boolean shouldHide() {
+		if (visibilityHelper == null) {
+			return false;
+		}
 		return (!(panel == BOTTOM && visibilityHelper.shouldShowBottomWidgets())) && (isVerticalWidget() && visibilityHelper.shouldHideVerticalWidgets() ||
 				panel == BOTTOM && visibilityHelper.shouldHideBottomWidgets());
 	}

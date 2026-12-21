@@ -185,7 +185,7 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	public void createWidgets(@NonNull MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
+	public void createWidgets(@Nullable MapActivity mapActivity, @NonNull List<MapWidgetInfo> widgetsInfos,
 			@NonNull ApplicationMode appMode, @Nullable ScreenLayoutMode layoutMode) {
 		WidgetInfoCreator creator = new WidgetInfoCreator(app, appMode, layoutMode);
 
@@ -204,37 +204,37 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 
 	@Nullable
 	@Override
-	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+	protected MapWidget createMapWidgetForParams(@Nullable MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		return switch (widgetType) {
 			case TRIP_RECORDING_DISTANCE -> {
 				TripRecordingDistanceWidgetState distanceWidgetState = new TripRecordingDistanceWidgetState(app, customId, widgetType);
-				yield new TripRecordingDistanceWidget(mapActivity, distanceWidgetState, customId, widgetsPanel);
+				yield new TripRecordingDistanceWidget(app, mapActivity, distanceWidgetState, customId, widgetsPanel);
 			}
 			case TRIP_RECORDING_TIME ->
-					new TripRecordingTimeWidget(mapActivity, customId, widgetsPanel);
+					new TripRecordingTimeWidget(app, mapActivity, customId, widgetsPanel);
 			case TRIP_RECORDING_UPHILL -> {
 				TripRecordingElevationWidgetState widgetState = new TripRecordingElevationWidgetState(app, true, customId, widgetType);
-				yield new TripRecordingUphillWidget(mapActivity, widgetState, customId, widgetsPanel);
+				yield new TripRecordingUphillWidget(app, mapActivity, widgetState, customId, widgetsPanel);
 			}
 			case TRIP_RECORDING_DOWNHILL -> {
 				TripRecordingElevationWidgetState uphillWidgetState = new TripRecordingElevationWidgetState(app, false, customId, widgetType);
-				yield new TripRecordingDownhillWidget(mapActivity, uphillWidgetState, customId, widgetsPanel);
+				yield new TripRecordingDownhillWidget(app, mapActivity, uphillWidgetState, customId, widgetsPanel);
 			}
 			case TRIP_RECORDING_AVERAGE_SLOPE -> {
 				TripRecordingSlopeWidgetState slopeWidgetState = new TripRecordingSlopeWidgetState(app, customId, widgetType);
-				yield new TripRecordingSlopeWidget(mapActivity, slopeWidgetState, widgetType, customId, widgetsPanel);
+				yield new TripRecordingSlopeWidget(app, mapActivity, slopeWidgetState, widgetType, customId, widgetsPanel);
 			}
 			case TRIP_RECORDING_MAX_SPEED -> {
 				TripRecordingMaxSpeedWidgetState maxSpeedWidgetState = new TripRecordingMaxSpeedWidgetState(app, customId, widgetType);
-				yield new TripRecordingMaxSpeedWidget(mapActivity, maxSpeedWidgetState, widgetType, customId, widgetsPanel);
+				yield new TripRecordingMaxSpeedWidget(app, mapActivity, maxSpeedWidgetState, widgetType, customId, widgetsPanel);
 			}
 			case TRIP_RECORDING_AVG_SPEED -> {
 				TripRecordingAvgSpeedWidgetState avgSpeedWidgetState = new TripRecordingAvgSpeedWidgetState(app, customId, widgetType);
-				yield new TripRecordingAvgSpeedWidget(mapActivity, avgSpeedWidgetState, widgetType, customId, widgetsPanel);
+				yield new TripRecordingAvgSpeedWidget(app, mapActivity, avgSpeedWidgetState, widgetType, customId, widgetsPanel);
 			}
 			case TRIP_RECORDING_MOVING_TIME -> {
 				TripRecordingMovingTimeWidgetState movingTimeWidgetState = new TripRecordingMovingTimeWidgetState(app, customId, widgetType);
-				yield new TripRecordingMovingTimeWidget(mapActivity, movingTimeWidgetState, widgetType, customId, widgetsPanel);
+				yield new TripRecordingMovingTimeWidget(app, mapActivity, movingTimeWidgetState, widgetType, customId, widgetsPanel);
 			}
 			default -> null;
 		};
