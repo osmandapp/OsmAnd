@@ -835,7 +835,7 @@ public class RoutePlannerFrontEnd {
 		if (recalculationEnd != null) {
 			log.info("Native routing use precalculated route");
 			RouteSegment current = recalculationEnd;
-			if (!hasSegment(result, current)) {
+			if (!endsWithSegment(result, current)) {
 				if (TRACE_ROUTING) {
 					log.info("Add recalculationEnd to result = " + current.getRoad() + " " + current.getSegmentStart() + "->" + current.getSegmentEnd());
 				}
@@ -852,27 +852,16 @@ public class RoutePlannerFrontEnd {
 		}
 	}
 
-	private boolean hasSegment(List<RouteSegmentResult> result, RouteSegment current) {
+	// The join segment is one edge: the route already ends with it if the last segment
+	// runs along the same road to the same point in the same direction.
+	private boolean endsWithSegment(List<RouteSegmentResult> result, RouteSegment segment) {
 		if (result.isEmpty()) {
 			return false;
 		}
 		RouteSegmentResult last = result.get(result.size() - 1);
-		if (last.getObject().id != current.getRoad().id) {
-			return false;
-		}
-		int segStart = current.getSegmentStart();
-		int segEnd = current.getSegmentEnd();
-		if (last.getEndPointIndex() != segEnd) {
-			return false;
-		}
-		int lastStart = last.getStartPointIndex();
-		if (segStart < segEnd) {
-			return lastStart <= segStart;
-		}
-		if (segStart > segEnd) {
-			return lastStart >= segStart;
-		}
-		return lastStart == segStart;
+		return last.getObject().id == segment.getRoad().id
+				&& last.getEndPointIndex() == segment.getSegmentEnd()
+				&& last.isForwardDirection() == segment.isPositive();
 	}
 
 	private RouteCalcResult searchRouteImpl(final RoutingContext ctx, List<RouteSegmentPoint> points, PrecalculatedRouteDirection routeDirection)

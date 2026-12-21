@@ -586,7 +586,7 @@ class RoutePlannerFrontEnd {
 		if (recalculationEnd != null) {
 			log.info("Native routing use precalculated route")
 			var current: RouteSegment = recalculationEnd
-			if (!hasSegment(result, current)) {
+			if (!endsWithSegment(result, current)) {
 				if (TRACE_ROUTING) {
 					log.info("Add recalculationEnd to result = " + current.getRoad() + " " + current.getSegmentStart() + "->" + current.getSegmentEnd())
 				}
@@ -603,25 +603,13 @@ class RoutePlannerFrontEnd {
 		}
 	}
 
-	private fun hasSegment(result: List<RouteSegmentResult>, current: RouteSegment): Boolean {
-		if (result.isEmpty()) {
-			return false
-		}
-		val last = result[result.size - 1]
-		if (last.getObject().id != current.getRoad().id) {
-			return false
-		}
-		val segStart = current.getSegmentStart().toInt()
-		val segEnd = current.getSegmentEnd().toInt()
-		if (last.getEndPointIndex() != segEnd) {
-			return false
-		}
-		val lastStart = last.getStartPointIndex()
-		return when {
-			segStart < segEnd -> lastStart <= segStart
-			segStart > segEnd -> lastStart >= segStart
-			else -> lastStart == segStart
-		}
+	// The join segment is one edge: the route already ends with it if the last segment
+	// runs along the same road to the same point in the same direction.
+	private fun endsWithSegment(result: List<RouteSegmentResult>, segment: RouteSegment): Boolean {
+		val last = result.lastOrNull() ?: return false
+		return last.getObject().id == segment.getRoad().id
+			&& last.getEndPointIndex() == segment.getSegmentEnd().toInt()
+			&& last.isForwardDirection() == segment.isPositive()
 	}
 
 	private fun searchRouteImpl(ctx: RoutingContext, points: List<RouteSegmentPoint>, routeDirection: PrecalculatedRouteDirection?): RouteCalcResult {
