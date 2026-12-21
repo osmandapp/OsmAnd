@@ -60,6 +60,7 @@ object TurnPreparation {
 		justifyUTurns(request.leftSideNavigation, result)
 		avoidKeepForThroughMoving(result)
 		muteAndRemoveTurns(result, request)
+		TurnLanes.addJunctionLanes(result)
 		removeLanesForPedestrian(result, request)
 	}
 

@@ -40,6 +40,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 public class RouteResultPreparation {
@@ -277,6 +278,7 @@ public class RouteResultPreparation {
 		justifyUTurns(ctx.leftSideNavigation, result);
 		avoidKeepForThroughMoving(result);
 		muteAndRemoveTurns(result, ctx);
+		addJunctionLanes(result);
 		removeLanesForPedestrian(result, ctx);
 		addTurnInfoDescriptions(result);
 	}
@@ -1441,6 +1443,88 @@ public class RouteResultPreparation {
 			}
 		}
 		return t;
+	}
+
+	/**
+	 * A turn of 45 degrees or more that has no lanes gets a picture of the junction (#20765). Runs after the
+	 * passes that read lanes, so the picture changes no turn, no voice and no lanes of another turn.
+	 */
+	private void addJunctionLanes(List<RouteSegmentResult> result) {
+		for (int i = 1; i < result.size(); i++) {
+			TurnType t = result.get(i).getTurnType();
+			if (t == null || t.getLanes() != null || t.isRoundAbout() || Math.abs(t.getTurnAngle()) < TURN_DEGREE_MIN) {
+				continue;
+			}
+			t.setLanes(getJunctionLanes(result.get(i - 1), result.get(i), -t.getTurnAngle(), t.getValue()));
+		}
+	}
+
+	/**
+	 * One arrow for each road leaving the junction, named by its angle, with the route's arrow active.
+	 * Sidewalks and cycleways are left out while the route is on a road. A road with one lane gets one lane
+	 * holding up to three arrows; more lanes share the arrows from left to right.
+	 */
+	private int[] getJunctionLanes(RouteSegmentResult prev, RouteSegmentResult rr, double mpi, int routeTurn) {
+		List<RouteSegmentResult> attached = withoutFootOrCycleWays(prev, rr, rr.getAttachedRoutes(rr.getStartPointIndex()));
+		if (attached == null || attached.isEmpty()) {
+			return null;
+		}
+		// left (positive angle) first
+		TreeMap<Double, Integer> byAngle = new TreeMap<>(Collections.reverseOrder());
+		byAngle.put(mpi, routeTurn);
+		for (RouteSegmentResult a : attached) {
+			double deviation = MapUtils.degreesDiff(prev.getBearingEnd(), a.getBearingBegin());
+			if (isRestricted(prev, a) || isOppositeWay(prev, a, deviation) || Math.abs(deviation) > 165) {
+				continue;
+			}
+			byAngle.put(deviation, getTurnByAngle(deviation));
+		}
+		List<Integer> turns = new ArrayList<>();
+		for (int turn : byAngle.values()) {
+			if (!turns.contains(turn)) {
+				turns.add(turn);
+			}
+		}
+		if (turns.size() < 2) {
+			return null;
+		}
+		int lanesCount = countLanesMinOne(prev);
+		int[] lanes = new int[lanesCount];
+		for (int i = 0; i < lanesCount; i++) {
+			List<Integer> laneTurns;
+			if (lanesCount == 1) {
+				laneTurns = new ArrayList<>(turns);
+			} else {
+				int from = (int) ((long) i * turns.size() / lanesCount);
+				int to = Math.max(from, (int) ((long) (i + 1) * turns.size() / lanesCount) - 1);
+				laneTurns = new ArrayList<>(turns.subList(from, to + 1));
+			}
+			boolean active = laneTurns.remove(Integer.valueOf(routeTurn));
+			if (active) {
+				laneTurns.add(0, routeTurn);
+			}
+			TurnType.setPrimaryTurn(lanes, i, laneTurns.get(0));
+			if (laneTurns.size() > 1) {
+				TurnType.setSecondaryTurn(lanes, i, laneTurns.get(1));
+			}
+			if (laneTurns.size() > 2) {
+				TurnType.setTertiaryTurn(lanes, i, laneTurns.get(2));
+			}
+			if (active) {
+				lanes[i] |= 1;
+			}
+		}
+		return lanes;
+	}
+
+	private static boolean isRestricted(RouteSegmentResult prev, RouteSegmentResult attached) {
+		for (int k = 0; k < prev.getObject().getRestrictionLength(); k++) {
+			if (prev.getObject().getRestrictionId(k) == attached.getObject().getId()
+					&& prev.getObject().getRestrictionType(k) <= MapRenderingTypes.RESTRICTION_NO_STRAIGHT_ON) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private int[] getTurnLanesInfo(RouteSegmentResult prevSegm, RouteSegmentResult currentSegm, int mainTurnType) {
