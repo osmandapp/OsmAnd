@@ -34,7 +34,6 @@ import net.osmand.plus.download.local.LocalItem;
 import net.osmand.plus.download.local.LocalItemType;
 import net.osmand.plus.download.local.LocalOperationTask;
 import net.osmand.plus.download.local.LocalSizeController;
-import net.osmand.plus.download.local.WeatherCacheItem;
 import net.osmand.plus.download.local.dialogs.DeleteConfirmationDialogController;
 import net.osmand.plus.download.local.dialogs.LocalBaseFragment;
 import net.osmand.plus.download.local.dialogs.LocalItemFragment;
@@ -185,9 +184,10 @@ public class ItemMenuProvider extends AbstractBaseMenuProvider {
 
 	private void shareCache(@NonNull LocalItem item) {
 		Intent intent = new Intent(Intent.ACTION_SEND);
-		if (item instanceof WeatherCacheItem weather && weather.getDatabases().size() > 1) {
+		List<File> files = item.getFiles();
+		if (files.size() > 1) {
 			ArrayList<Uri> uris = new ArrayList<>();
-			for (File file : weather.getDatabases()) {
+			for (File file : files) {
 				uris.add(AndroidUtils.getUriForFile(app, file));
 			}
 			intent.setAction(Intent.ACTION_SEND_MULTIPLE);

@@ -1,7 +1,5 @@
 package net.osmand.plus.download.local;
 
-import static net.osmand.IndexConstants.WEATHER_FORECAST_DIR;
-import static net.osmand.plus.download.local.LocalItemType.CACHE;
 import static net.osmand.plus.download.local.LocalItemType.LIVE_UPDATES;
 import static net.osmand.plus.download.local.LocalItemType.OTHER;
 import static net.osmand.plus.download.local.LocalItemType.TILES_DATA;
@@ -14,9 +12,11 @@ import net.osmand.OnResultCallback;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.download.local.dialogs.LiveGroupItem;
 import net.osmand.plus.helpers.FileNameTranslationHelper;
+import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -24,14 +24,12 @@ public class CollectLocalIndexesAlgorithm {
 
 	private final OsmandApplication app;
 	private final CollectLocalIndexesRules rules;
-	private final File weatherCacheDir;
 	private final OnResultCallback<LocalItem> onLocalItemAddedCallback;
 
 	private CollectLocalIndexesAlgorithm(@NonNull CollectLocalIndexesRules rules,
 	                                     @NonNull OnResultCallback<LocalItem> onLocalItemAddedCallback) {
 		this.app = rules.getApp();
 		this.rules = rules;
-		this.weatherCacheDir = new File(app.getCacheDir(), WEATHER_FORECAST_DIR);
 		this.onLocalItemAddedCallback = onLocalItemAddedCallback;
 	}
 
@@ -51,9 +49,10 @@ public class CollectLocalIndexesAlgorithm {
 		if (Algorithms.isEmpty(listFiles)) {
 			return;
 		}
-		if (directory.equals(weatherCacheDir)) {
-			for (WeatherCacheItem item : WeatherCacheItem.collect(listFiles)) {
-				LocalCategory category = categories.computeIfAbsent(CACHE.getCategoryType(), LocalCategory::new);
+		List<? extends LocalItem> pluginItems = PluginsHelper.collectLocalItems(directory, listFiles);
+		if (pluginItems != null) {
+			for (LocalItem item : pluginItems) {
+				LocalCategory category = categories.computeIfAbsent(item.getType().getCategoryType(), LocalCategory::new);
 				category.addLocalItem(item);
 				onLocalItemAddedCallback.onResult(item);
 			}

@@ -14,6 +14,7 @@ import static net.osmand.plus.settings.backend.OsmandSettings.CUSTOM_SHARED_PREF
 import static net.osmand.plus.settings.backend.OsmandSettings.SHARED_PREFERENCES_NAME;
 
 import android.content.Context;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,7 +32,6 @@ import net.osmand.plus.helpers.ColorsPaletteUtils;
 import net.osmand.plus.helpers.FileNameTranslationHelper;
 import net.osmand.plus.mapmarkers.ItineraryDataHelper;
 import net.osmand.plus.plugins.audionotes.Recording;
-import net.osmand.plus.plugins.weather.enums.WeatherSource;
 import net.osmand.plus.render.RendererRegistry;
 import net.osmand.plus.resources.ResourceManager;
 import net.osmand.plus.resources.SQLiteTileSource;
@@ -213,7 +213,7 @@ public class LocalItemUtils {
 		if (path.startsWith(cacheDir.getAbsolutePath() + File.separator)) {
 			File parent = file.getParentFile();
 			if (new File(cacheDir, WEATHER_FORECAST_DIR).equals(parent)) {
-				return WeatherCacheItem.sourceFor(name) != null && file.isFile() ? CACHE : null;
+				return file.isFile() ? CACHE : null;
 			} else if (new File(cacheDir, GEOTIFF_SQLITE_CACHE_DIR).equals(parent)) {
 				return getTerrainCacheTitle(name) != 0 && file.isFile() ? CACHE : null;
 			} else if (cacheDir.equals(parent) && name.equals(OBF_RASTER_CACHE_FILE) && file.isFile()) {
@@ -224,6 +224,19 @@ public class LocalItemUtils {
 			return OTHER;
 		}
 		return null;
+	}
+
+	@NonNull
+	public static String appendDeleteWarnings(@NonNull Context context, @NonNull String message,
+	                                          @NonNull Collection<? extends BaseLocalItem> items) {
+		Set<String> warnings = new LinkedHashSet<>();
+		for (BaseLocalItem item : items) {
+			String warning = item.getDeleteWarning(context);
+			if (warning != null) {
+				warnings.add(warning);
+			}
+		}
+		return warnings.isEmpty() ? message : message + "\n\n" + TextUtils.join("\n", warnings);
 	}
 
 	private static int getTerrainCacheTitle(@NonNull String name) {
@@ -248,11 +261,6 @@ public class LocalItemUtils {
 		} else if (type == CACHE) {
 			if (fileName.equals(OBF_RASTER_CACHE_FILE)) {
 				return context.getString(R.string.shared_string_map);
-			}
-			WeatherSource source = WeatherCacheItem.sourceFor(fileName);
-			if (source != null) {
-				return context.getString(R.string.ltr_or_rtl_combine_via_space,
-						context.getString(R.string.shared_string_weather), context.getString(source.getTitleId()));
 			}
 			int titleId = getTerrainCacheTitle(fileName);
 			if (titleId != 0) {

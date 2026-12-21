@@ -1,4 +1,4 @@
-package net.osmand.plus.download.local
+package net.osmand.plus.plugins.weather
 
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -6,6 +6,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import net.osmand.IndexConstants.OBF_RASTER_CACHE_FILE
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.download.local.BaseLocalItem
+import net.osmand.plus.download.local.LocalItem
+import net.osmand.plus.download.local.LocalItemType
+import net.osmand.plus.download.local.LocalItemUtils
+import net.osmand.plus.download.local.LocalOperationHelper
+import net.osmand.plus.download.local.OperationType
 import net.osmand.plus.plugins.weather.enums.WeatherSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -113,13 +119,12 @@ class WeatherCacheItemTest {
 		val terrain = LocalItem(folder.newFile("slope_cache.sqlite"), LocalItemType.CACHE)
 		val message = context.getString(R.string.delete_cache)
 		fun confirmation(vararg items: BaseLocalItem) =
-			WeatherCacheItem.appendDeleteWarning(context, message, items.toList())
+			LocalItemUtils.appendDeleteWarnings(context, message, items.toList())
 
-		val gfsName = context.getString(WeatherSource.GFS.titleId)
-		val ecmwfName = context.getString(WeatherSource.ECMWF.titleId)
+		val gfsWarning = context.getString(R.string.delete_weather_cache_warning, context.getString(WeatherSource.GFS.titleId))
+		val ecmwfWarning = context.getString(R.string.delete_weather_cache_warning, context.getString(WeatherSource.ECMWF.titleId))
 		assertEquals(message, confirmation(terrain))
-		assertTrue(confirmation(gfs).contains(context.getString(R.string.delete_weather_cache_warning, gfsName)))
-		val names = context.getString(R.string.ltr_or_rtl_combine_via_comma, gfsName, ecmwfName)
-		assertTrue(confirmation(terrain, gfs, ecmwf).contains(context.getString(R.string.delete_weather_cache_warning, names)))
+		assertEquals(message + "\n\n" + gfsWarning, confirmation(gfs))
+		assertEquals(message + "\n\n" + gfsWarning + "\n" + ecmwfWarning, confirmation(terrain, gfs, ecmwf))
 	}
 }

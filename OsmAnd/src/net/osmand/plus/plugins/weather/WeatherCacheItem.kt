@@ -1,24 +1,38 @@
-package net.osmand.plus.download.local
+package net.osmand.plus.plugins.weather
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import net.osmand.core.jni.TileSqliteDatabase
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.download.local.ClearableItem
+import net.osmand.plus.download.local.LocalItem
+import net.osmand.plus.download.local.LocalItemType
 import net.osmand.plus.plugins.weather.enums.WeatherSource
 import java.io.File
 
 class WeatherCacheItem private constructor(
 	val source: WeatherSource,
 	val databases: List<File>
-) : LocalItem(databases.first(), LocalItemType.CACHE) {
+) : LocalItem(databases.first(), LocalItemType.CACHE), ClearableItem {
 
 	init {
 		size = databases.sumOf { it.length() }
 		lastModified = databases.maxOf { it.lastModified() }
 	}
 
-	fun clear(app: OsmandApplication): Boolean {
+	override fun getName(context: Context, includeParent: Boolean): CharSequence {
+		return context.getString(R.string.ltr_or_rtl_combine_via_space,
+			context.getString(R.string.shared_string_weather), context.getString(source.titleId))
+	}
+
+	override fun getFiles(): List<File> = databases
+
+	override fun getDeleteWarning(context: Context): String {
+		return context.getString(R.string.delete_weather_cache_warning, context.getString(source.titleId))
+	}
+
+	override fun clear(app: OsmandApplication): Boolean {
 		val weather = app.weatherHelper
 		val selected = source.settingValue == weather.weatherSettings.weatherSource.get()
 		if (selected) {
@@ -48,7 +62,12 @@ class WeatherCacheItem private constructor(
 		// Keep the fixed weather zoom range even when the tiles table becomes empty.
 		val db = TileSqliteDatabase(file.absolutePath, false)
 		try {
-			return db.open(true) && db.removeTilesData() && db.compact()
+			if (!db.open(true) || !db.removeTilesData()) {
+				return false
+			}
+			// The tiles are gone: a VACUUM that core's own connection blocks only keeps the file size.
+			db.compact()
+			return true
 		} finally {
 			db.close(false)
 		}
@@ -56,15 +75,6 @@ class WeatherCacheItem private constructor(
 
 	companion object {
 		private val legacyRaster = Regex("weather_cache_[0-9]+[.]db")
-
-		@JvmStatic
-		fun appendDeleteWarning(context: Context, message: String, items: Collection<BaseLocalItem>): String {
-			val sources = items.filterIsInstance<WeatherCacheItem>()
-				.map { context.getString(it.source.titleId) }
-				.reduceOrNull { first, next -> context.getString(R.string.ltr_or_rtl_combine_via_comma, first, next) }
-				?: return message
-			return message + "\n\n" + context.getString(R.string.delete_weather_cache_warning, sources)
-		}
 
 		@JvmStatic
 		fun collect(files: Array<File>): List<WeatherCacheItem> {
@@ -75,8 +85,7 @@ class WeatherCacheItem private constructor(
 				}
 		}
 
-		@JvmStatic
-		fun sourceFor(name: String): WeatherSource? {
+		private fun sourceFor(name: String): WeatherSource? {
 			val source = WeatherSource.entries.find { name.startsWith(it.settingValue + "_") }
 			val suffix = if (source == null) name else name.substringAfter('_')
 			return when {

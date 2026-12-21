@@ -10,8 +10,8 @@ import net.osmand.plus.base.dialog.BaseDialogController;
 import net.osmand.plus.base.dialog.DialogManager;
 import net.osmand.plus.download.local.BaseLocalItem;
 import net.osmand.plus.download.local.LocalItemType;
+import net.osmand.plus.download.local.LocalItemUtils;
 import net.osmand.plus.download.local.MultipleLocalItem;
-import net.osmand.plus.download.local.WeatherCacheItem;
 
 import java.util.Collections;
 
@@ -53,7 +53,7 @@ public class DeleteConfirmationDialogController extends BaseDialogController {
 	public CharSequence getDialogSummary() {
 		if (localItem.getType() == LocalItemType.CACHE) {
 			String message = getString(R.string.delete_confirmation_msg, localItem.getName(app));
-			return WeatherCacheItem.appendDeleteWarning(app, message, Collections.singleton(localItem));
+			return LocalItemUtils.appendDeleteWarnings(app, message, Collections.singleton(localItem));
 		} else if (localItem instanceof MultipleLocalItem folder) {
 			return getString(R.string.delete_folder_description, folder.getName());
 		} else {
