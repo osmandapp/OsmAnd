@@ -19,6 +19,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.BottomSheetItemWithDescription;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.TitleItem;
+import net.osmand.plus.settings.datastorage.DataStorageHelper;
 import net.osmand.plus.settings.datastorage.item.StorageItem;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.utils.AndroidUtils;
@@ -90,6 +91,14 @@ public class ChangeDataStorageBottomSheet extends BasePreferenceBottomSheet {
 				.setLayoutId(R.layout.bottom_sheet_item_description_long)
 				.create();
 		items.add(description);
+
+		if (DataStorageHelper.isClearedOnAppUpdate(app, newDirectory.getDirectory())) {
+			items.add(new BottomSheetItemWithDescription.Builder()
+					.setDescription(getString(R.string.multiuser_storage_warning))
+					.setDescriptionColorId(R.color.color_warning)
+					.setLayoutId(R.layout.bottom_sheet_item_description_long)
+					.create());
+		}
 
 		//buttons
 		View mainView = inflate(R.layout.bottom_sheet_change_data_storage);

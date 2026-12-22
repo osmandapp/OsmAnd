@@ -10,6 +10,7 @@ import static net.osmand.plus.settings.bottomsheets.SelectFolderBottomSheet.PATH
 import static net.osmand.plus.settings.datastorage.DataStorageHelper.INTERNAL_STORAGE;
 import static net.osmand.plus.settings.datastorage.DataStorageHelper.MANUALLY_SPECIFIED;
 import static net.osmand.plus.settings.datastorage.DataStorageHelper.SHARED_STORAGE;
+import static net.osmand.plus.settings.datastorage.DataStorageHelper.isClearedOnAppUpdate;
 import static net.osmand.plus.settings.datastorage.SharedStorageWarningFragment.STORAGE_MIGRATION;
 
 import android.app.AlertDialog;
@@ -222,7 +223,7 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 							return false;
 						}
 						if (storageMigration || firstUsage) {
-							confirm(app, activity, manuallySpecified, false);
+							confirmWithoutMove(manuallySpecified);
 						} else {
 							ChangeDataStorageBottomSheet.showInstance(getFragmentManager(), MANUALLY_SPECIFIED,
 									currentDataStorage, manuallySpecified, this, false);
@@ -239,7 +240,7 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 					if (key.equals(MANUALLY_SPECIFIED)) {
 						showFolderSelectionDialog();
 					} else if (storageMigration || firstUsage) {
-						confirm(app, activity, newDataStorage, false);
+						confirmWithoutMove(newDataStorage);
 					} else {
 						ChangeDataStorageBottomSheet.showInstance(getFragmentManager(), key,
 								currentDataStorage, newDataStorage, this, false);
@@ -340,6 +341,7 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 		boolean manuallySpecified = item.getKey().equals(MANUALLY_SPECIFIED);
 		AndroidUiHelper.updateVisibility(secondPart, !manuallySpecified);
 		setupAdditionalDescription(item, secondPart.findViewById(R.id.additionalDescription));
+		AndroidUiHelper.updateVisibility(secondPart.findViewById(R.id.warning), isClearedOnAppUpdate(app, item.getDirectory()));
 		setupDetailsButton(item, secondPart.findViewById(R.id.details_button));
 	}
 
@@ -358,7 +360,8 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 			return item.getDescription();
 		} else {
 			BidiFormatter pathRtlFormatter = BidiFormatter.getInstance();
-			return pathRtlFormatter.unicodeWrap(item.getDirectory());
+			String path = pathRtlFormatter.unicodeWrap(item.getDirectory());
+			return item.getDescription() != null ? item.getDescription() + "\n" + path : path;
 		}
 	}
 
@@ -419,7 +422,7 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 			SelectFolderBottomSheet.showInstance(getFragmentManager(), manuallySpecified.getKey(),
 					manuallySpecified.getDirectory(), this,
 					getString(R.string.storage_directory_manual), getString(R.string.paste_Osmand_data_folder_path),
-					getString(R.string.shared_string_select_folder), false);
+					getString(R.string.select_folder), false);
 		}
 	}
 
@@ -442,6 +445,19 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 			confirm(app, activity, newDataStorage, true);
 		});
 		bld.show();
+	}
+
+	private void confirmWithoutMove(@NonNull StorageItem storageItem) {
+		if (isClearedOnAppUpdate(app, storageItem.getDirectory())) {
+			new AlertDialog.Builder(requireContext())
+					.setTitle(R.string.use_folder_with_data_loss_risk)
+					.setMessage(R.string.multiuser_storage_warning)
+					.setPositiveButton(R.string.shared_string_continue, (dialog, which) -> confirm(app, activity, storageItem, false))
+					.setNegativeButton(R.string.shared_string_cancel, null)
+					.show();
+		} else {
+			confirm(app, activity, storageItem, false);
+		}
 	}
 
 	private void confirm(OsmandApplication app, OsmandActionBarActivity activity, StorageItem newStorageDirectory, boolean silentRestart) {
