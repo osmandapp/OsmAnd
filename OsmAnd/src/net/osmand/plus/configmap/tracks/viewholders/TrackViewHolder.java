@@ -57,6 +57,7 @@ import net.osmand.plus.utils.UpdateLocationUtils;
 import net.osmand.plus.utils.UpdateLocationUtils.UpdateLocationInfo;
 import net.osmand.plus.utils.UpdateLocationUtils.UpdateLocationViewCache;
 import net.osmand.plus.widgets.style.CustomTypefaceSpan;
+import net.osmand.plus.widgets.ui.FittingRowLayout;
 import net.osmand.plus.widgets.ui.SegmentedList;
 import net.osmand.shared.data.KLatLon;
 import net.osmand.shared.gpx.GpxDataItem;
@@ -98,7 +99,7 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 	@Nullable
 	private final View visibleBadge;
 	@Nullable
-	private final ViewGroup statsContainer;
+	private final FittingRowLayout statsContainer;
 
 	public TrackViewHolder(@NonNull View itemView, @Nullable TrackSelectionListener listener,
 	                       @NonNull UpdateLocationViewCache viewCache, boolean nightMode) {
@@ -349,18 +350,22 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 			return;
 		}
 		statsContainer.removeAllViews();
-		addStat(R.drawable.ic_action_distance_16, OsmAndFormatter.getFormattedDistance(analysis.getTotalDistance(), app));
+		// the small row has only the arrows: distance and duration are clear without an icon, uphill and downhill are not
+		if (!isCard()) {
+			statsContainer.setSeparatorColor(getSecondaryTextColor(app, nightMode));
+		}
+		addStat(isCard() ? R.drawable.ic_action_distance_16 : 0, OsmAndFormatter.getFormattedDistance(analysis.getTotalDistance(), app));
 		if (analysis.isTimeSpecified() && analysis.getDurationInSeconds() > 0) {
 			// the value the list is sorted by goes first and always stays visible
 			int index = sortMode == DURATION_ASCENDING || sortMode == DURATION_DESCENDING ? 0 : 1;
-			addStat(R.drawable.ic_action_time_16,
+			addStat(isCard() ? R.drawable.ic_action_time_16 : 0,
 					Algorithms.formatDuration(analysis.getDurationInSeconds(), app.accessibilityEnabled()), index);
 		}
 		if (analysis.hasElevationMetrics() && analysis.getDiffElevationUp() + analysis.getDiffElevationDown() > 0) {
-			addStat(R.drawable.ic_action_altitude_ascent_16, OsmAndFormatter.getFormattedAlt(analysis.getDiffElevationUp(), app));
-			if (isCard()) {
-				addStat(R.drawable.ic_action_altitude_descent_16, OsmAndFormatter.getFormattedAlt(analysis.getDiffElevationDown(), app));
-			}
+			addStat(isCard() ? R.drawable.ic_action_altitude_ascent_16 : R.drawable.ic_action_ascent_arrow_16,
+					OsmAndFormatter.getFormattedAlt(analysis.getDiffElevationUp(), app));
+			addStat(isCard() ? R.drawable.ic_action_altitude_descent_16 : R.drawable.ic_action_descent_arrow_16,
+					OsmAndFormatter.getFormattedAlt(analysis.getDiffElevationDown(), app));
 		}
 	}
 
@@ -380,8 +385,10 @@ public class TrackViewHolder extends RecyclerView.ViewHolder {
 		}
 		textView.setSingleLine(true);
 		textView.setGravity(Gravity.CENTER_VERTICAL);
-		textView.setCompoundDrawablesRelativeWithIntrinsicBounds(
-				app.getUIUtilities().getIcon(iconId, ColorUtilities.getDefaultIconColorId(nightMode)), null, null, null);
+		if (iconId != 0) {
+			textView.setCompoundDrawablesRelativeWithIntrinsicBounds(
+					app.getUIUtilities().getIcon(iconId, ColorUtilities.getDefaultIconColorId(nightMode)), null, null, null);
+		}
 		textView.setCompoundDrawablePadding(AndroidUtils.dpToPx(app, card ? 4 : 2));
 		statsContainer.addView(textView, index);
 	}

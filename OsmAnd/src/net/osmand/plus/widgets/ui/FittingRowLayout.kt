@@ -1,6 +1,8 @@
 package net.osmand.plus.widgets.ui
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
@@ -10,14 +12,32 @@ import kotlin.math.max
 /**
  * One line of short values, the most important first. A value that does not fit is left out
  * together with everything after it, so a number is never cut in the middle. The first value is
- * always shown.
+ * always shown. With a separator color a dot is drawn between the values that are shown.
  */
 class FittingRowLayout @JvmOverloads constructor(
 	context: Context, attrs: AttributeSet? = null
 ) : ViewGroup(context, attrs) {
 
 	private val gap = resources.getDimensionPixelSize(R.dimen.content_padding_small)
+	private val separatorRadius = resources.displayMetrics.density
+	private val separatorPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 	private var fittingCount = 0
+
+	fun setSeparatorColor(color: Int) {
+		separatorPaint.color = color
+		setWillNotDraw(false)
+		invalidate()
+	}
+
+	override fun onDraw(canvas: Canvas) {
+		super.onDraw(canvas)
+		val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+		for (i in 1 until fittingCount) {
+			val child = getChildAt(i)
+			val x = if (rtl) child.right + gap / 2f else child.left - gap / 2f
+			canvas.drawCircle(x, (child.top + child.bottom) / 2f, separatorRadius, separatorPaint)
+		}
+	}
 
 	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 		val unlimited = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
