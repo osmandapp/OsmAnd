@@ -232,8 +232,8 @@
     <string name="poi_club">俱樂部</string>
     <string name="poi_sustenance">餐飲</string>
     <string name="poi_cafe_and_restaurant">咖啡廳和餐廳</string>
-    <string name="poi_service">服務</string>
-    <string name="poi_craft">手工藝</string>
+    <string name="poi_service">生活服務</string>
+    <string name="poi_craft">技師及工場</string>
     <string name="poi_finance">金融機構</string>
     <string name="poi_natural">自然景觀</string>
     <string name="poi_seamark">航路標識</string>
