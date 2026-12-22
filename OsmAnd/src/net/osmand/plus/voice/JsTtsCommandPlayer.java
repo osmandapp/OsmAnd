@@ -249,7 +249,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			return mTts.speak(text, TextToSpeech.QUEUE_ADD, params);
 		}
 		for (String name : nameLanguages.keySet()) {
-			text = text.replace(name, "\n" + name + "\n");
+			text = text.replace(" " + name + " ", "\n" + name + "\n");
 		}
 		List<String> parts = new ArrayList<>(Arrays.asList(text.split("\n")));
 		parts.removeIf(part -> part.codePoints().noneMatch(Character::isLetterOrDigit));
