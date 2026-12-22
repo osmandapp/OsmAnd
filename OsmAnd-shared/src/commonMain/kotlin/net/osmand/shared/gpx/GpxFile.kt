@@ -1026,6 +1026,7 @@ class GpxFile : GpxExtensions {
 	private fun clonePointsGroup(source: PointsGroup): PointsGroup {
 		val dest = PointsGroup(source.name, source.iconName, source.backgroundType, source.color)
 		dest.hidden = source.hidden
+		dest.circle = source.circle
 		val points = mutableListOf<WptPt>()
 		for (point in source.points.toList()) {
 			points.add(WptPt(point))

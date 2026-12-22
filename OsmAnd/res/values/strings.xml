@@ -11,6 +11,9 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="point_circle">Circle around point</string>
+	<string name="point_circle_outline">Outline</string>
+	<string name="point_circle_filled">Filled</string>
 	<string name="delete_cache">Delete cache</string>
 	<string name="delete_weather_cache_warning">This will also delete any offline forecasts from %1$s.</string>
 	<string name="media_export_to_gpx">Export to GPX</string>

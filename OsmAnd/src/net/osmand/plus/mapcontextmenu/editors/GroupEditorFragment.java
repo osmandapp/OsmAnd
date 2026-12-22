@@ -103,6 +103,7 @@ public abstract class GroupEditorFragment extends EditorFragment {
 			setColor(pointsGroup.getColor());
 			setIconName(pointsGroup.getIconName());
 			setBackgroundType(BackgroundType.getByTypeName(pointsGroup.getBackgroundType(), DEFAULT_BACKGROUND_TYPE));
+			setCircle(pointsGroup.getCircle());
 		} else {
 			setColor(getDefaultColor());
 		}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical"
+	android:paddingStart="12dp"
+	android:paddingEnd="12dp"
+	android:paddingBottom="@dimen/content_padding_half">
+
+	<GridLayout
+		android:id="@+id/radius_grid"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:columnCount="4" />
+
+	<LinearLayout
+		android:id="@+id/styles"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginTop="@dimen/content_padding_half"
+		android:baselineAligned="false"
+		android:orientation="horizontal" />
+</LinearLayout>

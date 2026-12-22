@@ -31,6 +31,8 @@ class TextInputDialog(
 	@StringRes
 	var positiveButtonId = R.string.shared_string_apply
 
+	var inputType: Int? = null
+
 	/** Returns the error to show under the field, or null when the text can be saved. */
 	var validator: (String) -> String? = { null }
 
@@ -41,6 +43,7 @@ class TextInputDialog(
 		val inputLayout: TextInputLayout = view.findViewById(R.id.text_input)
 		val editText: TextInputEditText = view.findViewById(R.id.text_input_edit)
 		inputLayout.setHint(hintId)
+		inputType?.let { editText.inputType = it }
 		editText.setText(initialText)
 		editText.setSelection(initialText.length)
 		editText.doAfterTextChanged {

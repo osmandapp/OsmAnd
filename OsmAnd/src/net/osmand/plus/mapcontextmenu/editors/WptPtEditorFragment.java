@@ -72,6 +72,7 @@ public class WptPtEditorFragment extends PointEditorFragment {
 			setColor(getPointColor());
 			setIconName(getInitialIconName(wpt));
 			setBackgroundType(BackgroundType.getByTypeName(wpt.getBackgroundType(), DEFAULT_BACKGROUND_TYPE));
+			setCircle(editor.isNew() && selectedGroup != null ? selectedGroup.getCircle() : wpt.getCircle());
 			if (savedInstanceState != null) {
 				restoreEditorState(savedInstanceState);
 			}
@@ -229,6 +230,7 @@ public class WptPtEditorFragment extends PointEditorFragment {
 			wpt.setBackgroundType(getBackgroundType().getTypeName());
 			wpt.setIconName(getIconName());
 			wpt.getExtensionsToWrite().putAll(extensions);
+			wpt.setCircle(getCircle());
 
 			GpxFile gpx = editor.getGpxFile();
 			if (gpx != null) {
@@ -274,6 +276,7 @@ public class WptPtEditorFragment extends PointEditorFragment {
 					WptPt wptInfo = new WptPt(wpt.getLatitude(), wpt.getLongitude(), description, name, category,
 							Algorithms.colorToString(getColor()), getIconName(), getBackgroundType().getTypeName());
 					gpx.updateWptPt(wpt, wptInfo, true);
+					wpt.setCircle(getCircle());
 					saveGpx(app, gpx, editor.isGpxSelected());
 				}
 				syncGpx(gpx);

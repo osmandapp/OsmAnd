@@ -1,5 +1,6 @@
 package net.osmand.data;
 
+import net.osmand.shared.gpx.primitives.PointCircle;
 import static net.osmand.data.SpecialPointType.HOME;
 import static net.osmand.data.SpecialPointType.WORK;
 import static net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME;
@@ -53,6 +54,7 @@ public class FavouritePoint implements LocationPoint, Linkable {
 	private int iconId;
 	private BackgroundType backgroundType;
 	private SpecialPointType specialPointType;
+	private PointCircle circle = PointCircle.Companion.getNONE();
 
 	private long timestamp;
 	private long visitedDate;
@@ -96,6 +98,7 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		this.comment = point.comment;
 		this.iconId = point.iconId;
 		this.backgroundType = point.backgroundType;
+		this.circle = point.circle;
 		this.altitude = point.altitude;
 		this.timestamp = point.timestamp;
 		this.visitedDate = point.visitedDate;
@@ -383,6 +386,15 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		this.backgroundType = backgroundType;
 	}
 
+	@NonNull
+	public PointCircle getCircle() {
+		return circle;
+	}
+
+	public void setCircle(@NonNull PointCircle circle) {
+		this.circle = circle;
+	}
+
 	public boolean isBackgroundSet(){
 		return backgroundType != null;
 	}
@@ -432,7 +444,8 @@ public class FavouritePoint implements LocationPoint, Linkable {
 	public boolean appearanceEquals(@NonNull FavouritePoint point) {
 		return (this.color == point.color)
 				&& (this.iconId == point.iconId)
-				&& (this.backgroundType == point.backgroundType);
+				&& (this.backgroundType == point.backgroundType)
+				&& this.circle.equals(point.circle);
 	}
 
 	/**
@@ -493,6 +506,7 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		setColor(point.getColor());
 		setIconId(point.getIconId());
 		setBackgroundType(point.getBackgroundType());
+		setCircle(point.getCircle());
 	}
 
 	public static FavouritePoint fromWpt(@NonNull WptPt pt) {
@@ -541,6 +555,7 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		}
 		point.setSpecialPointType(SpecialPointType.getByName(wptPt.getSpecialPointType()));
 		point.setBackgroundType(BackgroundType.getByTypeName(wptPt.getBackgroundType(), null));
+		point.setCircle(wptPt.getCircle());
 
 		return point;
 	}
@@ -589,6 +604,8 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		if (backgroundType != null) {
 			point.setBackgroundType(backgroundType.getTypeName());
 		}
+		// also removes the circle that comes back with the amenity extensions
+		point.setCircle(circle);
 		if (specialPointType != null) {
 			point.setSpecialPointType(specialPointType.getName());
 		}

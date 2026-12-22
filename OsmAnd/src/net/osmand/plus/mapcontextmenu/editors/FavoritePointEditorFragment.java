@@ -87,6 +87,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			setColor(getInitialColor());
 			setIcon(getInitialIconId());
 			setBackgroundType(getInitialBackgroundType());
+			setCircle(editor.isNew() && group != null ? group.getCircle() : favorite.getCircle());
 			applyPresetAppearance();
 			if (savedInstanceState != null) {
 				restoreEditorState(savedInstanceState);
@@ -275,6 +276,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			point.setColor(getColor());
 			point.setIconId(getIconId());
 			point.setBackgroundType(getBackgroundType());
+			point.setCircle(getCircle());
 			return isChanged(favorite, point);
 		}
 		return saved;
@@ -292,6 +294,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			point.setColor(getColor());
 			point.setIconId(getIconId());
 			point.setBackgroundType(getBackgroundType());
+			point.setCircle(getCircle());
 			AlertDialog.Builder builder = FavoriteDialogs.checkDuplicates(point, activity);
 
 			if (isChanged(favorite, point)) {
@@ -321,6 +324,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 				favorite.getName().equals(point.getName()) &&
 				favorite.getCategory().equals(point.getCategory()) &&
 				favorite.getBackgroundType().equals(point.getBackgroundType()) &&
+				favorite.getCircle().equals(point.getCircle()) &&
 				Algorithms.stringsEqual(favorite.getDescription(), point.getDescription()) &&
 				Algorithms.stringsEqual(favorite.getAddress(), point.getAddress());
 	}
@@ -332,6 +336,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			if (editor.isNew()) {
 				FavouritePoint favouritePoint = getFavorite();
 				if (favouritePoint != null) {
+					favouritePoint.setCircle(getCircle());
 					favouritesHelper.doAddFavorite(name, category, description, address, color, backgroundType, iconId, favouritePoint);
 				}
 			} else {
@@ -360,6 +365,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 		favorite.setColor(color);
 		favorite.setBackgroundType(backgroundType);
 		favorite.setIconId(iconId);
+		favorite.setCircle(getCircle());
 		helper.editFavouriteName(favorite, name, category, description, address);
 	}
 

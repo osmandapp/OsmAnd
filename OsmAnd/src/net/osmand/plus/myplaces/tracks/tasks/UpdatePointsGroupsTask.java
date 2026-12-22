@@ -24,6 +24,7 @@ public class UpdatePointsGroupsTask extends BaseLoadAsyncTask<Void, Void, Except
 	private final Map<String, PointsGroup> changedGroups;
 	private final UpdateGpxListener listener;
 	private boolean updatePointsAppearance;
+	private boolean updatePointsCircle;
 
 	private boolean gpxUpdated;
 
@@ -38,6 +39,10 @@ public class UpdatePointsGroupsTask extends BaseLoadAsyncTask<Void, Void, Except
 
 	public void setUpdatePointsAppearance(boolean updatePointsAppearance) {
 		this.updatePointsAppearance = updatePointsAppearance;
+	}
+
+	public void setUpdatePointsCircle(boolean updatePointsCircle) {
+		this.updatePointsCircle = updatePointsCircle;
 	}
 
 	@Override
@@ -78,6 +83,9 @@ public class UpdatePointsGroupsTask extends BaseLoadAsyncTask<Void, Void, Except
 			WptPt wptInfo = new WptPt(wpt.getLatitude(), wpt.getLongitude(), wpt.getDesc(), wpt.getName(), category,
 					Algorithms.colorToString(color), iconName, backgroundType);
 			gpxFile.updateWptPt(wpt, wptInfo, false);
+			if (updatePointsCircle) {
+				wpt.setCircle(pointsGroup.getCircle());
+			}
 		}
 	}
 

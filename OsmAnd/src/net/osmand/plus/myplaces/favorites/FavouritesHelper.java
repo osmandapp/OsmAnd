@@ -1,5 +1,6 @@
 package net.osmand.plus.myplaces.favorites;
 
+import net.osmand.shared.gpx.primitives.PointCircle;
 import static net.osmand.data.FavouritePoint.DEFAULT_BACKGROUND_TYPE;
 import static net.osmand.plus.myplaces.favorites.SaveOption.APPLY_TO_ALL;
 import static net.osmand.plus.myplaces.favorites.SaveOption.APPLY_TO_NEW;
@@ -1124,6 +1125,17 @@ public class FavouritesHelper {
 		updateGroupBackgroundType(group, backgroundType, saveOption, saveImmediately);
 	}
 
+	public void updateGroupCircle(@NonNull FavoriteGroup group, @NonNull PointCircle circle, @NonNull SaveOption saveOption) {
+		if (saveOption.shouldUpdatePoints()) {
+			for (FavouritePoint point : group.getPoints()) {
+				point.setCircle(circle);
+			}
+		}
+		if (saveOption.shouldUpdateGroup()) {
+			group.setCircle(circle);
+		}
+	}
+
 	public void updateGroupVisibility(@NonNull FavoriteGroup group, boolean visible, boolean saveImmediately) {
 		if (group.isVisible() != visible) {
 			for (FavouritePoint point : group.getPoints()) {
@@ -1467,6 +1479,7 @@ public class FavouritesHelper {
 			favoriteGroup.setColor(pointsGroup.getColor());
 			favoriteGroup.setIconName(pointsGroup.getIconName());
 			favoriteGroup.setBackgroundType(BackgroundType.getByTypeName(pointsGroup.getBackgroundType(), DEFAULT_BACKGROUND_TYPE));
+			favoriteGroup.setCircle(pointsGroup.getCircle());
 			favoriteGroup.setVisible(!pointsGroup.isHidden());
 			favoriteGroup.setPinned(Boolean.TRUE.equals(pointsGroup.isPinned()));
 		}

@@ -503,6 +503,13 @@
 					android:layout_marginEnd="@dimen/content_padding"
 					android:layout_marginBottom="@dimen/content_padding_half" />
 
+				<View
+					android:layout_width="match_parent"
+					android:layout_height="1dp"
+					android:background="?attr/dashboard_divider" />
+
+				<include layout="@layout/point_circle_row" />
+
 				<LinearLayout
 					android:id="@+id/media_card_section"
 					android:layout_width="match_parent"

@@ -1,5 +1,6 @@
 package net.osmand.plus.myplaces.favorites;
 
+import net.osmand.shared.gpx.primitives.PointCircle;
 import static net.osmand.data.FavouritePoint.DEFAULT_BACKGROUND_TYPE;
 
 import android.content.Context;
@@ -27,6 +28,7 @@ public class FavoriteGroup {
 	private List<FavouritePoint> points = new ArrayList<>();
 
 	private int color;
+	private PointCircle circle = PointCircle.Companion.getNONE();
 	private boolean visible = true;
 	private boolean pinned = false;
 
@@ -42,6 +44,7 @@ public class FavoriteGroup {
 		visible = point.isVisible();
 		iconName = point.getIconName();
 		backgroundType = point.getBackgroundType();
+		circle = point.getCircle();
 		pinned = isBaseFavoriteOrPersonalGroup(name);
 	}
 
@@ -60,6 +63,7 @@ public class FavoriteGroup {
 		pinned = group.pinned;
 		iconName = group.iconName;
 		backgroundType = group.backgroundType;
+		circle = group.circle;
 		size = group.size;
 		timeModified = group.timeModified;
 		points.addAll(group.getPoints());
@@ -125,6 +129,15 @@ public class FavoriteGroup {
 		this.backgroundType = backgroundType;
 	}
 
+	@NonNull
+	public PointCircle getCircle() {
+		return circle;
+	}
+
+	public void setCircle(@NonNull PointCircle circle) {
+		this.circle = circle;
+	}
+
 	public List<FavouritePoint> getPoints() {
 		return points;
 	}
@@ -172,6 +185,7 @@ public class FavoriteGroup {
 	public boolean appearanceEquals(@NonNull FavoriteGroup group) {
 		return (color == group.color)
 				&& (backgroundType == group.backgroundType)
+				&& circle.equals(group.circle)
 				&& Algorithms.stringsEqual(iconName, group.iconName)
 				&& visible == group.isVisible()
 				&& pinned == group.isPinned();
@@ -179,13 +193,14 @@ public class FavoriteGroup {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(name, iconName, backgroundType, points.size(), color, visible, pinned);
+		return Objects.hash(name, iconName, backgroundType, points.size(), color, visible, pinned, circle);
 	}
 
 	public void copyAppearance(@NonNull FavoriteGroup group) {
 		setColor(group.getColor());
 		setIconName(group.getIconName());
 		setBackgroundType(group.getBackgroundType());
+		setCircle(group.getCircle());
 		setVisible(group.isVisible());
 		setPinned(group.isPinned());
 	}
@@ -233,6 +248,7 @@ public class FavoriteGroup {
 
 	public PointsGroup toPointsGroup(@NonNull Context ctx) {
 		PointsGroup pointsGroup = new PointsGroup(getName(), getIconName(), getBackgroundType().getTypeName(), getColor(), !isVisible(), isPinned());
+		pointsGroup.setCircle(getCircle());
 		List<FavouritePoint> points = new ArrayList<>(this.points);
 		for (FavouritePoint point : points) {
 			pointsGroup.getPoints().add(point.toWpt(ctx));
@@ -246,6 +262,7 @@ public class FavoriteGroup {
 		favoriteGroup.color = pointsGroup.getColor();
 		favoriteGroup.iconName = pointsGroup.getIconName();
 		favoriteGroup.backgroundType = BackgroundType.getByTypeName(pointsGroup.getBackgroundType(), DEFAULT_BACKGROUND_TYPE);
+		favoriteGroup.circle = pointsGroup.getCircle();
 		favoriteGroup.visible = !pointsGroup.isHidden();
 		Boolean groupPinned = pointsGroup.isPinned();
 		favoriteGroup.pinned = Objects.requireNonNullElseGet(groupPinned, () -> FavoriteGroup.isBaseFavoriteOrPersonalGroup(favoriteGroup.name));

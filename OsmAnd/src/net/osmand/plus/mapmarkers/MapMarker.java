@@ -1,5 +1,6 @@
 package net.osmand.plus.mapmarkers;
 
+import net.osmand.shared.gpx.primitives.PointCircle;
 import android.content.Context;
 
 import androidx.annotation.ColorInt;
@@ -32,6 +33,7 @@ public class MapMarker implements LocationPoint {
 	public WptPt wptPt;
 	public FavouritePoint favouritePoint;
 	public String mapObjectName;
+	public PointCircle circle = PointCircle.Companion.getNONE();
 
 	public int dist;
 	public boolean selected;
