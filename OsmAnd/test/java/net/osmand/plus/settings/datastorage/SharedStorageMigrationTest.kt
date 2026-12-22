@@ -90,7 +90,7 @@ class SharedStorageMigrationTest {
 					manager.fragments.filterIsInstance<StorageUnavailableBottomSheet>().single().dismissNow()
 					val storage = DataStorageHelper(app)
 					val progress = StorageMigrationFragment.showInstance(manager,
-						storage.getStorage(DataStorageHelper.INTERNAL_STORAGE), storage.getStorage(DataStorageHelper.SHARED_STORAGE),
+						storage.getStorage(DataStorageHelper.INTERNAL_STORAGE), storage.manuallySpecified,
 						Pair(1024L, 1024L), 0, 1, true, true, { restartSelected.set(true) }, null)
 					manager.executePendingTransactions()
 					assertTrue(StorageMigrationFragment.isSharedStorageMigrationShowing(activity.fragmentsHelper))

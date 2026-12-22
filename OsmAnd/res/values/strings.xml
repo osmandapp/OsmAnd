@@ -11,6 +11,12 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="storage_directory_media">Media</string>
+	<string name="media_app_storage_description">Visible to file managers and other apps</string>
+	<string name="multiuser_storage_warning">Google Play can delete all files in this folder when it updates OsmAnd, including maps, tracks and favorites.</string>
+	<string name="use_folder_with_data_loss_risk">Use this folder anyway?</string>
+	<string name="selected_folder_has_no_path">This folder cannot be used: it is not on the device storage.</string>
+	<string name="selected_folder_not_writable">OsmAnd cannot write to %1$s.\n\nSelect a folder inside Documents or Download, or use the \"%2$s\" storage.</string>
 	<string name="delete_cache">Delete cache</string>
 	<string name="delete_weather_cache_warning">This will also delete any offline forecasts from %1$s.</string>
 	<string name="media_export_to_gpx">Export to GPX</string>

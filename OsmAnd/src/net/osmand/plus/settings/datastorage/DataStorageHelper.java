@@ -5,6 +5,7 @@ import android.os.Environment;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
 
 import net.osmand.IProgress;
@@ -85,7 +86,7 @@ public class DataStorageHelper {
 				.createItem();
 		addItem(internalStorageItem);
 
-		//shared storage
+		//shared storage, offered only while it is in use or the legacy folder still exists
 		StorageItem sharedStorageItem = StorageItem.builder()
 				.setKey(SHARED_STORAGE)
 				.setTitle(app.getString(R.string.storage_directory_shared))
@@ -94,27 +95,30 @@ public class DataStorageHelper {
 				.setType(OsmandSettings.EXTERNAL_STORAGE_TYPE_DEFAULT)
 				.setIconResId(R.drawable.ic_action_device_alert)
 				.createItem();
-		addItem(sharedStorageItem);
+		if (currentStorageType == OsmandSettings.EXTERNAL_STORAGE_TYPE_DEFAULT || settings.getDefaultInternalStorage().isDirectory()) {
+			addItem(sharedStorageItem);
+		}
 
 		//external storage
 		File[] externals = app.getExternalFilesDirs(null);
 		if (externals != null) {
-			listStorages(externals, EXTERNAL_STORAGE, R.string.storage_directory_external,
+			listStorages(externals, EXTERNAL_STORAGE, R.string.storage_directory_external, null,
 					OsmandSettings.EXTERNAL_STORAGE_TYPE_EXTERNAL_FILE);
 		}
 
-		//visible external storage, open to file managers and USB
+		//media storage, open to file managers and USB
 		@SuppressWarnings("deprecation")
 		File[] mediaDirs = app.getExternalMediaDirs();
 		if (mediaDirs != null) {
-			listStorages(mediaDirs, VISIBLE_EXTERNAL_STORAGE, R.string.storage_directory_visible_external,
+			listStorages(mediaDirs, VISIBLE_EXTERNAL_STORAGE, R.string.storage_directory_media,
+					app.getString(R.string.media_app_storage_description),
 					OsmandSettings.EXTERNAL_STORAGE_TYPE_MEDIA);
 		}
 
 		//multi user storage
 		File[] obbDirs = app.getObbDirs();
 		if (obbDirs != null) {
-			listStorages(obbDirs, MULTIUSER_STORAGE, R.string.storage_directory_multiuser,
+			listStorages(obbDirs, MULTIUSER_STORAGE, R.string.storage_directory_multiuser, null,
 					OsmandSettings.EXTERNAL_STORAGE_TYPE_OBB);
 		}
 
@@ -133,7 +137,7 @@ public class DataStorageHelper {
 		}
 	}
 
-	private void listStorages(File[] dirs, String keyPrefix, int titleRes, int storageType) {
+	private void listStorages(File[] dirs, String keyPrefix, int titleRes, @Nullable String description, int storageType) {
 		int visibleIndex = 0;
 		for (File dir : dirs) {
 			if (dir != null) {
@@ -142,8 +146,10 @@ public class DataStorageHelper {
 				int selectedIcon = getIconResForExternalStorage(dir, true);
 				StorageItem item = StorageItem.builder()
 						.setKey(keyPrefix + visibleIndex)
-						.setTitle(app.getString(titleRes) + " " + visibleIndex)
+						.setTitle(storageType == OsmandSettings.EXTERNAL_STORAGE_TYPE_MEDIA && dirs.length == 1
+								? app.getString(titleRes) : app.getString(titleRes) + " " + visibleIndex)
 						.setDirectory(dir.getAbsolutePath())
+						.setDescription(description)
 						.setType(storageType)
 						.setIconResIds(notSelectedIcon, selectedIcon)
 						.createItem();
@@ -166,6 +172,21 @@ public class DataStorageHelper {
 			currentDataStorage = item;
 		}
 		storageItems.add(item);
+	}
+
+	/**
+	 * Google Play clears the obb folders of an app when it installs an update.
+	 */
+	public static boolean isClearedOnAppUpdate(@NonNull OsmandApplication app, @NonNull String directory) {
+		File[] obbDirs = app.getObbDirs();
+		if (obbDirs != null) {
+			for (File dir : obbDirs) {
+				if (dir != null && (directory + File.separator).startsWith(dir.getAbsolutePath() + File.separator)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	public static boolean isSharedStorageDirectory(@NonNull File directory, @NonNull File sharedStorage) {
