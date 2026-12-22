@@ -101,6 +101,8 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 	private final List<Float> ty = new ArrayList<>();
 	private List<WptPt> beforeAfterWpt = new ArrayList<>();
 	private RenderableSegment beforeAfterRenderer;
+	private MeasurementLineLabels lineLabels;
+	private List<Pair<LatLon, LatLon>> beforeAfterLabelLines = new ArrayList<>();
 	@Nullable
 	private List<WptPt> cutPreviewPoints;
 	@Nullable
@@ -138,6 +140,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 		super.initLayer(view);
 
 		this.chartPointsHelper = new ChartPointsHelper(getContext());
+		this.lineLabels = new MeasurementLineLabels(view, getBaseOrder() - 110);
 
 		createResources(view);
 	}
@@ -433,8 +436,10 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 			boolean updated = lineAttrs.updatePaints(view.getApplication(), settings, tb) || forceUpdateOnDraw;
 			if (!editingCtx.isInApproximationMode()) {
 				drawBeforeAfterPath(canvas, tb, updated);
+				lineLabels.draw(canvas, tb, settings, getMapRenderer(), beforeAfterLabelLines);
 			} else {
 				resetBeforeAfterRenderer();
+				lineLabels.clear(getMapRenderer());
 			}
 			if (hasMapRenderer) {
 				if (updated || activePointsCollection == null) {
@@ -516,6 +521,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 		} else if (hasMapRenderer) {
 			resetBeforeAfterRenderer();
 			clearActivePointsCollection();
+			lineLabels.clear(getMapRenderer());
 		}
 		forceUpdateOnDraw = false;
 	}
@@ -767,6 +773,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 		canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 		List<TrkSegment> before = editingCtx.getBeforeSegments();
 		List<TrkSegment> after = editingCtx.getAfterSegments();
+		beforeAfterLabelLines = new ArrayList<>();
 		if (before.size() > 0 || after.size() > 0) {
 			path.reset();
 			tx.clear();
@@ -784,6 +791,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 					hasPointsBefore = true;
 					WptPt pt = segment.getPoints().get(segment.getPoints().size() - 1);
 					if (!pt.isGap() || (editingCtx.isInAddPointMode() && !editingCtx.isInAddPointBeforeMode())) {
+						beforeAfterLabelLines.add(Pair.create(new LatLon(pt.getLat(), pt.getLon()), centerLatLon));
 						if (hasMapRenderer) {
 							beforeAfterWpt.add(pt);
 						} else {
@@ -811,6 +819,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 						}
 					}
 					WptPt pt = segment.getPoints().get(0);
+					beforeAfterLabelLines.add(Pair.create(centerLatLon, new LatLon(pt.getLat(), pt.getLon())));
 					if (hasMapRenderer) {
 						beforeAfterWpt.add(pt);
 					} else {
@@ -1152,6 +1161,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 		clearPointsProvider();
 		clearXAxisPoints();
 		multiProfileGeometry.clearWay();
+		lineLabels.clear(getMapRenderer());
 	}
 
 	@Override

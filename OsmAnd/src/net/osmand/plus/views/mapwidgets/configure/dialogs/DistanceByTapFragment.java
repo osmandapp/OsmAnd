@@ -28,6 +28,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.plus.settings.enums.DistanceByTapBearing;
 import net.osmand.plus.settings.enums.DistanceByTapTextSize;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
@@ -39,6 +40,7 @@ public class DistanceByTapFragment extends BaseFullScreenFragment {
 
 	public static final String TAG = DistanceByTapFragment.class.getSimpleName();
 	private static final String TEXT_SIZE_REQUEST_KEY = "text_size_request_key";
+	private static final String BEARING_REQUEST_KEY = "bearing_request_key";
 
 	private Toolbar toolbar;
 	private View toolbarSwitchContainer;
@@ -73,6 +75,10 @@ public class DistanceByTapFragment extends BaseFullScreenFragment {
 		setupConfigButtons();
 		SingleSelectionDialogFragment.setResultListener(this, TEXT_SIZE_REQUEST_KEY, index -> {
 			settings.DISTANCE_BY_TAP_TEXT_SIZE.set(DistanceByTapTextSize.values()[index]);
+			setupConfigButtons();
+		});
+		SingleSelectionDialogFragment.setResultListener(this, BEARING_REQUEST_KEY, index -> {
+			settings.DISTANCE_BY_TAP_BEARING.setModeValue(selectedAppMode, DistanceByTapBearing.values()[index]);
 			setupConfigButtons();
 		});
 
@@ -142,8 +148,24 @@ public class DistanceByTapFragment extends BaseFullScreenFragment {
 		SingleSelectionDialogFragment.showInstance(this, TEXT_SIZE_REQUEST_KEY, dialogData, items, selected);
 	}
 
+	protected void showBearingDialog() {
+		DistanceByTapBearing[] values = DistanceByTapBearing.values();
+		String[] items = new String[values.length];
+		for (int i = 0; i < items.length; i++) {
+			items[i] = values[i].toHumanString(app);
+		}
+		int selected = settings.DISTANCE_BY_TAP_BEARING.getModeValue(selectedAppMode).ordinal();
+
+		AlertDialogData dialogData = new AlertDialogData(requireContext(), nightMode)
+				.setTitle(R.string.shared_string_bearing)
+				.setControlsColor(ColorUtilities.getAppModeColor(app, nightMode));
+
+		SingleSelectionDialogFragment.showInstance(this, BEARING_REQUEST_KEY, dialogData, items, selected);
+	}
+
 	private View createButtonWithState(int iconId,
 	                                   @NonNull String title,
+	                                   @NonNull String state,
 	                                   boolean enabled,
 	                                   boolean showShortDivider,
 	                                   OnClickListener listener) {
@@ -166,10 +188,47 @@ public class DistanceByTapFragment extends BaseFullScreenFragment {
 		}
 
 		TextView stateContainer = view.findViewById(R.id.items_count_descr);
-		stateContainer.setText(settings.DISTANCE_BY_TAP_TEXT_SIZE.get().toHumanString(app));
+		stateContainer.setText(state);
 		stateContainer.setTextSize(TypedValue.COMPLEX_UNIT_PX, getDimensionPixelSize(R.dimen.default_sub_text_size));
 
 		AndroidUiHelper.updateVisibility(stateContainer, true);
+
+		View button = view.findViewById(R.id.button_container);
+		button.setOnClickListener(listener);
+		button.setEnabled(enabled);
+
+		setupListItemBackground(view);
+		return view;
+	}
+
+	private View createButtonWithSwitch(int iconId,
+	                                    @NonNull String title,
+	                                    boolean checked,
+	                                    boolean enabled,
+	                                    boolean showShortDivider,
+	                                    @NonNull OnClickListener listener) {
+		View view = inflate(R.layout.configure_screen_list_item);
+
+		ImageView ivIcon = view.findViewById(R.id.icon);
+		ivIcon.setImageDrawable(getPaintedIcon(iconId, enabled && checked
+				? selectedAppMode.getProfileColor(nightMode)
+				: ColorUtilities.getDefaultIconColor(app, nightMode)));
+
+		TextView tvTitle = view.findViewById(R.id.title);
+		tvTitle.setText(title);
+		tvTitle.setTextColor(enabled
+				? ColorUtilities.getPrimaryTextColor(app, nightMode)
+				: ColorUtilities.getSecondaryTextColor(app, nightMode));
+
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.short_divider), showShortDivider);
+
+		SwitchCompat compoundButton = view.findViewById(R.id.compound_button);
+		compoundButton.setChecked(checked);
+		compoundButton.setEnabled(enabled);
+		compoundButton.setClickable(false);
+		compoundButton.setFocusable(false);
+		UiUtilities.setupCompoundButton(nightMode, selectedAppMode.getProfileColor(nightMode), compoundButton);
+		AndroidUiHelper.updateVisibility(compoundButton, true);
 
 		View button = view.findViewById(R.id.button_container);
 		button.setOnClickListener(listener);
@@ -192,11 +251,36 @@ public class DistanceByTapFragment extends BaseFullScreenFragment {
 		buttonsCard.addView(createButtonWithState(
 				R.drawable.ic_action_map_text_size,
 				getString(R.string.text_size),
+				settings.DISTANCE_BY_TAP_TEXT_SIZE.get().toHumanString(app),
+				enabled,
+				true,
+				v -> {
+					if (AndroidUtils.isActivityNotDestroyed(getActivity())) {
+						showTextSizeDialog();
+					}
+				}
+		));
+		boolean showElevation = settings.DISTANCE_BY_TAP_SHOW_ELEVATION.getModeValue(selectedAppMode);
+		buttonsCard.addView(createButtonWithSwitch(
+				R.drawable.ic_action_altitude_range,
+				getString(R.string.distance_by_tap_elevation_difference),
+				showElevation,
+				enabled,
+				true,
+				v -> {
+					settings.DISTANCE_BY_TAP_SHOW_ELEVATION.setModeValue(selectedAppMode, !showElevation);
+					setupConfigButtons();
+				}
+		));
+		buttonsCard.addView(createButtonWithState(
+				R.drawable.ic_action_bearing,
+				getString(R.string.shared_string_bearing),
+				settings.DISTANCE_BY_TAP_BEARING.getModeValue(selectedAppMode).toHumanString(app),
 				enabled,
 				false,
 				v -> {
 					if (AndroidUtils.isActivityNotDestroyed(getActivity())) {
-						showTextSizeDialog();
+						showBearingDialog();
 					}
 				}
 		));

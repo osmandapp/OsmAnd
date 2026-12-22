@@ -27,7 +27,6 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.render.OsmandDashPathEffect;
 import net.osmand.plus.settings.enums.DistanceByTapTextSize;
 import net.osmand.plus.utils.NativeUtilities;
-import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
@@ -90,6 +89,9 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 
 	private StateChangedListener<DistanceByTapTextSize> textSizeListener;
 
+	private DistanceByTapLabelFormatter labelFormatter;
+	private boolean labelChanged;
+
 	public DistanceRulerControlLayer(@NonNull Context ctx) {
 		super(ctx);
 	}
@@ -139,8 +141,17 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 				view.refreshMap();
 			}
 		};
+		labelFormatter = new DistanceByTapLabelFormatter(app, () -> {
+			labelChanged = true;
+			view.refreshMap();
+		});
 		addTextSizeListener();
 		updateTextSize();
+	}
+
+	@NonNull
+	private String getRulerText(@NonNull LatLon from, @NonNull LatLon to) {
+		return labelFormatter.getText(getMapRenderer(), from, to);
 	}
 
 	private void createBitmaps(@NonNull OsmandMapTileView view) {
@@ -285,7 +296,7 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 		path.moveTo(x1, y1);
 		path.lineTo(x2, y2);
 
-		String text = OsmAndFormatter.getFormattedDistance((float) MapUtils.getDistance(firstTouch, secondTouch), app);
+		String text = getRulerText(firstTouch, secondTouch);
 
 		canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 		canvas.drawPath(path, lineAttrs.paint);
@@ -355,8 +366,7 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 
 		recalculatePath(tb, firstScreenPoint, secondScreenPoint);
 
-		float dist = (float) MapUtils.getDistance(touchPointLatLon, currLoc.getLatitude(), currLoc.getLongitude());
-		String text = OsmAndFormatter.getFormattedDistance(dist, app);
+		String text = getRulerText(new LatLon(currLoc.getLatitude(), currLoc.getLongitude()), touchPointLatLon);
 		boolean rotateText = firstScreenPoint.x >= secondScreenPoint.x;
 
 		canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
@@ -377,7 +387,8 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 		LatLon myLocation = currentLoc == null
 				? null
 				: new LatLon(currentLoc.getLatitude(), currentLoc.getLongitude());
-		boolean appearanceChanged = paintUpdated || cachedNightMode != nightMode;
+		boolean appearanceChanged = paintUpdated || cachedNightMode != nightMode || labelChanged;
+		labelChanged = false;
 
 		boolean disableTwoFingersDistance = !showTwoFingersDistance && this.showTwoFingersDistance;
 		boolean updateTwoFingersDistance = showTwoFingersDistance
@@ -404,7 +415,6 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 		cachedFirstTouchLatLon = view.getFirstTouchPointLatLon();
 		cachedSecondTouchLatLon = view.getSecondTouchPointLatLon();
 
-		double distance = Double.NaN;
 		if (showDistBetweenFingerAndLocation && myLocation != null) {
 			if (vectorLinesCollection == null) {
 				if (mapMarkersCollection == null) {
@@ -416,12 +426,7 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 				}
 
 				if (calculateTextPathOpenGl(mapRenderer, tileBox, touchPointLatLon, myLocation)) {
-					distance = MapUtils.getDistance(touchPointLatLon, myLocation);
-				}
-
-				if (!Double.isNaN(distance)) {
-					String formattedDistance = OsmAndFormatter.getFormattedDistance((float) distance, app);
-					drawTextOnCenterOfPathOpenGl(formattedDistance, nightMode);
+					drawTextOnCenterOfPathOpenGl(getRulerText(myLocation, touchPointLatLon), nightMode);
 				}
 
 				drawLineBetweenLocationsOpenGl(mapRenderer, touchPointLatLon, myLocation);
@@ -439,12 +444,7 @@ public class DistanceRulerControlLayer extends OsmandMapLayer {
 				}
 
 				if (calculateTextPathOpenGl(mapRenderer, tileBox, cachedFirstTouchLatLon, cachedSecondTouchLatLon)) {
-					distance = MapUtils.getDistance(cachedFirstTouchLatLon, cachedSecondTouchLatLon);
-				}
-
-				if (!Double.isNaN(distance)) {
-					String formattedDistance = OsmAndFormatter.getFormattedDistance((float) distance, app);
-					drawTextOnCenterOfPathOpenGl(formattedDistance, nightMode);
+					drawTextOnCenterOfPathOpenGl(getRulerText(cachedFirstTouchLatLon, cachedSecondTouchLatLon), nightMode);
 				}
 
 				drawLineBetweenLocationsOpenGl(mapRenderer, cachedFirstTouchLatLon, cachedSecondTouchLatLon);
