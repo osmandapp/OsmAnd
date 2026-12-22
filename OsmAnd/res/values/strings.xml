@@ -23,8 +23,6 @@
 	<string name="shared_string_alerts">Alerts</string>
 	<string name="inclinometer_warning_angle">Warning angle</string>
 	<string name="inclinometer_critical_angle">Critical angle</string>
-	<string name="inclinometer_sound_alert">Sound alert</string>
-	<string name="inclinometer_sound_alert_desc">Play a sound when a threshold is exceeded.</string>
 	<string name="inclinometer_calibration">Calibration</string>
 	<string name="inclinometer_calibration_desc">Park on level ground with the device fixed in its mount, then tap Calibrate. The calibration is shared by all inclinometer widgets.</string>
 	<string name="inclinometer_calibrated">Calibrated</string>

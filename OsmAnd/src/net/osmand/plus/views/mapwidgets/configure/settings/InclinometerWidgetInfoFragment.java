@@ -9,7 +9,6 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.widget.SwitchCompat;
 
 import com.google.android.material.slider.RangeSlider;
 
@@ -34,7 +33,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 	private static final String KEY_PERCENT_UNITS = "percent_units";
 	private static final String KEY_WARNING_ANGLE = "warning_angle";
 	private static final String KEY_CRITICAL_ANGLE = "critical_angle";
-	private static final String KEY_SOUND_ALERT = "sound_alert";
 	private static final String UNITS_REQUEST_KEY = "units_request_key";
 
 	private InclinometerWidget widget;
@@ -44,7 +42,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 	private boolean percentUnits;
 	private int warningAngle;
 	private int criticalAngle;
-	private boolean soundAlert;
 
 	private TextView unitsDescription;
 	private RangeSlider slider;
@@ -72,7 +69,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 			percentUnits = bundle.getBoolean(KEY_PERCENT_UNITS, widgetState.getPercentUnitsPref().getModeValue(appMode));
 			warningAngle = bundle.getInt(KEY_WARNING_ANGLE, widgetState.getWarningAnglePref().getModeValue(appMode));
 			criticalAngle = bundle.getInt(KEY_CRITICAL_ANGLE, widgetState.getCriticalAnglePref().getModeValue(appMode));
-			soundAlert = bundle.getBoolean(KEY_SOUND_ALERT, widgetState.getSoundAlertPref().getModeValue(appMode));
 		} else {
 			dismiss();
 		}
@@ -93,15 +89,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 		});
 
 		setupThresholdsSlider();
-
-		SwitchCompat soundAlertToggle = view.findViewById(R.id.sound_alert_toggle);
-		soundAlertToggle.setChecked(soundAlert);
-		View soundAlertButton = view.findViewById(R.id.sound_alert_container);
-		soundAlertButton.setOnClickListener(v -> {
-			soundAlert = !soundAlert;
-			soundAlertToggle.setChecked(soundAlert);
-		});
-		soundAlertButton.setBackground(getPressedStateDrawable());
 
 		calibrationStatus = view.findViewById(R.id.calibration_status);
 		calibrateButton = view.findViewById(R.id.calibrate_button);
@@ -250,7 +237,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 		outState.putBoolean(KEY_PERCENT_UNITS, percentUnits);
 		outState.putInt(KEY_WARNING_ANGLE, warningAngle);
 		outState.putInt(KEY_CRITICAL_ANGLE, criticalAngle);
-		outState.putBoolean(KEY_SOUND_ALERT, soundAlert);
 	}
 
 	@Override
@@ -259,7 +245,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 		widgetState.getPercentUnitsPref().setModeValue(appMode, percentUnits);
 		widgetState.getWarningAnglePref().setModeValue(appMode, warningAngle);
 		widgetState.getCriticalAnglePref().setModeValue(appMode, criticalAngle);
-		widgetState.getSoundAlertPref().setModeValue(appMode, soundAlert);
 		widget.updateInfo(null);
 	}
 }
