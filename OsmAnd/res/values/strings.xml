@@ -11,6 +11,8 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="delete_cache">Delete cache</string>
+	<string name="delete_weather_cache_warning">This will also delete any offline forecasts from %1$s.</string>
 	<string name="media_export_to_gpx">Export to GPX</string>
 	<string name="media_locations_export_empty">None of the selected files has a location.</string>
 	<string name="copy_poi">Copy POI</string>

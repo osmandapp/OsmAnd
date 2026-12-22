@@ -32,6 +32,7 @@ import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.dashboard.tools.DashFragmentData;
 import net.osmand.plus.download.IndexItem;
+import net.osmand.plus.download.local.LocalItem;
 import net.osmand.plus.keyevent.assignment.KeyAssignment;
 import net.osmand.plus.keyevent.commands.KeyEventCommand;
 import net.osmand.plus.gallery.online.OnlinePhotosHolder;
@@ -86,6 +87,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.*;
 
 public class PluginsHelper {
@@ -566,6 +568,20 @@ public class PluginsHelper {
 			}
 		}
 		return list;
+	}
+
+	/**
+	 * Asks every plugin, enabled or not, so that the caches it left stay visible and can be cleared.
+	 */
+	@Nullable
+	public static List<? extends LocalItem> collectLocalItems(@NonNull File directory, @NonNull File[] files) {
+		for (OsmandPlugin plugin : getAvailablePlugins()) {
+			List<? extends LocalItem> items = plugin.collectLocalItems(directory, files);
+			if (items != null) {
+				return items;
+			}
+		}
+		return null;
 	}
 
 	public static void onMapActivityCreate(@NonNull MapActivity activity) {

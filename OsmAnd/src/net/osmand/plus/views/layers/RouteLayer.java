@@ -263,10 +263,6 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			if (!Algorithms.isEmpty(xAxisPoints)) {
 				chartPointsHelper.drawXAxisPoints(xAxisPoints, attrs.defaultColor, canvas, tileBox);
 			}
-			LatLon highlightedPoint = chartPoints.getHighlightedPoint();
-			if (highlightedPoint != null) {
-				chartPointsHelper.drawHighlightedPoint(highlightedPoint, canvas, tileBox);
-			}
 			canvas.rotate(tileBox.getRotate(), tileBox.getCenterPixelX(), tileBox.getCenterPixelY());
 		}
 	}
@@ -279,8 +275,8 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 				if (!Algorithms.objectEquals(highlightedPointLocationCached, highlightedPoint)) {
 					highlightedPointLocationCached = highlightedPoint;
 					setHighlightedPointMarkerLocation(highlightedPoint);
-					setHighlightedPointMarkerVisibility(true);
 				}
+				setHighlightedPointMarkerVisibility(true);
 			} else {
 				setHighlightedPointMarkerVisibility(false);
 			}
@@ -335,12 +331,13 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 			}
 			highlightedPointCollection = new MapMarkersCollection();
 			MapMarkerBuilder builder = new MapMarkerBuilder();
-			builder.setBaseOrder(getPointsOrder() - 2100);
+			builder.setBaseOrder(chartPointsHelper.getHighlightedPointOrder());
 			builder.setIsAccuracyCircleSupported(false);
 			builder.setIsHidden(true);
 			builder.setPinIcon(NativeUtilities.createSkImageFromBitmap(
 					chartPointsHelper.createHighlightedPointBitmap()));
 			highlightedPointMarker = builder.buildAndAddToCollection(highlightedPointCollection);
+			highlightedPointLocationCached = null;
 			mapRenderer.addSymbolsProvider(highlightedPointCollection);
 		}
 	}
@@ -793,6 +790,13 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 
 	@Override
 	public void onDraw(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
+		LatLon highlightedPoint = trackChartPoints != null ? trackChartPoints.getHighlightedPoint() : null;
+		if (!hasMapRenderer() && highlightedPoint != null && isCreated) {
+			// Drawn over the buffer image, so it stays above favorites and other icons
+			canvas.rotate(-tileBox.getRotate(), tileBox.getCenterPixelX(), tileBox.getCenterPixelY());
+			chartPointsHelper.drawHighlightedPoint(highlightedPoint, canvas, tileBox);
+			canvas.rotate(tileBox.getRotate(), tileBox.getCenterPixelX(), tileBox.getCenterPixelY());
+		}
 	}
 
 	@Override

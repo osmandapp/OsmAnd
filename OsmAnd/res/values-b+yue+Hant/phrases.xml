@@ -1130,7 +1130,7 @@
     <string name="poi_fog_signal">濃霧信號</string>
     <string name="poi_harbour_basin">海港内灣</string>
     <string name="poi_seamark_harbour">海港</string>
-    <string name="poi_landmark">地標</string>
+    <string name="poi_landmark">陸地標記</string>
     <string name="poi_seamark_light">燈塔，航路標識</string>
     <string name="poi_seamark_light_major">大型燈，航路標識</string>
     <string name="poi_seamark_light_minor">小型燈，航路標識</string>

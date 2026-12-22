@@ -1,17 +1,17 @@
 package net.osmand.plus.track.helpers;
 
-import static net.osmand.plus.settings.backend.backup.GpxAppearanceInfo.TAG_MAX_FILTER_ALTITUDE;
-import static net.osmand.plus.settings.backend.backup.GpxAppearanceInfo.TAG_MAX_FILTER_HDOP;
-import static net.osmand.plus.settings.backend.backup.GpxAppearanceInfo.TAG_MAX_FILTER_SPEED;
-import static net.osmand.plus.settings.backend.backup.GpxAppearanceInfo.TAG_MIN_FILTER_ALTITUDE;
-import static net.osmand.plus.settings.backend.backup.GpxAppearanceInfo.TAG_MIN_FILTER_SPEED;
-import static net.osmand.plus.settings.backend.backup.GpxAppearanceInfo.TAG_SMOOTHING_THRESHOLD;
 import static net.osmand.shared.gpx.GpxParameter.MAX_FILTER_ALTITUDE;
 import static net.osmand.shared.gpx.GpxParameter.MAX_FILTER_HDOP;
 import static net.osmand.shared.gpx.GpxParameter.MAX_FILTER_SPEED;
 import static net.osmand.shared.gpx.GpxParameter.MIN_FILTER_ALTITUDE;
 import static net.osmand.shared.gpx.GpxParameter.MIN_FILTER_SPEED;
 import static net.osmand.shared.gpx.GpxParameter.SMOOTHING_THRESHOLD;
+import static net.osmand.shared.gpx.GpxUtilities.MAX_FILTER_ALTITUDE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MAX_FILTER_HDOP_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MAX_FILTER_SPEED_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MIN_FILTER_ALTITUDE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MIN_FILTER_SPEED_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.SMOOTHING_THRESHOLD_EXTENSION;
 
 import android.graphics.Typeface;
 import android.os.AsyncTask;
@@ -377,12 +377,12 @@ public class GpsFilterHelper {
 
 		public static void writeValidFilterValuesToExtensions(@NonNull Map<String, String> gpxExtensions,
 		                                                      @NonNull GpxDataItem dataItem) {
-			writeValueToExtensionsIfValid(gpxExtensions, TAG_SMOOTHING_THRESHOLD, dataItem.getParameter(SMOOTHING_THRESHOLD));
-			writeValueToExtensionsIfValid(gpxExtensions, TAG_MIN_FILTER_SPEED, dataItem.getParameter(MIN_FILTER_SPEED));
-			writeValueToExtensionsIfValid(gpxExtensions, TAG_MAX_FILTER_SPEED, dataItem.getParameter(MAX_FILTER_SPEED));
-			writeValueToExtensionsIfValid(gpxExtensions, TAG_MIN_FILTER_ALTITUDE, dataItem.getParameter(MIN_FILTER_ALTITUDE));
-			writeValueToExtensionsIfValid(gpxExtensions, TAG_MAX_FILTER_ALTITUDE, dataItem.getParameter(MAX_FILTER_ALTITUDE));
-			writeValueToExtensionsIfValid(gpxExtensions, TAG_MAX_FILTER_HDOP, dataItem.getParameter(MAX_FILTER_HDOP));
+			writeValueToExtensionsIfValid(gpxExtensions, SMOOTHING_THRESHOLD_EXTENSION, dataItem.getParameter(SMOOTHING_THRESHOLD));
+			writeValueToExtensionsIfValid(gpxExtensions, MIN_FILTER_SPEED_EXTENSION, dataItem.getParameter(MIN_FILTER_SPEED));
+			writeValueToExtensionsIfValid(gpxExtensions, MAX_FILTER_SPEED_EXTENSION, dataItem.getParameter(MAX_FILTER_SPEED));
+			writeValueToExtensionsIfValid(gpxExtensions, MIN_FILTER_ALTITUDE_EXTENSION, dataItem.getParameter(MIN_FILTER_ALTITUDE));
+			writeValueToExtensionsIfValid(gpxExtensions, MAX_FILTER_ALTITUDE_EXTENSION, dataItem.getParameter(MAX_FILTER_ALTITUDE));
+			writeValueToExtensionsIfValid(gpxExtensions, MAX_FILTER_HDOP_EXTENSION, dataItem.getParameter(MAX_FILTER_HDOP));
 		}
 
 		private static void writeValueToExtensionsIfValid(@NonNull Map<String, String> gpxExtensions,
@@ -470,7 +470,7 @@ public class GpsFilterHelper {
 		}
 
 		public static double getSmoothingThreshold(@NonNull Map<String, String> gpxExtensions) {
-			return parseValueFromExtensions(gpxExtensions, TAG_SMOOTHING_THRESHOLD);
+			return parseValueFromExtensions(gpxExtensions, SMOOTHING_THRESHOLD_EXTENSION);
 		}
 	}
 
@@ -562,11 +562,11 @@ public class GpsFilterHelper {
 		}
 
 		public static double getMinFilterSpeed(@NonNull Map<String, String> gpxExtensions) {
-			return parseValueFromExtensions(gpxExtensions, TAG_MIN_FILTER_SPEED);
+			return parseValueFromExtensions(gpxExtensions, MIN_FILTER_SPEED_EXTENSION);
 		}
 
 		public static double getMaxFilterSpeed(@NonNull Map<String, String> gpxExtensions) {
-			return parseValueFromExtensions(gpxExtensions, TAG_MAX_FILTER_SPEED);
+			return parseValueFromExtensions(gpxExtensions, MAX_FILTER_SPEED_EXTENSION);
 		}
 	}
 
@@ -651,11 +651,11 @@ public class GpsFilterHelper {
 		}
 
 		public static double getMinFilterAltitude(@NonNull Map<String, String> gpxExtensions) {
-			return parseValueFromExtensions(gpxExtensions, TAG_MIN_FILTER_ALTITUDE);
+			return parseValueFromExtensions(gpxExtensions, MIN_FILTER_ALTITUDE_EXTENSION);
 		}
 
 		public static double getMaxFilterAltitude(@NonNull Map<String, String> gpxExtensions) {
-			return parseValueFromExtensions(gpxExtensions, TAG_MAX_FILTER_ALTITUDE);
+			return parseValueFromExtensions(gpxExtensions, MAX_FILTER_ALTITUDE_EXTENSION);
 		}
 	}
 
@@ -737,7 +737,7 @@ public class GpsFilterHelper {
 		}
 
 		public static double getMaxFilterHdop(@NonNull Map<String, String> gpxExtensions) {
-			return parseValueFromExtensions(gpxExtensions, TAG_MAX_FILTER_HDOP);
+			return parseValueFromExtensions(gpxExtensions, MAX_FILTER_HDOP_EXTENSION);
 		}
 	}
 

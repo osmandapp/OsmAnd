@@ -421,7 +421,7 @@
     <string name="shared_string_is_open_24_7">Buka 24/7</string>
     <string name="map_widget_search">Cari</string>
     <string name="rendering_value_fine_name">Normal</string>
-    <string name="what_is_here">Ada apa di sini:</string>
+    <string name="what_is_here">Tempat apa saja yang ada di sini:</string>
     <string name="parked_at">parkir di</string>
     <string name="without_time_limit">Tanpa batas waktu</string>
     <string name="context_menu_read_full_article">Baca artikel lengkap</string>
@@ -2068,7 +2068,7 @@
     <string name="av_camera_focus_macro">Mode fokus makro (close-up)</string>
     <string name="av_camera_pic_size_descr">Tetapkan ukuran gambar kamera</string>
     <string name="shared_string_undo">Batalkan</string>
-    <string name="activate_seamarks_plugin">Mohon aktifkan plugin \'Tampilan peta bahari\'</string>
+    <string name="activate_seamarks_plugin">Mohon aktifkan plugin \'Tampilan peta laut\'</string>
     <string name="activate_srtm_plugin">Mohon aktifkan plugin \'Topografi\'</string>
     <string name="shared_string_contact">Kontak</string>
     <string name="configure_screen_quick_action">Tindakan cepat</string>
@@ -2110,7 +2110,7 @@
     <string name="edit_filter_create_message">Saringan \'%1$s\' dibuat</string>
     <string name="quick_action_page_list_descr">Sebuah tombol untuk laman daftar di bawah.</string>
     <string name="quick_action_btn_tutorial_descr">Pengetukan lama dan menggerakkan tombol mengubah posisinya pada layar.</string>
-    <string name="nautical_renderer">Bahari</string>
+    <string name="nautical_renderer">Nautika</string>
     <string name="osm_editing_plugin_name">Penyuntingan OpenStreetMap</string>
     <string name="use_trackball">Gunakan trackball</string>
     <string name="no_plugins_enabled">Anda tidak punya plugin yang aktif. Anda dapat mencari daftar plugin yang tersedia dalam \'Menu\' → \'Plugin\'.</string>
@@ -2150,7 +2150,7 @@
     <string name="select_another_colorization">Mohon pilih tipe pewarnaan yang lain.</string>
     <string name="shared_string_symbol">Simbol</string>
     <string name="shared_string_details">Detail</string>
-    <string name="icon_group_nautical">Bahari</string>
+    <string name="icon_group_nautical">Nautika</string>
     <string name="included_categories">Kategori termasuk</string>
     <string name="shared_app_storage_description">Memori terbagi tidak tersedia lagi karena pengaksesan penyimpanan Android yang diubah.</string>
     <string name="upload_gpx_description_hint">Tinggalkan kosong, nama trek akan digunakan sebagai deskripsi. Deskripsi yang dimasukkan akan diterapkan untuk setiap trek.</string>
@@ -2751,7 +2751,7 @@
     <string name="shared_string_current">Saat ini</string>
     <string name="si_mph">Mil per jam</string>
     <string name="si_min_m">Menit per mil</string>
-    <string name="si_nm">Mil bahari</string>
+    <string name="si_nm">Mil laut</string>
     <string name="rendering_value_pink_name">Merah muda</string>
     <string name="auto_zoom_close">Untuk close-up</string>
     <string name="osmand_service">Mode latar belakang</string>
@@ -3221,7 +3221,7 @@
     <string name="access_direction_audio_feedback_descr">Tunjukkan arah titik target dengan suara.</string>
     <string name="markers_remove_dialog_msg">Hapus penanda peta \'%s\'\?</string>
     <string name="rendering_attr_surface_grass_paver_name">Turap rumput</string>
-    <string name="nautical_render_descr">Untuk navigasi laut. Menampilkan pelampung, mercusuar, jalur sungai, alur dan marka laut, pelabuhan, layanan marka laut, dan kontur kedalaman.</string>
+    <string name="nautical_render_descr">Untuk navigasi laut. Menampilkan pelampung, mercusuar, jalur sungai, alur dan marka laut, pelabuhan, layanan marka laut, dan kontur batimetri.</string>
     <string name="snowmobile_render_descr">Untuk mengemudi mobil salju dengan jalan dan trek khusus.</string>
     <string name="live_update_frequency_hour_variant">Pembaruan peta akan diperiksa setiap sejam.</string>
     <string name="live_update_frequency_week_variant">Pembaruan peta akan diperiksa setiap minggu.</string>
@@ -3501,7 +3501,7 @@
     <string name="map_widget_camera_distance">Ketinggian kamera</string>
     <string name="favorite_confirm_delete_group">Hapus grup \"%1$s\" dan semua titik yang disertakan (%2$d)?</string>
     <string name="map_widget_ant_bicycle_dist">Jarak Sepeda</string>
-    <string name="nautical_depth_points">Titik kedalaman bahari</string>
+    <string name="nautical_depth_points">Titik kedalaman laut</string>
     <string name="map_widget_camera_distance_desc">Menampilkan ketinggian kamera di atas tingkat permukaan.</string>
     <string name="map_widget_zoom_level">Tingkat perbesaran</string>
     <string name="map_widget_camera_tilt">Kemiringan kamera</string>
@@ -3539,10 +3539,8 @@
     <string name="map_widget_ant_bicycle_speed_desc">Menampilkan kecepatan bepergian</string>
     <string name="routing_attr_avoid_shuttle_train_name">Tidak ada kereta antar jemput</string>
     <string name="osmand_parking_plugin_description">Tandai di mana mobil Anda diparkir, dan beri tahu kalender Anda ketika meteran parkir akan kedaluwarsa. Untuk menaruh penanda, pilih sebuah tempat di peta, pergi ke \"Tindakan\", dan ketuk \"Tambahkan parkir\".</string>
-    <string name="depth_contours">Kontur kedalaman</string>
-    <string name="plugin_nautical_descr">Memperkaya peta Anda dengan informasi tentang rute pelayaran, lampu navigasi, zona bahaya bahari, zona dengan batasan pelayaran atau perkaitan, dll. Untuk menggunakan, unduh peta Bahari masing-masing dan aktifkan gaya \"Peta laut\" dalam \"Konfigurasi peta\".
-\n
-\nBaca lebih lanjut di %1$s.</string>
+    <string name="depth_contours">Kontur batimetri</string>
+    <string name="plugin_nautical_descr">Memperkaya peta Anda dengan informasi tentang rute pelayaran, lampu navigasi, zona bahaya laut, zona dengan batasan pelayaran atau perkaitan, dll. Untuk menggunakan, unduh peta laut masing-masing dan aktifkan gaya \"Peta laut\" dalam \"Konfigurasi peta\". \n \nBaca lebih lanjut di %1$s.</string>
     <string name="audionotes_plugin_description">Ambil catatan audio/foto/video selama perjalanan, menggunakan menu tombol peta atau konteks lokasi.</string>
     <string name="navigate_point_olc">Kode Lokasi Terbuka</string>
     <string name="speed_limit_exceed_message">Pilih batas tolerasi batas kecepatan, jika melebihi Anda akan mendapatkan peringatan suara.</string>
@@ -3878,31 +3876,7 @@
     <string name="play_commands_of_currently_selected_voice">Pilih suara dan uji dengan memutar pengumuman:</string>
     <string name="speak_gps_signal_status">Umumkan sinyal GPS hilang dan terpulih</string>
     <string name="speak_route_recalculation">Umumkan penghitungan ulang rute</string>
-    <string name="release_4_3">- Mesin render peta baru yang lebih cepat Versi 2 (OpenGL), dengan tampilan 2.5D
-\n
-\n - Animasi perubahan lokasi yang mulus saat bergerak
-\n
-\n - Widget baru untuk koordinat pusat peta dan ketinggian geolokasi
-\n
-\n - \"Jarak untuk mengetuk\": menambahkan opsi ukuran teks
-\n
-\n - Widget \"Penanda peta\": menambahkan opsi untuk mengubah perilaku klik
-\n
-\n - Diperbaiki opsi \"Penempatan posisi\"
-\n
-\n - GPX: menambahkan dukungan untuk tag \"link\", \"cmt\", \"desc\" dan untuk ekstensi khusus apa pun
-\n
-\n - Daftar \"Peta bahari\" yang diatur ulang
-\n
-\n - Ditambahkan dukungan untuk sensor ANT+
-\n
-\n - Ditambahkan opsi untuk menonaktifkan UUID unduhan
-\n
-\n- Prakiraan kecepatan standar yang dapat disesuaikan untuk waktu perjalanan berjalan/mendaki/berlari yang bergantung pada ketinggian
-\n
-\n- Diperbaiki keluaran audio dan penggeser volume
-\n
-\n</string>
+    <string name="release_4_3">- Mesin render peta baru yang lebih cepat Versi 2 (OpenGL), dengan tampilan 2.5D \n \n - Animasi perubahan lokasi yang mulus saat bergerak \n \n - Widget baru untuk koordinat pusat peta dan ketinggian geolokasi \n \n - \"Jarak untuk mengetuk\": menambahkan opsi ukuran teks \n \n - Widget \"Penanda peta\": menambahkan opsi untuk mengubah perilaku klik \n \n - Diperbaiki opsi \"Penempatan posisi\" \n \n - GPX: menambahkan dukungan untuk tag \"link\", \"cmt\", \"desc\" dan untuk ekstensi khusus apa pun \n \n - Daftar \"Peta laut\" yang diatur ulang \n \n - Ditambahkan dukungan untuk sensor ANT+ \n \n - Ditambahkan opsi untuk menonaktifkan UUID unduhan \n \n- Prakiraan kecepatan standar yang dapat disesuaikan untuk waktu perjalanan berjalan/mendaki/berlari yang bergantung pada ketinggian \n \n- Diperbaiki keluaran audio dan penggeser volume</string>
     <string name="external_sensors_support">Dukungan sensor eksternal</string>
     <string name="purchases_feature_desc_external_sensors">Tampilkan dan rekam data dari sensor eksternal: kecepatan sepeda, daya sepeda, irama, dan detak jantung.</string>
     <string name="show_map_symbols_desc">Teks, tanda jalan, dan lain-lain.</string>
@@ -3943,7 +3917,7 @@
     <string name="weather_online_cache">Tembolok daring</string>
     <string name="depth_contour_lines">Kedalaman garis kontur</string>
     <string name="map_widget_group_sunrise_sunset_desc">Widget ini menampilkan informasi tentang matahari terbit dan matahari terbenam berikutnya.</string>
-    <string name="turn_on_nautical_depth_description">Aktifkan untuk melihat data kedalaman bahari di peta.</string>
+    <string name="turn_on_nautical_depth_description">Aktifkan untuk melihat data batimetri bahari di peta.</string>
     <string name="shared_string_layers">Lapisan</string>
     <string name="weather_wind_mph">mph</string>
     <string name="weather_wind_kmh">km/jam</string>
@@ -4390,7 +4364,7 @@
     <string name="help_article_purchases_ios_name">Pembelian iOS</string>
     <string name="copy_build_version">Salin versi bangunan</string>
     <string name="most_viewed">Sering banyak dilihat</string>
-    <string name="help_article_map_legend_nautical_map_name">Gaya peta bahari</string>
+    <string name="help_article_map_legend_nautical_map_name">Gaya peta laut</string>
     <string name="help_article_map_legend_ski_map_name">Gaya peta ski</string>
     <string name="help_article_map_interact_with_map_name">Berinteraksi dengan peta</string>
     <string name="help_article_map_map_context_menu_name">Menu Konteks Peta</string>
@@ -5192,7 +5166,7 @@
     <string name="shared_string_price">Harga</string>
     <string name="ble_prefix_pattern">%s -</string>
     <string name="rendering_attr_hideAreas_name">Area kedalaman</string>
-    <string name="rendering_attr_hideContours_name">Kontur kedalaman</string>
+    <string name="rendering_attr_hideContours_name">Kontur batimetri</string>
     <string name="rendering_attr_hideFerries_name">Rute feri</string>
     <string name="rendering_attr_hideTidalFlats_name">Kukup</string>
     <string name="rendering_attr_showLNAMmarker_name">Penanda ENC</string>
@@ -5601,20 +5575,20 @@
     <string name="private_access_routing_req_short">Izinkan penggunaan jalan pribadi untuk mencapai tujuan Anda?</string>
     <string name="view_on_phone">Lihat di ponsel</string>
     <string name="map_orientations_choose_description">Kosongkan untuk beralih di antara semua mode yang tersedia, atau tambahkan hanya mode pilihan Anda.</string>
-    <string name="release_5_2">"-  Menambahkan detail jalan dan kota ke hasil pencarian\n\n -  Widget Perekaman Perjalanan baru: Kecepatan Maksimum, Kemiringan Rata-rata, serta Tanjakan/Turunan yang ditingkatkan\n\n -  Gaya peta laut Marine baru dengan opsi penyesuaian yang luas\n\n -  Kecepatan perenderan peta ditingkatkan\n\n -  Konektivitas dengan adaptor OBDII BLE ditingkatkan\n\n -  Menambahkan metrik detak jantung ke Analisis berdasarkan Interval\n\n -  Menambahkan tampilan durasi untuk trek terencana\n\n -  Satuan ketinggian kini dapat diatur terpisah dari satuan jarak\n\n -  Quick Action orientasi peta ditingkatkan dengan mode kompas yang dapat dipilih\n\n -  Untuk Android Auto, ditambahkan peringatan sebelum navigasi mengenai peta yang belum tersedia dan jalan pribadi\n\n -  Memperbaiki masalah parameter ukuran yang tidak benar pada widget Penggaris Radius\n\n -  Menambahkan orientasi layar terbalik\n\n -  Antarmuka pengguna untuk menentukan metrik truk ditingkatkan"</string>
+    <string name="release_5_2">"-  Menambahkan detail jalan dan kota ke hasil pencarian\n\n -  Widget Perekaman Perjalanan baru: Kecepatan Maksimum, Kemiringan Rata-rata, serta Tanjakan/Turunan yang ditingkatkan\n\n -  Gaya peta laut nautika baru dengan opsi penyesuaian yang luas\n\n -  Kecepatan perenderan peta ditingkatkan\n\n -  Konektivitas dengan adaptor OBDII BLE ditingkatkan\n\n -  Menambahkan metrik detak jantung ke Analisis berdasarkan Interval\n\n -  Menambahkan tampilan durasi untuk trek terencana\n\n -  Satuan ketinggian kini dapat diatur terpisah dari satuan jarak\n\n -  Quick Action orientasi peta ditingkatkan dengan mode kompas yang dapat dipilih\n\n -  Untuk Android Auto, ditambahkan peringatan sebelum navigasi mengenai peta yang belum tersedia dan jalan pribadi\n\n -  Memperbaiki masalah parameter ukuran yang tidak benar pada widget Penggaris Radius\n\n -  Menambahkan orientasi layar terbalik\n\n -  Antarmuka pengguna untuk menentukan metrik truk ditingkatkan"</string>
     <string name="description_purchases_fastspring">Anda dapat mengelola pembelian melalui portal pengelolaan akun FastSpring.</string>
     <string name="description_subscription_fastspring">Anda dapat mengelola atau membatalkan langganan melalui portal pengelolaan akun FastSpring.</string>
-    <string name="marine_render_descr">Gaya navigasi laut Marine yang sangat dapat disesuaikan. Berdasarkan gaya Nautical. Bekerja lebih baik dengan peta Nautical World Seamarks dan peta Kedalaman opsional.</string>
+    <string name="marine_render_descr">Gaya navigasi laut Marine yang sangat dapat disesuaikan. Berdasarkan gaya Nautika. Bekerja lebih baik dengan peta Nautical World Seamarks dan peta batimetri opsional.</string>
     <string name="rendering_attr_hideAreas_description">Sembunyikan area kedalaman</string>
-    <string name="rendering_attr_hideContours_description">Sembunyikan kontur kedalaman</string>
+    <string name="rendering_attr_hideContours_description">Sembunyikan kontur batimetri</string>
     <string name="rendering_attr_hideFairways_description">Sembunyikan alur pelayaran</string>
     <string name="rendering_attr_hideFerries_description">Sembunyikan rute feri</string>
     <string name="rendering_attr_hideLightSectors_name">Sektor cahaya</string>
     <string name="rendering_attr_hideLightSectors_description">Sembunyikan sektor cahaya</string>
     <string name="rendering_attr_hideLightSectorSources_name">Sumber sektor cahaya</string>
     <string name="rendering_attr_hideLightSectorSources_description">Sembunyikan sumber sektor cahaya</string>
-    <string name="rendering_attr_hideMinorContours_name">Kontur kedalaman minor</string>
-    <string name="rendering_attr_hideMinorContours_description">Sembunyikan kontur kedalaman minor</string>
+    <string name="rendering_attr_hideMinorContours_name">Kontur batimetri minor</string>
+    <string name="rendering_attr_hideMinorContours_description">Sembunyikan kontur batimetri minor</string>
     <string name="rendering_attr_hideNoLNAM_name">Seamark OSM (sebagian)</string>
     <string name="rendering_attr_hideNoLNAM_description">Sembunyikan seamark OSM (sebagian)</string>
     <string name="rendering_attr_hideSpots_name">Kedalaman titik</string>
@@ -5622,8 +5596,8 @@
     <string name="rendering_attr_hideTidalFlats_description">Sembunyikan dataran pasang surut</string>
     <string name="rendering_attr_depthColorScheme_name">Skema warna kedalaman</string>
     <string name="rendering_attr_depthColorScheme_description">Skema warna kedalaman</string>
-    <string name="rendering_attr_depthContoursDashed_name">Kontur kedalaman putus-putus</string>
-    <string name="rendering_attr_depthContoursDashed_description">Kontur kedalaman putus-putus</string>
+    <string name="rendering_attr_depthContoursDashed_name">Kontur batimetri putus-putus</string>
+    <string name="rendering_attr_depthContoursDashed_description">Kontur batimetri putus-putus</string>
     <string name="rendering_attr_fairwayStyle_name">Warna alur pelayaran</string>
     <string name="rendering_attr_fairwayStyle_description">Warna alur pelayaran</string>
     <string name="rendering_attr_safetyContour_name">Kontur kedalaman aman</string>
