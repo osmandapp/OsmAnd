@@ -1572,6 +1572,15 @@ public class OsmandSettings {
 
 	public final OsmandPreference<Boolean> MAP_SHOW_LOCAL_NAMES = new BooleanPreference(this, "map_show_local_names", false).makeGlobal().makeShared().cache();
 
+	public String getStreetNamesLocale() {
+		String locale = MAP_PREFERRED_LOCALE.get();
+		String voice = VOICE_PROVIDER.get();
+		if (locale.isEmpty() && voice != null && voice.endsWith(IndexConstants.VOICE_PROVIDER_SUFFIX)) {
+			locale = voice.split("-")[0];
+		}
+		return locale.toLowerCase();
+	}
+
 	public boolean usingEnglishNames() {
 		String locale = MAP_PREFERRED_LOCALE.get();
 		return "en".equals(locale) || locale.startsWith("en_") || locale.startsWith("en-");
