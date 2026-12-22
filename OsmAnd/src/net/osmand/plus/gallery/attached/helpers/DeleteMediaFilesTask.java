@@ -7,15 +7,14 @@ import androidx.annotation.Nullable;
 
 import net.osmand.CallbackWithObject;
 import net.osmand.PlatformUtil;
-import net.osmand.data.FavouritePoint;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.gallery.library.MediaLibraryScanner;
+import net.osmand.plus.gallery.library.MediaReferences;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.settings.mediastorage.MediaSource;
 import net.osmand.plus.settings.mediastorage.MediaStorageHelper;
 import net.osmand.plus.settings.mediastorage.MediaStorageLocation;
-import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.shared.gpx.primitives.Link;
-import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.shared.media.LinkMediaFactory;
 import net.osmand.shared.media.MediaProvider;
 import net.osmand.util.Algorithms;
@@ -30,7 +29,7 @@ import java.util.Set;
 
 /**
  * Deletes internal media files that are no longer referenced by any favorite point
- * or any waypoint of a loaded GPX file after their links were removed.
+ * or any track after their links were removed.
  * <p>
  * Only app-managed internal media is affected: sources are resolved with
  * {@code includeNonManagedMedia = false}, so external ({@code content://}, {@code file://}),
@@ -60,7 +59,19 @@ class DeleteMediaFilesTask extends AsyncTask<Void, Void, Integer> {
 	private List<MediaSource> collectUnreferencedSources() {
 		Set<String> fileNames = new HashSet<>();
 		addInternalFileNames(fileNames, links);
-		fileNames.removeAll(collectReferencedFileNames());
+		if (fileNames.isEmpty()) {
+			return new ArrayList<>();
+		}
+		MediaReferences.Snapshot references = app.getGalleryHelper().getMediaReferences().collect();
+		if (!references.getComplete()) {
+			LOG.warn("Media files are kept: not all tracks could be checked");
+			return new ArrayList<>();
+		}
+		String basePath = app.getAppPath().getAbsolutePath();
+		fileNames.removeIf(fileName -> {
+			String key = MediaLibraryScanner.keyOf(new Link(LinkMediaFactory.createInternalMediaUri(fileName)), basePath);
+			return key == null || references.contains(key);
+		});
 
 		MediaStorageHelper storageHelper = new MediaStorageHelper(app);
 		MediaStorageLocation location = MediaStorageLocation.fromSettings(app);
@@ -87,23 +98,6 @@ class DeleteMediaFilesTask extends AsyncTask<Void, Void, Integer> {
 		}
 		logDebug("Media files cleanup finished: candidates=" + sources.size() + ", deleted=" + deleted);
 		return deleted;
-	}
-
-	@NonNull
-	private Set<String> collectReferencedFileNames() {
-		Set<String> res = new HashSet<>();
-		for (FavouritePoint point : app.getFavoritesHelper().getFavouritePoints()) {
-			addInternalFileNames(res, point.getLinks());
-		}
-		for (SelectedGpxFile selectedGpxFile : app.getSelectedGpxHelper().getSelectedGPXFiles()) {
-			for (WptPt wpt : selectedGpxFile.getGpxFile().getPointsList()) {
-				addInternalFileNames(res, wpt.getLinks());
-			}
-			for (WptPt routePoint : selectedGpxFile.getGpxFile().getRoutePoints()) {
-				addInternalFileNames(res, routePoint.getLinks());
-			}
-		}
-		return res;
 	}
 
 	private static void addInternalFileNames(@NonNull Set<String> res, @Nullable List<Link> links) {

@@ -12,6 +12,7 @@ import net.osmand.plus.gallery.data.MediaMetadataRepository
 import net.osmand.plus.gallery.data.MediaPosterLoader
 import net.osmand.plus.gallery.data.MediaSourceResolver
 import net.osmand.plus.gallery.library.MediaLibraryRepository
+import net.osmand.plus.gallery.library.MediaReferences
 import net.osmand.plus.gallery.online.OnlinePhotosDelegate
 import net.osmand.plus.plugins.astronomy.AstronomyDelegate
 
@@ -23,6 +24,7 @@ class GalleryHelper(
 	val mediaLoader = MediaLoader(repository)
 	val attachedMediaRegistry = AttachedMediaRegistry()
 	val mediaLibraryRepository by lazy { MediaLibraryRepository(app) }
+	val mediaReferences by lazy { MediaReferences(app) }
 
 	// Temporary local implementation behind the metadata/poster/source contracts;
 	// Will be replaced by a backend-backed one when the media backend is ready.

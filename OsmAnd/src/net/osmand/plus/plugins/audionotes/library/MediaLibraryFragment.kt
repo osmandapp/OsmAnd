@@ -49,6 +49,7 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 		val plugin = requireNotNull(PluginsHelper.getPlugin(AudioVideoNotesPlugin::class.java))
 		controller = MediaLibraryController(app, plugin)
 		controller.restoreCollapsedGroups(savedInstanceState?.getStringArrayList(COLLAPSED_GROUPS_KEY).orEmpty())
+		if (savedInstanceState?.getBoolean(UNATTACHED_ONLY_KEY) == true) controller.showUnattachedOnly(true)
 		if (savedInstanceState?.getBoolean(SELECTION_MODE_KEY) == true) {
 			controller.restoreSelection(savedInstanceState.getStringArrayList(SELECTED_IDS_KEY).orEmpty())
 		}
@@ -113,7 +114,7 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 		val binder = binder ?: return
 		binder.updateItems()
 		val items = binder.items
-		chipsContainer?.isVisible = items.isNotEmpty() && items.none { it is GalleryItem.NoMedia }
+		chipsContainer?.isVisible = controller.unattachedOnly || items.isNotEmpty() && items.none { it is GalleryItem.NoMedia }
 		updateChips()
 	}
 
@@ -131,6 +132,7 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 			when (it) {
 				GRID_CHIP -> controller.setDisplayMode(if (controller.getDisplayMode() == GalleryDisplayMode.GRID) GalleryDisplayMode.LIST else GalleryDisplayMode.GRID)
 				GROUP_CHIP -> controller.toggleGrouping()
+				NOT_ATTACHED_CHIP -> controller.showUnattachedOnly(!controller.unattachedOnly)
 			}
 		}
 		view.setOnDropdownItemClickListener { _, id -> GallerySortMode.entries.getOrNull(id)?.let(controller::onSortModeSelected) }
@@ -150,13 +152,15 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 						showDividerBelow = GallerySortMode.entries.getOrNull(index + 1)?.let { it.group != item.group } == true)
 				}),
 			chip(GRID_CHIP, MediaLibraryIcons.GRID, R.string.shared_string_grid, controller.getDisplayMode() == GalleryDisplayMode.GRID),
-			chip(GROUP_CHIP, MediaLibraryIcons.GROUP_BY, R.string.shared_string_group, controller.isGrouped())
+			chip(GROUP_CHIP, MediaLibraryIcons.GROUP_BY, R.string.shared_string_group, controller.isGrouped()),
+			chip(NOT_ATTACHED_CHIP, MediaLibraryIcons.NOT_ATTACHED, R.string.media_not_attached, controller.unattachedOnly)
 		))
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
 		outState.putParcelable(LAYOUT_STATE_KEY, binder?.saveLayoutState())
 		outState.putStringArrayList(COLLAPSED_GROUPS_KEY, ArrayList(controller.getCollapsedGroups()))
+		outState.putBoolean(UNATTACHED_ONLY_KEY, controller.unattachedOnly)
 		outState.putBoolean(SELECTION_MODE_KEY, controller.isSelectionMode())
 		outState.putStringArrayList(SELECTED_IDS_KEY, ArrayList(controller.selectedIds()))
 		super.onSaveInstanceState(outState)
@@ -219,11 +223,13 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 
 	companion object {
 		private const val COLLAPSED_GROUPS_KEY = "collapsed_groups"
+		private const val UNATTACHED_ONLY_KEY = "unattached_only"
 		private const val SELECTION_MODE_KEY = "selection_mode"
 		private const val SELECTED_IDS_KEY = "selected_ids"
 		private const val LAYOUT_STATE_KEY = "library_layout"
 		private const val SORT_CHIP = "sort"
 		private const val GRID_CHIP = "grid"
 		private const val GROUP_CHIP = "group"
+		private const val NOT_ATTACHED_CHIP = "not_attached"
 	}
 }

@@ -28,6 +28,12 @@ class MediaLibraryRepository(private val app: OsmandApplication) {
 	private val refreshCallbacks = mutableListOf<() -> Unit>()
 	private var metadataRequest: Cancellable? = null
 	private var entries: List<MediaLibraryEntry> = emptyList()
+	var checkReferences = false
+		set(value) {
+			if (field == value) return
+			field = value
+			if (value) refresh()
+		}
 	var hasSnapshot = false
 		private set
 
@@ -79,8 +85,9 @@ class MediaLibraryRepository(private val app: OsmandApplication) {
 				scanning = true
 				val callbacks = refreshCallbacks.toList()
 				refreshCallbacks.clear()
+				val withReferences = checkReferences
 				app.taskManager.runInBackground(object : OsmAndTaskRunnable<Void, Void, Result<List<MediaLibraryEntry>>>() {
-					override fun doInBackground(vararg params: Void?) = runCatching { scanner.scan() }
+					override fun doInBackground(vararg params: Void?) = runCatching { scanner.scan(withReferences) }
 
 					override fun onPostExecute(result: Result<List<MediaLibraryEntry>>) {
 						scanning = false

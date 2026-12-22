@@ -843,6 +843,7 @@ public class FavouritesHelper {
 			Map<String, FavoriteGroup> tmpFlatGroups = new LinkedHashMap<>(flatGroups);
 			tmpFlatGroups.remove(group.getName());
 			flatGroups = tmpFlatGroups;
+			removeFavouritePoints(group.getPoints());
 			invalidateFavoriteFolderCache();
 			if (saveImmediately) {
 				saveCurrentPointsIntoFile(true);
@@ -851,6 +852,18 @@ public class FavouritesHelper {
 			return true;
 		}
 		return false;
+	}
+
+	@NonNull
+	public List<FavouritePoint> getFolderPoints(@NonNull String fullPath, @Nullable FavoriteGroup rootGroup) {
+		if (Algorithms.isEmpty(fullPath)) {
+			return rootGroup != null ? new ArrayList<>(rootGroup.getPoints()) : new ArrayList<>();
+		}
+		List<FavouritePoint> points = new ArrayList<>();
+		for (FavoriteGroup group : getFavoriteGroupsInSubtree(fullPath)) {
+			points.addAll(group.getPoints());
+		}
+		return points;
 	}
 
 	public boolean deleteFavoriteFolderSubtree(@NonNull String fullPath, boolean saveImmediately) {

@@ -21,6 +21,7 @@ import net.osmand.plus.base.bottomsheetmenu.BottomSheetItemWithCompoundButton;
 import net.osmand.plus.base.bottomsheetmenu.SimpleBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.DividerHalfItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.TitleItem;
+import net.osmand.plus.gallery.library.DeletedFavoritesMedia;
 import net.osmand.plus.mapcontextmenu.editors.FavoriteAppearanceFragment;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
 import net.osmand.plus.mapmarkers.MapMarkersHelper;
@@ -189,8 +190,10 @@ public class EditFavoriteGroupDialogFragment extends MenuBottomSheetDialogFragme
 					b.setMessage(getString(R.string.favorite_confirm_delete_group, groupName, group.getPoints().size()));
 					b.setNeutralButton(R.string.shared_string_cancel, null);
 					b.setPositiveButton(R.string.shared_string_delete, (dialog, which) -> {
+						DeletedFavoritesMedia media = new DeletedFavoritesMedia(requireActivity(), nightMode, group.getPoints());
 						helper.deleteGroup(group, false);
 						helper.saveCurrentPointsIntoFile(true);
+						media.offerToDelete();
 						updateParentFragment();
 						dismiss();
 					});

@@ -19,6 +19,7 @@ import net.osmand.plus.gallery.ui.holders.GalleryMediaViewHolder
 import net.osmand.plus.gallery.ui.holders.MediaCountHolder
 import net.osmand.plus.gallery.ui.holders.MediaHolderType
 import net.osmand.plus.gallery.ui.holders.MediaStatsHolder
+import net.osmand.plus.gallery.ui.holders.EmptyStateHolder
 import net.osmand.plus.gallery.ui.holders.NoInternetHolder
 import net.osmand.plus.gallery.ui.holders.NoMediaHolder
 import net.osmand.plus.gallery.ui.holders.SortBarHolder
@@ -201,6 +202,8 @@ class GalleryGridAdapter(
 			holder is ActionViewHolder && item is GalleryItem.Action ->
 				holder.bindView(nightMode, activity, item)
 			holder is NoMediaHolder && item is GalleryItem.NoMedia ->
+				holder.bindView(item, nightMode)
+			holder is EmptyStateHolder && item is GalleryItem.NoMedia ->
 				holder.bindView(item, nightMode)
 			holder is NoInternetHolder && item is GalleryItem.NoInternet ->
 				holder.bindView(nightMode, loadingImages)

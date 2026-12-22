@@ -14,10 +14,12 @@ data class MediaLibraryEntry(
 	val mediaItem: MediaItem,
 	val recording: Recording? = null,
 	val attachments: List<MediaAttachment> = emptyList(),
-	val metadata: GalleryMediaMetadata? = null
+	val metadata: GalleryMediaMetadata? = null,
+	val referenced: Boolean? = null
 ) : SortableMedia {
 	val href: String get() = (mediaItem as? MediaItem.Internal)?.let { LinkMediaFactory.createInternalUri(it.relativePath) }
 		?: mediaItem.mediaUri
+	val unattached: Boolean get() = attachments.isEmpty() && referenced == false
 	override val id get() = mediaItem.id
 	override val title get() = mediaItem.title
 	override val type get() = mediaItem.type

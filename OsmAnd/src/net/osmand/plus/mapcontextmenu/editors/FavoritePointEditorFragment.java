@@ -34,6 +34,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dialogs.FavoriteDialogs;
+import net.osmand.plus.gallery.library.DeletedFavoritesMedia;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.myplaces.favorites.FavoriteFolderFormatter;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
@@ -44,6 +45,7 @@ import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.PointImageUtils;
 import net.osmand.util.Algorithms;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -374,7 +376,9 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			builder.setMessage(getString(R.string.favourites_remove_dialog_msg, favorite.getName()));
 			builder.setNegativeButton(R.string.shared_string_no, null);
 			builder.setPositiveButton(R.string.shared_string_yes, (dialog, which) -> {
+				DeletedFavoritesMedia media = new DeletedFavoritesMedia(activity, nightMode, Collections.singletonList(favorite));
 				favouritesHelper.deleteFavourite(favorite);
+				media.offerToDelete();
 				saved = true;
 				if (needDismiss) {
 					dismiss(true);

@@ -29,6 +29,7 @@ import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.gallery.library.DeletedFavoritesMedia;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.mapcontextmenu.editors.FavoriteAppearanceFragment;
@@ -187,8 +188,10 @@ public class FavoriteMenu {
 					builder.setMessage(app.getString(R.string.favourites_remove_dialog_msg, favouritePoint.getName()));
 					builder.setNegativeButton(R.string.shared_string_no, null);
 					builder.setPositiveButton(R.string.shared_string_yes, (dialog, which) -> {
+						DeletedFavoritesMedia media = new DeletedFavoritesMedia(activity, nightMode, Collections.singletonList(favouritePoint));
 						app.getFavoritesHelper().deleteFavourite(favouritePoint);
 						actionListener.onActionFinish();
+						media.offerToDelete();
 					});
 					builder.create().show();
 				})
@@ -306,6 +309,7 @@ public class FavoriteMenu {
 					b.setPositiveButton(R.string.shared_string_delete, (dialog, which) -> {
 						FavouritesHelper helper = app.getFavoritesHelper();
 						FavoriteSortModesHelper sortModesHelper = app.getFavoriteSortModesHelper();
+						DeletedFavoritesMedia media = new DeletedFavoritesMedia(activity, nightMode, helper.getFolderPoints(folderPath, selectedGroup));
 						boolean deleted;
 						if (Algorithms.isEmpty(folderPath) && selectedGroup != null) {
 							deleted = helper.deleteGroup(selectedGroup, false);
@@ -323,6 +327,7 @@ public class FavoriteMenu {
 							helper.saveCurrentPointsIntoFile(true);
 							fragment.getParentFragmentManager().popBackStack();
 							actionListener.onActionFinish();
+							media.offerToDelete();
 						}
 					});
 					b.show();
@@ -448,12 +453,18 @@ public class FavoriteMenu {
 					b.setPositiveButton(R.string.shared_string_delete, (dialog, which) -> {
 						FavouritesHelper helper = app.getFavoritesHelper();
 						FavoriteSortModesHelper sortModesHelper = app.getFavoriteSortModesHelper();
+						List<FavouritePoint> points = new ArrayList<>();
+						for (FavoriteGroup group : groups) {
+							points.addAll(group.getPoints());
+						}
+						DeletedFavoritesMedia media = new DeletedFavoritesMedia(activity, nightMode, points);
 						for (FavoriteGroup group : groups) {
 							helper.deleteGroup(group, false);
 							sortModesHelper.onFavoriteFolderDeleted(group);
 						}
 						helper.saveCurrentPointsIntoFile(true);
 						fragment.onActionFinish();
+						media.offerToDelete();
 					});
 					b.show();
 				})
@@ -500,8 +511,10 @@ public class FavoriteMenu {
 					builder.setMessage(getDeleteSelectionMessage(selection));
 					builder.setNegativeButton(R.string.shared_string_no, null);
 					builder.setPositiveButton(R.string.shared_string_yes, (dialog, which) -> {
+						DeletedFavoritesMedia media = new DeletedFavoritesMedia(activity, nightMode, getAllPoints(selection));
 						deleteSelection(selection);
 						fragment.onActionFinish();
+						media.offerToDelete();
 					});
 					builder.create().show();
 				})
@@ -679,8 +692,10 @@ public class FavoriteMenu {
 					builder.setNegativeButton(R.string.shared_string_no, null);
 					builder.setPositiveButton(R.string.shared_string_yes, (dialog, which) -> {
 						Set<FavouritePoint> favouritePoints = new HashSet<>(points);
+						DeletedFavoritesMedia media = new DeletedFavoritesMedia(activity, nightMode, favouritePoints);
 						app.getFavoritesHelper().delete(null, favouritePoints);
 						actionListener.onActionFinish();
+						media.offerToDelete();
 					});
 					builder.create().show();
 				})
@@ -708,6 +723,18 @@ public class FavoriteMenu {
 		Bundle args = new Bundle();
 		args.putBoolean(CLOSE_ALL_FRAGMENTS, true);
 		MapActivity.launchMapActivityMoveToTop(context, stateHolder.storeState(), null, args);
+	}
+
+	@NonNull
+	private Set<FavouritePoint> getAllPoints(@NonNull FavoriteSelection selection) {
+		Set<FavouritePoint> points = selection.getPoints();
+		for (FavoriteGroup group : selection.getExactGroups()) {
+			points.addAll(group.getPoints());
+		}
+		for (FavoriteFolder folder : selection.getFolders()) {
+			points.addAll(app.getFavoritesHelper().getFolderPoints(folder.getFullPath(), folder.getGroup()));
+		}
+		return points;
 	}
 
 	private void deleteSelection(@NonNull FavoriteSelection selection) {

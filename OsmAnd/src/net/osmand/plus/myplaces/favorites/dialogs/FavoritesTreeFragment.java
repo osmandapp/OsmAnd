@@ -42,6 +42,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.activities.OsmandActionBarActivity;
 import net.osmand.plus.base.OsmandBaseExpandableListAdapter;
 import net.osmand.plus.base.OsmandExpandableListFragment;
+import net.osmand.plus.gallery.library.DeletedFavoritesMedia;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
@@ -138,6 +139,11 @@ public class FavoritesTreeFragment extends OsmandExpandableListFragment implemen
 	}
 
 	private void deleteFavorites() {
+		Set<FavouritePoint> points = getSelectedFavorites();
+		for (FavoriteGroup group : groupsToDelete) {
+			points.addAll(group.getPoints());
+		}
+		DeletedFavoritesMedia media = new DeletedFavoritesMedia(requireActivity(), nightMode, points);
 		DeleteFavoritesTask task = new DeleteFavoritesTask(helper, groupsToDelete, getSelectedFavorites(), new DeleteFavoritesListener() {
 			@Override
 			public void onDeletingStarted() {
@@ -151,6 +157,7 @@ public class FavoritesTreeFragment extends OsmandExpandableListFragment implemen
 
 				updateProgressVisibility(false);
 				adapter.synchronizeGroups();
+				media.offerToDelete();
 			}
 		});
 		OsmAndTaskManager.executeTask(task, singleThreadExecutor);
