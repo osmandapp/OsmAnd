@@ -314,17 +314,18 @@ class SmartFolderHelper {
 	}
 
 	fun onTrackRenamed(srcTrackFile: KFile, destTrackFile: KFile) {
+		val srcItem = TrackItem(srcTrackFile)
 		val newAllTracks = HashSet<TrackItem>(allAvailableTrackItems)
-		for (trackItem in newAllTracks) {
-			if (trackItem.path == srcTrackFile.absolutePath()) {
-				newAllTracks.remove(trackItem)
-				newAllTracks.add(TrackItem(destTrackFile))
-				allAvailableTrackItems = newAllTracks
-				break
-			}
+		if (!newAllTracks.remove(srcItem)) {
+			return
 		}
-		updateAllSmartFoldersItems()
-		notifyUpdateListeners()
+		allAvailableTrackItems = newAllTracks
+		for (smartFolder in smartFolderCollection) {
+			smartFolder.removeTrackItem(srcItem)
+		}
+		val destItem = TrackItem(destTrackFile)
+		destItem.dataItem = GpxDbHelper.getItem(destTrackFile, false)
+		addTrackItemToSmartFolder(destItem)
 	}
 
 	private fun updateSmartFolderItems(smartFolder: SmartFolder) {
