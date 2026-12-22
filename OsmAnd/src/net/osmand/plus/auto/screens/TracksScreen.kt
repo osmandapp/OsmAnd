@@ -3,6 +3,7 @@ package net.osmand.plus.auto.screens
 import android.text.SpannableString
 import android.text.Spanned
 import androidx.car.app.CarContext
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
@@ -45,6 +46,7 @@ class TracksScreen(
 	val gpxDbHelper: GpxDbHelper = app.gpxDbHelper
 	private var loadedGpxFiles = HashMap<TrackItem, SelectedGpxFile>()
 	private lateinit var loadTracksTask: LoadTracksTask
+	private var pageTracks: List<TrackItem> = emptyList()
 
     init {
 		lifecycle.addObserver(this)
@@ -52,8 +54,25 @@ class TracksScreen(
 
 	override fun shouldRestoreMapState() = true
 
+	override fun getConstraintLimitType(): Int = ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST
+
 	override fun onCreate(owner: LifecycleOwner) {
 		super.onCreate(owner)
+		loadTracksTask = LoadTracksTask()
+	}
+
+	override fun onFirstGetTemplate() {
+		super.onFirstGetTemplate()
+		loadPage()
+	}
+
+	override fun onPageChanged() {
+		loadPage()
+		super.onPageChanged()
+	}
+
+	private fun loadPage() {
+		pageTracks = pages.getPage(trackTab.getTrackItems(), contentLimit).toList()
 		loadTracksTask = LoadTracksTask()
 		OsmAndTaskManager.executeTask(loadTracksTask)
 	}
@@ -90,7 +109,7 @@ class TracksScreen(
         } else {
             trackTab.getName()
         }
-        val isLoading = loadTracksTask.status != android.os.AsyncTask.Status.FINISHED
+        val isLoading = pageLoading || loadTracksTask.status != android.os.AsyncTask.Status.FINISHED
         templateBuilder.setLoading(isLoading)
         if (!isLoading) {
             setupTracks(templateBuilder)
@@ -105,7 +124,7 @@ class TracksScreen(
 
     private fun prepareTrackItems() {
         val newMap = HashMap<TrackItem, SelectedGpxFile>()
-        for (track in trackTab.getTrackItems()) {
+        for (track in pageTracks) {
             track.getFile()?.let { file ->
                 val item = gpxDbHelper.getItem(file) { updateTrack(track, it) }
                 if (item != null) {
@@ -127,11 +146,9 @@ class TracksScreen(
 	private fun setupTracks(templateBuilder: androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder) {
 		val latLon = app.mapViewTrackingUtilities.defaultLocation
 		val listBuilder = ItemList.Builder()
-		val tracksSize = trackTab.getTrackItems().size
 		val selectedGpxFiles = ArrayList<SelectedGpxFile>()
-		val tracks = trackTab.getTrackItems().subList(0, tracksSize.coerceAtMost(contentLimit - 1))
 		val mapRect = KQuadRect()
-		for (track in tracks) {
+		for (track in pageTracks) {
 			val gpxFile = loadedGpxFiles[track]
 			gpxFile?.let {
 				selectedGpxFiles.add(it)
@@ -167,6 +184,9 @@ class TracksScreen(
 				.addText(address)
 				.setOnClickListener { onClickTrack(track) }
 				.build())
+		}
+		if (pages.hasNext) {
+			listBuilder.addItem(createNextPageRow())
 		}
 		adjustMapToRect(latLon, SharedUtil.jQuadRect(mapRect))
 		app.osmandMap.mapLayers.gpxLayer.setCustomMapObjects(selectedGpxFiles)

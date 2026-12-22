@@ -1,6 +1,7 @@
 package net.osmand.plus.auto.screens
 
 import androidx.car.app.CarContext
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
@@ -44,7 +45,11 @@ class TracksFoldersScreen(
     @Suppress("DEPRECATION") // PlaceListNavigationTemplate, needs migration to MapWithContentTemplate
     override fun getTemplate(): Template {
         val templateBuilder = androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder()
-        setupTrackFolders(templateBuilder)
+        if (pageLoading) {
+            templateBuilder.setLoading(true)
+        } else {
+            setupTrackFolders(templateBuilder)
+        }
         val actionStripBuilder = ActionStrip.Builder()
         actionStripBuilder.addAction(
             Action.Builder()
@@ -62,6 +67,8 @@ class TracksFoldersScreen(
             .build()
     }
 
+    override fun getConstraintLimitType(): Int = ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST
+
     private fun reloadTracks() {
         val folder = TrackFolder(FileUtils.getExistingDir(app, GPX_INDEX_DIR).kFile(), null)
         asyncLoader = TrackFolderLoaderTask(folder, this).apply { execute() }
@@ -69,7 +76,7 @@ class TracksFoldersScreen(
 
 
     private fun setupTrackFolders(templateBuilder: androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder) {
-        val listBuilder = ItemList.Builder()
+        val rows = ArrayList<() -> Row>()
         val iconLastModified =
             CarIcon.Builder(IconCompat.createWithResource(app, R.drawable.ic_action_history))
                 .setTint(
@@ -77,13 +84,14 @@ class TracksFoldersScreen(
                         app.getColor(R.color.icon_color_osmand_light),
                         app.getColor(R.color.icon_color_osmand_dark)))
                 .build()
-        listBuilder.addItem(
+        rows.add {
             Row.Builder()
                 .setTitle(app.getString(R.string.sort_last_modified))
                 .setImage(iconLastModified)
                 .setBrowsable(true)
                 .setOnClickListener { onClickTabFolder(trackTabsHelper.getTrackTab(TrackTabType.ALL.name)!!) }
-                .build())
+                .build()
+        }
 
         if (trackTabsHelper.trackTabs.isEmpty()) {
             if (asyncLoader == null) {
@@ -93,30 +101,33 @@ class TracksFoldersScreen(
             return
         }
         templateBuilder.setLoading(false)
-        var itemsCount = 1
         for (trackTab in trackTabsHelper.getSortedTrackTabs(true)) {
             if (trackTab.type != TrackTabType.FOLDER) {
                 continue
             }
-            if (itemsCount == contentLimit) {
-                break
-            }
-            val title = trackTab.getDirName(includingSubdirs = true)
-            val nightMode = app.daynightHelper.isNightMode(app.settings.applicationMode, ThemeUsageContext.MAP)
-            val iconColorId = ColorUtilities.getDefaultIconColorId(nightMode)
-            val iconDrawable = app.uiUtilities.getIcon(trackTab.type.iconId, iconColorId)
-            val icon = CarIcon.Builder(
-                IconCompat.createWithBitmap(AndroidUtils.drawableToBitmap(iconDrawable))).build()
-            listBuilder.addItem(
-                Row.Builder()
-                    .setTitle(title)
-                    .setImage(icon)
-                    .setBrowsable(true)
-                    .setOnClickListener { onClickTabFolder(trackTab) }
-                    .build())
-            itemsCount++
+            rows.add { createFolderRow(trackTab) }
+        }
+        val listBuilder = ItemList.Builder()
+        pages.getPage(rows, contentLimit).forEach { createRow -> listBuilder.addItem(createRow()) }
+        if (pages.hasNext) {
+            listBuilder.addItem(createNextPageRow())
         }
         templateBuilder.setItemList(listBuilder.build())
+    }
+
+    private fun createFolderRow(trackTab: TrackTab): Row {
+        val title = trackTab.getDirName(includingSubdirs = true)
+        val nightMode = app.daynightHelper.isNightMode(app.settings.applicationMode, ThemeUsageContext.MAP)
+        val iconColorId = ColorUtilities.getDefaultIconColorId(nightMode)
+        val iconDrawable = app.uiUtilities.getIcon(trackTab.type.iconId, iconColorId)
+        val icon = CarIcon.Builder(
+            IconCompat.createWithBitmap(AndroidUtils.drawableToBitmap(iconDrawable))).build()
+        return Row.Builder()
+            .setTitle(title)
+            .setImage(icon)
+            .setBrowsable(true)
+            .setOnClickListener { onClickTabFolder(trackTab) }
+            .build()
     }
 
     private fun onClickTabFolder(trackTab: TrackTab) {

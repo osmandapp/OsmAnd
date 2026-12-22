@@ -90,10 +90,15 @@ public final class FavoritesScreen extends BaseAndroidAutoScreen {
 	@NonNull
 	@Override
 	public Template getTemplate() {
-		ItemList.Builder listBuilder = new ItemList.Builder();
-		setupFavorites(listBuilder);
-		return new PlaceListNavigationTemplate.Builder()
-				.setItemList(listBuilder.build())
+		PlaceListNavigationTemplate.Builder templateBuilder = new PlaceListNavigationTemplate.Builder();
+		if (getPageLoading()) {
+			templateBuilder.setLoading(true);
+		} else {
+			ItemList.Builder listBuilder = new ItemList.Builder();
+			setupFavorites(listBuilder);
+			templateBuilder.setItemList(listBuilder.build());
+		}
+		return templateBuilder
 				.setTitle(getApp().getString(R.string.shared_string_favorites))
 				.setActionStrip(new ActionStrip.Builder().addAction(createSearchAction()).build())
 				.setHeaderAction(Action.BACK)
@@ -108,8 +113,7 @@ public final class FavoritesScreen extends BaseAndroidAutoScreen {
 	private void setupFavorites(ItemList.Builder listBuilder) {
 		LatLon location = getApp().getMapViewTrackingUtilities().getDefaultLocation();
 		List<FavouritePoint> favoritesPoints = getFavorites();
-		int favoritesPointsSize = favoritesPoints.size();
-		List<FavouritePoint> limitedFavoritesPoints = favoritesPoints.subList(0, Math.min(favoritesPointsSize, getContentLimit() - 1));
+		List<FavouritePoint> limitedFavoritesPoints = getPages().getPage(favoritesPoints, getContentLimit(), 0);
 		getApp().getOsmandMap().getMapLayers().getFavouritesLayer().setCustomMapObjects(limitedFavoritesPoints);
 		QuadRect mapRect = new QuadRect();
 		for (FavouritePoint point : limitedFavoritesPoints) {
@@ -134,6 +138,9 @@ public final class FavoritesScreen extends BaseAndroidAutoScreen {
 					.setMetadata(new Metadata.Builder().setPlace(new Place.Builder(
 							CarLocation.create(point.getLatitude(), point.getLongitude())).build()).build())
 					.build());
+		}
+		if (getPages().getHasNext()) {
+			listBuilder.addItem(createNextPageRow());
 		}
 	}
 
