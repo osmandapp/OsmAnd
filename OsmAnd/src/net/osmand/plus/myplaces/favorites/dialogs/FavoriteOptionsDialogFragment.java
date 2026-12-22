@@ -29,6 +29,7 @@ import net.osmand.plus.base.bottomsheetmenu.BottomSheetItemWithCompoundButton;
 import net.osmand.plus.base.bottomsheetmenu.SimpleBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.DividerHalfItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.DividerItem;
+import net.osmand.plus.gallery.library.DeletedFavoritesMedia;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.mapcontextmenu.editors.FavoriteAppearanceFragment;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
@@ -506,6 +507,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		if (folderPath == null) {
 			return;
 		}
+		DeletedFavoritesMedia media = new DeletedFavoritesMedia(requireActivity(), nightMode, helper.getFolderPoints(folderPath, group));
 		boolean deleted;
 		FavoriteSortModesHelper sortModesHelper = app.getFavoriteSortModesHelper();
 		if (Algorithms.isEmpty(folderPath) && group != null) {
@@ -523,6 +525,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 			sortModesHelper.syncSettings();
 			helper.saveCurrentPointsIntoFile(true);
 			updateAll();
+			media.offerToDelete();
 		}
 	}
 

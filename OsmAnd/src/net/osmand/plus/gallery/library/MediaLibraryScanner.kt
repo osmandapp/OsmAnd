@@ -14,7 +14,7 @@ import net.osmand.shared.media.domain.MediaItem
 import java.net.URI
 
 class MediaLibraryScanner(private val app: OsmandApplication, private val plugin: AudioVideoNotesPlugin?) {
-	fun scan(): List<MediaLibraryEntry> {
+	fun scan(checkReferences: Boolean = false): List<MediaLibraryEntry> {
 		val storage = MediaStorageHelper(app)
 		val appBasePath = app.getAppPath().absolutePath
 		val entries = linkedMapOf<String, MediaLibraryEntry>()
@@ -54,7 +54,9 @@ class MediaLibraryScanner(private val app: OsmandApplication, private val plugin
 				addTarget(point, MediaAttachment.Kind.TRACK_POINT, name, LatLon(point.lat, point.lon), path)
 			}
 		}
-		return entries.values.toList()
+		if (!checkReferences) return entries.values.toList()
+		val references = app.galleryHelper.mediaReferences.collect()
+		return entries.map { (key, entry) -> entry.copy(referenced = references.contains(key)) }
 	}
 
 	companion object {

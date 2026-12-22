@@ -1,12 +1,7 @@
 package net.osmand.plus.plugins.audionotes.library
 
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.fragment.app.FragmentActivity
-import androidx.recyclerview.widget.RecyclerView
 import net.osmand.data.FavouritePoint
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
@@ -22,6 +17,7 @@ import net.osmand.plus.gallery.model.GalleryItem
 import net.osmand.plus.gallery.model.GallerySortMode
 import net.osmand.plus.gallery.ui.GalleryGridAdapter
 import net.osmand.plus.gallery.ui.SectionGridGeometry
+import net.osmand.plus.gallery.ui.holders.EmptyStateHolder
 import net.osmand.plus.gallery.ui.holders.MediaLibraryListViewHolder
 import net.osmand.plus.plugins.audionotes.AudioVideoNotesPlugin
 import net.osmand.plus.utils.ColorUtilities
@@ -49,6 +45,12 @@ class MediaLibraryController(app: OsmandApplication, private val plugin: AudioVi
 		titleResId = R.string.media_library_empty_title,
 		descriptionResId = R.string.media_library_empty_descr,
 		iconResId = R.drawable.ic_action_photo_album)
+	private val allAttachedItem = GalleryItem.NoMedia(
+		titleResId = R.string.media_all_attached_title,
+		descriptionResId = R.string.media_all_attached_descr,
+		iconResId = R.drawable.ic_action_photo_album)
+	var unattachedOnly = false
+		private set
 	private val repositoryListener: (List<MediaLibraryEntry>) -> Unit = {
 		if (isSelectionMode()) {
 			entriesDeferredDuringSelection = it
@@ -73,7 +75,16 @@ class MediaLibraryController(app: OsmandApplication, private val plugin: AudioVi
 	override fun isListModeSupported() = true
 	override fun isSelectionModeSupported() = true
 	override fun isGrouped(): Boolean = plugin.MEDIA_LIBRARY_GROUPED.get()
-	override fun getMediaItems() = entries.map { it.mediaItem }
+	override fun getMediaItems() = visibleEntries().map { it.mediaItem }
+
+	private fun visibleEntries() = if (unattachedOnly) entries.filter { it.unattached } else entries
+
+	fun showUnattachedOnly(enabled: Boolean) {
+		exitSelectionMode()
+		unattachedOnly = enabled
+		repository.checkReferences = enabled
+		view?.updateItems()
+	}
 
 	fun selectedIds(): List<String> = selectionToRestore?.toList() ?: getSelectedItems().map { it.id }
 	fun restoreSelection(ids: List<String>) { selectionToRestore = ids.toSet() }
@@ -110,6 +121,7 @@ class MediaLibraryController(app: OsmandApplication, private val plugin: AudioVi
 
 	override fun attach(view: IGalleryGridView) {
 		super.attach(view)
+		repository.checkReferences = unattachedOnly
 		val scanStarted = repository.subscribe(repositoryListener)
 		// The Media layer of the map may already keep the library subscribed, and then nothing rescans it for the tab
 		if (!scanStarted) repository.refresh()
@@ -117,6 +129,7 @@ class MediaLibraryController(app: OsmandApplication, private val plugin: AudioVi
 
 	override fun detach() {
 		repository.unsubscribe(repositoryListener)
+		repository.checkReferences = false
 		super.detach()
 	}
 
@@ -170,8 +183,11 @@ class MediaLibraryController(app: OsmandApplication, private val plugin: AudioVi
 	override fun getGalleryItems(): List<GalleryItem> {
 		if (!repository.hasSnapshot) return emptyList()
 		if (entries.isEmpty()) return listOf(emptyItem)
+		if (unattachedOnly && entries.any { it.referenced == null }) return emptyList()
+		val visible = visibleEntries()
+		if (visible.isEmpty()) return listOf(allAttachedItem)
 		val reference = referenceLocation()
-		val sorted = entries.sortedWith(MediaLibrarySorter.comparator(sortMode.shared, reference))
+		val sorted = visible.sortedWith(MediaLibrarySorter.comparator(sortMode.shared, reference))
 		val nightMode = view?.isNightMode() ?: false
 		fun toItem(entry: MediaLibraryEntry): GalleryItem.Media {
 			val distance = entry.location?.let {
@@ -196,7 +212,7 @@ class MediaLibraryController(app: OsmandApplication, private val plugin: AudioVi
 				}
 			} else addAll(sorted.map(::toItem))
 			add(GalleryItem.Spacer)
-			add(GalleryItem.MediaStats(mapper.statsText(MediaLibraryStats.compute(entries)), sectionFooter = true))
+			add(GalleryItem.MediaStats(mapper.statsText(MediaLibraryStats.compute(visible)), sectionFooter = true))
 		}
 	}
 
@@ -207,17 +223,8 @@ class MediaLibraryController(app: OsmandApplication, private val plugin: AudioVi
 				inflater.inflate(R.layout.media_library_list_item, parent, false), MediaProvider(app),
 				::onMediaItemClicked, ::onMediaItemLongClicked, ::toggleSelection,
 				app.galleryHelper.posterLoader, ::onMediaItemMenuClicked) }
-			emptyRowFactory = { parent -> emptyRow(inflater, parent, nightMode) }
+			emptyRowFactory = { parent -> EmptyStateHolder(inflater.inflate(R.layout.gallery_empty_state_item, parent, false), app) }
 		}
-
-	private fun emptyRow(inflater: LayoutInflater, parent: ViewGroup, nightMode: Boolean): RecyclerView.ViewHolder {
-		val view = inflater.inflate(R.layout.gallery_empty_state_item, parent, false)
-		view.findViewById<ImageView>(R.id.icon).setImageDrawable(
-			app.uiUtilities.getPaintedIcon(emptyItem.iconResId, ColorUtilities.getDefaultIconColor(app, nightMode)))
-		view.findViewById<TextView>(R.id.title).setText(emptyItem.titleResId)
-		view.findViewById<TextView>(R.id.description).setText(emptyItem.descriptionResId)
-		return object : RecyclerView.ViewHolder(view) {}
-	}
 
 	companion object { const val PROCESS_ID = "media_library" }
 }
