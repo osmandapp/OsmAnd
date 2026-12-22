@@ -34,8 +34,9 @@ class TrackMapSync(private val app: OsmandApplication) :
 	private var updatePending = false
 	private var chartPoint: LatLon? = null
 	private val updateRunnable = Runnable {
-		updatePending = false
-		update()
+		if (updatePending) {
+			update()
+		}
 	}
 
 	var isInSync = false
@@ -184,7 +185,11 @@ class TrackMapSync(private val app: OsmandApplication) :
 		val screen = findScreen(client)
 		if (screen != null) {
 			screen.areaKnown = true
-			requestUpdate()
+			if (getActiveScreen() === screen) {
+				update()
+			} else {
+				requestUpdate()
+			}
 		}
 	}
 
@@ -307,6 +312,7 @@ class TrackMapSync(private val app: OsmandApplication) :
 	}
 
 	private fun update() {
+		updatePending = false
 		val screen = getActiveScreen() ?: screens.lastOrNull()?.takeIf { it.positionPending } ?: return
 		val mapView = mapView ?: return
 		if (!screen.areaKnown || (!screen.positionPending && !isInSync)) {

@@ -4,6 +4,7 @@ import static net.osmand.test.common.OsmAndDialogInteractions.skipAppStartDialog
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -24,6 +25,7 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.MapViewTrackingUtilities;
+import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.track.TrackMapSync;
 import net.osmand.plus.track.TrackMapSyncClient;
 import net.osmand.plus.track.TrackMapSyncStart;
@@ -63,6 +65,7 @@ public class TrackMapSyncTest extends AndroidTest {
 
 		@Nullable
 		private KQuadRect target;
+		private List<Rect> coveredRects = Collections.emptyList();
 
 		FakeClient(@Nullable KQuadRect target) {
 			this.target = target;
@@ -79,7 +82,7 @@ public class TrackMapSyncTest extends AndroidTest {
 
 		@Override
 		public List<Rect> getCoveredScreenRects() {
-			return Collections.emptyList();
+			return coveredRects;
 		}
 	}
 
@@ -347,6 +350,42 @@ public class TrackMapSyncTest extends AndroidTest {
 		assertTrue(mapSync.isInSync());
 		assertFalse(canFollowChart(withoutTarget));
 		assertFalse(canFollowChart(far));
+	}
+
+	@Test
+	public void fitAfterAreaChangeStartsFromShownMap() {
+		openInSync(client);
+		MapDisplayPositionManager positionManager = tracking.getMapDisplayPositionManager();
+		withMapAnimations(thread -> {
+			try {
+				runOnMain(() -> {
+					RotatedTileBox before = mapView.getRotatedTileBox();
+					Rect covered = AndroidUtils.getViewBoundOnScreen(mapView.getView());
+					covered.top = covered.centerY();
+					client.coveredRects = Collections.singletonList(covered);
+					positionManager.registerCoveredScreenRectProvider(client);
+					positionManager.updateMapDisplayPosition(true);
+					mapSync.onVisibleAreaChanged(client);
+
+					RotatedTileBox after = mapView.getRotatedTileBox();
+					assertNotEquals("The map center has to move with the visible area",
+							before.getCenterPixelY(), after.getCenterPixelY());
+					double latitude = client.target.centerY();
+					double longitude = client.target.centerX();
+					float startY = before.getPixYFromLatLon(latitude, longitude);
+					float shownY = after.getPixYFromLatLon(latitude, longitude);
+					float halfWay = Math.abs(after.getCenterPixelY() - before.getCenterPixelY()) / 2f;
+					assertEquals("The shown map jumped before the fit animation", startY, shownY, halfWay);
+				});
+				assertFalse("The fit animation did not finish", waitWhile(thread::isAnimating));
+				assertCenterInside(client);
+			} finally {
+				runOnMain(() -> {
+					positionManager.unregisterCoveredScreenRectProvider(client);
+					positionManager.updateMapDisplayPosition(true);
+				});
+			}
+		});
 	}
 
 	@Test

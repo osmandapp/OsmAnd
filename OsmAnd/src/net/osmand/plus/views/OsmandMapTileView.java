@@ -1882,12 +1882,25 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			return;
 		}
 		PointF ratio = mapViewTrackingUtilities.getMapDisplayPositionManager().getMapRatio();
+		moveCenterKeepingMap(ratio);
 		int dx = area.centerX() - (int) (ratio.x * view.getWidth());
 		int dy = area.centerY() - (int) (ratio.y * view.getHeight());
 		RotatedTileBox tb = currentViewport.copy();
 		boolean ignoreRouteMenu = true;
 		fitRectToMap(tb, left, right, top, bottom, area.width(), area.height(),
 				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, null, ignoreRouteMenu);
+	}
+
+	private void moveCenterKeepingMap(@NonNull PointF ratio) {
+		int centerX = (int) (ratio.x * view.getWidth());
+		int centerY = (int) (ratio.y * view.getHeight());
+		boolean resized = currentViewport.getPixWidth() != view.getWidth() || currentViewport.getPixHeight() != view.getHeight();
+		if (resized || currentViewport.getCenterPixelX() == centerX && currentViewport.getCenterPixelY() == centerY) {
+			return;
+		}
+		animatedDraggingThread.stopAnimatingSync();
+		LatLon center = NativeUtilities.getLatLonFromElevatedPixel(getMapRenderer(), currentViewport.copy(), centerX, centerY);
+		setLatLonImpl(center.getLatitude(), center.getLongitude(), ratio.x, ratio.y);
 	}
 
 	@Nullable
