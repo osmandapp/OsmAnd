@@ -35,9 +35,6 @@ public class RouteDirectionInfo {
 	private RouteDataObject routeDataObject;
 
 	@Nullable
-	private TurnNames turnNames;
-
-	@Nullable
 	private ExitInfo exitInfo;
 
 	public String getDestinationName() {
@@ -60,20 +57,6 @@ public class RouteDirectionInfo {
 
 	public void setRouteDataObject(RouteDataObject routeDataObject) {
 		this.routeDataObject = routeDataObject;
-	}
-
-	@Nullable
-	public TurnNames getTurnNames() {
-		return turnNames;
-	}
-
-	public void setTurnNames(@Nullable TurnNames turnNames) {
-		this.turnNames = turnNames;
-	}
-
-	@Nullable
-	public String getStreetName(@NonNull String lang, boolean transliterate) {
-		return turnNames != null ? turnNames.getStreetName(lang, transliterate) : streetName;
 	}
 
 	public String getDescriptionRoute(OsmandApplication ctx) {
@@ -172,15 +155,6 @@ public class RouteDirectionInfo {
 	}
 
 	public String getDestinationRefAndName() {
-		return getDestinationRefAndName(destinationName);
-	}
-
-	public String getDestinationRefAndName(@NonNull String lang, boolean transliterate) {
-		return getDestinationRefAndName(turnNames != null
-				? turnNames.getDestinationName(lang, transliterate) : destinationName);
-	}
-
-	private String getDestinationRefAndName(@Nullable String destinationName) {
 		String[] destinations = {destinationRef, destinationName};
 		String res = "";
 		for (String s : destinations) {

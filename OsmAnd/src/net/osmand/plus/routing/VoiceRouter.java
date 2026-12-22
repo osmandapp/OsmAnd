@@ -582,18 +582,16 @@ public class VoiceRouter {
 		if (i == null || !router.getSettings().SPEAK_STREET_NAMES.get()) {
 			return new StreetName(result);
 		}
-		String namesLang = getNamesLanguage();
-		boolean transliterate = shouldTransliterateNames();
 		if (player != null && player.supportsStructuredStreetNames()) {
 			// Issue 2377: Play Dest here only if not already previously announced, to avoid repetition
 			if (includeDest == true) {
 				result.put(TO_REF, getNonNullString(getSpeakablePointName(i.getRef())));
-				result.put(TO_STREET_NAME, getNonNullString(getSpeakablePointName(i.getStreetName(namesLang, transliterate))));
-				String dest = getSpeakablePointName(cutLongDestination(i.getDestinationRefAndName(namesLang, transliterate)));
+				result.put(TO_STREET_NAME, getNonNullString(getSpeakablePointName(getNameInVoiceLanguage(i.getStreetName()))));
+				String dest = getSpeakablePointName(cutLongDestination(i.getDestinationRefAndName()));
 				result.put(TO_DEST, getNonNullString(dest));
 			} else {
 				result.put(TO_REF, getNonNullString(getSpeakablePointName(i.getRef())));
-				result.put(TO_STREET_NAME, getNonNullString(getSpeakablePointName(i.getStreetName(namesLang, transliterate))));
+				result.put(TO_STREET_NAME, getNonNullString(getSpeakablePointName(getNameInVoiceLanguage(i.getStreetName()))));
 				result.put(TO_DEST, "");
 			}
 			if (currentSegment != null) {
@@ -602,21 +600,23 @@ public class VoiceRouter {
 					RouteDataObject obj = currentSegment.getObject();
 					result.put(FROM_REF, getNonNullString(getSpeakablePointName(obj.getRef(settings.MAP_PREFERRED_LOCALE.get(),
 							settings.MAP_TRANSLITERATE_NAMES.get(), currentSegment.isForwardDirection()))));
-					result.put(FROM_STREET_NAME, getNonNullString(getSpeakablePointName(obj.getName(namesLang, transliterate))));
-					String dest = getSpeakablePointName(cutLongDestination(obj.getDestinationName(namesLang,
-							transliterate, currentSegment.isForwardDirection())));
+					result.put(FROM_STREET_NAME, getNonNullString(getSpeakablePointName(getNameInVoiceLanguage(obj.getName(settings.MAP_PREFERRED_LOCALE.get(),
+							settings.MAP_TRANSLITERATE_NAMES.get())))));
+					String dest = getSpeakablePointName(cutLongDestination(obj.getDestinationName(settings.MAP_PREFERRED_LOCALE.get(),
+							settings.MAP_TRANSLITERATE_NAMES.get(), currentSegment.isForwardDirection())));
 					result.put(FROM_DEST, getNonNullString(dest));
 				} else {
 					RouteDataObject obj = currentSegment.getObject();
 					result.put(FROM_REF, getNonNullString(getSpeakablePointName(obj.getRef(settings.MAP_PREFERRED_LOCALE.get(),
 							settings.MAP_TRANSLITERATE_NAMES.get(), currentSegment.isForwardDirection()))));
-					result.put(FROM_STREET_NAME, getNonNullString(getSpeakablePointName(obj.getName(namesLang, transliterate))));
+					result.put(FROM_STREET_NAME, getNonNullString(getSpeakablePointName(getNameInVoiceLanguage(obj.getName(settings.MAP_PREFERRED_LOCALE.get(),
+							settings.MAP_TRANSLITERATE_NAMES.get())))));
 					result.put(FROM_DEST, "");
 				}
 			}
 		} else {
 			result.put(TO_REF, getNonNullString(getSpeakablePointName(i.getRef())));
-			result.put(TO_STREET_NAME, getNonNullString(getSpeakablePointName(i.getStreetName(namesLang, transliterate))));
+			result.put(TO_STREET_NAME, getNonNullString(getSpeakablePointName(getNameInVoiceLanguage(i.getStreetName()))));
 			result.put(TO_DEST, "");
 		}
 		// Delimit refs if followed by street names to create a brief pause. Need to apply in sync for toRef and fromRef.
@@ -642,24 +642,21 @@ public class VoiceRouter {
 			return new StreetName(result);
 		}
 		result.put(TO_REF, getNonNullString(getSpeakablePointName(exitInfo.getRef())));
-		String dest = getSpeakablePointName(cutLongDestination(
-				routeInfo.getDestinationRefAndName(getNamesLanguage(), shouldTransliterateNames())));
+		String dest = getSpeakablePointName(cutLongDestination(routeInfo.getDestinationRefAndName()));
 		result.put(TO_DEST, getNonNullString(dest));
 		result.put(TO_STREET_NAME, "");
 		return new StreetName(result);
 	}
 
-	@NonNull
-	private String getNamesLanguage() {
-		String mapLanguage = settings.MAP_PREFERRED_LOCALE.get();
-		if (Algorithms.isEmpty(mapLanguage) && player != null) {
-			return player.getLanguage().split("[-_]")[0];
+	private String getNameInVoiceLanguage(String name) {
+		if (name != null && player != null && settings.MAP_PREFERRED_LOCALE.get().isEmpty()) {
+			for (RouteSegmentResult segment : router.getRoute().getImmutableAllSegments()) {
+				if (name.equals(segment.getObject().getName())) {
+					return segment.getObject().getName(player.getLanguage().split("-")[0]);
+				}
+			}
 		}
-		return mapLanguage.toLowerCase();
-	}
-
-	private boolean shouldTransliterateNames() {
-		return !Algorithms.isEmpty(settings.MAP_PREFERRED_LOCALE.get()) && settings.MAP_TRANSLITERATE_NAMES.get();
+		return name;
 	}
 
 	private String getNonNullString(String speakablePointName) {

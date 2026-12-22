@@ -225,7 +225,6 @@ public class RouteProvider {
 					if (info.getStreetName() != null && !"null".equals(info.getStreetName())) {
 						ch.setStreetName(info.getStreetName());
 					}
-					ch.setTurnNames(info.getTurnNames());
 					if (info.getDestinationName() != null && !"null".equals(info.getDestinationName())) {
 						ch.setDestinationName(info.getDestinationName());
 					}
