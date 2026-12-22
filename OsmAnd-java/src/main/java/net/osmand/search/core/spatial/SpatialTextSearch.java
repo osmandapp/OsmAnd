@@ -796,6 +796,10 @@ public class SpatialTextSearch {
 			if (w.equals(SpatialSearchToken.DOT_INCOMPLETE_STRING)) {
 				continue;
 			}
+			// Han names are indexed without word breaks. Keep the final Han prefix when the query is submitted.
+			if (ind == words.size() - 1 && SearchAlgorithms.isHanSearchPrefix(w)) {
+				w += SpatialSearchToken.DOT_INCOMPLETE_STRING;
+			}
 			SpatialSearchToken token = new SpatialSearchToken(cache.searchRules, ctx.settings.MIN_CHARACTERS_INCOMPLETE, w,
 					owords.get(ind), tokens.size());
 			tokens.add(token);

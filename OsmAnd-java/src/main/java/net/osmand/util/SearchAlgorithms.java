@@ -125,6 +125,12 @@ public class SearchAlgorithms {
         return Normalizer.normalize(token, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
     }
 
+    public static boolean isHanSearchPrefix(String token) {
+        return token.codePointCount(0, token.length()) >= 2
+                && token.codePoints().allMatch(c -> Character.isLetter(c)
+                        && Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN);
+    }
+
     /**
     * Canonicalizes punctuation variants so equivalent search text is tokenized the same way.
     */

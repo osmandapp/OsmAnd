@@ -48,13 +48,13 @@ class SpatialSearchToken(
 	order: Int
 ) {
 
-	internal var MIN_CHAR_INCOMPLETE: Int = MIN_CHAR_INCOMPLETE
 	internal var broad = false // a word still being typed with too many continuations: matched as a whole word
 
 	internal var originalOrder = 0
 	internal var sortedOrder = 0
 
 	internal var incomplete = false
+	private val shortIncomplete: Boolean
 	internal var originalWord: String = original
 	internal var word: String = ow
 	internal var wordAligned: String
@@ -103,16 +103,17 @@ class SpatialSearchToken(
 			noDot = wordAligned.substring(0, wordAligned.length - 1)
 		}
 		this.wordNoDot = noDot
+		val hanPrefix = incomplete && KSearchAlgorithms.isHanSearchPrefix(noDot)
+		shortIncomplete = incomplete && word.length <= MIN_CHAR_INCOMPLETE + 1 && !hanPrefix
 		// . already in collator w.endsWith(DOT_INCOMPLETE_STRING)
 		collatorMain = KCollatorStringMatcher(wordAligned, KStringMatcherMode.CHECK_EQUALS_FROM_SPACE)
-		if (incomplete && word.length <= MIN_CHAR_INCOMPLETE + 1) {
+		if (shortIncomplete || hanPrefix) {
 			noDotCollatorMain = KCollatorStringMatcher(noDot, KStringMatcherMode.CHECK_EQUALS_FROM_SPACE)
-		} else {
-			if (KSearchAlgorithms.letters(noDot) == 0) {
-				// pos case '4', '#4' query should match 4th, wrong case token '4' should not match '48th'
-				// we use number to compare if we use is isNumber2Letters to many weird results on '2B'
-				mainNumber = KAlgorithms.extractFirstIntegerNumber(noDot)
-			}
+		}
+		if (!shortIncomplete && KSearchAlgorithms.letters(noDot) == 0) {
+			// pos case '4', '#4' query should match 4th, wrong case token '4' should not match '48th'
+			// we use number to compare if we use is isNumber2Letters to many weird results on '2B'
+			mainNumber = KAlgorithms.extractFirstIntegerNumber(noDot)
 		}
 		if (wordAligned.indexOf('-') != -1) {
 			// PA-21
@@ -183,7 +184,7 @@ class SpatialSearchToken(
 
 	fun getMainCollator(): KCollatorStringMatcher = collatorMain
 
-	fun isOnlyFullMatch(): Boolean = incomplete && (word.length <= MIN_CHAR_INCOMPLETE + 1 || broad)
+	fun isOnlyFullMatch(): Boolean = shortIncomplete || (incomplete && broad)
 
 	override fun toString(): String = "$sortedOrder. $originalWord - ${atoms.size} atoms"
 
@@ -396,7 +397,8 @@ class SpatialSearchToken(
 					}
 				}
 			}
-			if ((noDotCollatorMain ?: collatorMain).matches(name)) {
+			val nameMatcher = if (isOnlyFullMatch()) noDotCollatorMain ?: collatorMain else collatorMain
+			if (nameMatcher.matches(name)) {
 				res = true
 				return res
 			}
