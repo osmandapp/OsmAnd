@@ -724,12 +724,12 @@ public class RouteSegmentResult implements StringExternalizable<RouteDataBundle>
 		if (Algorithms.isEmpty(streetName) || streetName.equals(nameBeforeTurn)) {
 			// try to get street name from following segments
 			float distanceFromTurn = getDistance();
-			for (int n = routeInd + 1; n + 1 < list.size() && distanceFromTurn < DIST_TO_SEEK_STREET_NAME
+			for (int n = routeInd + 1; n < list.size() && distanceFromTurn < DIST_TO_SEEK_STREET_NAME
 					&& list.get(n).getTurnType() == null; n++) {
 				String name = list.get(n).getObject().getName(lang, transliterate);
 				if (!Algorithms.isEmpty(name) && !name.equals(nameBeforeTurn)) {
 					// a short named piece (square, bridge) inside the same road is not the road we turn onto
-					String nameAfter = list.get(n + 1).getObject().getName(lang, transliterate);
+					String nameAfter = n + 1 < list.size() ? list.get(n + 1).getObject().getName(lang, transliterate) : null;
                     if (nameBeforeTurn != null && nameBeforeTurn.equals(nameAfter)) {
 						return streetName;
 					}
