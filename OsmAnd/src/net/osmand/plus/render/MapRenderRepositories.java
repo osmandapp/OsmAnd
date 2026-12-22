@@ -60,6 +60,8 @@ import gnu.trove.set.TLongSet;
 import gnu.trove.set.hash.TLongHashSet;
 
 public class MapRenderRepositories {
+
+	private static final String[] ATTRS_HIDDEN_WITH_LABELS = {"noAdminboundaries", "hideIcons", "hidePOILabels"};
 	// It is needed to not draw object twice if user have map index that intersects by boundaries
 	public static boolean checkForDuplicateObjectIds = true;
 	
@@ -81,6 +83,7 @@ public class MapRenderRepositories {
 	// lat/lon box of requested vector data
 	private QuadRect cObjectsBox = new QuadRect();
 	private int cObjectsZoom;
+	private boolean cObjectsHideLabels;
 	// cached objects in order to render rotation without reloading data from db
 	private List<BinaryMapDataObject> cObjects = new LinkedList<BinaryMapDataObject>();
 	private NativeSearchResult cNativeObjects;
@@ -639,7 +642,10 @@ public class MapRenderRepositories {
 		return checkedRenderedState;
 	}
 
-	public synchronized void loadMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader) {
+	/**
+	 * @param hideLabels draw only the map itself: no texts, icons and boundaries (small previews)
+	 */
+	public synchronized void loadMap(RotatedTileBox tileRect, MapTileDownloader mapTileDownloader, boolean hideLabels) {
 		boolean prevInterrupted = interrupted;
 		interrupted = false;
 		// added to avoid zoomAnimation != 0 which produces wrong map position on the screen
@@ -659,6 +665,14 @@ public class MapRenderRepositories {
 			settings.setAppModeCustomProperties();
 			RenderingRuleSearchRequest renderingReq = getSearchRequestWithAppliedCustomRules(storage, nightMode);
 
+			if (hideLabels) {
+				for (String attr : ATTRS_HIDDEN_WITH_LABELS) {
+					RenderingRuleProperty property = storage.PROPS.get(attr);
+					if (property != null) {
+						renderingReq.setBooleanFilter(property, true);
+					}
+				}
+			}
 			renderingReq.saveState();
 			NativeOsmandLibrary nativeLib = !settings.SAFE_MODE.get() ? NativeOsmandLibrary.getLibrary(storage, app) : null;
 
@@ -669,7 +683,7 @@ public class MapRenderRepositories {
 			long now = System.currentTimeMillis();
 			if (cObjectsBox.left > dataBox.left || cObjectsBox.top < dataBox.top || cObjectsBox.right < dataBox.right
 					|| cObjectsBox.bottom > dataBox.bottom || (nativeLib != null) == (cNativeObjects == null)
-					|| dataBoxZoom != cObjectsZoom || prevInterrupted) {
+					|| dataBoxZoom != cObjectsZoom || hideLabels != cObjectsHideLabels || prevInterrupted) {
 				// increase data box in order for rotate
 				if ((dataBox.right - dataBox.left) > (dataBox.top - dataBox.bottom)) {
 					double wi = (dataBox.right - dataBox.left) * .05;
@@ -694,6 +708,7 @@ public class MapRenderRepositories {
 				if (!loaded || checkWhetherInterrupted()) {
 					return;
 				}
+				cObjectsHideLabels = hideLabels;
 			}
 			currentRenderingContext = new OsmandRenderer.RenderingContext(app);
 			currentRenderingContext.searchTime = System.currentTimeMillis() - now;
@@ -735,6 +750,10 @@ public class MapRenderRepositories {
 			// Text/icon stays same for all sizes
 			currentRenderingContext.textScale = (requestedBox.getDensity() * app.getOsmandMap().getTextScale())
 					/ mapDensity;
+			if (hideLabels) {
+				// texts, road shields and icons are all scaled by it
+				currentRenderingContext.textScale = 0;
+			}
 			
 			currentRenderingContext.screenDensityRatio = 1 / Math.max(1, requestedBox.getDensity()) ;
 			// init rendering context

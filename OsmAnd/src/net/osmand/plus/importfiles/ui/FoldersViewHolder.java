@@ -59,6 +59,11 @@ class FoldersViewHolder extends ViewHolder {
 	public void bindView(@Nullable String selectedFolder) {
 		adapter.setSelectedItem(selectedFolder);
 		updateFolderItems();
+		// the folder the import was started from may be far to the right: keep the selected one in view
+		int index = selectedFolder != null ? adapter.getItems().indexOf(selectedFolder) : -1;
+		if (index > 0) {
+			recyclerView.scrollToPosition(index);
+		}
 
 		buttonTitle.setText(R.string.list_of_groups);
 		button.setOnClickListener(v -> {

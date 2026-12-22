@@ -61,6 +61,17 @@
 			android:layout_height="1dp"
 			android:layout_weight="1" />
 
+		<ImageButton
+			android:id="@+id/layout_button"
+			style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
+			android:layout_width="@dimen/acceptable_touch_radius"
+			android:layout_height="@dimen/acceptable_touch_radius"
+			android:layout_gravity="center_vertical"
+			android:contentDescription="@string/tracks_layout_change"
+			android:visibility="gone"
+			tools:src="@drawable/ic_action_list_flat"
+			tools:visibility="visible" />
+
 		<LinearLayout
 			android:id="@+id/filter_button"
 			android:layout_width="wrap_content"
@@ -90,6 +101,8 @@
 
 	</LinearLayout>
 
-	<include layout="@layout/divider" />
+	<include
+		android:id="@+id/divider"
+		layout="@layout/divider" />
 
 </LinearLayout>

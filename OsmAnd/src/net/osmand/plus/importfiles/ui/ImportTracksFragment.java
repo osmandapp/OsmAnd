@@ -58,6 +58,7 @@ import net.osmand.plus.myplaces.tracks.TrackFoldersHelper;
 import net.osmand.plus.myplaces.tracks.dialogs.AddNewTrackFolderBottomSheet;
 import net.osmand.plus.myplaces.tracks.dialogs.AddNewTrackFolderBottomSheet.OnTrackFolderAddListener;
 import net.osmand.plus.myplaces.tracks.dialogs.AvailableTracksFragment;
+import net.osmand.plus.track.fragments.TrackMenuFragment;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
@@ -89,6 +90,9 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 	private GpxFile gpxFile;
 	private String fileName;
 	private String selectedFolder;
+	private boolean singleTrack;
+	@Nullable
+	private String savedFilePath;
 
 	private GpxImportListener importListener;
 
@@ -176,7 +180,7 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 		TextView title = appbar.findViewById(R.id.toolbar_title);
 		ImageView closeButton = appbar.findViewById(R.id.close_button);
 
-		title.setText(R.string.import_tracks);
+		title.setText(singleTrack ? R.string.import_track : R.string.import_tracks);
 		closeButton.setOnClickListener(v -> showExitDialog());
 		closeButton.setImageDrawable(getIcon(R.drawable.ic_action_close));
 	}
@@ -215,6 +219,10 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 
 		selectAllButton = container.findViewById(R.id.dismiss_button);
 		selectAllButton.setOnClickListener(v -> {
+			if (singleTrack) {
+				onExitConfirmed();
+				return;
+			}
 			if (selectedTracks.containsAll(trackItems)) {
 				selectedTracks.clear();
 			} else {
@@ -226,14 +234,25 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 		AndroidUiHelper.updateVisibility(importButton, true);
 		AndroidUiHelper.updateVisibility(view.findViewById(R.id.buttons_divider), true);
 
-		TextView textView = selectAllButton.findViewById(R.id.button_text);
-		FrameLayout.LayoutParams params = (LayoutParams) textView.getLayoutParams();
-		params.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
-		textView.setLayoutParams(params);
+		if (!singleTrack) {
+			// "Select all" has an icon before the text; a plain Cancel keeps the text centered
+			TextView textView = selectAllButton.findViewById(R.id.button_text);
+			FrameLayout.LayoutParams params = (LayoutParams) textView.getLayoutParams();
+			params.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+			textView.setLayoutParams(params);
+		}
 	}
 
 	protected void updateButtonsState() {
 		if (!isAdded()) {
+			return;
+		}
+		if (singleTrack) {
+			importButton.setEnabled(!trackItems.isEmpty());
+			importButton.setButtonType(DialogButtonType.PRIMARY);
+			importButton.setTitle(getString(R.string.shared_string_import));
+			selectAllButton.setButtonType(DialogButtonType.SECONDARY);
+			selectAllButton.setTitle(getString(R.string.shared_string_cancel));
 			return;
 		}
 		String allTracks = String.valueOf(trackItems.size());
@@ -256,7 +275,7 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 	}
 
 	private void setupRecyclerView(@NonNull View view) {
-		adapter = new ImportTracksAdapter(app, gpxFile, fileName, nightMode);
+		adapter = new ImportTracksAdapter(app, gpxFile, fileName, nightMode, singleTrack);
 		adapter.setListener(this);
 		adapter.setDrawParams(getTracksDrawParams());
 		adapter.setSelectedFolder(selectedFolder);
@@ -310,6 +329,10 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 	}
 
 	private void importTracks() {
+		if (singleTrack) {
+			importSingleTrack();
+			return;
+		}
 		File folder = new File(selectedFolder);
 		updateImportListenerFilesCount(selectedTracks.size());
 		SaveImportedGpxListener saveGpxListener = getSaveGpxListener(() -> saveTracksTask = null);
@@ -323,8 +346,25 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 		}
 	}
 
+	private void importSingleTrack() {
+		if (!trackItems.isEmpty()) {
+			ImportTrackItem item = trackItems.get(0);
+			boolean pointsRemoved = false;
+			for (WptPt point : new ArrayList<>(gpxFile.getPointsList())) {
+				if (!item.selectedPoints.contains(point)) {
+					pointsRemoved |= gpxFile.deleteWptPt(point);
+				}
+			}
+			if (pointsRemoved) {
+				// the copied file is moved as is when the track has a path: write the edited track instead
+				gpxFile.setPath("");
+			}
+		}
+		onImportAsOneTrackClicked();
+	}
+
 	private void collectTracks() {
-		collectTracksTask = new CollectTracksTask(app, gpxFile, fileName, getCollectTracksListener());
+		collectTracksTask = new CollectTracksTask(app, gpxFile, fileName, singleTrack, getCollectTracksListener());
 		OsmAndTaskManager.executeTask(collectTracksTask);
 	}
 
@@ -474,6 +514,9 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 
 			@Override
 			public void onGpxSaved(@Nullable String error, @NonNull GpxFile gpxFile) {
+				if (error == null) {
+					savedFilePath = gpxFile.getPath();
+				}
 				app.runInUIThread(() -> {
 					if (importListener != null) {
 						importListener.onSaveComplete(error == null, gpxFile);
@@ -492,6 +535,16 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 
 	private void dismissAndOpenTracks() {
 		FragmentActivity activity = getActivity();
+		if (singleTrack) {
+			// like the import without this dialog: open the imported track, or show it in the list
+			if (activity instanceof MyPlacesActivity myPlacesActivity) {
+				reloadMyPlacesTracks(myPlacesActivity);
+			} else if (activity != null && !Algorithms.isEmpty(savedFilePath)) {
+				TrackMenuFragment.openTrack(activity, new File(savedFilePath), null);
+			}
+			dismissAllowingStateLoss();
+			return;
+		}
 		TracksTabsFragment tracksFragment = null;
 		if (activity instanceof MapActivity) {
 			tracksFragment = ((MapActivity) activity).getFragmentsHelper().getFragment(TracksTabsFragment.TAG);
@@ -536,15 +589,32 @@ public class ImportTracksFragment extends BaseFullScreenDialogFragment implement
 	                                @NonNull String fileName,
 	                                @Nullable String selectedFolder,
 	                                @Nullable GpxImportListener importListener) {
+		showInstance(manager, gpxFile, fileName, selectedFolder, importListener, false);
+	}
+
+	/**
+	 * @param singleTrack the whole file is imported as one track: one card with its preview,
+	 *                    waypoints and folder, and Cancel / Import buttons
+	 * @return false when the dialog is already shown (e.g. for another file of the same import)
+	 */
+	public static boolean showInstance(@NonNull FragmentManager manager,
+	                                   @NonNull GpxFile gpxFile,
+	                                   @NonNull String fileName,
+	                                   @Nullable String selectedFolder,
+	                                   @Nullable GpxImportListener importListener,
+	                                   boolean singleTrack) {
 		if (AndroidUtils.isFragmentCanBeAdded(manager, TAG)) {
 			ImportTracksFragment fragment = new ImportTracksFragment();
 			fragment.gpxFile = gpxFile;
 			fragment.fileName = fileName;
 			fragment.selectedFolder = selectedFolder;
 			fragment.importListener = importListener;
+			fragment.singleTrack = singleTrack;
 			fragment.setRetainInstance(true);
 			fragment.show(manager, TAG);
+			return true;
 		}
+		return false;
 	}
 
 	@Override

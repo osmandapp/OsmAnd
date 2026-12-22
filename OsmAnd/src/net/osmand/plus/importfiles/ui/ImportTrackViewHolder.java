@@ -50,15 +50,17 @@ class ImportTrackViewHolder extends ViewHolder {
 	final CompoundButton selectedCheckBox;
 
 	final boolean nightMode;
+	final boolean singleTrack;
 
 	ImportTrackViewHolder(@NonNull View view, @NonNull MapDrawParams drawParams,
-	                      @Nullable ImportTracksListener listener, boolean nightMode) {
+	                      @Nullable ImportTracksListener listener, boolean nightMode, boolean singleTrack) {
 		super(view);
 		this.app = (OsmandApplication) view.getContext().getApplicationContext();
 		this.uiUtilities = app.getUIUtilities();
 		this.drawParams = drawParams;
 		this.listener = listener;
 		this.nightMode = nightMode;
+		this.singleTrack = singleTrack;
 
 		title = view.findViewById(R.id.title);
 		image = view.findViewById(R.id.image);
@@ -81,6 +83,10 @@ class ImportTrackViewHolder extends ViewHolder {
 		setupStatisticsRow(item);
 		setupSelectionRow(item, selected);
 		drawTrackImage(item, drawerListener);
+		// one track in the file: nothing to choose between, the card only shows what is imported
+		AndroidUiHelper.updateVisibility(trackIndex, !singleTrack);
+		AndroidUiHelper.updateVisibility(selectionRow, !singleTrack);
+		AndroidUiHelper.updateVisibility(pointsRow, !singleTrack || !points.isEmpty());
 	}
 
 	private void setupStatisticsRow(@NonNull ImportTrackItem item) {

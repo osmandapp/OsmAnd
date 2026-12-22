@@ -48,7 +48,7 @@ public class AsyncLoadingThread extends Thread {
 						tileLoaded |= resourceManger.hasRequestedTile(request);
 					} else if (req instanceof MapLoadRequest request) {
 						if (!mapLoaded || request.forceLoadMap) {
-							resourceManger.getRenderer().loadMap(request.tileBox, resourceManger.getMapTileDownloader());
+							resourceManger.getRenderer().loadMap(request.tileBox, resourceManger.getMapTileDownloader(), request.hideLabels);
 							mapLoaded = !resourceManger.getRenderer().wasInterrupted();
 
 							if (request.listener != null) {
@@ -125,15 +125,18 @@ public class AsyncLoadingThread extends Thread {
 		public final RotatedTileBox tileBox;
 		public final OnMapLoadedListener listener;
 		public final boolean forceLoadMap;
+		public final boolean hideLabels;
 
 		public MapLoadRequest(@NonNull RotatedTileBox tileBox) {
-			this(tileBox, null, false);
+			this(tileBox, null, false, false);
 		}
 
-		public MapLoadRequest(@NonNull RotatedTileBox tileBox, @Nullable OnMapLoadedListener listener, boolean forceLoadMap) {
+		public MapLoadRequest(@NonNull RotatedTileBox tileBox, @Nullable OnMapLoadedListener listener,
+		                      boolean forceLoadMap, boolean hideLabels) {
 			this.tileBox = tileBox;
 			this.listener = listener;
 			this.forceLoadMap = forceLoadMap;
+			this.hideLabels = hideLabels;
 		}
 	}
 }
