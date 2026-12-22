@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import com.google.android.material.slider.RangeSlider;
 
 import net.osmand.plus.R;
+import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.mapwidgets.WidgetType;
@@ -155,18 +156,9 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 		if (calibrationStatus == null) {
 			return;
 		}
-		float[] offset = sensor.getCalibrationOffset();
-		String status;
-		if (!sensor.isSensorAvailable()) {
-			status = getString(R.string.inclinometer_sensor_unavailable);
-		} else if (offset != null) {
-			status = getString(R.string.ltr_or_rtl_combine_via_bold_point,
-					getString(R.string.inclinometer_calibrated),
-					getString(R.string.inclinometer_calibration_offset, formatOffset(offset[0]), formatOffset(offset[1])));
-		} else {
-			status = getString(R.string.inclinometer_not_calibrated);
-		}
-		calibrationStatus.setText(status);
+		int statusId = !sensor.isSensorAvailable() ? R.string.inclinometer_sensor_unavailable
+				: sensor.isCalibrated() ? R.string.inclinometer_calibrated : R.string.inclinometer_not_calibrated;
+		calibrationStatus.setText(statusId);
 	}
 
 	@Override

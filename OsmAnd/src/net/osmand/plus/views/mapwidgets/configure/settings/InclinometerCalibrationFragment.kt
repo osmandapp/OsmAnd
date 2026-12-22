@@ -22,7 +22,7 @@ import net.osmand.plus.views.mapwidgets.configure.settings.InclinometerWidgetInf
 import kotlin.math.abs
 
 /**
- * Calibration screen of the inclinometer widgets: a live bubble level, the stored offset and
+ * Calibration screen of the inclinometer widgets: a live bubble level and
  * the Calibrate / Reset buttons. The calibration is shared by all inclinometer widgets.
  */
 class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerListener {
@@ -47,7 +47,6 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 	private lateinit var pitchValue: TextView
 	private lateinit var rollValue: TextView
 	private lateinit var statusTitle: TextView
-	private lateinit var statusDescription: TextView
 	private lateinit var calibrateButton: DialogButton
 	private lateinit var resetButton: DialogButton
 
@@ -80,7 +79,6 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 		pitchValue = view.findViewById(R.id.pitch_value)
 		rollValue = view.findViewById(R.id.roll_value)
 		statusTitle = view.findViewById(R.id.status_title)
-		statusDescription = view.findViewById(R.id.status_description)
 
 		calibrateButton = view.findViewById(R.id.calibrate_button)
 		calibrateButton.setOnClickListener {
@@ -144,25 +142,14 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 	}
 
 	private fun updateStatus() {
-		val offset = sensor.calibrationOffset
-		when {
-			!sensor.isSensorAvailable -> {
-				statusTitle.setText(R.string.inclinometer_sensor_unavailable)
-				statusDescription.visibility = View.GONE
-			}
-			offset != null -> {
-				statusTitle.setText(R.string.inclinometer_calibrated)
-				statusDescription.text = getString(R.string.inclinometer_calibration_offset,
-					formatOffset(offset[0]), formatOffset(offset[1]))
-				statusDescription.visibility = View.VISIBLE
-			}
-			else -> {
-				statusTitle.setText(R.string.inclinometer_not_calibrated)
-				statusDescription.visibility = View.GONE
-			}
-		}
-		calibrateButton.setTitleId(if (offset != null) R.string.inclinometer_recalibrate else R.string.inclinometer_calibrate)
+		val calibrated = sensor.isCalibrated
+		statusTitle.setText(when {
+			!sensor.isSensorAvailable -> R.string.inclinometer_sensor_unavailable
+			calibrated -> R.string.inclinometer_calibrated
+			else -> R.string.inclinometer_not_calibrated
+		})
+		calibrateButton.setTitleId(if (calibrated) R.string.inclinometer_recalibrate else R.string.inclinometer_calibrate)
 		calibrateButton.isEnabled = sensor.isSensorAvailable
-		AndroidUiHelper.updateVisibility(resetButton, offset != null)
+		AndroidUiHelper.updateVisibility(resetButton, calibrated)
 	}
 }

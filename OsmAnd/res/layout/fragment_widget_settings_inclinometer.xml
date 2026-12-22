@@ -168,15 +168,6 @@
 
 	<include layout="@layout/inclinometer_settings_card_gap" />
 
-	<net.osmand.plus.widgets.TextViewEx
-		style="@style/TitleStyle.Medium"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:layout_marginHorizontal="@dimen/content_padding"
-		android:layout_marginVertical="@dimen/content_padding_small"
-		android:text="@string/inclinometer_calibration"
-		android:textColor="?android:textColorPrimary" />
-
 	<LinearLayout
 		android:id="@+id/calibration_container"
 		android:layout_width="match_parent"
@@ -205,7 +196,14 @@
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:textColor="?android:textColorSecondary"
-				tools:text="Calibrated · Offset: pitch 0.4°, roll -1.2°" />
+				tools:text="@string/inclinometer_calibrated" />
+
+			<net.osmand.plus.widgets.TextViewEx
+				style="@style/DescStyle"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/inclinometer_calibration_applies_to_all"
+				android:textColor="?android:textColorSecondary" />
 
 		</LinearLayout>
 

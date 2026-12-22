@@ -27,7 +27,6 @@
 	<string name="inclinometer_calibration_applies_to_all">Applies to all inclinometer widgets.</string>
 	<string name="inclinometer_calibrated">Calibrated</string>
 	<string name="inclinometer_not_calibrated">Not calibrated</string>
-	<string name="inclinometer_calibration_offset">Offset: pitch %1$s, roll %2$s</string>
 	<string name="inclinometer_calibrate">Calibrate</string>
 	<string name="inclinometer_recalibrate">Recalibrate</string>
 	<string name="inclinometer_reset_calibration">Reset calibration</string>

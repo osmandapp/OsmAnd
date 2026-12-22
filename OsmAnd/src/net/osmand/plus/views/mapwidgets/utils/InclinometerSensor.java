@@ -100,22 +100,6 @@ public class InclinometerSensor implements SensorEventListener {
 		return calibratedUp != null && calibratedForward != null;
 	}
 
-	/**
-	 * @return the device tilt stored as the level position, {pitch, roll} in degrees
-	 * relative to the device lying flat, or null when not calibrated
-	 */
-	@Nullable
-	public float[] getCalibrationOffset() {
-		if (calibratedUp == null) {
-			return null;
-		}
-		float[] forward = getScreenTopAxis();
-		float[] right = cross(forward, new float[] {0, 0, 1});
-		float offsetPitch = (float) Math.toDegrees(Math.asin(clampUnit(dot(calibratedUp, forward))));
-		float offsetRoll = -(float) Math.toDegrees(Math.asin(clampUnit(dot(calibratedUp, right))));
-		return new float[] {offsetPitch, offsetRoll};
-	}
-
 	public void requestUpdates(@NonNull InclinometerListener listener) {
 		if (!listeners.contains(listener)) {
 			listeners.add(listener);
