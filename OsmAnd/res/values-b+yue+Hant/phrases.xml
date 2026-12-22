@@ -14,7 +14,7 @@
     <string name="poi_fire_hydrant_position">位置</string>
     <string name="poi_water_source">水源</string>
     <string name="poi_payment_toll_type">付款方式</string>
-    <string name="poi_traffic_signals_sound">聲音</string>
+    <string name="poi_traffic_signals_sound">電子行人過路發聲裝置</string>
     <string name="poi_highway_crossing_type">類型</string>
     <string name="poi_tactile_paving">導盲磚</string>
     <string name="poi_service_general">服務</string>
@@ -1511,9 +1511,9 @@
     <string name="poi_toll_hgv_yes">大型貨車收費</string>
     <string name="poi_tactile_paving_yes">有導盲磚: 是</string>
     <string name="poi_tactile_paving_no">有導盲磚: 否</string>
-    <string name="poi_traffic_signals_sound_yes">有聲音: 是</string>
-    <string name="poi_traffic_signals_sound_no">聲音：無</string>
-    <string name="poi_traffic_signals_sound_walk">當有聲响時允許行走</string>
+    <string name="poi_traffic_signals_sound_yes">電子行人過路發聲裝置：有</string>
+    <string name="poi_traffic_signals_sound_no">電子行人過路發聲裝置：無</string>
+    <string name="poi_traffic_signals_sound_walk">當有響號時允許過路</string>
     <string name="poi_rescue_station">搜救站</string>
     <string name="poi_services">服務區</string>
     <string name="poi_mini_roundabout">迷你圓環</string>
@@ -3937,7 +3937,7 @@
     <string name="poi_video_yes">視訊: 是</string>
     <string name="poi_video_no">視訊: 否</string>
     <string name="poi_internet_access_fee_customers">網際網路存取：顧客</string>
-    <string name="poi_traffic_signals_sound_locate">僅找到桿子</string>
+    <string name="poi_traffic_signals_sound_locate">只有視障人士輔助設施</string>
     <string name="poi_tactile_paving_contrasted">對比</string>
     <string name="poi_tactile_paving_primitive">粗糙</string>
     <string name="poi_tactile_paving_incorrect">不正確</string>
@@ -4289,8 +4289,8 @@
     <string name="poi_generator_type_redox_flow">發電機類型：液流電池</string>
     <string name="poi_generator_type_molten_salt">發電機類型：熔鹽電池</string>
     <string name="poi_service_fleurop_yes">Fleurop: 是</string>
-    <string name="poi_mattress_yes">床墊: 是</string>
-    <string name="poi_mattress_no">床墊: 否</string>
+    <string name="poi_mattress_yes">牀褥: 有</string>
+    <string name="poi_mattress_no">牀褥: 無</string>
     <string name="poi_furniture_used">二手;二手傢俬</string>
     <string name="poi_furniture_office">辦公室;辦公室傢俬</string>
     <string name="poi_furniture_living_room">客廳;客廳傢俬</string>
@@ -4299,7 +4299,7 @@
     <string name="poi_furniture_yes">傢俬: 是</string>
     <string name="poi_furniture_no">傢俬: 否</string>
     <string name="poi_furniture_bed">床;傢俬</string>
-    <string name="poi_furniture_sofa">沙發;傢俬</string>
+    <string name="poi_furniture_sofa">梳化;傢俬</string>
     <string name="poi_heating_yes">加熱: 是</string>
     <string name="poi_heating_no">加熱: 否</string>
     <string name="poi_heating_fireplace">壁爐</string>
@@ -4307,8 +4307,8 @@
     <string name="poi_heating_district_heating">區域加熱</string>
     <string name="poi_heating_gas">燃氣</string>
     <string name="poi_heating_radiator">散熱器</string>
-    <string name="poi_fridge_yes">冰箱: 是</string>
-    <string name="poi_fridge_no">冰箱: 否</string>
+    <string name="poi_fridge_yes">雪櫃: 有</string>
+    <string name="poi_fridge_no">雪櫃: 無</string>
     <string name="poi_fumarole">噴氣孔</string>
     <string name="poi_faculty_aerospace">航太</string>
     <string name="poi_faculty_architecture">建築</string>
