@@ -1708,7 +1708,7 @@
     <string name="will_close_at">結束營業時間</string>
     <string name="will_open_at">開始營業時間</string>
     <string name="will_open_on">營業日期</string>
-    <string name="what_is_here">此地資訊：</string>
+    <string name="what_is_here">這個地點有：</string>
     <string name="pick_up_till">取件截止時間</string>
     <string name="additional_actions">其他選項</string>
     <string name="shared_string_actions">動作</string>
@@ -1720,7 +1720,7 @@
     <string name="touring_view_renderer">旅遊風景</string>
     <string name="nautical_renderer">航海</string>
     <string name="rendering_attr_hidePOILabels_name">POI 標籤</string>
-    <string name="will_open_tomorrow_at">明天營業於</string>
+    <string name="will_open_tomorrow_at">明天營業時間</string>
     <string name="toast_empty_name_error">無名稱的位置</string>
     <string name="show_closed_notes">顯示已關閉的註解</string>
     <string name="switch_osm_notes_visibility_desc">在地圖上顯示或隱藏 OSM 的註解。</string>

@@ -546,7 +546,7 @@
     <string name="poi_beacon_lateral">측면 표지</string>
     <string name="poi_beacon_safe_water">안전 수상 신호</string>
     <string name="poi_beacon_special_purpose">특수 목적 신호</string>
-    <string name="poi_berth">부두</string>
+    <string name="poi_berth">선착장</string>
     <string name="poi_seamark_building">해안표시 빌딩</string>
     <string name="poi_seamark_bridge">Seamark 다리</string>
     <string name="poi_buoy_cardinal">심장 부표</string>
