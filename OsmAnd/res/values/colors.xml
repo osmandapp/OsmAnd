@@ -832,8 +832,10 @@
 
     <color name="scrim_light">#52000000</color>
     <color name="scrim_dark">#52000000</color>
-	
 
-
-
+	<color name="radius_ruler_sun">#FFB300</color>
+	<color name="radius_ruler_sun_now">#F57C00</color>
+	<color name="radius_ruler_sunset">#D6451C</color>
+	<color name="radius_ruler_sun_outline">#FFFFFF</color>
+	<color name="radius_ruler_sun_text">#1E1E1E</color>
 </resources>

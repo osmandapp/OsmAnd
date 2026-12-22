@@ -11,6 +11,14 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="radius_ruler_screen_descr">Marks the map center: the point that the map center widgets and quick actions use. The Radius ruler widget turns the ruler on too.</string>
+	<string name="radius_ruler_compass_descr">Red arrow to True North</string>
+	<string name="radius_ruler_sight">Sight direction</string>
+	<string name="radius_ruler_sight_descr">Blue arrow to where the phone points</string>
+	<string name="radius_ruler_sun_now">Only the sun</string>
+	<string name="radius_ruler_sun_day">Whole day</string>
+	<string name="radius_ruler_sun_now_descr">Where the sun is now, hidden at night.</string>
+	<string name="radius_ruler_sun_day_descr">The way of the sun with sunrise and sunset times.</string>
 	<string name="delete_cache">Delete cache</string>
 	<string name="delete_weather_cache_warning">This will also delete any offline forecasts from %1$s.</string>
 	<string name="media_export_to_gpx">Export to GPX</string>
