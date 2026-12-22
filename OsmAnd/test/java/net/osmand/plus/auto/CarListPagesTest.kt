@@ -120,7 +120,7 @@ class CarListPagesTest {
 			val screen = open { SearchScreen(carContext, Action.APP_ICON) }
 			CarTestUtils.onMain {
 				val template = screen.onGetTemplate() as SearchTemplate
-				template.searchCallbackDelegate.sendSearchTextChanged(query, object : OnDoneCallback {})
+				template.searchCallbackDelegate.sendSearchSubmitted(query, object : OnDoneCallback {})
 			}
 			val seen = HashSet<String>()
 			var page = readPages(query, screen, seen)
@@ -144,6 +144,27 @@ class CarListPagesTest {
 		}
 		Log.i(PREFIX, "paged $paged, radius increased with new results $withNewResults")
 		assumeTrue("No map with enough results", paged > 0)
+	}
+
+	@Test
+	fun typingKeepsKeyboardAndSearchesAfterPause() {
+		val screen = open { SearchScreen(carContext, Action.APP_ICON) }
+		fun template() = CarTestUtils.onMain { screen.onGetTemplate() } as SearchTemplate
+		val first = template()
+		for (text in listOf("b", "ba", "bar")) {
+			CarTestUtils.onMain { first.searchCallbackDelegate.sendSearchTextChanged(text, object : OnDoneCallback {}) }
+			Thread.sleep(300)
+			assertFalse("the loading state closes the keyboard", template().isLoading)
+			assertTrue("the search is started before the pause", template().initialSearchText.isNullOrEmpty())
+		}
+		var searched = false
+		for (i in 0 until 50) {
+			assertFalse("the loading state closes the keyboard", template().isLoading)
+			searched = template().initialSearchText == "bar"
+			if (searched) break
+			Thread.sleep(100)
+		}
+		assertTrue("the search is not started after the pause", searched)
 	}
 
 	private fun readPages(name: String, screen: Screen, pageKeys: HashSet<String>, all: HashSet<String> = pageKeys): List<Row> {
