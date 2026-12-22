@@ -1,8 +1,5 @@
 package net.osmand.plus.views.mapwidgets.widgets;
 
-import android.media.ToneGenerator;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 
 import androidx.annotation.ColorRes;
@@ -29,9 +26,6 @@ import java.util.Objects;
 public class InclinometerWidget extends SimpleWidget implements InclinometerListener {
 
 	private static final float ZONE_HYSTERESIS_DEGREES = 1f;
-	private static final int ALERT_TONE_DURATION_MS = 150;
-	private static final int ALERT_TONE_PAUSE_MS = 250;
-	private static final int ALERT_TONE_VOLUME = 80;
 
 	// Solid triangles: unlike the arrow glyphs, all four come from the same font and look alike
 	private static final String ARROW_FRONT_UP = "\u25B2";
@@ -54,7 +48,6 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 
 	private final InclinometerWidgetState widgetState;
 	private final InclinometerSensor sensor;
-	private final Handler handler = new Handler(Looper.getMainLooper());
 
 	private TiltZone zone = TiltZone.SAFE;
 	private boolean hasValue;
@@ -165,12 +158,8 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 					: tilt >= warningAngle ? TiltZone.WARNING : TiltZone.SAFE;
 		};
 		if (newZone != zone) {
-			boolean escalated = newZone.ordinal() > zone.ordinal();
 			zone = newZone;
 			applyZoneColor();
-			if (escalated && widgetState.getSoundAlertPref().get()) {
-				playAlert(newZone);
-			}
 		}
 	}
 
@@ -184,23 +173,6 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 	protected void onPanelAppearanceChanged(@NonNull ResolvedPanelAppearance appearance) {
 		super.onPanelAppearanceChanged(appearance);
 		applyZoneColor();
-	}
-
-	private void playAlert(@NonNull TiltZone zone) {
-		ToneGenerator toneGenerator;
-		try {
-			int stream = settings.AUDIO_MANAGER_STREAM.getModeValue(settings.getApplicationMode());
-			toneGenerator = new ToneGenerator(stream, ALERT_TONE_VOLUME);
-		} catch (RuntimeException e) {
-			return;
-		}
-		toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, ALERT_TONE_DURATION_MS);
-		int beeps = zone == TiltZone.CRITICAL ? 2 : 1;
-		for (int i = 1; i < beeps; i++) {
-			handler.postDelayed(() -> toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, ALERT_TONE_DURATION_MS),
-					(long) i * (ALERT_TONE_DURATION_MS + ALERT_TONE_PAUSE_MS));
-		}
-		handler.postDelayed(toneGenerator::release, (long) beeps * (ALERT_TONE_DURATION_MS + ALERT_TONE_PAUSE_MS));
 	}
 
 	@Override

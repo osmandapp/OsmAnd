@@ -10,12 +10,10 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.widget.SwitchCompat;
 
 import com.google.android.material.slider.RangeSlider;
 
 import net.osmand.plus.R;
-import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.mapwidgets.WidgetType;
@@ -33,7 +31,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 	private static final String KEY_PERCENT_UNITS = "percent_units";
 	private static final String KEY_WARNING_ANGLE = "warning_angle";
 	private static final String KEY_CRITICAL_ANGLE = "critical_angle";
-	private static final String KEY_SOUND_ALERT = "sound_alert";
 	private static final String UNITS_REQUEST_KEY = "units_request_key";
 
 	private InclinometerWidget widget;
@@ -43,12 +40,8 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 	private boolean percentUnits;
 	private int warningAngle;
 	private int criticalAngle;
-	private boolean soundAlert;
 
 	private TextView unitsDescription;
-	private RangeSlider slider;
-	private TextView warningAngleLabel;
-	private TextView criticalAngleLabel;
 	private TextView warningAngleValue;
 	private TextView criticalAngleValue;
 	private TextView calibrationStatus;
@@ -69,7 +62,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 			percentUnits = bundle.getBoolean(KEY_PERCENT_UNITS, widgetState.getPercentUnitsPref().getModeValue(appMode));
 			warningAngle = bundle.getInt(KEY_WARNING_ANGLE, widgetState.getWarningAnglePref().getModeValue(appMode));
 			criticalAngle = bundle.getInt(KEY_CRITICAL_ANGLE, widgetState.getCriticalAnglePref().getModeValue(appMode));
-			soundAlert = bundle.getBoolean(KEY_SOUND_ALERT, widgetState.getSoundAlertPref().getModeValue(appMode));
 		} else {
 			dismiss();
 		}
@@ -91,15 +83,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 
 		setupThresholdsSlider();
 
-		SwitchCompat soundAlertToggle = view.findViewById(R.id.sound_alert_toggle);
-		soundAlertToggle.setChecked(soundAlert);
-		View soundAlertButton = view.findViewById(R.id.sound_alert_container);
-		soundAlertButton.setOnClickListener(v -> {
-			soundAlert = !soundAlert;
-			soundAlertToggle.setChecked(soundAlert);
-		});
-		soundAlertButton.setBackground(getPressedStateDrawable());
-
 		calibrationStatus = view.findViewById(R.id.calibration_status);
 		View calibrationButton = view.findViewById(R.id.calibration_container);
 		calibrationButton.setOnClickListener(v ->
@@ -111,7 +94,7 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 	}
 
 	private void setupThresholdsSlider() {
-		slider = view.findViewById(R.id.thresholds_slider);
+		RangeSlider slider = view.findViewById(R.id.thresholds_slider);
 		slider.setValueFrom(MIN_THRESHOLD_ANGLE);
 		slider.setValueTo(MAX_THRESHOLD_ANGLE);
 		slider.setValues((float) warningAngle, (float) criticalAngle);
@@ -124,12 +107,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 			}
 		});
 		UiUtilities.setupSlider(slider, nightMode, ColorUtilities.getActiveColor(app, nightMode), false);
-		// The Material labels float in the window overlay and do not scroll with the page,
-		// so the thumb values are drawn by plain text views positioned above the thumbs
-		warningAngleLabel = view.findViewById(R.id.warning_angle_label);
-		criticalAngleLabel = view.findViewById(R.id.critical_angle_label);
-		slider.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateThumbLabels());
-
 		TextView minLabel = view.findViewById(R.id.slider_min_label);
 		TextView maxLabel = view.findViewById(R.id.slider_max_label);
 		minLabel.setText(formatAngle(MIN_THRESHOLD_ANGLE));
@@ -149,7 +126,7 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 	private void showUnitsDialog() {
 		CharSequence[] items = {getString(R.string.shared_string_degrees), getString(R.string.shared_string_percent)};
 		AlertDialogData dialogData = new AlertDialogData(unitsDescription.getContext(), nightMode)
-				.setTitle(R.string.inclinometer_slope_unit)
+				.setTitle(R.string.inclinometer_units)
 				.setControlsColor(ColorUtilities.getActiveColor(app, nightMode));
 		SingleSelectionDialogFragment.showInstance(this, UNITS_REQUEST_KEY, dialogData, items, percentUnits ? 1 : 0);
 	}
@@ -172,28 +149,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 	private void updateAngleValues() {
 		warningAngleValue.setText(formatAngle(warningAngle));
 		criticalAngleValue.setText(formatAngle(criticalAngle));
-		warningAngleLabel.setText(formatAngle(warningAngle));
-		criticalAngleLabel.setText(formatAngle(criticalAngle));
-		updateThumbLabels();
-	}
-
-	private void updateThumbLabels() {
-		if (slider == null || slider.getWidth() == 0) {
-			return;
-		}
-		positionThumbLabel(warningAngleLabel, warningAngle);
-		positionThumbLabel(criticalAngleLabel, criticalAngle);
-	}
-
-	private void positionThumbLabel(@NonNull TextView label, int angle) {
-		float fraction = (angle - slider.getValueFrom()) / (slider.getValueTo() - slider.getValueFrom());
-		float thumbX = slider.getTrackSidePadding() + fraction * slider.getTrackWidth();
-		if (label.getWidth() == 0) {
-			label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-		}
-		int width = label.getWidth() > 0 ? label.getWidth() : label.getMeasuredWidth();
-		float x = Math.max(0, Math.min(slider.getWidth() - width, thumbX - width / 2f));
-		label.setTranslationX(AndroidUtils.isLayoutRtl(app) ? -x : x);
 	}
 
 	private void updateCalibrationStatus() {
@@ -220,7 +175,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 		outState.putBoolean(KEY_PERCENT_UNITS, percentUnits);
 		outState.putInt(KEY_WARNING_ANGLE, warningAngle);
 		outState.putInt(KEY_CRITICAL_ANGLE, criticalAngle);
-		outState.putBoolean(KEY_SOUND_ALERT, soundAlert);
 	}
 
 	@Override
@@ -229,7 +183,6 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 		widgetState.getPercentUnitsPref().setModeValue(appMode, percentUnits);
 		widgetState.getWarningAnglePref().setModeValue(appMode, warningAngle);
 		widgetState.getCriticalAnglePref().setModeValue(appMode, criticalAngle);
-		widgetState.getSoundAlertPref().setModeValue(appMode, soundAlert);
 		widget.updateInfo(null);
 	}
 }

@@ -23,7 +23,6 @@ public class InclinometerWidgetState extends WidgetState {
 	private final OsmandPreference<Boolean> percentUnitsPref;
 	private final OsmandPreference<Integer> warningAnglePref;
 	private final OsmandPreference<Integer> criticalAnglePref;
-	private final OsmandPreference<Boolean> soundAlertPref;
 
 	public InclinometerWidgetState(@NonNull OsmandApplication app, @Nullable String customId, @NonNull WidgetType widgetType) {
 		super(app);
@@ -31,7 +30,6 @@ public class InclinometerWidgetState extends WidgetState {
 		this.percentUnitsPref = registerPercentUnitsPref(customId);
 		this.warningAnglePref = registerWarningAnglePref(customId);
 		this.criticalAnglePref = registerCriticalAnglePref(customId);
-		this.soundAlertPref = registerSoundAlertPref(customId);
 	}
 
 	@NonNull
@@ -52,11 +50,6 @@ public class InclinometerWidgetState extends WidgetState {
 	@NonNull
 	public OsmandPreference<Integer> getCriticalAnglePref() {
 		return criticalAnglePref;
-	}
-
-	@NonNull
-	public OsmandPreference<Boolean> getSoundAlertPref() {
-		return soundAlertPref;
 	}
 
 	@NonNull
@@ -85,7 +78,6 @@ public class InclinometerWidgetState extends WidgetState {
 		registerPercentUnitsPref(customId).setModeValue(appMode, percentUnitsPref.getModeValue(sourceAppMode));
 		registerWarningAnglePref(customId).setModeValue(appMode, warningAnglePref.getModeValue(sourceAppMode));
 		registerCriticalAnglePref(customId).setModeValue(appMode, criticalAnglePref.getModeValue(sourceAppMode));
-		registerSoundAlertPref(customId).setModeValue(appMode, soundAlertPref.getModeValue(sourceAppMode));
 	}
 
 	@NonNull
@@ -103,11 +95,6 @@ public class InclinometerWidgetState extends WidgetState {
 	private OsmandPreference<Integer> registerCriticalAnglePref(@Nullable String customId) {
 		int defaultAngle = widgetType == WidgetType.INCLINOMETER_PITCH ? DEFAULT_PITCH_CRITICAL_ANGLE : DEFAULT_ROLL_CRITICAL_ANGLE;
 		return settings.registerIntPreference(getPrefId("critical_angle", customId), defaultAngle).makeProfile();
-	}
-
-	@NonNull
-	private OsmandPreference<Boolean> registerSoundAlertPref(@Nullable String customId) {
-		return settings.registerBooleanPreference(getPrefId("sound_alert", customId), false).makeProfile();
 	}
 
 	@NonNull

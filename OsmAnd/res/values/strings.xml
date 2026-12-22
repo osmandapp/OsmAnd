@@ -12,19 +12,16 @@
 	Thx - Hardy
 -->
 	<string name="inclinometer">Inclinometer</string>
-	<string name="map_widget_group_inclinometer_desc">Widgets show the vehicle tilt measured by the device motion sensors: pitch (forward and backward) and roll (left and right). Fix the device in its mount and calibrate the widgets on level ground.</string>
+	<string name="map_widget_group_inclinometer_desc">Vehicle tilt: pitch (forward/backward) and roll (left/right).</string>
 	<string name="inclinometer_pitch">Pitch</string>
-	<string name="map_widget_inclinometer_pitch_desc">Shows the forward and backward tilt of the vehicle. The arrow shows whether the front is raised or lowered.</string>
+	<string name="map_widget_inclinometer_pitch_desc">Shows the forward or backward tilt of the vehicle.</string>
 	<string name="inclinometer_roll">Roll</string>
-	<string name="map_widget_inclinometer_roll_desc">Shows the left and right tilt of the vehicle. The arrow points to the lowered side.</string>
-	<string name="inclinometer_slope_unit">Slope unit</string>
-	<string name="switch_units_by_tapping_on_widget">You can also tap the widget to switch units.</string>
+	<string name="map_widget_inclinometer_roll_desc">Shows the left or right tilt of the vehicle.</string>
+	<string name="inclinometer_units">Units</string>
 	<string name="shared_string_percent">Percent</string>
-	<string name="shared_string_alerts">Alerts</string>
+	<string name="inclinometer_color_thresholds">Color thresholds</string>
 	<string name="inclinometer_warning_angle">Warning angle</string>
 	<string name="inclinometer_critical_angle">Critical angle</string>
-	<string name="inclinometer_sound_alert">Sound alert</string>
-	<string name="inclinometer_sound_alert_desc">Play a sound when a threshold is exceeded.</string>
 	<string name="inclinometer_calibration">Calibration</string>
 	<string name="inclinometer_calibration_desc">Park on level ground with the device fixed in its mount.</string>
 	<string name="inclinometer_calibration_applies_to_all">Applies to all inclinometer widgets.</string>
