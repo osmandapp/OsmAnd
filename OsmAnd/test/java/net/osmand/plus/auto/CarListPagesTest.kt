@@ -1,10 +1,12 @@
 package net.osmand.plus.auto
 
 import android.annotation.SuppressLint
+import android.util.Log
 import androidx.car.app.OnDoneCallback
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.Row
+import androidx.car.app.model.SearchTemplate
 import androidx.car.app.navigation.model.PlaceListNavigationTemplate
 import androidx.car.app.testing.ScreenController
 import androidx.car.app.testing.TestCarContext
@@ -16,10 +18,12 @@ import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.auto.screens.HistoryScreen
 import net.osmand.plus.auto.screens.ListPages
+import net.osmand.plus.auto.screens.SearchScreen
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,6 +104,78 @@ class CarListPagesTest {
 
 		assertTrue("one page is not enough for the test", titlesOf(first) != titlesOf(page))
 		assertFalse(CarTestUtils.onMain { carContext.onBackPressedDispatcher.hasEnabledCallbacks() })
+	}
+
+	/** Needs an offline map of San Marino, or of the place given by the arguments lat, lon and queries. */
+	@Test
+	fun searchShowsNextPageAndNewResultsAfterRadiusIncrease() {
+		val args = InstrumentationRegistry.getArguments()
+		val lat = args.getString("lat", "43.9367").toDouble()
+		val lon = args.getString("lon", "12.4467").toDouble()
+		val queries = args.getString("queries", "via,ristorante,bar,farmacia,strada,chiesa,hotel").split(",")
+		CarTestUtils.onMain { app.osmandMap.setMapLocation(lat, lon) }
+		var paged = 0
+		var withNewResults = 0
+		for (query in queries) {
+			val screen = open { SearchScreen(carContext, Action.APP_ICON) }
+			CarTestUtils.onMain {
+				val template = screen.onGetTemplate() as SearchTemplate
+				template.searchCallbackDelegate.sendSearchTextChanged(query, object : OnDoneCallback {})
+			}
+			val seen = HashSet<String>()
+			var page = readPages(query, screen, seen)
+			if (seen.size > 6) {
+				paged++
+			}
+			while (titlesOf(page).lastOrNull() == app.getString(R.string.increase_search_radius)) {
+				val before = page.dropLast(1).map { keyOf(it) }
+				click(page.last())
+				page = searchRows(screen)
+				if (before.isNotEmpty() && keyOf(page.first()) == before.first()) {
+					assertEquals("$query: the same page may stay only without the button", before, page.map { keyOf(it) })
+				} else {
+					assertTrue("$query: old rows are first again", keyOf(page.first()) !in seen)
+					withNewResults++
+					page = readPages("$query, increased", screen, HashSet(), seen)
+				}
+			}
+			Log.i(PREFIX, "$query: ${seen.size} results")
+			CarTestUtils.onMain { carContext.getCarService(androidx.car.app.testing.TestScreenManager::class.java).reset() }
+		}
+		Log.i(PREFIX, "paged $paged, radius increased with new results $withNewResults")
+		assumeTrue("No map with enough results", paged > 0)
+	}
+
+	private fun readPages(name: String, screen: Screen, pageKeys: HashSet<String>, all: HashSet<String> = pageKeys): List<Row> {
+		var page = searchRows(screen)
+		while (true) {
+			assertTrue("$name: more than 6 rows", page.size <= 6)
+			val hasMore = titlesOf(page).lastOrNull() == app.getString(R.string.shared_string_next)
+			val hasIncrease = titlesOf(page).lastOrNull() == app.getString(R.string.increase_search_radius)
+			(if (hasMore || hasIncrease) page.dropLast(1) else page).forEach {
+				pageKeys.add(keyOf(it))
+				all.add(keyOf(it))
+			}
+			if (!hasMore) {
+				return page
+			}
+			click(page.last())
+			page = searchRows(screen)
+		}
+	}
+
+	private fun keyOf(row: Row) = row.title.toString() + row.metadata?.place?.location
+
+	private fun searchRows(screen: Screen): List<Row> {
+		repeat(400) {
+			val template = CarTestUtils.onMain { screen.onGetTemplate() } as SearchTemplate
+			val rows = template.itemList?.items?.map { it as Row }.orEmpty()
+			if (!template.isLoading && titlesOf(rows) != listOf(app.getString(R.string.shared_string_loading))) {
+				return rows
+			}
+			Thread.sleep(100)
+		}
+		throw AssertionError("The search is still running")
 	}
 
 	private fun open(create: () -> Screen): Screen = CarTestUtils.onMain {
