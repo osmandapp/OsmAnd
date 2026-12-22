@@ -41,6 +41,7 @@ import net.osmand.plus.poi.NominatimPoiFilter;
 import net.osmand.plus.poi.PoiFiltersHelper;
 import net.osmand.plus.poi.PoiUIFilter;
 import net.osmand.plus.resources.ResourceManager.ResourceListener;
+import net.osmand.plus.search.dialogs.QuickSearchDialogFragment;
 import net.osmand.plus.search.history.HistoryEntry;
 import net.osmand.plus.search.history.SearchHistoryHelper;
 import net.osmand.plus.search.listitems.QuickSearchListItem;
@@ -50,6 +51,7 @@ import net.osmand.plus.track.data.GPXInfo;
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.views.mapwidgets.TopToolbarController;
+import net.osmand.plus.views.mapwidgets.TopToolbarController.TopToolbarControllerType;
 import net.osmand.search.AmenitySearcher;
 import net.osmand.search.SearchUICore;
 import net.osmand.search.SearchUICore.SearchResultCollection;
@@ -72,6 +74,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 
 public class QuickSearchHelper implements ResourceListener {
@@ -1018,6 +1021,30 @@ public class QuickSearchHelper implements ResourceListener {
 		helper.replaceSelectedPoiFilters(filter);
 		mapActivity.showTopToolbar(controller);
 		mapActivity.refreshMap();
+	}
+
+	/**
+	 * The filter shown on the map outlives the activity, its toolbar does not.
+	 * Shows the toolbar again, or hides the filter if one toolbar can't represent it.
+	 */
+	public static void restorePoiFilterToolbar(@NonNull MapActivity mapActivity) {
+		PoiFiltersHelper helper = mapActivity.getApp().getPoiFilters();
+		Set<PoiUIFilter> filters = helper.getOverwrittenPoiFilters();
+		if (Algorithms.isEmpty(filters)
+				|| mapActivity.getTopToolbarController(TopToolbarControllerType.QUICK_SEARCH) != null
+				|| mapActivity.getTopToolbarController(TopToolbarControllerType.POI_FILTER) != null) {
+			return;
+		}
+		QuickSearchDialogFragment fragment = mapActivity.getFragmentsHelper().getQuickSearchDialogFragment();
+		if (fragment != null && !fragment.isSearchHidden()) {
+			return;
+		}
+		if (filters.size() == 1) {
+			showPoiFilterOnMap(mapActivity, filters.iterator().next(), null);
+		} else {
+			helper.restoreSelectedPoiFilters();
+			mapActivity.refreshMap();
+		}
 	}
 
 	private static void hidePoiFilterOnMap(@NonNull MapActivity mapActivity,
