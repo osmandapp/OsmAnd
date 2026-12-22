@@ -30,17 +30,16 @@ import net.osmand.plus.R;
 import net.osmand.plus.base.containers.ShiftedBitmap;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.helpers.TargetPointsHelper;
+import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.layers.ContextMenuLayer.IContextMenuProvider;
 import net.osmand.plus.views.layers.ContextMenuLayer.IMoveObjectProvider;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.util.Algorithms;
-import net.osmand.util.MapUtils;
 
 import org.apache.commons.logging.Log;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class PointNavigationLayer extends OsmandMapLayer implements
@@ -66,7 +65,7 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 	private ContextMenuLayer contextMenuLayer;
 
 	//OpenGL
-	private TextRasterizer.Style captionStyle;
+	private float renderedCaptionSize;
 	private List<TargetPoint> renderedPoints;
 	private int outlineColor;
 	private boolean nightMode;
@@ -148,23 +147,11 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 		if (mapRenderer != null) {
 			//OpenGL
 			if (nightMode != settings.isNightMode() || mapActivityInvalidated || textSizeChanged()) {
-				captionStyle = null;
+				renderedCaptionSize = 0;
 				clearMapMarkersCollections();
 				nightMode = settings.isNightMode();
 			}
-			TargetPoint pointToStart = targetPoints.getPointToStart();
-			TargetPoint pointToNavigate = targetPoints.getPointToNavigate();
-			List<TargetPoint> intermediatePoints = targetPoints.getIntermediatePoints();
-			List<TargetPoint> allPoints = new ArrayList<>();
-			if (pointToStart != null) {
-				allPoints.add(pointToStart);
-			}
-			if (!Algorithms.isEmpty(intermediatePoints)) {
-				allPoints.addAll(intermediatePoints);
-			}
-			if (pointToNavigate != null) {
-				allPoints.add(pointToNavigate);
-			}
+			List<TargetPoint> allPoints = targetPoints.getAllPoints();
 			List<TargetPoint> renderedPoints = this.renderedPoints;
 			if (renderedPoints != null) {
 				if (allPoints.isEmpty() || renderedPoints.size() != allPoints.size()) {
@@ -183,22 +170,8 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 			MapMarkersCollection markersCollection = this.mapMarkersCollection;
 			if (markersCollection == null && !allPoints.isEmpty()) {
 				markersCollection = new MapMarkersCollection();
-				if (pointToStart != null) {
-					int x = MapUtils.get31TileNumberX(pointToStart.getLongitude());
-					int y = MapUtils.get31TileNumberY(pointToStart.getLatitude());
-					drawMarkerOpenGL(markersCollection, mStartPoint, new PointI(x, y), null);
-				}
-				for (int i = 0; i < intermediatePoints.size(); i++) {
-					TargetPoint ip = intermediatePoints.get(i);
-					int x = MapUtils.get31TileNumberX(ip.getLongitude());
-					int y = MapUtils.get31TileNumberY(ip.getLatitude());
-					drawMarkerOpenGL(markersCollection, mIntermediatePoint, new PointI(x, y), String.valueOf(i + 1));
-				}
-				if (pointToNavigate != null) {
-					int x = MapUtils.get31TileNumberX(pointToNavigate.getLongitude());
-					int y = MapUtils.get31TileNumberY(pointToNavigate.getLatitude());
-					drawMarkerOpenGL(markersCollection, mTargetPoint, new PointI(x, y), null);
-				}
+				addScaledTargetPoints(markersCollection, nightMode, 1f);
+				renderedCaptionSize = mTextPaint.getTextSize();
 				mapRenderer.addSymbolsProvider(markersCollection);
 				this.mapMarkersCollection = markersCollection;
 			}
@@ -240,7 +213,7 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 	}
 
 	private boolean textSizeChanged() {
-		return mTextPaint != null && captionStyle != null && mTextPaint.getTextSize() != captionStyle.getSize();
+		return mTextPaint != null && renderedCaptionSize != 0 && mTextPaint.getTextSize() != renderedCaptionSize;
 	}
 
 	private void recreateBitmaps() {
@@ -387,45 +360,83 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 		applyMovableObject(position);
 	}
 
-	private void drawMarkerOpenGL(@NonNull MapMarkersCollection markersCollection,
-	                              @NonNull Bitmap bitmap, @NonNull PointI position, @Nullable String caption) {
-		MapRendererView mapRenderer = getMapView().getMapRenderer();
-		if (mapRenderer == null) {
-			return;
-		}
+	/**
+	 * OpenGL. Adds the flags of the start, the numbered intermediate points and the destination to the
+	 * {@code collection} of a map on another screen, whose icons and captions are {@code scale} times as large as
+	 * on the phone.
+	 */
+	public void addTargetPoints(@NonNull MapMarkersCollection collection, boolean nightMode, float scale) {
+		addScaledTargetPoints(collection, nightMode, getOtherMapScale(scale));
+	}
 
+	/**
+	 * How much the flags of this layer are scaled for a map on another screen: they are also scaled by the car
+	 * screen's density while this map is shown in the car, the other map takes the text scale only.
+	 */
+	private float getOtherMapScale(float scale) {
+		return scale * getOriginalTextScale() / textScale;
+	}
+
+	private void addScaledTargetPoints(@NonNull MapMarkersCollection collection, boolean nightMode, float scale) {
+		TargetPoint pointToStart = targetPoints.getPointToStart();
+		if (pointToStart != null) {
+			addTargetPoint(collection, scaleIcon(mStartPoint, scale), pointToStart, null, null);
+		}
+		List<TargetPoint> intermediatePoints = targetPoints.getIntermediatePoints();
+		if (!intermediatePoints.isEmpty()) {
+			Bitmap icon = scaleIcon(mIntermediatePoint, scale);
+			TextRasterizer.Style captionStyle = createCaptionStyle(nightMode, scale);
+			for (int i = 0; i < intermediatePoints.size(); i++) {
+				addTargetPoint(collection, icon, intermediatePoints.get(i), String.valueOf(i + 1), captionStyle);
+			}
+		}
+		TargetPoint pointToNavigate = targetPoints.getPointToNavigate();
+		if (pointToNavigate != null) {
+			addTargetPoint(collection, scaleIcon(mTargetPoint, scale), pointToNavigate, null, null);
+		}
+	}
+
+	@NonNull
+	private Bitmap scaleIcon(@NonNull Bitmap icon, float scale) {
+		if (scale == 1f) {
+			return icon;
+		}
+		return AndroidUtils.scaleBitmap(icon, (int) (icon.getWidth() * scale), (int) (icon.getHeight() * scale), true);
+	}
+
+	private void addTargetPoint(@NonNull MapMarkersCollection collection, @NonNull Bitmap icon,
+	                            @NonNull TargetPoint point, @Nullable String caption,
+	                            @Nullable TextRasterizer.Style captionStyle) {
 		MapMarkerBuilder mapMarkerBuilder = new MapMarkerBuilder();
 		mapMarkerBuilder
-				.setPosition(position)
+				.setPosition(NativeUtilities.getPoint31FromLatLon(point.getLatitude(), point.getLongitude()))
 				.setIsHidden(false)
 				.setBaseOrder(getPointsOrder())
-				.setPinIcon(NativeUtilities.createSkImageFromBitmap(bitmap))
+				.setPinIcon(NativeUtilities.createSkImageFromBitmap(icon))
 				.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.Top)
 				.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.Right);
 
-		if (caption != null) {
-			initCaptionStyleOpenGL();
+		if (caption != null && captionStyle != null) {
 			mapMarkerBuilder
 					.setCaptionStyle(captionStyle)
-					.setCaptionTopSpace(-mIntermediatePoint.getHeight() * 0.7 - captionStyle.getSize() / 2)
+					.setCaptionTopSpace(-icon.getHeight() * 0.7 - captionStyle.getSize() / 2)
 					.setCaption(caption);
 		}
-		mapMarkerBuilder.buildAndAddToCollection(markersCollection);
+		mapMarkerBuilder.buildAndAddToCollection(collection);
 	}
 
-	private void initCaptionStyleOpenGL() {
-		if (!getMapView().hasMapRenderer() || captionStyle != null) {
-			return;
-		}
+	@NonNull
+	private TextRasterizer.Style createCaptionStyle(boolean nightMode, float scale) {
 		int captionColor = getContext().getResources().getColor(
 				nightMode ? R.color.widgettext_night : R.color.widgettext_day, null);
-		captionStyle = new TextRasterizer.Style();
-		captionStyle.setSize(mTextPaint.getTextSize());
+		TextRasterizer.Style captionStyle = new TextRasterizer.Style();
+		captionStyle.setSize(mTextPaint.getTextSize() * scale);
 		captionStyle.setWrapWidth(20);
 		captionStyle.setMaxLines(3);
 		captionStyle.setBold(false);
 		captionStyle.setItalic(false);
 		captionStyle.setColor(NativeUtilities.createColorARGB(captionColor));
+		return captionStyle;
 	}
 
 	private void drawStartPoint(@NonNull Canvas canvas, @NonNull RotatedTileBox tb,
