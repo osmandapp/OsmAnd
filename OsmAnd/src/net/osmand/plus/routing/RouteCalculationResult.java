@@ -284,6 +284,7 @@ public class RouteCalculationResult {
 		RouteDirectionInfo info = new RouteDirectionInfo(averageSpeed, TurnType.straight());
 		info.setRef(source.getRef());
 		info.setStreetName(source.getStreetName());
+		info.setTurnNames(source.getTurnNames());
 		info.setRouteDataObject(source.getRouteDataObject());
 		info.setDestinationName(source.getDestinationName());
 		info.routePointOffset = routePointOffset;
@@ -459,6 +460,7 @@ public class RouteCalculationResult {
 					RouteSegmentResult current = (routeInd == lind) ? s : list.get(lind);
 					String lang = ctx.getSettings().MAP_PREFERRED_LOCALE.get().toLowerCase();
 					boolean transliterate = ctx.getSettings().MAP_TRANSLITERATE_NAMES.get();
+					info.setTurnNames(new TurnNames(list, lind));
 					info.setStreetName(current.getStreetName(lang, transliterate, list, lind));
 					info.setDestinationName(current.getDestinationName(lang, transliterate, list, lind, false));
 					info.setDestinationRef(current.getObject().getDestinationRef(lang, transliterate, current.isForwardDirection()));
@@ -889,6 +891,7 @@ public class RouteCalculationResult {
 				RouteSegmentResult lastSegmentResult = segs.get(segs.size() - 1);
 				RouteDataObject routeDataObject = lastSegmentResult.getObject();
 				info.setRouteDataObject(routeDataObject);
+				info.setTurnNames(new TurnNames(segs, segs.size() - 1));
 				String lang = ctx.getSettings().MAP_PREFERRED_LOCALE.get().toLowerCase();
 
 				info.setRef(routeDataObject.getRef(lang,
@@ -1310,6 +1313,7 @@ public class RouteCalculationResult {
 						p.setDestinationName(i.getDestinationName());
 						p.setRef(i.getRef());
 						p.setStreetName(i.getStreetName());
+						p.setTurnNames(i.getTurnNames());
 						p.setDescriptionRoute(i.getDescriptionRoutePart(app));
 						cacheAgreggatedDirections.add(p);
 					}
