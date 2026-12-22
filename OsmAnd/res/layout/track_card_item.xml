@@ -1,166 +1,128 @@
-<?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-	xmlns:app="http://schemas.android.com/apk/res-auto"
+<?xml version="1.0" encoding="utf-8"?><!--
+	Full width track card with a large map preview. The background segment, the corners of the map
+	and the gap depend on the position in the group and are set in TrackViewHolder.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
-	android:paddingHorizontal="@dimen/content_padding"
-	android:paddingTop="@dimen/content_padding_half"
-	android:paddingBottom="@dimen/content_padding_half">
+	android:orientation="vertical"
+	tools:background="@drawable/bg_ui_segment_middle">
 
-	<com.google.android.material.card.MaterialCardView
-		android:id="@+id/card"
+	<FrameLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content">
+
+		<com.google.android.material.imageview.ShapeableImageView
+			android:id="@+id/map_image"
+			android:layout_width="match_parent"
+			android:layout_height="@dimen/track_card_image_height"
+			android:importantForAccessibility="no"
+			android:scaleType="centerCrop" />
+
+		<FrameLayout
+			android:id="@+id/checkbox_container"
+			android:layout_width="@dimen/acceptable_touch_radius"
+			android:layout_height="@dimen/acceptable_touch_radius"
+			android:layout_margin="@dimen/content_padding_half"
+			android:background="@drawable/bg_checkbox_on_image"
+			android:visibility="gone">
+
+			<androidx.appcompat.widget.AppCompatCheckBox
+				android:id="@+id/checkbox"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_gravity="center"
+				android:background="@android:color/transparent"
+				android:clickable="false"
+				android:focusable="false"
+				android:focusableInTouchMode="false" />
+
+		</FrameLayout>
+
+		<ImageButton
+			android:id="@+id/visibility_button"
+			android:layout_width="@dimen/ui_touch_target"
+			android:layout_height="@dimen/ui_touch_target"
+			android:layout_gravity="top|end"
+			android:layout_margin="@dimen/content_padding_half"
+			android:background="@drawable/bg_track_visibility_button"
+			android:contentDescription="@string/shared_string_show_on_map"
+			tools:src="@drawable/ic_show_on_map_outlined" />
+
+	</FrameLayout>
+
+	<LinearLayout
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		app:cardBackgroundColor="?attr/list_background_color"
-		app:cardCornerRadius="12dp"
-		app:cardElevation="0dp"
-		app:strokeColor="?attr/stroked_buttons_and_links_outline"
-		app:strokeWidth="1dp">
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingStart="@dimen/content_padding"
+		android:paddingTop="@dimen/content_padding_small">
 
 		<LinearLayout
-			android:id="@+id/button_container"
-			android:layout_width="match_parent"
+			android:layout_width="0dp"
 			android:layout_height="wrap_content"
-			android:background="?attr/selectableItemBackground"
+			android:layout_weight="1"
 			android:orientation="vertical">
 
-			<FrameLayout
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@+id/title"
+				style="@style/TitleStyle.Medium"
 				android:layout_width="match_parent"
-				android:layout_height="wrap_content">
-
-				<androidx.appcompat.widget.AppCompatImageView
-					android:id="@+id/card_image"
-					android:layout_width="match_parent"
-					android:layout_height="@dimen/track_image_height"
-					android:background="?attr/activity_background_color"
-					android:scaleType="centerCrop" />
-
-				<FrameLayout
-					android:id="@+id/checkbox_container"
-					android:layout_width="@dimen/acceptable_touch_radius"
-					android:layout_height="@dimen/acceptable_touch_radius"
-					android:layout_margin="@dimen/content_padding_half"
-					android:background="@drawable/bg_checkbox_on_image"
-					android:visibility="gone">
-
-					<androidx.appcompat.widget.AppCompatCheckBox
-						android:id="@+id/checkbox"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:layout_gravity="center"
-						android:background="@android:color/transparent"
-						android:clickable="false"
-						android:focusable="false"
-						android:focusableInTouchMode="false" />
-
-				</FrameLayout>
-
-			</FrameLayout>
+				android:layout_height="wrap_content"
+				android:ellipsize="end"
+				android:maxLines="2"
+				android:textColor="?attr/colorOnSurface"
+				tools:text="Track name" />
 
 			<LinearLayout
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
+				android:layout_marginTop="@dimen/ui_text_gap"
 				android:gravity="center_vertical"
-				android:orientation="horizontal"
-				android:paddingStart="@dimen/content_padding"
-				android:paddingTop="@dimen/content_padding_small"
-				android:paddingBottom="@dimen/content_padding_small">
+				android:orientation="horizontal">
 
-				<LinearLayout
+				<ImageView
+					android:id="@+id/direction_icon"
+					android:layout_width="@dimen/directionIconSize"
+					android:layout_height="@dimen/directionIconSize"
+					android:visibility="gone"
+					tools:src="@drawable/ic_direction_arrow" />
+
+				<net.osmand.plus.widgets.TextViewEx
+					android:id="@+id/description"
+					style="@style/DescStyle"
 					android:layout_width="0dp"
 					android:layout_height="wrap_content"
 					android:layout_weight="1"
-					android:orientation="vertical">
-
-					<net.osmand.plus.widgets.TextViewEx
-						android:id="@+id/title"
-						style="@style/TitleStyle"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:ellipsize="end"
-						android:maxLines="2"
-						android:textColor="?android:textColorPrimary"
-						tools:text="Track name" />
-
-					<LinearLayout
-						android:layout_width="match_parent"
-						android:layout_height="wrap_content"
-						android:layout_marginTop="@dimen/text_margin_small"
-						android:orientation="horizontal">
-
-						<ImageView
-							android:id="@+id/direction_icon"
-							android:layout_width="@dimen/directionIconSize"
-							android:layout_height="@dimen/directionIconSize"
-							android:layout_gravity="top"
-							android:layout_marginTop="3.5sp"
-							android:visibility="gone"
-							tools:src="@drawable/ic_direction_arrow" />
-
-						<net.osmand.plus.widgets.TextViewEx
-							android:id="@+id/description"
-							style="@style/DescStyle"
-							android:layout_width="wrap_content"
-							android:layout_height="wrap_content"
-							android:ellipsize="end"
-							android:maxLines="1"
-							android:textColor="?android:textColorSecondary"
-							tools:text="Jun 1, 2026 · Serravalle" />
-
-					</LinearLayout>
-
-				</LinearLayout>
-
-				<ImageButton
-					android:id="@+id/visibility_button"
-					style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
-					android:layout_width="@dimen/acceptable_touch_radius"
-					android:layout_height="@dimen/acceptable_touch_radius"
-					android:contentDescription="@string/shared_string_show_on_map"
-					tools:src="@drawable/ic_show_on_map" />
-
-				<ImageButton
-					android:id="@+id/menu_button"
-					style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
-					android:layout_width="@dimen/acceptable_touch_radius"
-					android:layout_height="@dimen/acceptable_touch_radius"
-					android:layout_marginEnd="@dimen/text_margin_small"
-					android:contentDescription="@string/shared_string_menu"
-					android:src="@drawable/ic_overflow_menu_white"
-					android:tint="?attr/default_icon_color" />
+					android:ellipsize="end"
+					android:singleLine="true"
+					android:textColor="?attr/colorOnSurfaceVariant"
+					tools:text="Jun 1, 2026 · 1 waypoint" />
 
 			</LinearLayout>
 
-			<LinearLayout
-				android:id="@+id/stats_container"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:orientation="horizontal"
-				android:paddingHorizontal="@dimen/content_padding"
-				android:paddingBottom="@dimen/content_padding" />
-
 		</LinearLayout>
 
-	</com.google.android.material.card.MaterialCardView>
+		<ImageButton
+			android:id="@+id/menu_button"
+			style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
+			android:layout_width="@dimen/acceptable_touch_radius"
+			android:layout_height="@dimen/acceptable_touch_radius"
+			android:layout_marginEnd="@dimen/text_margin_small"
+			android:contentDescription="@string/shared_string_menu"
+			android:src="@drawable/ic_overflow_menu_white"
+			android:tint="?attr/colorOnSurfaceVariant" />
 
-	<!-- ids the shared TrackViewHolder looks up; not shown on a card -->
-	<ImageView
-		android:id="@+id/icon"
-		android:layout_width="0dp"
-		android:layout_height="0dp"
-		android:visibility="gone" />
+	</LinearLayout>
 
-	<ImageView
-		android:id="@+id/preview_image"
-		android:layout_width="0dp"
-		android:layout_height="0dp"
-		android:visibility="gone" />
+	<net.osmand.plus.widgets.ui.FittingRowLayout
+		android:id="@+id/stats_container"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="@dimen/content_padding"
+		android:layout_marginTop="@dimen/content_padding_half"
+		android:layout_marginBottom="@dimen/content_padding" />
 
-	<View
-		android:id="@+id/divider"
-		android:layout_width="0dp"
-		android:layout_height="0dp"
-		android:visibility="gone" />
-
-</FrameLayout>
+</LinearLayout>

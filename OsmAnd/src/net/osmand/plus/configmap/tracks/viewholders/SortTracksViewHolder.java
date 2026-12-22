@@ -84,6 +84,7 @@ public class SortTracksViewHolder extends RecyclerView.ViewHolder {
 	private void bindLayoutButton() {
 		TracksListLayout layout = listener != null ? listener.getTracksListLayout() : null;
 		AndroidUiHelper.updateVisibility(layoutButton, layout != null);
+		AndroidUiHelper.updateVisibility(itemView.findViewById(R.id.divider), layout == null || !layout.hasPreview());
 		if (layout != null) {
 			int iconColorId = ColorUtilities.getActiveIconColorId(nightMode);
 			layoutButton.setImageDrawable(app.getUIUtilities().getIcon(layout.getIconId(), iconColorId));

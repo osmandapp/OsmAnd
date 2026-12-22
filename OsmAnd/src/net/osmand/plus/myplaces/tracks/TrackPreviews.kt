@@ -216,7 +216,7 @@ class TrackPreviews(private val app: OsmandApplication) {
 		val nightMode = app.daynightHelper.isNightMode(app.settings.applicationMode, ThemeUsageContext.MAP, true)
 		val style = app.rendererRegistry.currentSelectedRenderer?.name ?: RendererRegistry.DEFAULT_RENDER
 		return "${file.absolutePath}|${file.lastModified()}|${file.length()}" +
-				"|${params.widthPixels}x${params.heightPixels}|$style|$nightMode"
+				"|${params.widthPixels}x${params.heightPixels}|${params.hideLabels}|$style|$nightMode"
 	}
 
 	private fun md5(value: String): String {

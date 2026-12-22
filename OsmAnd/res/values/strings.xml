@@ -11,6 +11,10 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<plurals name="waypoints_count">
+		<item quantity="one">%d waypoint</item>
+		<item quantity="other">%d waypoints</item>
+	</plurals>
 	<string name="tracks_layout_list">List</string>
 	<string name="tracks_layout_preview">List with previews</string>
 	<string name="tracks_layout_cards">Cards</string>

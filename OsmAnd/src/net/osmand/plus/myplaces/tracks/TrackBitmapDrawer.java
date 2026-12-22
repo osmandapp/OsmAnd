@@ -5,6 +5,7 @@ import static net.osmand.shared.gpx.GpxParameter.JOIN_SEGMENTS;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -33,6 +34,8 @@ import net.osmand.shared.gpx.primitives.TrkSegment;
 import net.osmand.shared.gpx.primitives.WptPt;
 
 public class TrackBitmapDrawer extends MapBitmapDrawer {
+
+	private static final float PREVIEW_PADDING_DP = 7;
 
 	private final GpxFile gpxFile;
 	private final GpxDataItem dataItem;
@@ -100,12 +103,26 @@ public class TrackBitmapDrawer extends MapBitmapDrawer {
 				.setMapDensity(params.density)
 				.setPixelDimensions(params.widthPixels, params.heightPixels, 0.5f, 0.5f).build();
 
-		while (tileBox.getZoom() < 17 && tileBox.containsLatLon(rect.getTop(), rect.getLeft()) && tileBox.containsLatLon(rect.getBottom(), rect.getRight())) {
+		while (tileBox.getZoom() < 17 && isRectVisible(rect)) {
 			tileBox.setZoom(tileBox.getZoom() + 1);
 		}
-		while (tileBox.getZoom() >= 7 && (!tileBox.containsLatLon(rect.getTop(), rect.getLeft()) || !tileBox.containsLatLon(rect.getBottom(), rect.getRight()))) {
+		while (tileBox.getZoom() >= 7 && !isRectVisible(rect)) {
 			tileBox.setZoom(tileBox.getZoom() - 1);
 		}
+	}
+
+	private boolean isRectVisible(@NonNull KQuadRect rect) {
+		if (!params.trackOnly) {
+			return tileBox.containsLatLon(rect.getTop(), rect.getLeft())
+					&& tileBox.containsLatLon(rect.getBottom(), rect.getRight());
+		}
+		float padding = AndroidUtils.dpToPx(app, PREVIEW_PADDING_DP);
+		float left = tileBox.getPixXFromLatLon(rect.getTop(), rect.getLeft());
+		float top = tileBox.getPixYFromLatLon(rect.getTop(), rect.getLeft());
+		float right = tileBox.getPixXFromLatLon(rect.getBottom(), rect.getRight());
+		float bottom = tileBox.getPixYFromLatLon(rect.getBottom(), rect.getRight());
+		return left >= padding && top >= padding
+				&& right <= params.widthPixels - padding && bottom <= params.heightPixels - padding;
 	}
 
 	public void refreshTrackBitmap() {
@@ -114,8 +131,13 @@ public class TrackBitmapDrawer extends MapBitmapDrawer {
 
 			Bitmap bitmap = mapBitmap.copy(mapBitmap.getConfig(), true);
 			Canvas canvas = new Canvas(bitmap);
+			WptPt start = params.trackOnly ? getStartPoint(selectedGpxFile) : null;
 			drawTrack(canvas, selectedGpxFile);
-			drawPoints(canvas, selectedGpxFile);
+			if (start != null) {
+				drawStartPoint(canvas, start);
+			} else {
+				drawPoints(canvas, selectedGpxFile);
+			}
 			trackBitmap = bitmap;
 
 			Bitmap pointBitmap = drawSelectedPoint();
@@ -161,11 +183,41 @@ public class TrackBitmapDrawer extends MapBitmapDrawer {
 					segment.setRenderer(new StandardTrack(segment.getPoints(), 17.2));
 				}
 			}
-			paint.setColor(color);
-			if (segment.getRenderer() instanceof RenderableSegment) {
-				((RenderableSegment) segment.getRenderer() ).drawSegment(tileBox.getZoom(), paint, canvas, tileBox);
+			if (segment.getRenderer() instanceof RenderableSegment renderer) {
+				if (params.trackOnly) {
+					float width = AndroidUtils.dpToPx(app, params.hideLabels ? 2.5f : 4f);
+					paint.setColor(Color.WHITE);
+					paint.setStrokeWidth(width + AndroidUtils.dpToPx(app, 2f));
+					renderer.drawSegment(tileBox.getZoom(), paint, canvas, tileBox);
+					paint.setStrokeWidth(width);
+				}
+				paint.setColor(color);
+				renderer.drawSegment(tileBox.getZoom(), paint, canvas, tileBox);
 			}
 		}
+	}
+
+	@Nullable
+	private WptPt getStartPoint(@NonNull SelectedGpxFile selectedGpxFile) {
+		for (TrkSegment segment : selectedGpxFile.getPointsToDisplay()) {
+			if (!segment.getPoints().isEmpty()) {
+				return segment.getPoints().get(0);
+			}
+		}
+		return null;
+	}
+
+	private void drawStartPoint(@NonNull Canvas canvas, @NonNull WptPt point) {
+		float x = tileBox.getPixXFromLatLon(point.getLat(), point.getLon());
+		float y = tileBox.getPixYFromLatLon(point.getLat(), point.getLon());
+		float radius = AndroidUtils.dpToPx(app, params.hideLabels ? 3f : 5f);
+		Paint pointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+		pointPaint.setColor(Color.WHITE);
+		canvas.drawCircle(x, y, radius, pointPaint);
+		pointPaint.setStyle(Paint.Style.STROKE);
+		pointPaint.setStrokeWidth(radius / 2);
+		pointPaint.setColor(Color.BLACK);
+		canvas.drawCircle(x, y, radius, pointPaint);
 	}
 
 	private int getTrackColor(@NonNull SelectedGpxFile selectedGpxFile, @NonNull TrkSegment segment, @Nullable GpxDataItem dataItem) {

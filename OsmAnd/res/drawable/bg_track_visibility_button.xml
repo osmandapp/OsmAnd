@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?><!-- 40dp circle inside the 48dp touch target -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+	android:inset="4dp">
+	<selector>
+		<item android:state_selected="true">
+			<shape android:shape="oval">
+				<solid android:color="?attr/colorPrimary" />
+			</shape>
+		</item>
+		<item>
+			<shape android:shape="oval">
+				<solid android:color="?attr/colorSurfaceContainer" />
+			</shape>
+		</item>
+	</selector>
+</inset>

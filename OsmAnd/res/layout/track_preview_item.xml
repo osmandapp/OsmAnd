@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+	Track row with a small map preview. The background segment and the gap depend on the position
+	in the group and are set in TrackViewHolder.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:layout_marginHorizontal="@dimen/content_padding_small"
+	android:gravity="center_vertical"
+	android:orientation="horizontal"
+	android:paddingVertical="10dp"
+	android:paddingStart="@dimen/content_padding_small"
+	tools:background="@drawable/bg_ui_segment_middle">
+
+	<FrameLayout
+		android:id="@+id/checkbox_container"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginEnd="@dimen/content_padding_small"
+		android:visibility="gone">
+
+		<androidx.appcompat.widget.AppCompatCheckBox
+			android:id="@+id/checkbox"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:background="@android:color/transparent"
+			android:clickable="false"
+			android:focusable="false"
+			android:focusableInTouchMode="false" />
+
+	</FrameLayout>
+
+	<!-- wider than the image: the "shown on the map" badge hangs over its corner -->
+	<FrameLayout
+		android:layout_width="60dp"
+		android:layout_height="60dp">
+
+		<com.google.android.material.imageview.ShapeableImageView
+			android:id="@+id/map_image"
+			android:layout_width="@dimen/track_preview_size"
+			android:layout_height="@dimen/track_preview_size"
+			android:importantForAccessibility="no"
+			android:scaleType="centerCrop" />
+
+		<ImageView
+			android:id="@+id/visible_badge"
+			android:layout_width="20dp"
+			android:layout_height="20dp"
+			android:layout_gravity="bottom|end"
+			android:background="@drawable/bg_track_visible_badge"
+			android:contentDescription="@string/shared_string_show_on_map"
+			android:padding="4dp"
+			android:src="@drawable/ic_show_on_map"
+			android:visibility="gone"
+			tools:visibility="visible" />
+
+	</FrameLayout>
+
+	<LinearLayout
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="@dimen/content_padding_half"
+		android:layout_weight="1"
+		android:orientation="vertical">
+
+		<!-- one line, cut in the middle: names of recorded tracks differ at the end -->
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/title"
+			style="@style/TitleStyle"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:ellipsize="middle"
+			android:singleLine="true"
+			android:textColor="?attr/colorOnSurface"
+			tools:text="Track name" />
+
+		<net.osmand.plus.widgets.ui.FittingRowLayout
+			android:id="@+id/stats_container"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="@dimen/ui_text_gap" />
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="@dimen/ui_text_gap"
+			android:gravity="center_vertical"
+			android:orientation="horizontal">
+
+			<ImageView
+				android:id="@+id/direction_icon"
+				android:layout_width="@dimen/directionIconSize"
+				android:layout_height="@dimen/directionIconSize"
+				android:visibility="gone"
+				tools:src="@drawable/ic_direction_arrow" />
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@+id/description"
+				style="@style/DescStyle"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:ellipsize="end"
+				android:singleLine="true"
+				android:textColor="?attr/colorOnSurfaceVariant"
+				android:textSize="@dimen/track_preview_text_size"
+				tools:text="Jun 1, 2026 · 1 waypoint" />
+
+		</LinearLayout>
+
+	</LinearLayout>
+
+	<ImageButton
+		android:id="@+id/menu_button"
+		style="@style/Widget.AppCompat.Toolbar.Button.Navigation"
+		android:layout_width="@dimen/acceptable_touch_radius"
+		android:layout_height="@dimen/acceptable_touch_radius"
+		android:contentDescription="@string/shared_string_menu"
+		android:src="@drawable/ic_overflow_menu_white"
+		android:tint="?attr/colorOnSurfaceVariant" />
+
+</LinearLayout>

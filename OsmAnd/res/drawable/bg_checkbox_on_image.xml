@@ -4,7 +4,7 @@
 	android:inset="6dp">
 
 	<shape android:shape="oval">
-		<solid android:color="?attr/list_background_color" />
+		<solid android:color="?attr/colorSurfaceContainer" />
 	</shape>
 
 </inset>

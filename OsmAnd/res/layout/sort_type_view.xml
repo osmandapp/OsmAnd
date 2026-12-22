@@ -101,6 +101,8 @@
 
 	</LinearLayout>
 
-	<include layout="@layout/divider" />
+	<include
+		android:id="@+id/divider"
+		layout="@layout/divider" />
 
 </LinearLayout>

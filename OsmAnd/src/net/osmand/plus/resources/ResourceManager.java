@@ -893,8 +893,13 @@ public class ResourceManager {
 
 	public void updateRendererMap(@NonNull RotatedTileBox tileBox,
 			@Nullable OnMapLoadedListener listener, boolean forceLoadMap) {
+		updateRendererMap(tileBox, listener, forceLoadMap, false);
+	}
+
+	public void updateRendererMap(@NonNull RotatedTileBox tileBox,
+			@Nullable OnMapLoadedListener listener, boolean forceLoadMap, boolean hideLabels) {
 		renderer.interruptLoadingMap();
-		asyncLoadingThread.requestToLoadMap(new MapLoadRequest(tileBox, listener, forceLoadMap));
+		asyncLoadingThread.requestToLoadMap(new MapLoadRequest(tileBox, listener, forceLoadMap, hideLabels));
 	}
 
 	public void interruptRendering() {

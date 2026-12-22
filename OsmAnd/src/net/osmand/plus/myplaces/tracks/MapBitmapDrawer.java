@@ -78,7 +78,7 @@ public abstract class MapBitmapDrawer {
 				mapBitmap = copyRenderedBitmap(renderer.getBitmap());
 				notifyDrawn(mapBitmap != null);
 			}
-		}), true);
+		}), true, params.hideLabels);
 	}
 
 	// The renderer reuses its bitmap for the next render and recycles it when the size changes

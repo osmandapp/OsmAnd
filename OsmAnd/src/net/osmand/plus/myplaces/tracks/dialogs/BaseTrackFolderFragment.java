@@ -13,6 +13,7 @@ import static net.osmand.plus.utils.AndroidUtils.getViewOnScreenY;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -338,9 +339,9 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 		if (this instanceof CardListener cardListener) {
 			adapter.setCardListener(cardListener);
 		}
-		updateTracksLayout();
 
 		recyclerView = view.findViewById(R.id.recycler_view);
+		updateTracksLayout();
 		recyclerView.setLayoutManager(new LinearLayoutManager(app));
 		recyclerView.setItemAnimator(null);
 		recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -525,6 +526,11 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 			});
 		}
 		adapter.setTracksLayout(layout, trackPreviews);
+		if (recyclerView != null) {
+			// tracks with previews are separate surfaces, the gaps between them have to be visible
+			int surfaceColorId = nightMode ? R.color.surface_dark : R.color.surface_light;
+			recyclerView.setBackgroundColor(layout.hasPreview() ? ColorUtilities.getColor(app, surfaceColorId) : Color.TRANSPARENT);
+		}
 	}
 
 	@Override
