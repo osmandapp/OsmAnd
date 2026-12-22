@@ -54,7 +54,6 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 	private ContextMenuLayer contextMenuLayer;
 	private final MediaMapPoints mediaPoints;
 	private boolean changeMarkerPositionMode;
-	private WindowInsetsCompat windowInsets;
 
 	//OpenGL
 	private AudioNotesTileProvider audioNotesTileProvider;
@@ -273,14 +272,8 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 
 	@Override
 	public void setWindowInsets(@NonNull WindowInsetsCompat windowInsets) {
-		this.windowInsets = windowInsets;
 		AudioVideoNoteRecordingMenu menu = plugin.getRecordingMenu();
-		if (menu != null) menu.update();
-	}
-
-	@Nullable
-	public WindowInsetsCompat getWindowInsets() {
-		return windowInsets;
+		if (menu != null) menu.updateAfterLayout();
 	}
 
 	@Override
