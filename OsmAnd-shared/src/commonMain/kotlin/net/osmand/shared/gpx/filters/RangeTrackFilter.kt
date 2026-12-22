@@ -61,18 +61,14 @@ open class RangeTrackFilter<T : Comparable<T>> : BaseTrackFilter {
 	}
 
 	private fun setValueTo(to: T, updateListeners: Boolean = true) {
-		valueTo = to
-		if (valueTo > maxValue) {
-			maxValue = valueTo
-		}
-		valueTo = maxOf(valueFrom, valueTo)
+		valueTo = maxOf(valueFrom, to)
 		if (updateListeners) {
 			filterChangedListener?.onFilterChanged()
 		}
 	}
 
 	override fun isEnabled(): Boolean {
-		return valueFrom > minValue || valueTo < maxValue
+		return valueFrom > minValue || valueTo != maxValue
 	}
 
 	override fun isTrackAccepted(trackItem: TrackItem): Boolean {
@@ -106,10 +102,7 @@ open class RangeTrackFilter<T : Comparable<T>> : BaseTrackFilter {
 				check(value.valueTo)?.let { valueTo = it }
 			}
 
-			// Auto-expand limits if user values exceed them
-			if (valueTo > maxValue) {
-				maxValue = valueTo
-			}
+			// Auto-expand the lower limit if the user value exceeds it
 			if (valueFrom < minValue) {
 				minValue = valueFrom
 			}
@@ -132,9 +125,6 @@ open class RangeTrackFilter<T : Comparable<T>> : BaseTrackFilter {
 
 		if (valueTo == oldMax) {
 			valueTo = newMax
-		}
-		if (valueTo > maxValue) {
-			maxValue = valueTo
 		}
 	}
 

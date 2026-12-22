@@ -49,6 +49,7 @@ open class FilterRangeViewHolder(
 	private val valueFromInputContainer: OsmandTextFieldBoxes
 	private val valueToInputContainer: OsmandTextFieldBoxes
 	private var isSliderDragging = false
+	private var dragStartValues = listOf<Float>()
 
 	private val decimalFormat: DecimalFormat
 
@@ -90,6 +91,7 @@ open class FilterRangeViewHolder(
 		object : OnSliderTouchListener {
 			override fun onStartTrackingTouch(slider: RangeSlider) {
 				isSliderDragging = true
+				dragStartValues = slider.values.toList()
 			}
 
 			override fun onStopTrackingTouch(slider: RangeSlider) {
@@ -102,10 +104,12 @@ open class FilterRangeViewHolder(
 					filter.setValueFrom(Math.round(values[0]).toString())
 				}
 
-				if (values[1] >= slider.valueTo) {
-					filter.clearValueTo()
-				} else {
-					filter.setValueTo(Math.round(values[1]).toString())
+				if (values[1] != dragStartValues[1]) {
+					if (values[1] >= slider.valueTo) {
+						filter.clearValueTo()
+					} else {
+						filter.setValueTo(Math.round(values[1]).toString())
+					}
 				}
 
 				updateValues(fromUser = true)
@@ -295,7 +299,7 @@ open class FilterRangeViewHolder(
 
 	open fun updateSelectedValue(valueFrom: String, valueTo: String) {
 		val isMin = filter.valueFrom == filter.minValue || valueFrom.toInt() <= getDisplayMinValue(filter)
-		val isMax = filter.valueTo == filter.maxValue || valueTo.toInt() >= getDisplayMaxValue(filter)
+		val isMax = filter.valueTo == filter.maxValue || valueTo.toInt() == getDisplayMaxValue(filter)
 
 		val minStr = app.getString(R.string.shared_string_min)
 		val maxStr = app.getString(R.string.shared_string_max)
