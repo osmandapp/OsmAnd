@@ -16,25 +16,30 @@ jobs:
       uses: actions/checkout@v7
       with:
         path: android
+    # Keep release code, native libraries, and routing test fixtures on the same release line.
     - name: checkout OsmAnd-resources
       uses: actions/checkout@v7
       with:
         repository: osmandapp/OsmAnd-resources
+        ref: ${{ github.ref_name == 'r5.5' && '24c675b9385d84722f35a2992cb62d500d102d96' || '' }}
         path: resources
     - name: checkout OsmAnd-core
       uses: actions/checkout@v7
       with:
         repository: osmandapp/OsmAnd-core
+        ref: ${{ github.ref_name == 'r5.5' && '090e7ab0b62856e3c3625606f64e4f720b39a760' || '' }}
         path: core
     - name: checkout OsmAnd-core-legacy
       uses: actions/checkout@v7
       with:
         repository: osmandapp/OsmAnd-core-legacy
+        ref: ${{ github.ref_name == 'r5.5' && '1136ebc1ce72faf280c8b43e220c604b23b4b8ff' || '' }}
         path: core-legacy
     - name: checkout OsmAnd-build
       uses: actions/checkout@v7
       with:
         repository: osmandapp/OsmAnd-build
+        ref: ${{ github.ref_name == 'r5.5' && '54356f2a6d1d07fe67510a25ec7912c0c63b277d' || '' }}
         path: build
     - name: checkout OsmAnd-tools
       uses: actions/checkout@v7
