@@ -351,7 +351,7 @@
                 android:textAppearance="@style/TextAppearance.ListItemTitle" />
 
             <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/progress_label_first_split"
+                android:id="@+id/progress_label_second_split"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="0"
@@ -360,7 +360,7 @@
                 android:textAppearance="@style/TextAppearance.ListItemTitle" />
 
             <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/progress_label_second_split"
+                android:id="@+id/progress_label_first_split"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="0"
