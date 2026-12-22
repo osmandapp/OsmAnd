@@ -1037,7 +1037,7 @@
     <string name="access_direction_haptic_feedback_descr">由振动指示目标点方向。</string>
     <string name="use_osm_live_routing_description">启用导航时由 OsmAnd 实时服务提供的更新。</string>
     <string name="access_no_destination">辅助功能插件：没有设置目的地</string>
-    <string name="map_widget_magnetic_bearing">磁方位</string>
+    <string name="map_widget_magnetic_bearing">磁方位角</string>
     <string name="map_widget_bearing">相对方位</string>
     <string name="access_smart_autoannounce">智能自动播报</string>
     <string name="access_smart_autoannounce_descr">仅在前往目标点的方向发生变化时才进行提醒。</string>
@@ -3335,7 +3335,7 @@
     <string name="bearing_desc">以角度单位显示与目标的绝对或相对方位（180度、360度或毫弧度模式）。</string>
     <string name="coordinates_widget_desc">显示当前地理位置的地理坐标。</string>
     <string name="street_name_widget_desc">街道名称小工具显示带有直线位置箭头的当前街道名称，或带有指示即将转弯的箭头的下一条街道名称。</string>
-    <string name="map_widget_true_bearing">真方位</string>
+    <string name="map_widget_true_bearing">真方位角</string>
     <string name="radius_rules_widget_desc">半径量尺工具显示地图上所选点周围的距离圆。</string>
     <string name="compass_visible_if_map_rotated_desc">北朝上时不显示</string>
     <string name="compass_visible_if_map_rotated">地图旋转后显示</string>

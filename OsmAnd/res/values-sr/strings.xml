@@ -5527,4 +5527,6 @@
     <string name="plan_route_cut_from">Исеци од ове тачке</string>
     <string name="plan_route_cut">Исеци</string>
     <string name="plan_route_cut_hint">Додирните последњу тачку да бисте уклонили</string>
+    <string name="media_export_to_gpx">Извоз у GPX</string>
+    <string name="media_locations_export_empty">Ниједна од изабраних датотека нема локацију.</string>
 </resources>

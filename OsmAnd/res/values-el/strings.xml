@@ -5366,4 +5366,6 @@
     <string name="plan_route_cut_from">Κόψιμο από αυτό το σημείο</string>
     <string name="plan_route_cut">Κόψιμο</string>
     <string name="plan_route_cut_hint">Πατήστε το τελευταίο σημείο για αφαίρεση</string>
+    <string name="media_export_to_gpx">Εξαγωγή σε GPX</string>
+    <string name="media_locations_export_empty">Κανένα από τα επιλεγμένα αρχεία δεν διαθέτει τοποθεσία.</string>
 </resources>

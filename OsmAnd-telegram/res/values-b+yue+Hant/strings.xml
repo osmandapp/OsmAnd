@@ -4,4 +4,5 @@
     <string name="timeline">時間軸</string>
     <string name="km_h">km/h</string>
     <string name="shared_string_sort">排序列表</string>
+    <string name="logcat_buffer_descr">檢查並傳送應用程式的詳細紀錄</string>
 </resources>
