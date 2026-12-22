@@ -3596,7 +3596,7 @@
     <string name="empty_screen_weather_wind_layer">打开以在地图上查看风图层。</string>
     <string name="map_settings_weather_air_pressure">气压</string>
     <string name="weather_precip_inches">英寸</string>
-    <string name="empty_screen_weather_pressure_layer">打开以查看地图上的压力图层。</string>
+    <string name="empty_screen_weather_pressure_layer">打开以查看地图上的气压图层。</string>
     <string name="empty_screen_weather_clouds_layer">打开以查看地图上的云覆盖层。</string>
     <string name="weather_online_cache">在线缓存</string>
     <string name="map_settings_weather_temp">温度</string>
@@ -3607,7 +3607,7 @@
     <string name="shared_string_weather">天气</string>
     <string name="explore_weather_forecast">探索天气预报。</string>
     <string name="shared_string_layers">图层</string>
-    <string name="empty_screen_weather_contours">打开以查看地图上的天气等值线。</string>
+    <string name="empty_screen_weather_contours">打开以查看地图上的气象等值线。</string>
     <string name="empty_screen_weather_precipitation_layer">打开以在地图上查看降水图层。</string>
     <string name="weather_prefs_descr">24小时 x 7天 的预报，每3小时更新</string>
     <string name="empty_screen_weather_temperature_layer">打开以在地图上查看温度图层。</string>
@@ -3728,13 +3728,13 @@
     <string name="offline_weather_forecast_desc">您可下载未来7天的天气预报。</string>
     <string name="weather_wind_knots">节</string>
     <string name="shared_string_do_not_exist">不存在</string>
-    <string name="rendering_attr_weatherCloudContours_name">云等值线</string>
+    <string name="rendering_attr_weatherCloudContours_name">等云量线</string>
     <string name="local_changes_will_be_dismissed">本地更改将被忽略</string>
     <string name="map_widget_sunset_desc">显示下一次日落的时间或距离日落的剩余时间。</string>
     <string name="depth_contour_lines">等深线</string>
     <string name="map_widget_group_sunrise_sunset_desc">这些小部件会显示有关下一次日出和日落的信息。</string>
     <string name="weather_pressure_mmhg">毫米汞柱</string>
-    <string name="rendering_attr_weatherPrecipitationContours_name">降水等值线</string>
+    <string name="rendering_attr_weatherPrecipitationContours_name">等雨线</string>
     <string name="pressure_layer">压力图层</string>
     <string name="weather_pressure_inhg">英寸汞柱</string>
     <string name="ltr_or_rtl_combine_via_space">%1$s %2$s</string>
@@ -3745,7 +3745,7 @@
     <string name="shared_string_memory_kb_desc">%1$s kB</string>
     <string name="mtb_scale">山地自行车难度分级 / MTB scale</string>
     <string name="download_cloud_version">下载云端版本</string>
-    <string name="rendering_attr_weatherWindSpeedContours_name">风速等值线</string>
+    <string name="rendering_attr_weatherWindSpeedContours_name">等风速线</string>
     <string name="open_weather_action_description">允许您打开包含详细天气信息的屏幕。</string>
     <string name="navigate_point_format_utm">通用横轴墨卡托投影（UTM）标准</string>
     <string name="cloud_all_changes_uploaded_descr">在此设备上所做的所有更改都会与OsmAnd Cloud同步。</string>

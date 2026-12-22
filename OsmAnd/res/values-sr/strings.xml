@@ -5529,4 +5529,6 @@
     <string name="plan_route_cut_hint">Додирните последњу тачку да бисте уклонили</string>
     <string name="media_export_to_gpx">Извоз у GPX</string>
     <string name="media_locations_export_empty">Ниједна од изабраних датотека нема локацију.</string>
+    <string name="delete_cache">Обриши кеш</string>
+    <string name="delete_weather_cache_warning">Ово ће такође избрисати све ванмрежне прогнозе из %1$s.</string>
 </resources>

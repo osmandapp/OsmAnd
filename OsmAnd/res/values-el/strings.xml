@@ -5368,4 +5368,6 @@
     <string name="plan_route_cut_hint">Πατήστε το τελευταίο σημείο για αφαίρεση</string>
     <string name="media_export_to_gpx">Εξαγωγή σε GPX</string>
     <string name="media_locations_export_empty">Κανένα από τα επιλεγμένα αρχεία δεν διαθέτει τοποθεσία.</string>
+    <string name="delete_cache">Διαγραφή κρυφής μνήμης</string>
+    <string name="delete_weather_cache_warning">Αυτό θα διαγράψει επίσης οποιεσδήποτε προγνώσεις εκτός σύνδεσης από %1$s.</string>
 </resources>

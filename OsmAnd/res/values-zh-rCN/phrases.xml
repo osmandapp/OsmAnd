@@ -75,7 +75,7 @@
     <string name="poi_club">俱乐部</string>
     <string name="poi_sustenance">食物</string>
     <string name="poi_cafe_and_restaurant">咖啡馆和餐厅</string>
-    <string name="poi_service">服务</string>
+    <string name="poi_service">生活服务</string>
     <string name="poi_water_supply_type">供水类型</string>
     <string name="poi_bicycle_parking_type">类型</string>
     <string name="poi_archaeological_site_type">类型</string>
@@ -1070,7 +1070,7 @@
     <string name="poi_bed">床上用品店</string>
     <string name="poi_camera">相机和镜头;相机店</string>
     <string name="poi_clothes_children">儿童服饰</string>
-    <string name="poi_craft">手工艺</string>
+    <string name="poi_craft">技工及车间</string>
     <string name="poi_seamark">航海</string>
     <string name="poi_palaeontological_site">古生物遗址</string>
     <string name="poi_cheese">奶酪店</string>

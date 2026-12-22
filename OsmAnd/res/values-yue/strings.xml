@@ -1014,9 +1014,9 @@
     <string name="shared_string_purchased_on">購買於</string>
     <string name="shared_string_open">開啟</string>
     <string name="open_weather_action_description">讓您可以開啟有詳細天氣資訊的畫面。</string>
-    <string name="rendering_attr_weatherCloudContours_name">雲層等值線</string>
-    <string name="rendering_attr_weatherPrecipitationContours_name">降水等值線</string>
-    <string name="rendering_attr_weatherWindSpeedContours_name">風速等值線</string>
+    <string name="rendering_attr_weatherCloudContours_name">等雲量線</string>
+    <string name="rendering_attr_weatherPrecipitationContours_name">等雨量線</string>
+    <string name="rendering_attr_weatherWindSpeedContours_name">等風速線</string>
     <string name="mtb_scale">山地單車路況等級</string>
     <string name="mtb_imba">國際山地車協會</string>
     <string name="mtb_imba_full">國際山地車協會</string>
@@ -1059,8 +1059,8 @@
     <string name="explore_weather_forecast">探索天氣預報。</string>
     <string name="shared_string_contours">等值線</string>
     <string name="shared_string_layers">圖層</string>
-    <string name="empty_screen_weather_contours">開啟以在地圖上檢視天氣等值線。</string>
-    <string name="empty_screen_weather_pressure_layer">開啟以在地圖上檢視壓力圖層。</string>
+    <string name="empty_screen_weather_contours">開啟以在地圖上檢視氣象等值線。</string>
+    <string name="empty_screen_weather_pressure_layer">開啟以在地圖上檢視氣壓圖層。</string>
     <string name="empty_screen_weather_clouds_layer">開啟以在地圖上檢視雲覆蓋層。</string>
     <string name="empty_screen_weather_wind_layer">開啟以在地圖上檢視風圖層。</string>
     <string name="empty_screen_weather_precipitation_layer">開啟以在地圖上檢視降水圖層。</string>
@@ -3415,7 +3415,7 @@
     <string name="welcome_header">歡迎</string>
     <string name="current_route">目前的路線</string>
     <string name="osm_changes_added_to_local_edits">OSM 變更已加入本機編輯設定</string>
-    <string name="delay_to_start_navigation">指引後開始路線建議…</string>
+    <string name="delay_to_start_navigation">延遲啓動導航…</string>
     <string name="shared_string_go">開始</string>
     <string name="osmand_parking_overdue">已逾期</string>
     <string name="action_create">建立快速動作</string>
@@ -3584,7 +3584,7 @@
     <string name="impassable_road">避開的道路…</string>
     <string name="rendering_attr_trainLightrailRoutes_name">火車路線</string>
     <string name="rendering_attr_tramRoutes_name">有軌電車路線</string>
-    <string name="rendering_attr_shareTaxiRoutes_name">分享的士路線</string>
+    <string name="rendering_attr_shareTaxiRoutes_name">共乘的士路線</string>
     <string name="rendering_attr_trolleybusRoutes_name">無軌電車路線</string>
     <string name="rendering_attr_busRoutes_name">巴士路線</string>
     <string name="rendering_category_hide">隱藏細節</string>
