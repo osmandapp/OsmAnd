@@ -1,5 +1,6 @@
 package net.osmand.plus.auto.screens
 
+import android.graphics.PointF
 import androidx.car.app.CarContext
 import androidx.car.app.HostException
 import androidx.car.app.Screen
@@ -104,6 +105,16 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		app.osmandMap.mapActions.startNavigation()
 		val session = app.carNavigationSession
 		session?.startNavigationScreen()
+	}
+
+	protected fun openMapObjects(x: Float, y: Float) {
+		val mapView = app.carNavigationSession?.navigationCarSurface?.mapView ?: return
+		val mapObjects = CarMapObject.collect(app, mapView, PointF(x, y))
+		if (mapObjects.size == 1) {
+			screenManager.push(MapObjectMenuScreen(carContext, mapObjects[0]))
+		} else if (mapObjects.size > 1) {
+			screenManager.push(MapObjectsScreen(carContext, mapObjects))
+		}
 	}
 
 	protected fun createSearchAction() = Action.Builder()
