@@ -58,6 +58,7 @@ public class SpatialSearchToken {
 	
 	boolean incomplete;
 	private final boolean shortIncomplete;
+	private final String hanFragmentKey;
 	String originalWord;
 	String word;
 	String wordAligned;
@@ -114,6 +115,8 @@ public class SpatialSearchToken {
 		}
 		this.wordNoDot = noDot;
 		boolean hanPrefix = incomplete && SearchAlgorithms.isHanSearchPrefix(noDot);
+		hanFragmentKey = hanPrefix && noDot.codePointCount(0, noDot.length()) >= 4
+				? noDot.substring(0, noDot.offsetByCodePoints(0, 2)) : null;
 		shortIncomplete = incomplete && word.length() <= MIN_CHAR_INCOMPLETE + 1 && !hanPrefix;
 		// . already in collator w.endsWith(DOT_INCOMPLETE_STRING)
 		collatorMain = new CollatorStringMatcher(wordAligned, StringMatcherMode.CHECK_EQUALS_FROM_SPACE);
@@ -225,9 +228,17 @@ public class SpatialSearchToken {
 
 	private NameIndexReaderMatcher getPrefixMatcher(SpatialSearchStats stats, LocaleRules lf) {
 		return new NameIndexReaderMatcher(broad ? wordNoDot : word) {
+			@Override
+			public boolean readUnmatchedSubtable(String key) {
+				return !broad && hanFragmentKey != null && SearchAlgorithms.isHanWord(key);
+			}
 			
 			@Override
 			public boolean matchKey(String key) {
+				if (!broad && hanFragmentKey != null && lf.prefixMatch == null && SearchAlgorithms.isHanWord(key)) {
+					// Most Han keys cannot match. Avoid collating or caching every key in those branches.
+					return wordNoDot.startsWith(key) || matchesHanIndexFragment(key);
+				}
 				stats.sub1PartMatchTime.start();
 				if (categoryMatchMode) {
 					boolean ret = word.startsWith(key);
@@ -249,7 +260,7 @@ public class SpatialSearchToken {
 				
 				String alignedKey = SearchAlgorithms.alignChars(key);
 				// could be empty after align so match = true! ("''" -> "")
-				boolean matched = matchAlignedKey(alignedKey);
+				boolean matched = matchesHanIndexFragment(alignedKey) || matchAlignedKey(alignedKey);
 				if (!matched && mainNumber > 0) {
 					// 4th - key, "4" token
 					matched = Algorithms.extractFirstIntegerNumber(key) == mainNumber;
@@ -272,6 +283,19 @@ public class SpatialSearchToken {
 				return matched;
 			}
 		};
+	}
+
+	private boolean matchesHanIndexFragment(String key) {
+		if (broad || hanFragmentKey == null) {
+			return false;
+		}
+		// The rest of a name can be stored outside this key. Check the full query after decoding it.
+		for (int i = key.indexOf(hanFragmentKey); i >= 0; i = key.indexOf(hanFragmentKey, i + 1)) {
+			if (wordNoDot.regionMatches(0, key, i, Math.min(wordNoDot.length(), key.length() - i))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	
@@ -439,7 +463,7 @@ public class SpatialSearchToken {
 			}
 			CollatorStringMatcher nameMatcher = isOnlyFullMatch() && noDotCollatorMain != null
 					? noDotCollatorMain : collatorMain;
-			if (nameMatcher.matches(name)) {
+			if ((!broad && hanFragmentKey != null && name.contains(wordNoDot)) || nameMatcher.matches(name)) {
 				res = true;
 				return res;
 			}

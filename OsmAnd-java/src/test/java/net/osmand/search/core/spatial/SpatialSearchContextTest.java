@@ -23,6 +23,26 @@ import net.osmand.util.SearchAlgorithms;
 public class SpatialSearchContextTest {
 
 	@Test
+	public void testHanPrefixAndNameFragment() {
+		SpatialTextSearch search = new SpatialTextSearch();
+		SpatialSearchContext context = new SpatialSearchContext(SpatialTextSearchSettings.defaultSettings(),
+				Collections.emptyList(), null, new LatLon(0, 0));
+		String place = "国创光谷上城";
+		for (String query : new String[] {"国创", "国创光谷", "光谷上城"}) {
+			SpatialSearchToken token = search.splitWords(context, query + " ").get(0);
+			Assert.assertTrue(query, token.getPrefixMatcher(context.stats).matchKey("国创光谷"));
+			Assert.assertTrue(query, token.matchName(place, null, "", SpatialSearchToken.POI_TYPE));
+		}
+
+		SpatialSearchToken fragment = search.splitWords(context, "光谷上城").get(0);
+		NameIndexReader.NameIndexReaderMatcher matcher = fragment.getPrefixMatcher(context.stats);
+		Assert.assertFalse(matcher.matchKey("国创"));
+		Assert.assertTrue(matcher.readUnmatchedSubtable("国创"));
+		Assert.assertFalse(matcher.readUnmatchedSubtable("ab"));
+		Assert.assertFalse(fragment.matchName("国创光谷下城", null, "", SpatialSearchToken.POI_TYPE));
+	}
+
+	@Test
 	public void testStreetParentCityReferenceFileWithoutCachedCity() throws IOException {
 		City city = new City(City.CityType.CITY);
 		city.setName("Kyiv");

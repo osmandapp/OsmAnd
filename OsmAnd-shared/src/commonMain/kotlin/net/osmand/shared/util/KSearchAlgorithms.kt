@@ -429,8 +429,14 @@ object KSearchAlgorithms {
 	}
 
 	internal fun isHanSearchPrefix(token: String): Boolean {
+		return countCodePoints(token) >= 2 && isHanWord(token)
+	}
+
+	internal fun hanFragmentKey(token: String): String? =
+		if (countCodePoints(token) >= 4) token.substring(0, offsetByCodePoints(token, 2)) else null
+
+	internal fun isHanWord(token: String): Boolean {
 		var index = 0
-		var count = 0
 		while (index < token.length) {
 			val cp = codePointAt(token, index)
 			// Han ideographs and their iteration marks.
@@ -440,9 +446,8 @@ object KSearchAlgorithms {
 				return false
 			}
 			index += charCount(cp)
-			count++
 		}
-		return count >= 2
+		return index > 0
 	}
 
 	private fun charCount(codePoint: Int): Int = if (codePoint > 0xFFFF) 2 else 1

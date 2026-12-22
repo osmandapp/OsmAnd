@@ -55,6 +55,7 @@ class SpatialSearchToken(
 
 	internal var incomplete = false
 	private val shortIncomplete: Boolean
+	private val hanFragmentKey: String?
 	internal var originalWord: String = original
 	internal var word: String = ow
 	internal var wordAligned: String
@@ -104,6 +105,7 @@ class SpatialSearchToken(
 		}
 		this.wordNoDot = noDot
 		val hanPrefix = incomplete && KSearchAlgorithms.isHanSearchPrefix(noDot)
+		hanFragmentKey = if (hanPrefix) KSearchAlgorithms.hanFragmentKey(noDot) else null
 		shortIncomplete = incomplete && word.length <= MIN_CHAR_INCOMPLETE + 1 && !hanPrefix
 		// . already in collator w.endsWith(DOT_INCOMPLETE_STRING)
 		collatorMain = KCollatorStringMatcher(wordAligned, KStringMatcherMode.CHECK_EQUALS_FROM_SPACE)
@@ -196,8 +198,14 @@ class SpatialSearchToken(
 
 	private fun getPrefixMatcher(stats: SpatialSearchStats, lf: LocaleRules): NameIndexReaderMatcher {
 		return object : NameIndexReaderMatcher(if (broad) wordNoDot else word) {
+			override fun readUnmatchedSubtable(key: String): Boolean =
+				!broad && hanFragmentKey != null && KSearchAlgorithms.isHanWord(key)
 
 			override fun matchKey(key: String): Boolean {
+				if (!broad && hanFragmentKey != null && lf.prefixMatch == null && KSearchAlgorithms.isHanWord(key)) {
+					// Most Han keys cannot match. Avoid collating or caching every key in those branches.
+					return wordNoDot.startsWith(key) || matchesHanIndexFragment(key)
+				}
 				stats.sub1PartMatchTime.start()
 				if (categoryMatchMode) {
 					val ret = word.startsWith(key)
@@ -219,7 +227,7 @@ class SpatialSearchToken(
 
 				val alignedKey = KSearchAlgorithms.alignChars(key)
 				// could be empty after align so match = true! ("''" -> "")
-				var matched = matchAlignedKey(alignedKey)
+				var matched = matchesHanIndexFragment(alignedKey) || matchAlignedKey(alignedKey)
 				if (!matched && mainNumber > 0) {
 					// 4th - key, "4" token
 					matched = KAlgorithms.extractFirstIntegerNumber(key) == mainNumber
@@ -242,6 +250,20 @@ class SpatialSearchToken(
 				return matched
 			}
 		}
+	}
+
+	private fun matchesHanIndexFragment(key: String): Boolean {
+		val fragment = hanFragmentKey ?: return false
+		if (broad) return false
+		// The rest of a name can be stored outside this key. Check the full query after decoding it.
+		var i = key.indexOf(fragment)
+		while (i >= 0) {
+			if (wordNoDot.regionMatches(0, key, i, minOf(wordNoDot.length, key.length - i))) {
+				return true
+			}
+			i = key.indexOf(fragment, i + 1)
+		}
+		return false
 	}
 
 	internal fun getAtomToken(atom: NameIndexAtom): NameIndexAtom? = index[atom.id]
@@ -398,7 +420,7 @@ class SpatialSearchToken(
 				}
 			}
 			val nameMatcher = if (isOnlyFullMatch()) noDotCollatorMain ?: collatorMain else collatorMain
-			if (nameMatcher.matches(name)) {
+			if ((!broad && hanFragmentKey != null && name.contains(wordNoDot)) || nameMatcher.matches(name)) {
 				res = true
 				return res
 			}

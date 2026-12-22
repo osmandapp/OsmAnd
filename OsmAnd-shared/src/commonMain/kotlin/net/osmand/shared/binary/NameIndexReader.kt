@@ -71,6 +71,9 @@ class NameIndexReader private constructor(
 			return matchAlignedKey(alignedKey)
 		}
 
+		/** A child key can match even when its parent key does not. */
+		internal open fun readUnmatchedSubtable(key: String): Boolean = false
+
 		protected open fun matchAlignedKey(alignedKey: String): Boolean {
 			val key = PreparedName(alignedKey)
 			val startsWith = KStringMatcherMode.CHECK_ONLY_STARTS_WITH
@@ -198,6 +201,9 @@ class NameIndexReader private constructor(
 		val query = query ?: return true
 		return query.matchKey(key)
 	}
+
+	internal fun readUnmatchedSubtable(key: String?): Boolean =
+		key != null && query?.matcher?.readUnmatchedSubtable(key) == true
 
 	fun putKey(key: String?, value: Int, prefix: String?) {
 		val shift = tablePointer + value

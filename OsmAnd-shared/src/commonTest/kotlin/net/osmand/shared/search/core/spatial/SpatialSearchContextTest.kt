@@ -31,6 +31,33 @@ import kotlin.test.assertTrue
 class SpatialSearchContextTest {
 
 	@Test
+	fun testHanPrefixAndNameFragment() {
+		val rulesDir = SpatialSearchQueryRulesTest.rulesDir()
+		try {
+			val search = SpatialTextSearch(rulesDir.toString())
+			val types = MapPoiTypes(RoutingTestFixtures.resource("poi_types.xml"))
+			val context = SpatialSearchContext(
+				SpatialTextSearchSettings.defaultSettings(), emptyList(), SpatialPoiSearch(types), KLatLon(0.0, 0.0)
+			)
+			val place = "国创光谷上城"
+			for (query in listOf("国创", "国创光谷", "光谷上城")) {
+				val token = search.splitWords(context, "$query ").single()
+				assertTrue(token.getPrefixMatcher(context.stats).matchKey("国创光谷"), query)
+				assertTrue(token.matchName(place, null, "", SpatialSearchToken.POI_TYPE), query)
+			}
+
+			val fragment = search.splitWords(context, "光谷上城").single()
+			val matcher = fragment.getPrefixMatcher(context.stats)
+			assertFalse(matcher.matchKey("国创"))
+			assertTrue(matcher.readUnmatchedSubtable("国创"))
+			assertFalse(matcher.readUnmatchedSubtable("ab"))
+			assertFalse(fragment.matchName("国创光谷下城", null, "", SpatialSearchToken.POI_TYPE))
+		} finally {
+			FileSystem.SYSTEM.deleteRecursively(rulesDir)
+		}
+	}
+
+	@Test
 	fun testStreetParentCityReferenceFileWithoutCachedCity() {
 		val reader = BinaryMapIndexReader(RoutingTestFixtures.resource("Turn_lanes_test.obf"))
 		val rulesDir = SpatialSearchQueryRulesTest.rulesDir()

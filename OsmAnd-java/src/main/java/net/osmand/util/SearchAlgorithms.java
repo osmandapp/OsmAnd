@@ -126,9 +126,21 @@ public class SearchAlgorithms {
     }
 
     public static boolean isHanSearchPrefix(String token) {
-        return token.codePointCount(0, token.length()) >= 2
-                && token.codePoints().allMatch(c -> Character.isLetter(c)
-                        && Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN);
+        return token.codePointCount(0, token.length()) >= 2 && isHanWord(token);
+    }
+
+    public static boolean isHanWord(String token) {
+        if (token.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < token.length();) {
+            int cp = token.codePointAt(i);
+            if (!Character.isLetter(cp) || Character.UnicodeScript.of(cp) != Character.UnicodeScript.HAN) {
+                return false;
+            }
+            i += Character.charCount(cp);
+        }
+        return true;
     }
 
     /**
