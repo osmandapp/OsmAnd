@@ -24,6 +24,7 @@ import net.osmand.plus.OsmAndTaskManager
 import net.osmand.plus.R
 import net.osmand.plus.auto.TripUtils
 import net.osmand.plus.search.history.HistoryEntry
+import net.osmand.plus.settings.enums.HistorySource
 import net.osmand.plus.search.QuickSearchHelper.SearchHistoryAPI
 import net.osmand.plus.search.listitems.QuickSearchListItem
 import net.osmand.plus.track.data.GPXInfo
@@ -99,7 +100,7 @@ class HistoryScreen(
     }
 
 	private fun prepareHistoryItems() {
-		val entries = historyEntries ?: app.searchHistoryHelper.getHistoryEntries(true).also { historyEntries = it }
+		val entries = historyEntries ?: loadHistoryEntries().also { historyEntries = it }
 		val items = ArrayList<QuickSearchListItem>()
 		for (result in pages.getPage(entries, contentLimit)) {
 			val searchResult =
@@ -127,6 +128,22 @@ class HistoryScreen(
 			items.add(listItem)
 		}
 		searchItems = items
+	}
+
+	private fun loadHistoryEntries(): List<HistoryEntry> {
+		val entries = ArrayList(app.searchHistoryHelper.getHistoryEntries(true))
+		for (marker in ArrayList(app.mapMarkersHelper.mapMarkers)) {
+			val exists = entries.any {
+				!it.name.isGpxFile && MapUtils.areLatLonEqual(it.lat, it.lon, marker.latitude, marker.longitude)
+			}
+			if (!exists) {
+				val entry = HistoryEntry(
+					marker.latitude, marker.longitude, marker.getPointDescription(app), HistorySource.SEARCH)
+				entry.lastAccessTime = marker.creationDate
+				entries.add(entry)
+			}
+		}
+		return entries.sortedByDescending { it.lastAccessTime }
 	}
 
 	private fun updateSearchResult(searchResult: SearchResult, dataItem: GpxDataItem) {
