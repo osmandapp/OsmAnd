@@ -80,6 +80,8 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	//OpenGl
 	private FavoritesTileProvider favoritesMapLayerProvider;
 
+	private PointCirclesDrawer circlesDrawer;
+
 	public FavouritesLayer(@NonNull Context ctx) {
 		super(ctx);
 	}
@@ -88,6 +90,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	public void initLayer(@NonNull OsmandMapTileView view) {
 		super.initLayer(view);
 
+		circlesDrawer = new PointCirclesDrawer(view.getDensity());
 		settings = view.getApplication().getSettings();
 		favouritesHelper = view.getApplication().getFavoritesHelper();
 		mapMarkersHelper = view.getApplication().getMapMarkersHelper();
@@ -158,6 +161,8 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 					float iconSize = getIconSize(view.getApplication());
 					QuadTree<QuadRect> boundIntersections = initBoundIntersections(tileBox);
 
+					drawCircles(canvas, tileBox);
+
 					// request to load
 					QuadRect latLonBounds = tileBox.getLatLonBounds();
 					List<LatLon> fullObjectsLatLon = new ArrayList<>();
@@ -180,6 +185,37 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 			}
 		}
 		mapActivityInvalidated = false;
+	}
+
+	private void drawCircles(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox) {
+		circlesDrawer.clear(null);
+		collectCircles();
+		circlesDrawer.draw(canvas, tileBox);
+	}
+
+	private void collectCircles() {
+		if (customObjectsDelegate != null) {
+			collectCircles(customObjectsDelegate.getMapObjects(), false);
+		} else if (settings.SHOW_FAVORITES.get() && favouritesHelper.isFavoritesLoaded()) {
+			for (FavoriteGroup group : getFavoriteGroups()) {
+				collectCircles(new ArrayList<>(group.getPoints()), isSynced(group));
+			}
+		}
+	}
+
+	private void collectCircles(@NonNull List<FavouritePoint> points, boolean synced) {
+		for (FavouritePoint point : points) {
+			if (point.getCircle().isVisible() && isPointVisibleOnMap(point) && point != contextMenuLayer.getMoveableObject()) {
+				if (isSyncedPoint(point, synced)) {
+					MapMarker marker = mapMarkersHelper.getMapMarker(point);
+					if (marker == null || marker.history) {
+						continue;
+					}
+				}
+				circlesDrawer.add(point.getLatitude(), point.getLongitude(), point.getCircle(),
+						favouritesHelper.getColorWithCategory(point, defaultColor));
+			}
+		}
 	}
 
 	private void drawPoints(List<FavouritePoint> pointsToDraw, QuadRect latLonBounds, boolean synced, RotatedTileBox tileBox,
@@ -332,6 +368,8 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		if (favoritesMapLayerProvider != null) {
 			favoritesMapLayerProvider.drawSymbols(mapRenderer);
 		}
+		collectCircles();
+		circlesDrawer.draw(mapRenderer, getPointsOrder());
 	}
 
 	/**
@@ -381,6 +419,9 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 
 	public void clearFavorites() {
 		MapRendererView mapRenderer = getMapRenderer();
+		if (mapRenderer != null) {
+			circlesDrawer.clear(mapRenderer);
+		}
 		if (mapRenderer == null || favoritesMapLayerProvider == null) {
 			return;
 		}

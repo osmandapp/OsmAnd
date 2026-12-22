@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:id="@+id/circle_row"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:foreground="?android:attr/selectableItemBackground"
+	android:gravity="center_vertical"
+	android:minHeight="@dimen/bottom_sheet_list_item_height"
+	android:orientation="horizontal"
+	android:paddingStart="@dimen/content_padding"
+	android:paddingEnd="@dimen/content_padding">
+
+	<net.osmand.plus.widgets.TextViewEx
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:text="@string/point_circle"
+		android:textColor="?android:textColorPrimary"
+		android:textSize="@dimen/default_list_text_size" />
+
+	<ImageView
+		android:id="@+id/circle_icon"
+		android:layout_width="@dimen/standard_icon_size"
+		android:layout_height="@dimen/standard_icon_size"
+		android:layout_marginStart="@dimen/content_padding"
+		android:importantForAccessibility="no" />
+
+	<net.osmand.plus.widgets.TextViewEx
+		android:id="@+id/circle_value"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="@dimen/content_padding_half"
+		android:textColor="?android:textColorSecondary"
+		android:textSize="@dimen/default_list_text_size"
+		tools:text="500 m" />
+
+</LinearLayout>

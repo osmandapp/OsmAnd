@@ -1,5 +1,6 @@
 package net.osmand.plus.mapcontextmenu.editors;
 
+import net.osmand.shared.gpx.primitives.PointCircle;
 import static net.osmand.data.FavouritePoint.DEFAULT_BACKGROUND_TYPE;
 import static net.osmand.data.FavouritePoint.DEFAULT_UI_ICON_ID;
 import static net.osmand.plus.configmap.tracks.appearance.favorite.FavoriteAppearanceController.PROCESS_ID;
@@ -65,6 +66,9 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 	private int color;
 	private String iconName;
 	private BackgroundType backgroundType = DEFAULT_BACKGROUND_TYPE;
+	@Nullable
+	private PointCircle selectedCircle;
+	private PointCircleRow circleRow;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -122,6 +126,13 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 			public BackgroundType getOriginalShape() {
 				return backgroundType;
 			}
+
+			@Override
+			public void onColorChanged() {
+				if (circleRow != null) {
+					circleRow.updateView();
+				}
+			}
 		}));
 
 		controller = (FavoriteAppearanceController) dialogManager.findController(PROCESS_ID);
@@ -151,6 +162,22 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 		setupCard(activity, cardContainer, controller.getColorCardController());
 		setupCard(activity, cardContainer, controller.getIconController().getCardController());
 		setupCard(activity, cardContainer, controller.getShapesController());
+
+		inflate(R.layout.list_item_divider, cardContainer, true);
+		View circleView = inflate(R.layout.point_circle_row, cardContainer, false);
+		AndroidUtils.setBackgroundColor(app, circleView, ColorUtilities.getListBgColorId(nightMode));
+		cardContainer.addView(circleView);
+		PointCircle circle = selectedCircle != null ? selectedCircle : favoriteGroup.getCircle();
+		circleRow = new PointCircleRow(this, circleView, circle, this::getCircleColor, selected -> {
+			selectedCircle = selected;
+			return kotlin.Unit.INSTANCE;
+		});
+	}
+
+	@ColorInt
+	private int getCircleColor() {
+		Integer selectedColor = controller.getColor();
+		return selectedColor != null ? selectedColor : color;
 	}
 
 	private void setupCard(@NonNull FragmentActivity activity, @NonNull ViewGroup cardContainer, @NonNull IMultiStateCardController controller) {
@@ -242,6 +269,9 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 			if (controller.getShape() != null && controller.getShape() != backgroundType) {
 				hasChanges = true;
 			}
+			if (selectedCircle != null && !selectedCircle.equals(favoriteGroup.getCircle())) {
+				hasChanges = true;
+			}
 		}
 
 		if (hasChanges) {
@@ -273,6 +303,10 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 			}
 			if (controller.getShape() != null) {
 				favouritesHelper.updateGroupBackgroundType(favoriteGroup, controller.getShape(), saveOption, false);
+			}
+
+			if (selectedCircle != null) {
+				favouritesHelper.updateGroupCircle(favoriteGroup, selectedCircle, saveOption);
 			}
 
 			favouritesHelper.saveSelectedGroupsIntoFile(Collections.singletonList(favoriteGroup), true);

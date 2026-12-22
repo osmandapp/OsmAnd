@@ -15,6 +15,7 @@ import net.osmand.shared.gpx.GpxFile.Companion.XML_COLON
 import net.osmand.shared.gpx.GpxFormatter.formatDecimal
 import net.osmand.shared.gpx.GpxFormatter.formatLatLon
 import net.osmand.shared.gpx.GpxTrackAnalysis.TrackPointsAnalyser
+import net.osmand.shared.gpx.primitives.PointCircle
 import net.osmand.shared.gpx.primitives.Author
 import net.osmand.shared.gpx.primitives.Bounds
 import net.osmand.shared.gpx.primitives.Copyright
@@ -60,6 +61,8 @@ object GpxUtilities {
 	const val ADDRESS_EXTENSION = "address"
 	const val HIDDEN_EXTENSION = "hidden"
 	const val PINNED_EXTENSION = "pinned"
+	const val RADIUS_EXTENSION = "radius"
+	const val RADIUS_FILL_EXTENSION = "radius_fill"
 	const val POINT_TYPE_EXTENSION = "point_type"
 
 	const val SHOW_ARROWS_EXTENSION = "show_arrows"
@@ -356,6 +359,7 @@ object GpxUtilities {
 		var color: Int = 0
 		var hidden = false
 		var pinned: Boolean? = null
+		var circle: PointCircle = PointCircle.NONE
 
 		constructor(name: String, iconName: String?, backgroundType: String?, color: Int) : this(
 			name
@@ -389,6 +393,7 @@ object GpxUtilities {
 			iconName = point.getIconName()
 			backgroundType = point.getBackgroundType()
 			hidden = point.isHidden()
+			circle = point.getCircle()
 		}
 
 		fun isHidden(): Boolean {
@@ -400,7 +405,7 @@ object GpxUtilities {
 		}
 
 		override fun hashCode(): Int {
-			return hash(name, iconName, backgroundType, color, points, hidden, pinned)
+			return hash(name, iconName, backgroundType, color, points, hidden, pinned, circle)
 		}
 
 		override fun equals(other: Any?): Boolean {
@@ -412,6 +417,7 @@ object GpxUtilities {
 					name == other.name &&
 					iconName == other.iconName &&
 					backgroundType == other.backgroundType &&
+					circle == other.circle &&
 					points == other.points
 		}
 
@@ -432,6 +438,15 @@ object GpxUtilities {
 			}
 			if (pinned != null) {
 				bundle.putBoolean(PINNED_EXTENSION, isPinned() == true)
+			}
+			if (circle.isVisible()) {
+				bundle.putString(RADIUS_EXTENSION, circle.radius.toString())
+				if (circle.isDashed()) {
+					bundle.putString(LINE_STYLE_EXTENSION, circle.lineStyle.typeName)
+				}
+				if (circle.filled) {
+					bundle.putString(RADIUS_FILL_EXTENSION, "true")
+				}
 			}
 			return bundle
 		}
@@ -454,6 +469,9 @@ object GpxUtilities {
 				category.backgroundType = parser.getAttributeValue("", BACKGROUND_TYPE_EXTENSION)
 				category.hidden = parser.getAttributeValue("", HIDDEN_EXTENSION).toBoolean()
 				category.pinned = parser.getAttributeValue("", PINNED_EXTENSION)?.toBoolean()
+				category.circle = PointCircle.create(parser.getAttributeValue("", RADIUS_EXTENSION)?.toDoubleOrNull(),
+					parser.getAttributeValue("", LINE_STYLE_EXTENSION),
+					parser.getAttributeValue("", RADIUS_FILL_EXTENSION).toBoolean())
 				return category
 			}
 		}

@@ -118,6 +118,8 @@
 
                         </LinearLayout>
 
+                        <include layout="@layout/point_circle_row" />
+
                     </LinearLayout>
 
                     <View

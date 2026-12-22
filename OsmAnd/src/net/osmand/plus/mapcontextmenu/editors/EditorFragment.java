@@ -1,5 +1,6 @@
 package net.osmand.plus.mapcontextmenu.editors;
 
+import net.osmand.shared.gpx.primitives.PointCircle;
 import static net.osmand.data.FavouritePoint.DEFAULT_BACKGROUND_TYPE;
 import static net.osmand.data.FavouritePoint.DEFAULT_UI_ICON_ID;
 import static net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME;
@@ -74,6 +75,9 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	private static final String COLOR_KEY = "editor_color";
 	private static final String ICON_NAME_KEY = "editor_icon_name";
 	private static final String BACKGROUND_TYPE_KEY = "editor_background_type";
+	private static final String RADIUS_KEY = "editor_circle_radius";
+	private static final String CIRCLE_STYLE_KEY = "editor_circle_style";
+	private static final String CIRCLE_FILL_KEY = "editor_circle_fill";
 
 	protected ShapesCard shapesCard;
 	@Nullable
@@ -89,6 +93,9 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 	private boolean selectingIconInPalette;
 	private String iconName = DEFAULT_ICON_NAME;
 	private BackgroundType backgroundType = DEFAULT_BACKGROUND_TYPE;
+	private PointCircle circle = PointCircle.Companion.getNONE();
+	@Nullable
+	private PointCircleRow circleRow;
 	private EditorColorController colorController;
 	private EditorIconController iconController;
 
@@ -138,6 +145,18 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		this.backgroundType = backgroundType;
 	}
 
+	@NonNull
+	public PointCircle getCircle() {
+		return circle;
+	}
+
+	public void setCircle(@NonNull PointCircle circle) {
+		this.circle = circle;
+		if (circleRow != null) {
+			circleRow.setCircle(circle);
+		}
+	}
+
 	@Override
 	protected boolean isUsedOnMap() {
 		return true;
@@ -166,6 +185,9 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		manualChanges.saveState(outState);
 		outState.putString(ICON_NAME_KEY, iconName);
 		outState.putString(BACKGROUND_TYPE_KEY, backgroundType.getTypeName());
+		outState.putDouble(RADIUS_KEY, circle.getRadius());
+		outState.putString(CIRCLE_STYLE_KEY, circle.getLineStyle().getTypeName());
+		outState.putBoolean(CIRCLE_FILL_KEY, circle.getFilled());
 	}
 
 	/**
@@ -178,6 +200,8 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 			manualChanges.restoreState(savedInstanceState);
 			setIconName(savedInstanceState.getString(ICON_NAME_KEY));
 			setBackgroundType(savedInstanceState.getString(BACKGROUND_TYPE_KEY, DEFAULT_BACKGROUND_TYPE.getTypeName()));
+			setCircle(PointCircle.Companion.create(savedInstanceState.getDouble(RADIUS_KEY),
+					savedInstanceState.getString(CIRCLE_STYLE_KEY), savedInstanceState.getBoolean(CIRCLE_FILL_KEY)));
 		}
 	}
 
@@ -203,6 +227,7 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		createIconSelector();
 		createColorSelector();
 		createShapeSelector();
+		createCircleSelector();
 		createMediaSelector();
 		updateContent();
 
@@ -378,6 +403,14 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		}
 	}
 
+	private void createCircleSelector() {
+		circleRow = new PointCircleRow(this, view.findViewById(R.id.circle_row), circle, this::getColor, selected -> {
+			circle = selected;
+			manualChanges.onCircleChanged();
+			return kotlin.Unit.INSTANCE;
+		});
+	}
+
 	private void createMediaSelector() {
 		View mediaSection = view.findViewById(R.id.media_card_section);
 		MapActivity mapActivity = getMapActivity();
@@ -510,6 +543,9 @@ public abstract class EditorFragment extends BaseFullScreenFragment
 		getIconController().updateAccentColor(color);
 		shapesCard.updateSelectedShape(color, backgroundType);
 		updateSelectedShapeText();
+		if (circleRow != null) {
+			circleRow.updateView();
+		}
 	}
 
 	protected void updateSelectedShapeText() {

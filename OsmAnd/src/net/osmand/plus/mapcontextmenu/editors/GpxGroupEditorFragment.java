@@ -67,6 +67,7 @@ public class GpxGroupEditorFragment extends GroupEditorFragment {
 	@Override
 	public void addNewGroup() {
 		pointsGroup = new PointsGroup(groupName, getIconName(), getBackgroundType().getTypeName(), getColor());
+		pointsGroup.setCircle(getCircle());
 	}
 
 	@Override
@@ -76,10 +77,12 @@ public class GpxGroupEditorFragment extends GroupEditorFragment {
 			UpdateGpxListener listener = getUpdateGpxListener(mapActivity);
 			String backgroundType = getBackgroundType().getTypeName();
 			PointsGroup newGroup = new PointsGroup(groupName, getIconName(), backgroundType, getColor(), isHidden(), pointsGroup.isPinned());
+			newGroup.setCircle(getCircle());
 			Map<String, PointsGroup> groups = Collections.singletonMap(pointsGroup.getName(), newGroup);
 
 			UpdatePointsGroupsTask task = new UpdatePointsGroupsTask(mapActivity, gpxFile, groups, listener);
 			task.setUpdatePointsAppearance(updatePointsAppearance);
+			task.setUpdatePointsCircle(updatePointsAppearance && manualChanges.isCircleChanged());
 			OsmAndTaskManager.executeTask(task);
 		}
 		dismiss();

@@ -406,6 +406,9 @@ public abstract class PointEditorFragment extends EditorFragment {
 			selectIconInController();
 			BackgroundType groupShape = BackgroundType.getByTypeName(group.getBackgroundType(), DEFAULT_BACKGROUND_TYPE);
 			setBackgroundType(manualChanges.shapeOnFolderChange(getBackgroundType(), groupShape));
+			if (shouldUpdateAppearance()) {
+				setCircle(manualChanges.circleOnFolderChange(getCircle(), group.getCircle()));
+			}
 			updateContent();
 		}
 		AndroidUiHelper.updateVisibility(addToHiddenGroupInfo, !isCategoryVisible(group.getName()));

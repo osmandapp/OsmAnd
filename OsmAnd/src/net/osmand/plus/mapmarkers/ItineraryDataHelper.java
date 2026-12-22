@@ -297,6 +297,7 @@ public class ItineraryDataHelper {
 
 		marker.id = getMarkerId(app, marker, group);
 		marker.wptPt = point;
+		marker.circle = point.getCircle();
 		if (!Algorithms.isEmpty(creationDate)) {
 			marker.creationDate = GpxUtilities.INSTANCE.parseTime(creationDate);
 		}
@@ -319,6 +320,7 @@ public class ItineraryDataHelper {
 		wpt.setLon(marker.getLongitude());
 		wpt.setName(marker.getOnlyName());
 		wpt.setTime(marker.creationDate);
+		wpt.setCircle(marker.circle);
 		return wpt;
 	}
 

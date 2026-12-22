@@ -1,5 +1,6 @@
 package net.osmand.plus.mapcontextmenu.editors;
 
+import net.osmand.shared.gpx.primitives.PointCircle;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
@@ -37,6 +38,7 @@ public class MapMarkerEditorFragment extends BaseFullScreenFragment {
 	private boolean cancelled;
 
 	private EditText nameEdit;
+	private PointCircle circle = PointCircle.Companion.getNONE();
 
 	@Override
 	public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -102,6 +104,15 @@ public class MapMarkerEditorFragment extends BaseFullScreenFragment {
 		ImageView nameImage = view.findViewById(R.id.name_image);
 		int markerColorId = MapMarker.getColorId(editor.getMarker().colorIndex);
 		nameImage.setImageDrawable(getIcon(R.drawable.ic_action_flag, markerColorId));
+
+		MapMarker marker = editor.getMarker();
+		circle = marker.circle;
+		View circleRow = view.findViewById(R.id.circle_row);
+		AndroidUiHelper.updateVisibility(circleRow, marker.wptPt == null && marker.favouritePoint == null);
+		new PointCircleRow(this, circleRow, circle, () -> ColorUtilities.getColor(app, markerColorId), selected -> {
+			circle = selected;
+			return kotlin.Unit.INSTANCE;
+		});
 
 		if (app.accessibilityEnabled()) {
 			nameCaption.setFocusable(true);
@@ -184,6 +195,7 @@ public class MapMarkerEditorFragment extends BaseFullScreenFragment {
 			if (editor != null) {
 				MapMarker marker = editor.getMarker();
 				marker.setOriginalPointDescription(new PointDescription(PointDescription.POINT_TYPE_MAP_MARKER, name));
+				marker.circle = circle;
 				app.getMapMarkersHelper().updateMapMarker(marker, true);
 			}
 			if (needDismiss) {

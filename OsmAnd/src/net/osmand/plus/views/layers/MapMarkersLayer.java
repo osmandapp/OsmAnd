@@ -152,6 +152,7 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 	private int markersCount;
 	private int markersVersion;
 	private VectorLinesCollection vectorLinesCollection;
+	private PointCirclesDrawer circlesDrawer;
 	private VectorLinesCollection clearedVectorLinesCollection;
 	private List<VectorLinePair> lines;
 	private MapMarkersCollection distanceMarkersCollection;
@@ -297,6 +298,7 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 		super.initLayer(view);
 
 		handler = new Handler();
+		circlesDrawer = new PointCirclesDrawer(view.getDensity());
 		initUI();
 
 		getApplication().getSettings().DISPLAYED_MARKERS_WIDGETS_COUNT.addListener(initializeMapObjects);
@@ -327,6 +329,7 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 				|| (customObjectsDelegate != null && Algorithms.isEmpty(customObjectsDelegate.getMapObjects()))) {
 			clearMapMarkersCollections();
 			clearVectorLinesCollections();
+			circlesDrawer.clear(getMapRenderer());
 			resetCachedRenderer();
 			return;
 		}
@@ -437,6 +440,11 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 
 		List<MapMarker> markers = customObjectsDelegate != null ? customObjectsDelegate.getMapObjects() : markersHelper.getMapMarkers();
 		if (mapRenderer == null) {
+			collectCircles(null, markers);
+			canvas.save();
+			canvas.rotate(-tileBox.getRotate(), tileBox.getCenterPixelX(), tileBox.getCenterPixelY());
+			circlesDrawer.draw(canvas, tileBox);
+			canvas.restore();
 			for (MapMarker marker : markers) {
 				if (isMarkerVisible(tileBox, marker) && !overlappedByWaypoint(marker)
 						&& !isInMotion(marker) && !isSynced(marker)) {
@@ -850,6 +858,16 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 	/**
 	 * OpenGL
 	 */
+	private void collectCircles(@Nullable MapRendererView mapRenderer, @NonNull List<MapMarker> markers) {
+		circlesDrawer.clear(mapRenderer);
+		for (MapMarker marker : markers) {
+			// the circle of a synced marker is drawn by the layer of its favorite or waypoint
+			if (marker.circle.isVisible() && !marker.history && !isSynced(marker) && !isInMotion(marker)) {
+				circlesDrawer.add(marker.getLatitude(), marker.getLongitude(), marker.circle, getColorByIndex(marker.colorIndex));
+			}
+		}
+	}
+
 	private void initMarkersCollection() {
 		MapRendererView mapRenderer = getMapRenderer();
 		if (mapRenderer == null) {
@@ -862,6 +880,8 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 		mapRenderer.addSymbolsProvider(mapMarkersCollection);
 		updateBitmaps(false);
 		addMapMarkers(mapMarkersCollection, 1f);
+		collectCircles(mapRenderer, getApplication().getMapMarkersHelper().getMapMarkers());
+		circlesDrawer.draw(mapRenderer, getPointsOrder());
 	}
 
 	/**

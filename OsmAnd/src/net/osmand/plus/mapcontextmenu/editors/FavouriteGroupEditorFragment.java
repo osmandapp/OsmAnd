@@ -17,6 +17,7 @@ import net.osmand.plus.mapcontextmenu.editors.icon.EditorIconController;
 import net.osmand.plus.mapcontextmenu.editors.icon.FolderEditorIconController;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
+import net.osmand.plus.myplaces.favorites.SaveOption;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.shared.favorites.FavoriteFolderPath;
 import net.osmand.util.Algorithms;
@@ -81,6 +82,7 @@ public class FavouriteGroupEditorFragment extends GroupEditorFragment {
 	@Override
 	public void addNewGroup() {
 		FavoriteGroup favoriteGroup = favouritesHelper.addFavoriteGroup(getFullGroupName(groupName), getColor(), getIconName(), getBackgroundType());
+		favoriteGroup.setCircle(getCircle());
 		pointsGroup = favoriteGroup.toPointsGroup(app);
 	}
 
@@ -90,6 +92,9 @@ public class FavouriteGroupEditorFragment extends GroupEditorFragment {
 			favouritesHelper.updateGroupColor(favoriteGroup, getColor(), updatePoints, false);
 			favouritesHelper.updateGroupIconName(favoriteGroup, getIconName(), updatePoints, false);
 			favouritesHelper.updateGroupBackgroundType(favoriteGroup, getBackgroundType(), updatePoints, false);
+			if (manualChanges.isCircleChanged()) {
+				favouritesHelper.updateGroupCircle(favoriteGroup, getCircle(), updatePoints ? SaveOption.APPLY_TO_ALL : SaveOption.APPLY_TO_NEW);
+			}
 			favouritesHelper.updateGroupName(favoriteGroup, getNameTextValue(), false);
 
 			favouritesHelper.saveCurrentPointsIntoFile(true);

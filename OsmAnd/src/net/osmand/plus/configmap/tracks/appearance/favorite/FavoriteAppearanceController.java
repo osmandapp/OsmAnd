@@ -154,6 +154,7 @@ public class FavoriteAppearanceController implements IDialogController, IColorCa
 	public void setColor(@Nullable Integer color) {
 		selectedColor = color;
 		updateCards();
+		favoriteListener.onColorChanged();
 	}
 
 	public void setShape(@Nullable BackgroundType backgroundType) {
@@ -198,5 +199,8 @@ public class FavoriteAppearanceController implements IDialogController, IColorCa
 
 		@NonNull
 		BackgroundType getOriginalShape();
+
+		default void onColorChanged() {
+		}
 	}
 }

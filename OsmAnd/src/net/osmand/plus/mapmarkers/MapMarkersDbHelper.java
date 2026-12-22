@@ -1,5 +1,6 @@
 package net.osmand.plus.mapmarkers;
 
+import net.osmand.shared.gpx.primitives.PointCircle;
 import androidx.annotation.Nullable;
 
 import net.osmand.data.LatLon;
@@ -20,7 +21,7 @@ import java.util.Map;
 
 public class MapMarkersDbHelper {
 
-	protected static final int DB_VERSION = 13;
+	protected static final int DB_VERSION = 14;
 	public static final String DB_NAME = "map_markers_db";
 
 	private static final String MARKERS_TABLE_NAME = "map_markers";
@@ -38,6 +39,9 @@ public class MapMarkersDbHelper {
 	private static final String MARKERS_COL_DISABLED = "marker_disabled";
 	private static final String MARKERS_COL_SELECTED = "marker_selected";
 	private static final String MARKERS_COL_MAP_OBJECT_NAME = "marker_map_object_name";
+	private static final String MARKERS_COL_RADIUS = "marker_radius";
+	private static final String MARKERS_COL_LINE_STYLE = "marker_line_style";
+	private static final String MARKERS_COL_FILL = "marker_radius_fill";
 
 	private static final String MARKERS_TABLE_CREATE = "CREATE TABLE IF NOT EXISTS " +
 			MARKERS_TABLE_NAME + " (" +
@@ -54,7 +58,10 @@ public class MapMarkersDbHelper {
 			MARKERS_COL_NEXT_KEY + " TEXT, " +
 			MARKERS_COL_DISABLED + " int, " + // 1 = true, 0 = false
 			MARKERS_COL_SELECTED + " int, " + // 1 = true, 0 = false
-			MARKERS_COL_MAP_OBJECT_NAME + " TEXT);";
+			MARKERS_COL_MAP_OBJECT_NAME + " TEXT, " +
+			MARKERS_COL_RADIUS + " double, " +
+			MARKERS_COL_LINE_STYLE + " TEXT, " +
+			MARKERS_COL_FILL + " int);";
 
 	private static final String MARKERS_TABLE_SELECT = "SELECT " +
 			MARKERS_COL_ID + ", " +
@@ -70,7 +77,10 @@ public class MapMarkersDbHelper {
 			MARKERS_COL_NEXT_KEY + ", " +
 			MARKERS_COL_DISABLED + ", " +
 			MARKERS_COL_SELECTED + ", " +
-			MARKERS_COL_MAP_OBJECT_NAME +
+			MARKERS_COL_MAP_OBJECT_NAME + ", " +
+			MARKERS_COL_RADIUS + ", " +
+			MARKERS_COL_LINE_STYLE + ", " +
+			MARKERS_COL_FILL +
 			" FROM " + MARKERS_TABLE_NAME;
 
 	private static final String MARKERS_LAST_MODIFIED_NAME = "map_markers";
@@ -174,6 +184,11 @@ public class MapMarkersDbHelper {
 			db.execSQL("ALTER TABLE " + MARKERS_TABLE_NAME + " ADD " + MARKERS_COL_MAP_OBJECT_NAME + " TEXT");
 			upgraded = true;
 		}
+		if (oldVersion < 14) {
+			db.execSQL("ALTER TABLE " + MARKERS_TABLE_NAME + " ADD " + MARKERS_COL_RADIUS + " double");
+			db.execSQL("ALTER TABLE " + MARKERS_TABLE_NAME + " ADD " + MARKERS_COL_LINE_STYLE + " TEXT");
+			db.execSQL("ALTER TABLE " + MARKERS_TABLE_NAME + " ADD " + MARKERS_COL_FILL + " int");
+		}
 		if (upgraded) {
 			updateMarkersLastModifiedTime();
 			updateMarkersHistoryLastModifiedTime();
@@ -251,6 +266,9 @@ public class MapMarkersDbHelper {
 		rowsMap.put(MARKERS_COL_DISABLED, 0);
 		rowsMap.put(MARKERS_COL_SELECTED, 0);
 		rowsMap.put(MARKERS_COL_MAP_OBJECT_NAME, marker.mapObjectName);
+		rowsMap.put(MARKERS_COL_RADIUS, marker.circle.getRadius());
+		rowsMap.put(MARKERS_COL_LINE_STYLE, marker.circle.getLineStyle().getTypeName());
+		rowsMap.put(MARKERS_COL_FILL, marker.circle.getFilled() ? 1 : 0);
 
 		db.execSQL(AndroidDbUtils.createDbInsertQuery(MARKERS_TABLE_NAME, rowsMap.keySet()), rowsMap.values().toArray());
 
@@ -345,6 +363,7 @@ public class MapMarkersDbHelper {
 		marker.groupKey = groupKey;
 		marker.selected = selected;
 		marker.mapObjectName = mapObjectName;
+		marker.circle = PointCircle.Companion.create(query.getDouble(14), query.getString(15), query.getInt(16) == 1);
 
 		return marker;
 	}
@@ -362,9 +381,14 @@ public class MapMarkersDbHelper {
 								MARKERS_COL_LON + " = ?, " +
 								MARKERS_COL_DESCRIPTION + " = ?, " +
 								MARKERS_COL_COLOR + " = ?, " +
-								MARKERS_COL_SELECTED + " = ? " +
+								MARKERS_COL_SELECTED + " = ?, " +
+								MARKERS_COL_RADIUS + " = ?, " +
+								MARKERS_COL_LINE_STYLE + " = ?, " +
+								MARKERS_COL_FILL + " = ? " +
 								"WHERE " + MARKERS_COL_ID + " = ?",
-						new Object[] {marker.getLatitude(), marker.getLongitude(), descr, marker.colorIndex, marker.selected, marker.id});
+						new Object[] {marker.getLatitude(), marker.getLongitude(), descr, marker.colorIndex, marker.selected,
+								marker.circle.getRadius(), marker.circle.getLineStyle().getTypeName(),
+								marker.circle.getFilled() ? 1 : 0, marker.id});
 
 				updateMarkersLastModifiedTime();
 			} finally {

@@ -192,6 +192,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private int hiddenGroupsCountCached;
 	private boolean textVisibleCached;
 	private WptPtTileProvider pointsTileProvider;
+	private PointCirclesDrawer circlesDrawer;
 	private LocationPointsTileProvider trackChartPointsProvider;
 	private MapMarkersCollection highlightedPointCollection;
 	private net.osmand.core.jni.MapMarker highlightedPointMarker;
@@ -225,6 +226,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	public void initLayer(@NonNull OsmandMapTileView view) {
 		super.initLayer(view);
 
+		circlesDrawer = new PointCirclesDrawer(view.getDensity());
 		app = view.getApplication();
 		settings = app.getSettings();
 		gpxDbHelper = app.getGpxDbHelper();
@@ -987,6 +989,19 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 			List<LatLon> smallObjectsLatLon = new ArrayList<>();
 			Map<WptPt, SelectedGpxFile> pointFileMap = new HashMap<>();
 			Map<WptPt, MapMarker> wptMarkers = null;
+			circlesDrawer.clear(null);
+			for (SelectedGpxFile g : selectedGPXFiles) {
+				int fileColor = getFileColor(g);
+				boolean selected = isGpxFileSelected(g.getGpxFile());
+				for (WptPt wpt : getSelectedFilePoints(g)) {
+					if (wpt.getCircle().isVisible() && wpt != contextMenuLayer.getMoveableObject() && !isPointHidden(g, wpt)) {
+						circlesDrawer.add(wpt.getLat(), wpt.getLon(), wpt.getCircle(),
+								selected ? getPointColor(wpt, fileColor) : disabledColor);
+					}
+				}
+			}
+			circlesDrawer.draw(canvas, tileBox);
+
 			// request to load
 			QuadRect latLonBounds = tileBox.getLatLonBounds();
 			for (SelectedGpxFile g : selectedGPXFiles) {
@@ -1123,6 +1138,9 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 							color = disabledColor;
 						}
 						pointsTileProvider.addToData(wpt, color, true, marker != null, history, textScale);
+						if (!history) {
+							circlesDrawer.add(wpt.getLat(), wpt.getLon(), wpt.getCircle(), color);
+						}
 					}
 					if (wpt == contextMenuLayer.getMoveableObject()) {
 						pointFileMap.put(wpt, g);
@@ -1134,6 +1152,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 			if (!pointsTileProvider.getPoints31().isEmpty()) {
 				pointsTileProvider.drawSymbols(mapRenderer);
 			}
+			circlesDrawer.draw(mapRenderer, getPointsOrder() - 300);
 		} else {
 			highlightedPointLocationCached = null;
 			setHighlightedPointMarkerVisibility(false);
@@ -1159,6 +1178,9 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 
 	private void clearPoints() {
 		MapRendererView mapRenderer = getMapRenderer();
+		if (mapRenderer != null) {
+			circlesDrawer.clear(mapRenderer);
+		}
 		if (mapRenderer == null || pointsTileProvider == null) {
 			return;
 		}

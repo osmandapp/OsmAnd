@@ -411,6 +411,27 @@ class WptPt : GpxExtensions, Linkable {
 		setHidden(hidden)
 	}
 
+	fun getCircle(): PointCircle =
+		PointCircle.create(getExtension(GpxUtilities.RADIUS_EXTENSION)?.toDoubleOrNull(),
+			getExtension(GpxUtilities.LINE_STYLE_EXTENSION),
+			getExtension(GpxUtilities.RADIUS_FILL_EXTENSION).toBoolean())
+
+	fun setCircle(circle: PointCircle) {
+		val extensions = getExtensionsToWrite()
+		extensions.remove(GpxUtilities.RADIUS_EXTENSION)
+		extensions.remove(GpxUtilities.LINE_STYLE_EXTENSION)
+		extensions.remove(GpxUtilities.RADIUS_FILL_EXTENSION)
+		if (circle.isVisible()) {
+			extensions[GpxUtilities.RADIUS_EXTENSION] = circle.radius.toString()
+			if (circle.isDashed()) {
+				extensions[GpxUtilities.LINE_STYLE_EXTENSION] = circle.lineStyle.typeName
+			}
+			if (circle.filled) {
+				extensions[GpxUtilities.RADIUS_FILL_EXTENSION] = "true"
+			}
+		}
+	}
+
 	fun getSpecialPointType(): String? {
 		return getExtension(GpxUtilities.POINT_TYPE_EXTENSION)
 	}
