@@ -172,7 +172,7 @@ public class DashboardSettingsDialogFragment extends BaseAlertDialogFragment imp
 			checkedItems = new boolean[objects.size()];
 			for (int i = 0; i < objects.size(); i++) {
 				checkedItems[i] = settings.registerBooleanPreference(DashboardOnMap.SHOULD_SHOW + objects.get(i).tag, true).makeGlobal().get();
-				if (objects.get(i).tag != null) {
+				if (objects.get(i).rowNumberTag != null) {
 					numbersOfRows[i] = settings.registerIntPreference(objects.get(i).rowNumberTag, 5).makeGlobal().get();
 				}
 			}

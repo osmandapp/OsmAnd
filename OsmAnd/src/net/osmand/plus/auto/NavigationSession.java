@@ -90,6 +90,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Session class for the Navigation sample app.
@@ -408,9 +409,9 @@ public class NavigationSession extends Session implements NavigationListener, Os
 		return screenToReturn;
 	}
 
-	// androidx.car.app never releases the VirtualDisplay it creates in CarContext#attachBaseContext(),
-	// so one accumulates per Android Auto (re)connect for the life of the process (see OsmAnd-Issues#3329).
-	// Logged here to size the leak from user-submitted logs without needing adb access.
+	// androidx.car.app before 1.8.0 never released the VirtualDisplay it creates in CarContext#attachBaseContext(),
+	// so one accumulated per Android Auto (re)connect until creating it failed (see OsmAnd-Issues#3329).
+	// Logged here to confirm from user-submitted logs that the count stays at one.
 	private int countCarAppVirtualDisplays() {
 		DisplayManager displayManager = getCarContext().getSystemService(DisplayManager.class);
 		if (displayManager == null) {
@@ -979,7 +980,10 @@ public class NavigationSession extends Session implements NavigationListener, Os
 		}
 		carNavigationShouldBeActive = true;
 		updateCarNavigation(getApp().getLocationProvider().getLastKnownLocation());
-		getApp().runInUIThread(this::updateSuggestions);
+		getApp().runInUIThread(() -> {
+			updateSuggestions();
+			notifyScreens(BaseAndroidAutoScreen::onCarNavigationStarted);
+		});
 	}
 
 	/**
@@ -999,8 +1003,20 @@ public class NavigationSession extends Session implements NavigationListener, Os
 						navigationManager.navigationEnded();
 					}
 					updateSuggestions();
+					notifyScreens(BaseAndroidAutoScreen::onCarNavigationStopped);
 				}
 		);
+	}
+
+	private void notifyScreens(@NonNull Consumer<BaseAndroidAutoScreen> action) {
+		if (!AndroidUtils.isStateAtLeast(this, State.CREATED)) {
+			return;
+		}
+		for (Screen screen : getScreenManager().getScreenStack()) {
+			if (screen instanceof BaseAndroidAutoScreen autoScreen && AndroidUtils.isStateAtLeast(screen, State.CREATED)) {
+				action.accept(autoScreen);
+			}
+		}
 	}
 
 	public void updateCarNavigation(Location currentLocation) {

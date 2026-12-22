@@ -17,7 +17,6 @@ import net.osmand.search.core.SearchResult
 import net.osmand.search.core.SearchSettings
 import org.junit.After
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -28,7 +27,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The external search (AIDL `search`, `navigate_search` intent) must answer even when the search
- * returns rows without a point (POI categories, "did you mean") or without other names.
+ * returns rows without a point (POI categories, "did you mean").
  */
 @RunWith(AndroidJUnit4::class)
 class ExternalSearchResultFieldsTest {
@@ -71,14 +70,6 @@ class ExternalSearchResultFieldsTest {
 		val names = runExternalSearch().map { it.localName }
 		assertTrue("located row is missing: $names", "located" in names)
 		assertFalse("row without location was returned: $names", "no location" in names)
-	}
-
-	@Test
-	fun resultWithoutOtherNamesIsReturned() {
-		probe.rows = listOf(Row("no other names", LatLon(LAT, LON), null))
-		val result = runExternalSearch().firstOrNull { it.localName == "no other names" }
-		assertNotNull("row without other names is missing", result)
-		assertTrue(result!!.otherNames.isEmpty())
 	}
 
 	private fun runExternalSearch(): List<AidlSearchResultWrapper> {

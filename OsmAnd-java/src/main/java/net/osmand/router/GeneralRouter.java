@@ -546,8 +546,7 @@ public class GeneralRouter implements VehicleRouter {
 	public float defineRoutingSpeed(RouteDataObject road, boolean dir) {
 		Float definedSpd = getCache(RouteDataObjectAttribute.ROAD_SPEED, road, dir);
 		if (definedSpd == null) {
-			// not implemented direction usage
-			float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, defaultSpeed);
+			float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, dir, defaultSpeed);
  			definedSpd = Math.max(Math.min(spd, maxSpeed), minSpeed);
 			putCache(RouteDataObjectAttribute.ROAD_SPEED, road, definedSpd, dir);
 		}
@@ -556,28 +555,19 @@ public class GeneralRouter implements VehicleRouter {
 	
 	@Override
 	public float defineVehicleSpeed(RouteDataObject road, boolean dir) {
-		// don't use cache cause max/min is different for routing speed
-		if (maxVehicleSpeed != maxSpeed) {
-			// not implemented direction usage
-			float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, defaultSpeed);
-			return Math.max(Math.min(spd, maxVehicleSpeed), minSpeed);
+		if (maxVehicleSpeed == maxSpeed) {
+			return defineRoutingSpeed(road, dir);
 		}
-		Float sp = getCache(RouteDataObjectAttribute.ROAD_SPEED, road, dir);
-		if (sp == null) {
-			// not implemented direction usage
-			float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, defaultSpeed);
-			sp = Math.max(Math.min(spd, maxVehicleSpeed), minSpeed);
-			putCache(RouteDataObjectAttribute.ROAD_SPEED, road, sp, dir);
-		}
-		return sp;
+		// not cached: clamped by maxVehicleSpeed, not by maxSpeed
+		float spd = getObjContext(RouteDataObjectAttribute.ROAD_SPEED).evaluateFloat(road, dir, defaultSpeed);
+		return Math.max(Math.min(spd, maxVehicleSpeed), minSpeed);
 	}
 	
 	@Override
 	public float defineSpeedPriority(RouteDataObject road, boolean dir) {
 		Float sp = getCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, dir);
 		if(sp == null) {
-			// not implemented direction usage
-			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road, 1f);
+			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road, dir, 1f);
 			putCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, sp, dir);
 		}
 		return sp;
@@ -946,6 +936,10 @@ public class GeneralRouter implements VehicleRouter {
 			return ((Number)o).floatValue();
 		}
 		
+		public float evaluateFloat(RouteDataObject ro, boolean dir, float defValue) {
+			return evaluateFloat(convert(ro.region, ro.types, dir), defValue);
+		}
+
 		public float evaluateFloat(BitSet rawTypes, float defValue) {
 			Object o = evaluate(rawTypes);
 			if(!(o instanceof Number)){
@@ -954,6 +948,24 @@ public class GeneralRouter implements VehicleRouter {
 			return ((Number)o).floatValue();
 		}
 		
+		// X:forward=v (X:backward=v) of direction dir replaces general X=*
+		private BitSet convert(RouteRegion reg, int[] types, boolean dir) {
+			BitSet b = convert(reg, types);
+			int dirSign = dir ? 1 : -1;
+			for (int type : types) {
+				RouteTypeRule r = reg.quickGetEncodingRule(type);
+				if (r.isForward() == dirSign) {
+					String tag = r.getNonDirectionalTag();
+					BitSet general = tagRuleMask.get(tag);
+					if (general != null) {
+						b.andNot(general);
+					}
+					b.set(registerTagValueAttribute(tag, r.getValue()));
+				}
+			}
+			return b;
+		}
+
 		private BitSet convert(RouteRegion reg, int[] types) {
 			BitSet b = new BitSet(universalRules.size());
 			Map<Integer, Integer> map = regionConvert.get(reg);

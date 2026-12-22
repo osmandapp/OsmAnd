@@ -114,6 +114,29 @@
    "resources": "16ae3a3ab79659642a40e435a4be3b3ffba71310",
    "core": "b467ef307e5054befb17de5486fc187a5d88cd30",
    "core_snapshot": "5.5 \u2014 core release snapshot build #118, 2026-11-24 21:20 +8m"
+  },
+  {
+   "version": "5.5.3",
+   "code": 5503,
+   "branch": "r5.5",
+   "builds": [
+    {
+     "job": 423,
+     "flavor": "gplayFull",
+     "start": "2026-11-30 16:50"
+    },
+    {
+     "job": 424,
+     "flavor": "gplayFree",
+     "start": "2026-11-30 16:55"
+    }
+   ],
+   "android": "1c41c09291c770098214efc42c32e8366aafc933",
+   "core-legacy": "1136ebc1ce72faf280c8b43e220c604b23b4b8ff",
+   "resources": "123a2680f541827a5ad7521b585ef6a6e4749ebb",
+   "core": "64c57805f98efafb8841911ccc8e8a3407b725ee",
+   "core_snapshot": "5.5 \u2014 core release snapshot build #122, 2026-11-30 16:23 +8m",
+   "note": "core includes OsmAnd-core #1213, reverted on r5.5 on 2026-12-01 (620f683b); the revert, #1218 and #1219 are not in 5.5.3"
   }
  ]
 }

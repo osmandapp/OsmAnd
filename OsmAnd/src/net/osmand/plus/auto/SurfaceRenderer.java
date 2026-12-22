@@ -415,6 +415,15 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 						offscreenMapRendererView = null;
 					}
 				}
+				// The offscreen pixel buffer keeps the size it was created with, so a new surface
+				// of another size or density needs a new view, which takes the renderer over
+				AtlasMapRendererView resizedRendererView = null;
+				if (offscreenMapRendererView != null && isOffscreenRendererSizeChanged(offscreenMapRendererView)) {
+					Log.i(TAG, "Offscreen renderer " + offscreenMapRendererView.getWindowWidth() + "x"
+							+ offscreenMapRendererView.getWindowHeight() + " is recreated for " + getWidth() + "x" + getHeight());
+					resizedRendererView = offscreenMapRendererView;
+					offscreenMapRendererView = null;
+				}
 				if (offscreenMapRendererView == null) {
 					MapRendererContext mapRendererContext = NativeCoreContext.getMapRendererContext();
 					if (mapRendererContext != null) {
@@ -465,8 +474,18 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 						}
 					}
 				}
+				if (resizedRendererView != null) {
+					// After a handover this only lets the old view go, otherwise it also stops its renderer
+					resizedRendererView.stopRenderer();
+				}
 			}
 		}
+	}
+
+	private boolean isOffscreenRendererSizeChanged(@NonNull AtlasMapRendererView rendererView) {
+		MapRendererContext mapRendererContext = NativeCoreContext.getMapRendererContext();
+		return rendererView.getWindowWidth() != getWidth() || rendererView.getWindowHeight() != getHeight()
+				|| (mapRendererContext != null && mapRendererContext.getDensity() != surfaceView.getDensity());
 	}
 
 	public boolean isCarTiltApplied() {

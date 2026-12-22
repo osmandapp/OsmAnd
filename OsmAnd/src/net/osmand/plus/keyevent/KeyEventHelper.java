@@ -10,8 +10,6 @@ import net.osmand.StateChangedListener;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dialogs.selectlocation.SelectLocationController;
-import net.osmand.plus.keyevent.listener.EventType;
-import net.osmand.plus.keyevent.listener.InputDevicesEventListener;
 import net.osmand.plus.keyevent.commands.MapZoomCommand;
 import net.osmand.plus.keyevent.devices.InputDeviceProfile;
 import net.osmand.plus.quickaction.QuickAction;
@@ -22,7 +20,7 @@ import net.osmand.plus.utils.AndroidUtils;
 import java.util.HashMap;
 import java.util.Map;
 
-public class KeyEventHelper implements KeyEvent.Callback, InputDevicesEventListener {
+public class KeyEventHelper implements KeyEvent.Callback {
 
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
@@ -38,7 +36,6 @@ public class KeyEventHelper implements KeyEvent.Callback, InputDevicesEventListe
 		this.app = app;
 		settings = app.getSettings();
 		deviceHelper = app.getInputDeviceHelper();
-		deviceHelper.addListener(this);
 
 		// Update commands when related preferences updated
 		volumeButtonsPrefListener = aBoolean -> updateGlobalCommands();
@@ -108,16 +105,6 @@ public class KeyEventHelper implements KeyEvent.Callback, InputDevicesEventListe
 		}
 		QuickAction action = findAction(keyCode);
 		return action != null && action.onKeyMultiple(mapActivity, keyCode, count, event);
-	}
-
-	@Override
-	public void processInputDevicesEvent(@NonNull ApplicationMode appMode, @NonNull EventType event) {
-		// Custom devices are shared by all profiles, so a change made in any profile
-		// requires to reload devices from preferences to use them with actual customizations.
-		ApplicationMode functionalityAppMode = deviceHelper.getFunctionalityAppMode();
-		if (functionalityAppMode != null && event.isCustomPreferenceRelated()) {
-			deviceHelper.reloadFunctionalityCollection(functionalityAppMode);
-		}
 	}
 
 	private void showToastAboutPressedKey(@NonNull KeyEvent keyEvent) {

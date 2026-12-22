@@ -66,6 +66,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import net.osmand.CallbackWithObject;
 import net.osmand.IndexConstants;
 import net.osmand.Location;
+import net.osmand.binary.ObfConstants;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.settings.enums.MapPosition;
 import net.osmand.plus.shared.SharedUtil;
@@ -150,6 +151,7 @@ import net.osmand.plus.views.AddGpxPointBottomSheetHelper.NewGpxPoint;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.widgets.IconPopupMenu;
 import net.osmand.plus.widgets.tools.SimpleTextWatcher;
+import net.osmand.shared.data.Amenity;
 import net.osmand.shared.data.KQuadRect;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxHelper;
@@ -387,6 +389,13 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			gpxTitle = gpxFile.getArticleTitle();
 		} else {
 			gpxTitle = GpxHelper.INSTANCE.getGpxTitle(Algorithms.getFileWithoutDirs(gpxFile.getPath()));
+			String routeId = gpxFile.getExtensionsToRead().get(Amenity.ROUTE_ID);
+			String routeName = gpxFile.getMetadata().getName();
+			if (routeId != null && ObfConstants.getOsmIdFromPrefixedRouteId(routeId) > 0
+					&& Algorithms.isNotEmpty(routeName) && gpxTitle.equals(Algorithms.sanitizeFileName(routeName))) {
+				// Restore characters replaced in the sanitized file name.
+				gpxTitle = routeName;
+			}
 		}
 	}
 
@@ -691,6 +700,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			backIconId = AndroidUtils.getNavigationIconResId(app);
 		} else {
 			backButtonText.setVisibility(View.GONE);
+			backButtonContainer.setContentDescription(getString(R.string.shared_string_close));
 			backIconId = R.drawable.ic_action_close;
 		}
 		backButtonIcon.setImageResource(backIconId);
@@ -1823,9 +1833,15 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 	@Override
 	public void onFinishFiltering(@NonNull GpxFile filteredGpxFile) {
+		// restored after process death under the GPS filter, the menu may have neither its track nor its views yet
+		if (selectedGpxFile == null) {
+			return; // the loaded track brings the filtered one with it
+		}
 		displayHelper.setFilteredGpxFile(filteredGpxFile);
 		analysis = selectedGpxFile.getTrackSummaryAnalysisToDisplay(app);
-		updateContent();
+		if (getCardsContainer() != null) {
+			updateContent();
+		}
 	}
 
 	@Override
