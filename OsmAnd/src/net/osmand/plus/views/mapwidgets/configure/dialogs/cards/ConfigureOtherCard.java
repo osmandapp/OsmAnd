@@ -15,6 +15,7 @@ import net.osmand.plus.routepreparationmenu.cards.MapBaseCard;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.controllers.MapFocusDialogController;
 import net.osmand.plus.settings.enums.MapFocus;
+import net.osmand.plus.settings.fragments.RadiusRulerFragment;
 import net.osmand.plus.views.mapwidgets.configure.dialogs.DistanceByTapFragment;
 import net.osmand.plus.views.mapwidgets.configure.dialogs.SpeedometerSettingsFragment;
 
@@ -36,6 +37,7 @@ public class ConfigureOtherCard extends MapBaseCard {
 
 		ApplicationMode appMode = settings.getApplicationMode();
 		setupDisplayPositionButton(appMode);
+		setupRadiusRulerButton(appMode);
 		setupDistanceRulerButton(appMode);
 		setupSpeedometerButton(appMode);
 
@@ -53,6 +55,21 @@ public class ConfigureOtherCard extends MapBaseCard {
 				getString(mapFocus.getTitleId()), mapFocus.getIconId(), true, nightMode);
 
 		AndroidUiHelper.updateVisibility(button, true);
+		AndroidUiHelper.updateVisibility(button.findViewById(R.id.short_divider), true);
+	}
+
+	private void setupRadiusRulerButton(@NonNull ApplicationMode appMode) {
+		boolean enabled = settings.SHOW_RADIUS_RULER.getModeValue(appMode);
+
+		View button = view.findViewById(R.id.radius_ruler_button);
+		button.setOnClickListener(v -> RadiusRulerFragment.showInstance(getMapActivity(), appMode));
+		ConfigureButtonsCard.setupButton(button, getString(R.string.map_widget_ruler_control), null, R.drawable.ic_action_ruler_circle, enabled, nightMode);
+
+		TextView description = button.findViewById(R.id.items_count_descr);
+		description.setText(enabled ? R.string.shared_string_on : R.string.shared_string_off);
+		description.setTextSize(COMPLEX_UNIT_PX, app.getResources().getDimensionPixelSize(R.dimen.default_sub_text_size));
+
+		AndroidUiHelper.updateVisibility(description, true);
 		AndroidUiHelper.updateVisibility(button.findViewById(R.id.short_divider), true);
 	}
 

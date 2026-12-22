@@ -41,6 +41,7 @@ public class ConfigureScreenPageFragment extends BaseOsmAndFragment implements Q
 	private CardListener cardListener;
 	private StateChangedListener<Boolean> speedometerListener;
 	private StateChangedListener<Boolean> distanceByTapListener;
+	private StateChangedListener<Boolean> radiusRulerListener;
 	private StateChangedListener<Integer> displayPositionListener;
 
 	@Override
@@ -136,6 +137,7 @@ public class ConfigureScreenPageFragment extends BaseOsmAndFragment implements Q
 		updateCards();
 		app.getMapButtonsHelper().addUpdatesListener(this);
 		settings.SHOW_DISTANCE_RULER.addListener(getDistanceByTapListener());
+		settings.SHOW_RADIUS_RULER.addListener(getRadiusRulerListener());
 		settings.POSITION_PLACEMENT_ON_MAP.addListener(getDisplayPositionListener());
 		settings.SHOW_SPEEDOMETER.addListener(getSpeedometerListener());
 	}
@@ -145,6 +147,7 @@ public class ConfigureScreenPageFragment extends BaseOsmAndFragment implements Q
 		super.onPause();
 		app.getMapButtonsHelper().removeUpdatesListener(this);
 		settings.SHOW_DISTANCE_RULER.removeListener(getDistanceByTapListener());
+		settings.SHOW_RADIUS_RULER.removeListener(getRadiusRulerListener());
 		settings.POSITION_PLACEMENT_ON_MAP.removeListener(getDisplayPositionListener());
 		settings.SHOW_SPEEDOMETER.removeListener(getSpeedometerListener());
 	}
@@ -168,6 +171,14 @@ public class ConfigureScreenPageFragment extends BaseOsmAndFragment implements Q
 			distanceByTapListener = change -> app.runInUIThread(() -> updateCard(ConfigureOtherCard.class));
 		}
 		return distanceByTapListener;
+	}
+
+	@NonNull
+	private StateChangedListener<Boolean> getRadiusRulerListener() {
+		if (radiusRulerListener == null) {
+			radiusRulerListener = change -> app.runInUIThread(() -> updateCard(ConfigureOtherCard.class));
+		}
+		return radiusRulerListener;
 	}
 
 	@NonNull

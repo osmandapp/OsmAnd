@@ -30,6 +30,7 @@ import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.base.MapViewTrackingUtilities;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.settings.enums.RadiusRulerSunMode;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FontCache;
@@ -95,6 +96,8 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 	private ArrayList<String> cacheDistances;
 	private LatLon currentCenterLatLon;
 
+	private RulerSun sun;
+
 	private Bitmap centerIconDay;
 	private Bitmap centerIconNight;
 	private Paint bitmapPaint;
@@ -147,7 +150,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 
 	private final Runnable compassRefreshRunnable = () -> {
 		compassRefreshView = null;
-		if (isCompassRulerVisible()) {
+		if (isSightVisible()) {
 			refreshCompassRuler(SystemClock.uptimeMillis());
 		}
 	};
@@ -169,6 +172,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		maxRadiusInDp = app.getResources().getDimensionPixelSize(R.dimen.map_ruler_width);
 
 		initCenterIcon(view);
+		sun = new RulerSun(app);
 
 		bitmapPaint = new Paint();
 		bitmapPaint.setAntiAlias(true);
@@ -256,7 +260,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 
 	@Override
 	public void updateCompassValue(float value) {
-		if (!isCompassRulerVisible() || !hasSignificantHeadingChange(value)) {
+		if (!isSightVisible() || !hasSignificantHeadingChange(value)) {
 			return;
 		}
 
@@ -311,7 +315,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		AnimateDraggingMapThread animatedThread = mapView.getAnimatedDraggingThread();
 
 		circlesShown = false;
-		if (isRulerWidgetOn()) {
+		if (isRulerVisible()) {
 			OsmandApplication app = view.getApplication();
 			OsmandSettings settings = app.getSettings();
 			sphericalMap = hasMapRenderer() && settings.SPHERICAL_MAP.get();
@@ -327,16 +331,22 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 
 			RadiusRulerMode radiusRulerMode = settings.RADIUS_RULER_MODE.get();
 			boolean showRadiusRuler = radiusRulerMode == RadiusRulerMode.FIRST || radiusRulerMode == RadiusRulerMode.SECOND;
-			boolean showCompass = settings.SHOW_COMPASS_ON_RADIUS_RULER.get() && tb.getZoom() >= SHOW_COMPASS_MIN_ZOOM;
+			boolean compassZoom = tb.getZoom() >= SHOW_COMPASS_MIN_ZOOM;
+			boolean showCompass = compassZoom && settings.SHOW_COMPASS_ON_RADIUS_RULER.get();
+			boolean showSight = compassZoom && settings.SHOW_SIGHT_ON_RADIUS_RULER.get();
 
 			boolean radiusRulerNightMode = radiusRulerMode == RadiusRulerMode.SECOND;
 			drawCenterIcon(canvas, tb, center, drawSettings.isNightMode(), radiusRulerNightMode);
 
-			if (showRadiusRuler && currentCenterLatLon != null) {
+			RadiusRulerSunMode sunMode = settings.RADIUS_RULER_SUN_MODE.get();
+			boolean showSun = sunMode != RadiusRulerSunMode.OFF;
+			if ((showRadiusRuler || showSun) && currentCenterLatLon != null) {
 				circlesShown = true;
 				boolean zoomAnimating = tb.isZoomAnimated() || animatedThread.isAnimatingMapZoom();
 				updateData(tb, center, zoomAnimating);
-				if (showCompass) {
+			}
+			if (showRadiusRuler && currentCenterLatLon != null) {
+				if (showCompass || showSight) {
 					updateHeading();
 					resetDrawingPaths();
 				}
@@ -344,15 +354,58 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 				RenderingLineAttributes attrs = radiusRulerNightMode ? circleAttrsAlt : circleAttrs;
 				int compassCircleIndex = getCompassCircleIndex(tb, center);
 				for (int circleIndex = 1; circleIndex <= cacheDistances.size(); circleIndex++) {
-					if (showCompass && circleIndex == compassCircleIndex) {
-						drawCompassCircle(canvas, tb, compassCircleIndex, center, attrs);
+					if ((showCompass || showSight) && circleIndex == compassCircleIndex) {
+						drawCompassCircle(canvas, tb, compassCircleIndex, center, attrs, showCompass, showSight);
 					} else {
 						drawRulerCircle(canvas, tb, circleIndex, center, attrs);
 					}
 				}
 			}
+			if (showSun && currentCenterLatLon != null) {
+				drawSun(canvas, tb, center, sunMode);
+			}
 			canvas.rotate(tb.getRotate(), center.x, center.y);
 		}
+	}
+
+	private void drawSun(@NonNull Canvas canvas, @NonNull RotatedTileBox tb, @NonNull QuadPoint center,
+	                     @NonNull RadiusRulerSunMode sunMode) {
+		QuadPoint canvasOffset = getCachedAACanvasOffset();
+		PointF start = new PointF(center.x + canvasOffset.x, center.y + canvasOffset.y);
+		float circleRadius = radius * getCompassCircleIndex(tb, center);
+		sun.draw(canvas, sunMode, currentCenterLatLon, start, circleRadius, density, new RulerSun.Projection() {
+			@Nullable
+			@Override
+			public PointF toPixel(float pixelRadius, double azimuth) {
+				PointF point = getPointFromCenterByRadius(pixelRadius, azimuth, tb);
+				if (point != null) {
+					point.offset(canvasOffset.x, canvasOffset.y);
+				}
+				return point;
+			}
+
+			@Override
+			public float visiblePart(@NonNull PointF point, float margin) {
+				return getVisiblePart(tb, center, point.x - canvasOffset.x, point.y - canvasOffset.y, margin);
+			}
+		});
+	}
+
+	/** Part of the way from the center to the point that is on the screen and not closer than the margin to its edge. */
+	private float getVisiblePart(@NonNull RotatedTileBox tb, @NonNull QuadPoint center, float x, float y,
+	                             float margin) {
+		float dx = x - center.x;
+		float dy = y - center.y;
+		float part = 1;
+		if (dx != 0) {
+			float space = dx > 0 ? tb.getPixWidth() - margin - center.x : center.x - margin;
+			part = Math.min(part, space / Math.abs(dx));
+		}
+		if (dy != 0) {
+			float space = dy > 0 ? tb.getPixHeight() - margin - center.y : center.y - margin;
+			part = Math.min(part, space / Math.abs(dy));
+		}
+		return Math.max(0, part);
 	}
 
 	@Override
@@ -370,6 +423,17 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 	}
 
 	private final List<MapWidgetInfo> rulerWidgets = new ArrayList<>();
+
+	private boolean isRulerVisible() {
+		if (app.getSettings().SHOW_RADIUS_RULER.get()) {
+			// other screens hide the ruler together with the widget panels, some draw their own center
+			MapActivity activity = getMapActivity();
+			if (activity == null || !activity.getWidgetsVisibilityHelper().shouldHideVerticalWidgets()) {
+				return true;
+			}
+		}
+		return isRulerWidgetOn();
+	}
 
 	public boolean isRulerWidgetOn() {
 		MapActivity activity = getMapActivity();
@@ -450,12 +514,16 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		return panel == null || panel.getVisibility() == View.VISIBLE;
 	}
 
-	private boolean isCompassRulerVisible() {
-		return view != null
-				&& app.getSettings().RADIUS_RULER_MODE.get() != RadiusRulerMode.EMPTY
-				&& app.getSettings().SHOW_COMPASS_ON_RADIUS_RULER.get()
+	/** Whether the ruler shows where the phone points, so it has to follow the compass sensor. */
+	private boolean isSightVisible() {
+		if (view == null) {
+			return false;
+		}
+		OsmandSettings settings = app.getSettings();
+		return settings.RADIUS_RULER_MODE.get() != RadiusRulerMode.EMPTY
+				&& settings.SHOW_SIGHT_ON_RADIUS_RULER.get()
 				&& view.getZoom() >= SHOW_COMPASS_MIN_ZOOM
-				&& isRulerWidgetOn();
+				&& isRulerVisible();
 	}
 
 	private int getCompassCircleIndex(RotatedTileBox tb, QuadPoint center) {
@@ -772,22 +840,31 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 	}
 
 	private void drawCompassCircle(Canvas canvas, RotatedTileBox tb, int circleNumber,
-	                               QuadPoint center, RenderingLineAttributes attrs) {
+	                               QuadPoint center, RenderingLineAttributes attrs,
+	                               boolean showCompass, boolean showSight) {
 		float radiusLength = radius * circleNumber;
 		float innerRadiusLength = radiusLength - attrs.paint.getStrokeWidth() / 2;
 		QuadPoint centerPixels = tb.getCenterPixelPoint();
 
 		drawCircle(canvas, tb, circleNumber, attrs);
-		drawCompassCents(centerPixels, innerRadiusLength, radiusLength, tb, canvas, attrs);
-		drawCardinalDirections(canvas, center, radiusLength, tb, attrs);
-		drawLightingHeadingArc(radiusLength, cachedHeading, center, tb, canvas, attrs);
-		drawTriangleArrowByRadius(radiusLength, 0, center, attrs.shadowPaint, triangleNorthPaint, tb, canvas);
-		drawTriangleArrowByRadius(radiusLength, cachedHeading, center, attrs.shadowPaint, triangleHeadingPaint, tb, canvas);
-		drawCompassCircleText(canvas, tb, circleNumber, radiusLength, center, attrs);
+		if (showCompass) {
+			drawCompassCents(centerPixels, innerRadiusLength, radiusLength, tb, canvas, attrs);
+			drawCardinalDirections(canvas, center, radiusLength, tb, attrs);
+		}
+		if (showSight) {
+			drawLightingHeadingArc(radiusLength, cachedHeading, center, tb, canvas, attrs);
+		}
+		if (showCompass) {
+			drawTriangleArrowByRadius(radiusLength, 0, center, attrs.shadowPaint, triangleNorthPaint, tb, canvas);
+		}
+		if (showSight) {
+			drawTriangleArrowByRadius(radiusLength, cachedHeading, center, attrs.shadowPaint, triangleHeadingPaint, tb, canvas);
+		}
+		drawCompassCircleText(canvas, tb, circleNumber, radiusLength, center, attrs, showSight);
 	}
 
 	private void drawCompassCircleText(Canvas canvas, RotatedTileBox tb, int circleNumber, float radiusLength,
-	                                   QuadPoint center, RenderingLineAttributes attrs) {
+	                                   QuadPoint center, RenderingLineAttributes attrs, boolean showHeading) {
 		String distance = cacheDistances.get(circleNumber - 1);
 		String heading = OsmAndFormatter.getFormattedAzimuth(cachedHeading, AngularConstants.DEGREES360) + " " + getCardinalDirectionForDegrees(cachedHeading);
 
@@ -801,7 +878,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		PointF distanceTextPosition = calculateTextPosition(distance, distanceTextPositioning, drawingTextRadius, tb, attrs);
 
 		setAttrsPaintsTypeface(attrs, FontCache.getMediumFont());
-		if (headingTextPosition != null) {
+		if (showHeading && headingTextPosition != null) {
 			drawTextInPosition(canvas, heading, headingTextPosition, attrs);
 		}
 
@@ -815,7 +892,7 @@ public class RadiusRulerControlLayer extends OsmandMapLayer implements OsmAndCom
 		double headOffsesFromRadius = AndroidUtils.dpToPx(app, 9);
 		double triangleSideLength = AndroidUtils.dpToPx(app, 12);
 		double triangleHeadAngle = 60;
-		double zeroAngle = angle - 90 + (hasMapRenderer() ? 0 : tb.getRotate());
+		double zeroAngle = angle - 90;
 
 		double radians = Math.toRadians(zeroAngle);
 		double firstPointX = center.x + Math.cos(radians) * (radius + headOffsesFromRadius);

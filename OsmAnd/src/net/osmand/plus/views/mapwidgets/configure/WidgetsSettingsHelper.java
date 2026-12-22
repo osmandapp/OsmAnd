@@ -87,6 +87,9 @@ public class WidgetsSettingsHelper {
 		}
 		mapButtonsHelper.getCompassButtonState().getVisibilityPref().resetModeToDefault(appMode);
 		settings.SHOW_DISTANCE_RULER.resetModeToDefault(appMode);
+		settings.SHOW_RADIUS_RULER.resetModeToDefault(appMode);
+		settings.RADIUS_RULER_SUN_MODE.resetModeToDefault(appMode);
+		settings.SHOW_SIGHT_ON_RADIUS_RULER.resetModeToDefault(appMode);
 		mapButtonsHelper.resetButtonStatesForMode(appMode, mapButtonsHelper.getAllButtonsStates());
 		mapButtonsHelper.getDefaultSizePref().resetModeToDefault(appMode);
 		mapButtonsHelper.getDefaultOpacityPref().resetModeToDefault(appMode);
@@ -104,6 +107,9 @@ public class WidgetsSettingsHelper {
 		}
 		copyPrefFromAppMode(mapButtonsHelper.getCompassButtonState().getVisibilityPref(), fromAppMode);
 		copyPrefFromAppMode(settings.SHOW_DISTANCE_RULER, fromAppMode);
+		copyPrefFromAppMode(settings.SHOW_RADIUS_RULER, fromAppMode);
+		copyPrefFromAppMode(settings.RADIUS_RULER_SUN_MODE, fromAppMode);
+		copyPrefFromAppMode(settings.SHOW_SIGHT_ON_RADIUS_RULER, fromAppMode);
 		copyPrefFromAppMode(settings.POSITION_PLACEMENT_ON_MAP, fromAppMode);
 		copyPrefFromAppMode(settings.DISTANCE_BY_TAP_TEXT_SIZE, fromAppMode);
 		copyPrefFromAppMode(settings.SHOW_SPEEDOMETER, fromAppMode);
