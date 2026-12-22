@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical"
+	android:paddingBottom="@dimen/content_padding">
+
+	<LinearLayout
+		android:id="@+id/state_group"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical">
+
+		<include
+			android:id="@+id/state_row"
+			layout="@layout/item_ui_setting_row" />
+
+		<include
+			android:id="@+id/satellites_row"
+			layout="@layout/item_ui_setting_row" />
+	</LinearLayout>
+
+	<net.osmand.plus.widgets.ui.GroupHeaderView
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		app:groupHeaderTitle="@string/agps_data" />
+
+	<LinearLayout
+		android:id="@+id/agps_group"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical">
+
+		<include
+			android:id="@+id/update_agps_row"
+			layout="@layout/item_ui_setting_row" />
+
+		<include
+			android:id="@+id/reset_agps_row"
+			layout="@layout/item_ui_setting_row" />
+	</LinearLayout>
+
+	<net.osmand.plus.widgets.ui.GroupFooterView
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		app:groupFooterText="@string/agps_data_descr" />
+
+	<LinearLayout
+		android:id="@+id/external_app_group"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical">
+
+		<include
+			android:id="@+id/external_app_row"
+			layout="@layout/item_ui_setting_row" />
+	</LinearLayout>
+</LinearLayout>
