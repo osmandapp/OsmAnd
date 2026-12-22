@@ -13,10 +13,14 @@ import androidx.car.app.testing.TestCarContext
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import net.osmand.data.FavouritePoint
 import net.osmand.data.PointDescription
+import net.osmand.data.SpecialPointType
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.auto.screens.FavoriteGroupsScreen
 import net.osmand.plus.auto.screens.HistoryScreen
+import net.osmand.plus.auto.screens.LandingScreen
 import net.osmand.plus.auto.screens.ListPages
 import net.osmand.plus.auto.screens.SearchScreen
 import org.junit.After
@@ -35,6 +39,7 @@ class CarListPagesTest {
 	private lateinit var app: OsmandApplication
 	private lateinit var carContext: TestCarContext
 	private val descriptions = mutableListOf<PointDescription>()
+	private var addedHome: FavouritePoint? = null
 
 	@Before
 	fun setup() {
@@ -47,6 +52,7 @@ class CarListPagesTest {
 	@After
 	fun tearDown() {
 		CarTestUtils.cleanupHistoryEntries(app, PREFIX, descriptions)
+		addedHome?.let { CarTestUtils.onMain { app.favoritesHelper.deleteFavourite(it) } }
 	}
 
 	@Test
@@ -104,6 +110,32 @@ class CarListPagesTest {
 
 		assertTrue("one page is not enough for the test", titlesOf(first) != titlesOf(page))
 		assertFalse(CarTestUtils.onMain { carContext.onBackPressedDispatcher.hasEnabledCallbacks() })
+	}
+
+	@Test
+	fun homeIsSecondOnLandingAndFirstInFavorites() {
+		assumeTrue(app.favoritesHelper.getSpecialPoint(SpecialPointType.HOME) == null)
+		assumeTrue(!app.routingHelper.isRouteCalculated)
+		val without = titlesOf(rows(open { LandingScreen(carContext, Action.APP_ICON) }))
+		assertEquals(6, without.size)
+
+		val home = FavouritePoint(10.0, 10.0, SpecialPointType.HOME.getName(), "personal")
+		home.specialPointType = SpecialPointType.HOME
+		addedHome = home
+		CarTestUtils.onMain { app.favoritesHelper.addFavourite(home) }
+
+		val landing = titlesOf(rows(open { LandingScreen(carContext, Action.APP_ICON) }))
+		assertTrue(landing[1].startsWith(home.getDisplayName(app)))
+		assertEquals(SpecialPointType.HOME.getName(), app.settings.AA_LAST_DESTINATION_TYPE.get())
+		assertEquals(app.getString(R.string.free_ride), landing[0])
+		assertTrue(landing.size == 6 && app.getString(R.string.map_markers_item) !in landing)
+		val favorites = titlesOf(rows(open { FavoriteGroupsScreen(carContext, Action.APP_ICON) }))
+		assertTrue(favorites[0].startsWith(home.getDisplayName(app)))
+
+		CarTestUtils.onMain { app.favoritesHelper.deleteFavourite(home) }
+		addedHome = null
+		assertEquals(without, titlesOf(rows(open { LandingScreen(carContext, Action.APP_ICON) })))
+		assertEquals("", app.settings.AA_LAST_DESTINATION_TYPE.get())
 	}
 
 	/** Needs an offline map of San Marino, or of the place given by the arguments lat, lon and queries. */

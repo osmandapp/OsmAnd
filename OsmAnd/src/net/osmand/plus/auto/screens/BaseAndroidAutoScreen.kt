@@ -123,7 +123,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 	protected open fun onSearchResultSelected(result: SearchResult) {
 	}
 
-	private fun startNavigation() {
+	protected fun startNavigation() {
 		app.osmandMap.mapActions.startNavigation()
 		val session = app.carNavigationSession
 		session?.startNavigationScreen()

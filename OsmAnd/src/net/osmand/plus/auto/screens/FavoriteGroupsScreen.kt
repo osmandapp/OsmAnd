@@ -7,12 +7,15 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import net.osmand.plus.R
+import net.osmand.plus.auto.HomeWorkPoints
 import net.osmand.plus.myplaces.favorites.FavoriteGroup
 import net.osmand.plus.utils.AndroidUtils
 
 class FavoriteGroupsScreen(
     carContext: CarContext,
     private val settingsAction: Action) : BaseAndroidAutoScreen(carContext) {
+
+    private val homeWorkPoints = HomeWorkPoints(app)
 
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -45,6 +48,13 @@ class FavoriteGroupsScreen(
 
     private fun setupFavoriteGroups(listBuilder: ItemList.Builder) {
         val rows = ArrayList<() -> Row>()
+        for (point in homeWorkPoints.getPoints()) {
+            rows.add {
+                homeWorkPoints.createRow(point) {
+                    openRoutePreview(settingsAction, homeWorkPoints.createSearchResult(point))
+                }
+            }
+        }
         rows.add { createLastModifiedRow() }
         favoriteGroups.forEach { group -> rows.add { createGroupRow(group) } }
 
