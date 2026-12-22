@@ -2101,6 +2101,8 @@ public class OsmandSettings {
 		VOICE_PROMPT_DELAY[5] = new IntPreference(this, "voice_prompt_delay_5", 0).makeGlobal().makeShared().cache();    /*AudioManager.STREAM_NOTIFICATION*/
 	}
 
+	public final OsmandPreference<Boolean> SPEAK_STREET_NAMES_BY_LOCAL_VOICE = new BooleanPreference(this, "speak_street_names_by_local_voice", false).makeGlobal().makeShared().cache();
+
 	public final OsmandPreference<Boolean> DISPLAY_TTS_UTTERANCE = new BooleanPreference(this, "display_tts_utterance", false).makeGlobal().makeShared();
 
 	public final CommonPreference<Boolean> MAP_ONLINE_DATA = new BooleanPreference(this, "map_online_data", false).makeProfile();
