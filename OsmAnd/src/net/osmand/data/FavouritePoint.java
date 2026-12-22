@@ -26,10 +26,8 @@ import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 
 public class FavouritePoint implements LocationPoint, Linkable {
@@ -346,21 +344,6 @@ public class FavouritePoint implements LocationPoint, Linkable {
 		amenityExtensions = extensions;
 	}
 
-	/**
-	 * Short Wikipedia texts saved in the favorite: "short_description" (English), "short_description:de".
-	 */
-	@NonNull
-	public Map<String, String> getShortDescriptions() {
-		Map<String, String> descriptions = new LinkedHashMap<>();
-		for (Map.Entry<String, String> entry : amenityExtensions.entrySet()) {
-			String tag = entry.getKey().replace(OSM_PREFIX, "");
-			if (tag.equals(SHORT_DESCRIPTION) || tag.startsWith(SHORT_DESCRIPTION + ":")) {
-				descriptions.put(tag, entry.getValue());
-			}
-		}
-		return descriptions;
-	}
-
 	public String getCategoryDisplayName(@NonNull Context ctx) {
 		return FavoriteGroup.getDisplayName(ctx, category);
 	}
@@ -571,12 +554,18 @@ public class FavouritePoint implements LocationPoint, Linkable {
 	@NonNull
 	private String getWikiTextLanguage(@NonNull OsmandApplication app) {
 		String appLang = app.getLanguage();
-		Set<String> tags = getShortDescriptions().keySet();
-		if (tags.isEmpty() || tags.contains(SHORT_DESCRIPTION) || tags.contains(SHORT_DESCRIPTION + ":en")
-				|| tags.contains(SHORT_DESCRIPTION + ":" + appLang)) {
-			return appLang;
+		String otherLang = null;
+		for (String key : amenityExtensions.keySet()) {
+			String tag = key.replace(OSM_PREFIX, "");
+			if (tag.equals(SHORT_DESCRIPTION) || tag.equals(SHORT_DESCRIPTION + ":en")
+					|| tag.equals(SHORT_DESCRIPTION + ":" + appLang)) {
+				return appLang;
+			}
+			if (otherLang == null && tag.startsWith(SHORT_DESCRIPTION + ":")) {
+				otherLang = tag.substring(SHORT_DESCRIPTION.length() + 1);
+			}
 		}
-		return tags.iterator().next().substring(SHORT_DESCRIPTION.length() + 1);
+		return otherLang != null ? otherLang : appLang;
 	}
 
 	public WptPt toWpt(@NonNull Context ctx) {

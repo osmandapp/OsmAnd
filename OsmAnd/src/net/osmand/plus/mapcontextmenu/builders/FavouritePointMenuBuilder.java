@@ -45,7 +45,6 @@ import org.apache.commons.logging.Log;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -165,15 +164,21 @@ public class FavouritePointMenuBuilder extends MenuBuilder {
 
 	@NonNull
 	private Map<String, String> getSavedWikiDescriptions() {
-		Map<String, String> descriptions = new LinkedHashMap<>();
-		for (Map.Entry<String, String> entry : point.getShortDescriptions().entrySet()) {
-			String text = entry.getValue();
-			if (Algorithms.isHtmlText(text)) {
-				// The web map saves an edited text as HTML
-				text = Html.fromHtml(text).toString().trim();
-			}
-			if (!Algorithms.isEmpty(text)) {
-				descriptions.put(entry.getKey(), text);
+		Map<String, String> descriptions = new HashMap<>();
+		// Saved tags only: mergedAmenityExtensions also holds the texts of the found place
+		Map<String, String> savedExtensions = new AmenityExtensionsHelper(app)
+				.getUpdatedAmenityExtensions(point.getAmenityExtensions(), null);
+		for (Map.Entry<String, String> entry : savedExtensions.entrySet()) {
+			String key = entry.getKey();
+			if (key.equals(SHORT_DESCRIPTION) || key.startsWith(SHORT_DESCRIPTION + ":")) {
+				String text = entry.getValue();
+				if (Algorithms.isHtmlText(text)) {
+					// The web map saves an edited text as HTML
+					text = Html.fromHtml(text).toString().trim();
+				}
+				if (!Algorithms.isEmpty(text)) {
+					descriptions.put(key, text);
+				}
 			}
 		}
 		if (!descriptions.isEmpty()) {
