@@ -17,6 +17,7 @@ import java.util.Map;
 public class BackupDbHelper {
 
 	private final OsmandApplication app;
+	private final CloudFileNameNormalizer normalizer;
 
 	private static final String DB_NAME = "backup_files";
 	private static final int DB_VERSION = 4;
@@ -83,8 +84,9 @@ public class BackupDbHelper {
 
 	}
 
-	public BackupDbHelper(@NonNull OsmandApplication app) {
+	public BackupDbHelper(@NonNull OsmandApplication app, @NonNull CloudFileNameNormalizer normalizer) {
 		this.app = app;
+		this.normalizer = normalizer;
 	}
 
 	@Nullable
@@ -134,15 +136,45 @@ public class BackupDbHelper {
 		SQLiteConnection db = openConnection(false);
 		if (db != null) {
 			try {
-				db.execSQL("DELETE FROM " + UPLOADED_FILES_TABLE_NAME + " WHERE " +
-								UPLOADED_FILE_COL_TYPE + " = ? AND " + UPLOADED_FILE_COL_NAME + " = ?",
-						new Object[] {info.getType(), info.getName()});
+				for (String name : getStoredNames(db, info.getType(), info.getName())) {
+					db.execSQL("DELETE FROM " + UPLOADED_FILES_TABLE_NAME + " WHERE " +
+									UPLOADED_FILE_COL_TYPE + " = ? AND " + UPLOADED_FILE_COL_NAME + " = ?",
+							new Object[] {info.getType(), name});
+				}
 			} finally {
 				db.close();
 			}
 			return true;
 		}
 		return false;
+	}
+
+	// every row with the same normalized name, as sync matches them
+	@NonNull
+	private List<String> getStoredNames(@NonNull SQLiteConnection db, @NonNull String type, @NonNull String name) {
+		List<String> forms = normalizer.getNameForms(name);
+		if (forms.size() == 1) {
+			return forms;
+		}
+		String normalizedName = normalizer.normalize(name);
+		List<String> names = new ArrayList<>();
+		SQLiteCursor query = db.rawQuery(
+				"SELECT " + UPLOADED_FILE_COL_NAME +
+						" FROM " + UPLOADED_FILES_TABLE_NAME +
+						" WHERE " + UPLOADED_FILE_COL_TYPE + " = ?",
+				new String[] {type});
+		if (query != null && query.moveToFirst()) {
+			do {
+				String storedName = query.getString(0);
+				if (normalizedName.equals(normalizer.normalize(storedName))) {
+					names.add(storedName);
+				}
+			} while (query.moveToNext());
+		}
+		if (query != null) {
+			query.close();
+		}
+		return names;
 	}
 
 	public boolean removeUploadedFileInfos() {
@@ -214,7 +246,10 @@ public class BackupDbHelper {
 				if (query != null && query.moveToFirst()) {
 					do {
 						UploadedFileInfo info = readUploadedFileInfo(query);
-						infoMap.put(info.getType() + "___" + info.getName(), info);
+						String key = getUploadedFileInfoKey(info.getType(), info.getName());
+						if (normalizer.isPreferred(info, infoMap.get(key))) {
+							infoMap.put(key, info);
+						}
 					} while (query.moveToNext());
 				}
 				if (query != null) {
@@ -225,6 +260,32 @@ public class BackupDbHelper {
 			}
 		}
 		return infoMap;
+	}
+
+	@NonNull
+	public String getUploadedFileInfoKey(@NonNull String type, @NonNull String name) {
+		return type + "___" + normalizer.normalize(name);
+	}
+
+	// the newer of the NFC and NFD rows, as getUploadedFileInfoMap picks, without reading the whole table
+	@Nullable
+	public UploadedFileInfo getUploadedFileInfoOfAnyForm(@NonNull String type, @NonNull String name) {
+		SQLiteConnection db = openConnection(true);
+		if (db == null) {
+			return null;
+		}
+		try {
+			UploadedFileInfo info = null;
+			for (String formName : normalizer.getNameForms(name)) {
+				UploadedFileInfo formInfo = getUploadedFileInfo(db, type, formName);
+				if (formInfo != null && normalizer.isPreferred(formInfo, info)) {
+					info = formInfo;
+				}
+			}
+			return info;
+		} finally {
+			db.close();
+		}
 	}
 
 	@Nullable

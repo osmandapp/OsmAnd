@@ -13,6 +13,7 @@ import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupListeners.OnDownloadFileListener;
+import net.osmand.plus.backup.CloudFileNameNormalizer.ExistingLocalNames;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsItemReader;
@@ -21,6 +22,7 @@ import net.osmand.plus.settings.backend.backup.SettingsItemsFactory;
 import net.osmand.plus.settings.backend.backup.items.CollectionSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem.FileSubtype;
+import net.osmand.plus.settings.backend.backup.items.GpxDirSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.GpxSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 import net.osmand.plus.utils.FileUtils;
@@ -46,11 +48,13 @@ class BackupImporter {
 	private static final Log LOG = PlatformUtil.getLog(BackupImporter.class);
 
 	private final BackupHelper backupHelper;
+	private final CloudFileNameNormalizer normalizer;
 	private final NetworkImportProgressListener listener;
 	private final boolean autoSync;
 
 	private boolean cancelled;
 
+	private final ExistingLocalNames existingLocalNames;
 	private final AtomicInteger dataProgress = new AtomicInteger(0);
 	private final AtomicInteger itemsProgress = new AtomicInteger(0);
 
@@ -72,6 +76,8 @@ class BackupImporter {
 	BackupImporter(@NonNull BackupHelper backupHelper, @Nullable NetworkImportProgressListener listener, boolean autoSync) {
 		this.listener = listener;
 		this.backupHelper = backupHelper;
+		this.normalizer = backupHelper.getFileNameNormalizer();
+		this.existingLocalNames = normalizer.createExistingLocalNames();
 		this.autoSync = autoSync;
 	}
 
@@ -85,7 +91,7 @@ class BackupImporter {
 			backupHelper.downloadFileList((status, message, remoteFiles) -> {
 				if (status == BackupHelper.STATUS_SUCCESS) {
 					if (settingsItems != null) {
-						Map<RemoteFile, SettingsItem> items = getRemoteFilesSettingsItems(settingsItems, remoteFiles, true);
+						Map<RemoteFile, SettingsItem> items = getRemoteFilesSettingsItems(normalizer, settingsItems, remoteFiles, true);
 						remoteFiles = new ArrayList<>(items.keySet());
 					}
 					result.remoteFiles = remoteFiles;
@@ -119,23 +125,29 @@ class BackupImporter {
 		OperationLog operationLog = new OperationLog("importItems", BackupHelper.DEBUG);
 		operationLog.startOperation();
 		List<ItemFileImportTask> tasks = new ArrayList<>();
-		Map<RemoteFile, SettingsItem> remoteFileItems = new HashMap<>();
-		for (RemoteFile remoteFile : remoteFiles) {
-			SettingsItem item = null;
-			for (SettingsItem settingsItem : items) {
-				String fileName = remoteFile.item != null ? remoteFile.item.getFileName() : null;
-				if (fileName != null && settingsItem.applyFileName(fileName)) {
-					item = settingsItem;
-					remoteFileItems.put(remoteFile, item);
-					break;
-				}
+		Map<RemoteFile, SettingsItem> remoteFileItems = new LinkedHashMap<>();
+		Map<String, SettingsItem> itemsByFileName = new HashMap<>();
+		for (SettingsItem settingsItem : items) {
+			String fileName = BackupUtils.removeLeadingSlash(settingsItem.getFileName());
+			if (fileName != null) {
+				itemsByFileName.putIfAbsent(fileName, settingsItem);
 			}
+		}
+		for (RemoteFile remoteFile : remoteFiles) {
+			String fileName = remoteFile.item != null ? remoteFile.item.getFileName() : null;
+			SettingsItem item = fileName != null ? getImportItem(items, itemsByFileName, fileName) : null;
 			if (item != null) {
-				if (forceReadData) {
-					tasks.add(new ItemFileImportTask(remoteFile, item, true));
-				} else {
-					backupHelper.updateFileUploadTime(remoteFile.getType(), remoteFile.getName(), remoteFile.getClienttimems());
-				}
+				remoteFileItems.put(remoteFile, item);
+			}
+		}
+		Collection<RemoteFile> preferredForms = normalizer.normalizeRemoteFiles(remoteFileItems.keySet()).values();
+		remoteFileItems.keySet().retainAll(new HashSet<>(preferredForms));
+		for (Entry<RemoteFile, SettingsItem> fileItem : remoteFileItems.entrySet()) {
+			RemoteFile remoteFile = fileItem.getKey();
+			if (forceReadData) {
+				tasks.add(new ItemFileImportTask(remoteFile, fileItem.getValue(), true));
+			} else {
+				backupHelper.updateFileUploadTime(remoteFile.getType(), remoteFile.getName(), remoteFile.getClienttimems());
 			}
 		}
 		ThreadPoolTaskExecutor<ItemFileImportTask> executor = createExecutor();
@@ -151,6 +163,22 @@ class BackupImporter {
 			backupHelper.updateBackupDownloadTime();
 		}
 		operationLog.finishOperation();
+	}
+
+	// the item of the same name form first, so a track keeps the .info of its own form
+	@Nullable
+	private SettingsItem getImportItem(@NonNull List<SettingsItem> items, @NonNull Map<String, SettingsItem> itemsByFileName,
+	                                   @NonNull String fileName) {
+		SettingsItem item = itemsByFileName.get(BackupUtils.removeLeadingSlash(fileName));
+		if (item != null) {
+			return item;
+		}
+		for (SettingsItem settingsItem : items) {
+			if (settingsItem.applyFileName(fileName)) {
+				return settingsItem;
+			}
+		}
+		return null;
 	}
 
 	private void importItemFile(@NonNull RemoteFile remoteFile, @NonNull SettingsItem item, boolean forceReadData) {
@@ -173,6 +201,11 @@ class BackupImporter {
 					LOG.debug("Temp file downloaded " + errorStr + " " + tempFile.getAbsolutePath());
 				}
 				if (!error) {
+					if (item instanceof FileSettingsItem fileItem) {
+						fileItem.useExistingFileForm(existingLocalNames);
+					} else if (item instanceof GpxDirSettingsItem dirItem) {
+						dirItem.useExistingFileForm(existingLocalNames);
+					}
 					is = new FileInputStream(tempFile);
 					File file = reader.readFromStream(is, tempFile, remoteFile.getName());
 					boolean applied = true;
@@ -335,7 +368,8 @@ class BackupImporter {
 	                                      @NonNull List<RemoteFile> remoteInfoFiles,
 	                                      boolean readItems) {
 		File tempDir = FileUtils.getTempDir(backupHelper.getApp());
-		Map<String, UploadedFileInfo> infoMap = backupHelper.getDbHelper().getUploadedFileInfoMap();
+		BackupDbHelper dbHelper = backupHelper.getDbHelper();
+		Map<String, UploadedFileInfo> infoMap = dbHelper.getUploadedFileInfoMap();
 		BackupInfo backupInfo = backupHelper.getBackup().getBackupInfo();
 		List<RemoteFile> filesToDelete = backupInfo != null ? backupInfo.filesToDelete : Collections.emptyList();
 		for (RemoteFile remoteFile : uniqueRemoteFiles) {
@@ -344,19 +378,19 @@ class BackupImporter {
 				boolean delete = false;
 				String origFileName = remoteFile.getName().substring(0, remoteFile.getName().length() - INFO_EXT.length());
 				for (RemoteFile file : filesToDelete) {
-					if (file.getName().equals(origFileName)) {
+					if (normalizer.isSameName(file.getName(), origFileName)) {
 						delete = true;
 						break;
 					}
 				}
-				UploadedFileInfo fileInfo = infoMap.get(remoteFile.getType() + "___" + origFileName);
+				UploadedFileInfo fileInfo = infoMap.get(dbHelper.getUploadedFileInfoKey(remoteFile.getType(), origFileName));
 				long uploadTime = fileInfo != null ? fileInfo.getUploadTime() : 0;
 				if (shouldDownloadOnCollecting(remoteFile, readItems)
 						&& (uploadTime != remoteFile.getUpdatetimems() || delete)) {
 					remoteInfoFilesMap.put(getInfoTempFile(tempDir, remoteFile), remoteFile);
 				}
 				String itemFileName = fileName.substring(0, fileName.length() - INFO_EXT.length());
-				remoteInfoNames.add(itemFileName);
+				remoteInfoNames.add(normalizer.normalize(itemFileName));
 				remoteInfoFiles.add(remoteFile);
 			} else if (!remoteItemFilesMap.containsKey(fileName)) {
 				remoteItemFilesMap.put(fileName, remoteFile);
@@ -364,11 +398,11 @@ class BackupImporter {
 		}
 	}
 
-	// the info is only read from its temp file, so a name too long for the device is replaced by its hash
+	// hashed if too long or written in two Unicode forms, which are one file on the device
 	@NonNull
 	private File getInfoTempFile(@NonNull File tempDir, @NonNull RemoteFile remoteFile) {
 		String fileName = remoteFile.getTypeNamePath();
-		if (BackupUtils.isFileNameTooLong(fileName)) {
+		if (BackupUtils.isFileNameTooLong(fileName) || normalizer.getNameForms(fileName).size() > 1) {
 			fileName = remoteFile.getType() + "/" + DigestUtils.md5Hex(fileName) + INFO_EXT;
 		}
 		return new File(tempDir, fileName);
@@ -378,7 +412,7 @@ class BackupImporter {
 	                                          @NonNull Map<String, RemoteFile> remoteItemFilesMap,
 	                                          @NonNull Set<String> remoteInfoNames) {
 		for (Entry<String, RemoteFile> remoteFileEntry : remoteItemFilesMap.entrySet()) {
-			String itemFileName = remoteFileEntry.getKey();
+			String itemFileName = normalizer.normalize(remoteFileEntry.getKey());
 			RemoteFile remoteFile = remoteFileEntry.getValue();
 			boolean hasInfo = false;
 			for (String remoteInfoName : remoteInfoNames) {
@@ -396,7 +430,8 @@ class BackupImporter {
 	}
 
 	@NonNull
-	private List<RemoteFile> getItemRemoteFiles(@NonNull SettingsItem item, @NonNull Map<String, RemoteFile> remoteFiles) {
+	private List<RemoteFile> getItemRemoteFiles(@NonNull SettingsItem item, @NonNull Map<String, RemoteFile> remoteFiles,
+	                                            @Nullable Map<String, String> nfcFileNames) {
 		List<RemoteFile> res = new ArrayList<>();
 		String fileName = item.getFileName();
 		if (!Algorithms.isEmpty(fileName)) {
@@ -413,21 +448,8 @@ class BackupImporter {
 				}
 			}
 			String typeFileName = item.getType().name() + fileName;
-			RemoteFile remoteFile = remoteFiles.remove(typeFileName);
-			if (remoteFile != null) {
-				res.add(remoteFile);
-			}
-			Iterator<Entry<String, RemoteFile>> it = remoteFiles.entrySet().iterator();
-			while (it.hasNext()) {
-				Entry<String, RemoteFile> fileEntry = it.next();
-				String remoteFileName = fileEntry.getKey();
-				if (remoteFileName.length() > typeFileName.length()
-						&& remoteFileName.startsWith(typeFileName)
-						&& remoteFileName.charAt(typeFileName.length()) == '/') {
-					res.add(fileEntry.getValue());
-					it.remove();
-				}
-			}
+			String itemName = nfcFileNames != null ? normalizer.normalize(typeFileName) : typeFileName;
+			res.addAll(normalizer.removeItemFiles(remoteFiles, nfcFileNames, itemName));
 		}
 		return res;
 	}
@@ -593,12 +615,21 @@ class BackupImporter {
 	                             @NonNull List<SettingsItem> settingsItemList,
 	                             boolean restoreDeleted) {
 		Map<String, RemoteFile> remoteFilesMap = new HashMap<>(remoteFiles);
+		List<List<RemoteFile>> itemsRemoteFiles = new ArrayList<>();
 		for (SettingsItem settingsItem : settingsItemList) {
-			List<RemoteFile> foundRemoteFiles = getItemRemoteFiles(settingsItem, remoteFilesMap);
+			itemsRemoteFiles.add(getItemRemoteFiles(settingsItem, remoteFilesMap, null));
+		}
+		Map<String, String> nfcFileNames = normalizer.normalizeNames(remoteFiles.keySet());
+		for (int i = 0; i < settingsItemList.size(); i++) {
+			SettingsItem settingsItem = settingsItemList.get(i);
+			List<RemoteFile> foundRemoteFiles = itemsRemoteFiles.get(i);
+			// a name form without an item of its own goes to the item of the other form
+			foundRemoteFiles.addAll(getItemRemoteFiles(settingsItem, remoteFilesMap, nfcFileNames));
+			Collection<RemoteFile> newestForms = normalizer.normalizeRemoteFiles(foundRemoteFiles).values();
 			for (RemoteFile remoteFile : foundRemoteFiles) {
 				remoteFile.item = settingsItem;
 
-				if (!remoteFile.isDeleted()) {
+				if (!remoteFile.isDeleted() && newestForms.contains(remoteFile)) {
 					if (!restoreDeleted) {
 						settingsItem.setLastModifiedTime(remoteFile.getClienttimems());
 					}

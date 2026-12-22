@@ -26,7 +26,7 @@ class StorageUnavailableBackupTest {
 
 	@Test
 	fun firstStatusBeforePreparation() {
-		val result = PrepareBackupResult(false)
+		val result = PrepareBackupResult(false, CloudFileNameNormalizer())
 		assertNull(result.error)
 		val status = BackupStatus.getBackupStatus(app, result)
 		assertEquals(BackupStatus.STORAGE_UNAVAILABLE, status)
