@@ -1383,6 +1383,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		editingCtx.setSelectedPointPosition(-1);
 		updateCutText();
 		updateInfoView(pointsCard);
+		if (cutEndPosition != -1) {
+			pointsCard.scrollToPoint(cutEndPosition);
+		}
 	}
 
 	private void updateCutText() {
