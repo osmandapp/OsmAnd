@@ -83,7 +83,8 @@ public class TrackPointsCard extends MapBaseCard implements OnChildClickListener
 	private final TrackDisplayHelper displayHelper;
 	private final SelectedGpxFile selectedGpxFile;
 
-	private GpxDisplayGroup selectedGroup;
+	@Nullable
+	private String selectedGroupName;
 	private final Set<Integer> selectedGroups = new LinkedHashSet<>();
 	private final LinkedHashMap<GpxDisplayItemType, Set<GpxDisplayItem>> selectedItems = new LinkedHashMap<>();
 	private boolean selectionMode;
@@ -148,14 +149,17 @@ public class TrackPointsCard extends MapBaseCard implements OnChildClickListener
 		expandAllGroups();
 	}
 
-	public void setSelectedGroup(GpxDisplayGroup selectedGroup) {
-		this.selectedGroup = selectedGroup;
+	public void setSelectedGroup(@Nullable String groupName) {
+		selectedGroupName = groupName;
 		onSelectedGroupChanged();
 	}
 
 	private void onSelectedGroupChanged() {
-		if (selectedGroup != null) {
-			scrollToGroup(selectedGroup);
+		if (listView == null) {
+			return;
+		}
+		if (selectedGroupName != null) {
+			scrollToGroup(selectedGroupName);
 		} else {
 			scrollToInitialPosition();
 		}
@@ -166,8 +170,8 @@ public class TrackPointsCard extends MapBaseCard implements OnChildClickListener
 		selectedGroups.clear();
 	}
 
-	private void scrollToGroup(@NonNull GpxDisplayGroup group) {
-		int index = adapter.getGroupIndex(group);
+	private void scrollToGroup(@NonNull String groupName) {
+		int index = adapter.getGroupIndex(groupName);
 		if (index >= 0) {
 			listView.setSelectedGroup(index);
 		}
@@ -599,10 +603,9 @@ public class TrackPointsCard extends MapBaseCard implements OnChildClickListener
 			return row;
 		}
 
-		public int getGroupIndex(@NonNull GpxDisplayGroup group) {
-			String name = group.getName();
+		public int getGroupIndex(@NonNull String groupName) {
 			for (GpxDisplayGroup g : groups) {
-				if (Algorithms.objectEquals(name, g.getName())) {
+				if (Algorithms.objectEquals(groupName, g.getName())) {
 					return groups.indexOf(g);
 				}
 			}

@@ -109,6 +109,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 
 	private OnSingleTapListener singleTapListener;
 	private OnEnterMovePointModeListener enterMovePointModeListener;
+	private Runnable explicitMapMoveListener;
 	private LatLon pressedPointLatLon;
 	private boolean tapsDisabled;
 	private MeasurementEditingContext editingCtx;
@@ -190,6 +191,10 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 
 	void setOnEnterMovePointModeListener(OnEnterMovePointModeListener listener) {
 		this.enterMovePointModeListener = listener;
+	}
+
+	void setOnExplicitMapMoveListener(@Nullable Runnable listener) {
+		this.explicitMapMoveListener = listener;
 	}
 
 	void setOnMeasureDistanceToCenterListener(OnMeasureDistanceToCenter listener) {
@@ -1038,6 +1043,9 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 	}
 
 	private void moveMapToLatLon(double lat, double lon) {
+		if (explicitMapMoveListener != null) {
+			explicitMapMoveListener.run();
+		}
 		view.getAnimatedDraggingThread().startMoving(lat, lon, view.getZoom());
 	}
 

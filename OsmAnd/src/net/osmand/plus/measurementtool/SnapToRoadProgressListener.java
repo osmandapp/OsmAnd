@@ -9,4 +9,6 @@ interface SnapToRoadProgressListener {
 	void hideProgressBar();
 
 	void refresh();
+
+	void onGeometryChanged();
 }
