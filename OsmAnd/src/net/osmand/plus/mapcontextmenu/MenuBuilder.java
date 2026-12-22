@@ -25,10 +25,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.text.Layout;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.style.ForegroundColorSpan;
 import android.text.util.Linkify;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -699,11 +696,11 @@ public class MenuBuilder {
 		String title = primaryRow != null
 				? primaryRow.getText()
 				: PointDescription.getLocationName(mapActivity, latitude, longitude, true);
-		List<FormattedCoordinate> collapsableRows = PointDescription.getCollapsedLocationData(mapActivity, latitude, longitude, coordinateRows);
-		boolean collapsable = !collapsableRows.isEmpty();
 		buildRow(view, new BuildRowAttrs.Builder().setText(title).setIconId(R.drawable.ic_action_get_my_location)
-				.setTextPrefix(getCoordinatesRowPrefix(primaryRow)).setClipboardText(title).setCollapsable(collapsable)
-				.setCollapsableView(getLocationCollapsableView(collapsableRows))
+				.setTextPrefix(getCoordinatesRowPrefix(primaryRow)).setClipboardText(title)
+				.setOnClickListener(v -> CoordinatesBottomSheet.showInstance(
+						mapActivity.getSupportFragmentManager(), latitude, longitude))
+				.setShowArrow(true)
 				.setTextLinesLimit(1).build());
 	}
 
@@ -933,24 +930,11 @@ public class MenuBuilder {
 			ll.addView(buttonTextView);
 		}
 
-		ImageView iconViewCollapse = new ImageView(view.getContext());
 		boolean collapsable = attrs.isCollapsable();
 		CollapsableView collapsableView = attrs.getCollapsableView();
 		if (collapsable && collapsableView != null) {
-			// Icon
-			LinearLayout llIconCollapse = new LinearLayout(view.getContext());
-			llIconCollapse.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(40f), dpToPx(48f)));
-			llIconCollapse.setOrientation(LinearLayout.HORIZONTAL);
-			llIconCollapse.setGravity(Gravity.CENTER_VERTICAL);
-			ll.addView(llIconCollapse);
-
-			LinearLayout.LayoutParams llIconCollapseParams = new LinearLayout.LayoutParams(dpToPx(24f), dpToPx(24f));
-			AndroidUtils.setMargins(llIconCollapseParams, 0, dpToPx(12f), dpToPx(24f), dpToPx(12f));
-			llIconCollapseParams.gravity = Gravity.CENTER_VERTICAL;
-			iconViewCollapse.setLayoutParams(llIconCollapseParams);
-			iconViewCollapse.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+			ImageView iconViewCollapse = addArrowIcon(ll);
 			iconViewCollapse.setImageDrawable(getCollapseIcon(collapsableView.getContentView().getVisibility() == View.GONE));
-			llIconCollapse.addView(iconViewCollapse);
 			ll.setOnClickListener(v -> {
 				if (collapsableView.getContentView().getVisibility() == View.VISIBLE) {
 					collapsableView.getContentView().setVisibility(View.GONE);
@@ -971,6 +955,8 @@ public class MenuBuilder {
 						.removeView(collapsableView.getContentView());
 			}
 			baseView.addView(collapsableView.getContentView());
+		} else if (attrs.isShowArrow()) {
+			addArrowIcon(ll).setImageDrawable(getCollapseIcon(true));
 		}
 
 		OnClickListener onClickListener = attrs.getOnClickListener();
@@ -991,6 +977,24 @@ public class MenuBuilder {
 		setDividerWidth(attrs.isMatchWithDivider());
 
 		return ll;
+	}
+
+	@NonNull
+	private ImageView addArrowIcon(@NonNull LinearLayout row) {
+		LinearLayout container = new LinearLayout(row.getContext());
+		container.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(40f), dpToPx(48f)));
+		container.setOrientation(LinearLayout.HORIZONTAL);
+		container.setGravity(Gravity.CENTER_VERTICAL);
+		row.addView(container);
+
+		ImageView iconView = new ImageView(row.getContext());
+		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dpToPx(24f), dpToPx(24f));
+		AndroidUtils.setMargins(params, 0, dpToPx(12f), dpToPx(24f), dpToPx(12f));
+		params.gravity = Gravity.CENTER_VERTICAL;
+		iconView.setLayoutParams(params);
+		iconView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+		container.addView(iconView);
+		return iconView;
 	}
 
 	public View buildDescriptionRow(View view, String description) {
@@ -1190,32 +1194,6 @@ public class MenuBuilder {
 
 	protected void copyToClipboard(String text, Context ctx) {
 		menuRowBuilder.copyToClipboard(text, ctx);
-	}
-
-	protected CollapsableView getLocationCollapsableView(@NonNull List<FormattedCoordinate> coordinateRows) {
-		LinearLayout llv = buildCollapsableContentView(mapActivity, true, true);
-		for (FormattedCoordinate coordinate : coordinateRows) {
-			TextViewEx button = buildButtonInCollapsableView(mapActivity, false, false);
-			SpannableStringBuilder ssb = new SpannableStringBuilder();
-			appendCoordinateFormatPrefix(ssb, coordinate);
-			ssb.append(coordinate.getText());
-			button.setText(ssb);
-			button.setOnClickListener(v -> copyToClipboard(coordinate.getText(), mapActivity));
-			llv.addView(button);
-		}
-		return new CollapsableView(llv, this, true);
-	}
-
-	private void appendCoordinateFormatPrefix(@NonNull SpannableStringBuilder ssb,
-	                                          @NonNull FormattedCoordinate coordinate) {
-		Integer epsgCode = coordinate.getFormat().getEpsgCode();
-		String title = epsgCode != null ? "EPSG:" + epsgCode : coordinate.getFormat().getTitle();
-		if (!TextUtils.isEmpty(title)) {
-			int start = ssb.length();
-			ssb.append(title).append(": ");
-			ssb.setSpan(new ForegroundColorSpan(getColor(R.color.text_color_secondary_light)),
-					start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-		}
 	}
 
 	public CollapsableView getDistanceCollapsableView(Set<String> distanceData) {

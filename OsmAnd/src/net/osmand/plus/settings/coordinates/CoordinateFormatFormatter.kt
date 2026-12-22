@@ -121,8 +121,8 @@ data class FormattedCoordinate(
 ) {
 	companion object {
 		@JvmStatic
-		fun plain(text: String): FormattedCoordinate {
-			return FormattedCoordinate(CoordinateFormat.unknown(""), text, false)
+		fun plain(title: String, text: String): FormattedCoordinate {
+			return FormattedCoordinate(CoordinateFormat.unknown(title), text, false)
 		}
 	}
 }

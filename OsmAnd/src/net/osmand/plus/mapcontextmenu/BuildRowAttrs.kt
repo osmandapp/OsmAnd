@@ -14,6 +14,7 @@ class BuildRowAttrs private constructor(
     val textColor: Int,
     val isCollapsable: Boolean,
     val collapsableView: CollapsableView?,
+    val isShowArrow: Boolean,
     val isNeedLinks: Boolean,
     val textLinesLimit: Int,
     val isUrl: Boolean,
@@ -33,6 +34,7 @@ class BuildRowAttrs private constructor(
         private var textColor: Int = 0
         private var isCollapsable: Boolean = false
         private var collapsableView: CollapsableView? = null
+        private var showArrow: Boolean = false
         private var isNeedLinks: Boolean = false
         private var textLinesLimit: Int = 0
         private var isUrl: Boolean = false
@@ -51,6 +53,7 @@ class BuildRowAttrs private constructor(
         fun setTextColor(v: Int) = apply { textColor = v }
         fun setCollapsable(v: Boolean) = apply { isCollapsable = v }
         fun setCollapsableView(v: CollapsableView?) = apply { collapsableView = v }
+        fun setShowArrow(v: Boolean) = apply { showArrow = v }
         fun setNeedLinks(v: Boolean) = apply { isNeedLinks = v }
         fun setTextLinesLimit(v: Int) = apply { textLinesLimit = v }
         fun setUrl(v: Boolean) = apply { isUrl = v }
@@ -62,7 +65,7 @@ class BuildRowAttrs private constructor(
 
         fun build() = BuildRowAttrs(
             icon, iconId, buttonText, textPrefix, text, clipboardText, secondaryText, textColor,
-            isCollapsable, collapsableView, isNeedLinks, textLinesLimit,
+            isCollapsable, collapsableView, showArrow, isNeedLinks, textLinesLimit,
             isUrl, isNumber, isEmail, onClickListener, matchWithDivider
         )
     }

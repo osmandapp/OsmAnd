@@ -180,24 +180,21 @@ public class PointDescription {
 	}
 
 	@NonNull
-	public static List<FormattedCoordinate> getCollapsedLocationData(@NonNull MapActivity ctx, double lat, double lon,
-	                                                                  @NonNull List<FormattedCoordinate> preferred) {
-		List<FormattedCoordinate> rows = new ArrayList<>();
+	public static List<FormattedCoordinate> getAllLocationData(@NonNull MapActivity ctx, double lat, double lon) {
+		List<FormattedCoordinate> rows = new ArrayList<>(getPreferredLocationData(ctx, lat, lon));
 
 		String shortCoordinates = getShortCoordinates(lat, lon);
 		if (!Algorithms.isEmpty(shortCoordinates)) {
-			rows.add(FormattedCoordinate.plain(shortCoordinates));
-		}
-		for (int i = 1; i < preferred.size(); i++) {
-			rows.add(preferred.get(i));
+			int index = Math.min(1, rows.size());
+			rows.add(index, FormattedCoordinate.plain(ctx.getString(R.string.coordinates_without_symbols), shortCoordinates));
 		}
 		String osmAndUrl = getLocationUrl(ctx, lat, lon);
 		if (!Algorithms.isEmpty(osmAndUrl)) {
-			rows.add(FormattedCoordinate.plain(osmAndUrl));
+			rows.add(FormattedCoordinate.plain(ctx.getString(R.string.app_name_osmand), osmAndUrl));
 		}
 		String osmUrl = getOsmEditingUrl(ctx, lat, lon);
 		if (!Algorithms.isEmpty(osmUrl)) {
-			rows.add(FormattedCoordinate.plain(osmUrl));
+			rows.add(FormattedCoordinate.plain(ctx.getString(R.string.shared_string_open_street_map), osmUrl));
 		}
 		return rows;
 	}
