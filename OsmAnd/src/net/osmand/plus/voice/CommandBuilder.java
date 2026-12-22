@@ -3,7 +3,9 @@ package net.osmand.plus.voice;
 import net.osmand.plus.routing.data.StreetName;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public abstract class CommandBuilder {
 
@@ -46,6 +48,7 @@ public abstract class CommandBuilder {
 
 	protected final List<String> listCommands = new ArrayList<>();
 	protected final List<String> listStruct = new ArrayList<>();
+	protected final Map<String, String> nameVoiceLanguages = new HashMap<>();
 
 	public CommandBuilder(CommandPlayer commandPlayer) {
 		this.commandPlayer = commandPlayer;
@@ -53,6 +56,10 @@ public abstract class CommandBuilder {
 
 	public List<String> getCommandsList() {
 		return listCommands;
+	}
+
+	public Map<String, String> getNameVoiceLanguages() {
+		return nameVoiceLanguages;
 	}
 
 	public abstract List<String> play();
