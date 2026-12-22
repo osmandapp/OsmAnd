@@ -11,6 +11,23 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="location_service_off">Location service is off</string>
+	<string name="location_service_off_descr">Tap to turn it on in the Android settings.</string>
+	<string name="searching_gps_descr">Go outside, with a clear view of the sky. It can take a few minutes.</string>
+	<string name="gps_position_found">Position found</string>
+	<string name="gps_fix">GPS fix</string>
+	<string name="network_fix">Network fix</string>
+	<string name="gps_satellites">Satellites</string>
+	<string name="gps_satellites_used_visible">%1$d used, %2$d visible</string>
+	<string name="agps_data">A-GPS data</string>
+	<string name="agps_data_descr">A-GPS data tells the receiver where the satellites are, so the position is found faster. Loading it needs Internet.</string>
+	<string name="agps_update">Update A-GPS data</string>
+	<string name="agps_last_requested">Last requested: %1$s</string>
+	<string name="agps_requested">A-GPS data requested</string>
+	<string name="agps_reset">Reset A-GPS data</string>
+	<string name="agps_reset_descr">If the position is still not found or is wrong</string>
+	<string name="agps_reset_warning">The satellite data stored in the GPS receiver will be deleted and requested again. After that, finding the position can take several minutes.</string>
+	<string name="gps_status_open_app">Open a GPS status app</string>
 	<string name="delete_cache">Delete cache</string>
 	<string name="delete_weather_cache_warning">This will also delete any offline forecasts from %1$s.</string>
 	<string name="media_export_to_gpx">Export to GPX</string>

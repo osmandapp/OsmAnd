@@ -28,6 +28,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.dashboard.DashboardOnMap;
+import net.osmand.plus.gpsstatus.UnknownLocationMessage;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.mapmarkers.MapMarker;
@@ -51,7 +52,6 @@ import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.Zoom.ComplexZoom;
 import net.osmand.util.MapUtils;
 
-import java.text.SimpleDateFormat;
 import java.util.List;
 
 public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLocationListener,
@@ -525,10 +525,8 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 				//Hardy, 2019-12-15: Inject A-GPS data if backToLocationImpl fails with no fix:
 				if (app.getSettings().isInternetConnectionAvailable(true)) {
 					locationProvider.redownloadAGPS();
-					app.showToastMessage(app.getString(R.string.unknown_location) + "\n\n" + app.getString(R.string.agps_data_last_downloaded, (new SimpleDateFormat("yyyy-MM-dd  HH:mm")).format(app.getSettings().AGPS_DATA_LAST_TIME_DOWNLOADED.get())));
-				} else {
-					app.showToastMessage(R.string.unknown_location);
 				}
+				new UnknownLocationMessage(app).show(mapView.getMapActivity());
 			}
 		}
 	}

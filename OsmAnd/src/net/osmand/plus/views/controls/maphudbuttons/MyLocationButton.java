@@ -5,6 +5,7 @@ import static android.graphics.drawable.GradientDrawable.RECTANGLE;
 import android.Manifest;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -14,6 +15,7 @@ import androidx.core.app.ActivityCompat;
 
 import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.R;
+import net.osmand.plus.gpsstatus.GpsStatusBottomSheet;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.views.layers.ContextMenuLayer;
@@ -22,7 +24,10 @@ import net.osmand.plus.views.mapwidgets.configure.buttons.MyLocationButtonState;
 
 public class MyLocationButton extends MapButton {
 
+	private static final long SECOND_TAP_INTERVAL_MS = 3000;
+
 	private final MyLocationButtonState buttonState;
+	private long lastTapTime;
 
 	public MyLocationButton(@NonNull Context context) {
 		this(context, null);
@@ -84,8 +89,8 @@ public class MyLocationButton extends MapButton {
 
 	private boolean moveBackToLocation(boolean showLocationMenu) {
 		if (OsmAndLocationProvider.isLocationPermissionAvailable(mapActivity)) {
-			if (showLocationMenu) {
-				showContextMenuForMyLocation();
+			if (showLocationMenu || isSecondTap()) {
+				showLocationDetails();
 			} else if (!mapActivity.getContextMenu().isVisible()) {
 				if (app.accessibilityEnabled()) {
 					mapActivity.getMapActions().whereAmIDialog();
@@ -101,10 +106,18 @@ public class MyLocationButton extends MapButton {
 		return false;
 	}
 
-	private void showContextMenuForMyLocation() {
+	private boolean isSecondTap() {
+		long time = SystemClock.elapsedRealtime();
+		boolean secondTap = lastTapTime != 0 && time - lastTapTime < SECOND_TAP_INTERVAL_MS;
+		lastTapTime = secondTap ? 0 : time;
+		return secondTap && !app.accessibilityEnabled() && !mapActivity.getContextMenu().isVisible();
+	}
+
+	private void showLocationDetails() {
 		ContextMenuLayer contextMenuLayer = app.getOsmandMap().getMapLayers().getContextMenuLayer();
-		if (contextMenuLayer != null) {
-			contextMenuLayer.showContextMenuForMyLocation();
+		if (contextMenuLayer == null || !contextMenuLayer.showContextMenuForMyLocation()) {
+			// the position is not known: there is no point to show the menu for
+			GpsStatusBottomSheet.showInstance(mapActivity.getSupportFragmentManager());
 		}
 	}
 

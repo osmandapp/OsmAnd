@@ -254,13 +254,30 @@ public class OsmAndLocationProvider implements SensorEventListener {
 			// Issue 6410: Test not forcing cold start here
 			//service.sendExtraCommand(LocationManager.GPS_PROVIDER,"delete_aiding_data", null);
 			Bundle bundle = new Bundle();
-			service.sendExtraCommand(GPS_PROVIDER, "force_xtra_injection", bundle);
+			// renamed in Android 10, the old name is ignored there
+			String injectCommand = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? "force_psds_injection" : "force_xtra_injection";
+			service.sendExtraCommand(GPS_PROVIDER, injectCommand, bundle);
 			service.sendExtraCommand(GPS_PROVIDER, "force_time_injection", bundle);
 			app.getSettings().AGPS_DATA_LAST_TIME_DOWNLOADED.set(System.currentTimeMillis());
 		} catch (Exception e) {
 			LOG.debug(e);
 			app.getSettings().AGPS_DATA_LAST_TIME_DOWNLOADED.set(0L);
 		}
+	}
+
+	/**
+	 * Deletes the satellite data of the receiver and requests it again. It forces a cold start (#6410),
+	 * so it is only for an explicit user action.
+	 */
+	public void resetAGPS() {
+		LOG.info(">>>> resetAGPS");
+		try {
+			LocationManager service = (LocationManager) app.getSystemService(LOCATION_SERVICE);
+			service.sendExtraCommand(GPS_PROVIDER, "delete_aiding_data", null);
+		} catch (Exception e) {
+			LOG.error("Failed to delete A-GPS data", e);
+		}
+		redownloadAGPS();
 	}
 
 	@SuppressLint("MissingPermission")
