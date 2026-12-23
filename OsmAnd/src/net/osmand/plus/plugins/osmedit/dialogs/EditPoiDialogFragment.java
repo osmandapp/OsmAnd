@@ -169,6 +169,9 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 
 			@Override
 			public void onPageSelected(int position) {
+				if (position == ADVANCED_TAB) {
+					controller.cancelLookup();
+				}
 				Fragment pageFragment = pagerAdapter.createFragment(position);
 				((OnFragmentActivatedListener) pageFragment).onFragmentActivated();
 				if (pageFragment instanceof OnSaveButtonClickListener) {
@@ -353,6 +356,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	public void trySave() {
+		controller.cancelLookup();
 		applyPendingInput();
 		EditPoiData editPoiData = getEditPoiData();
 		String tagWithExceedingValue = isTextLengthInRange();
@@ -495,6 +499,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	private void dismissCheckForChanges() {
+		controller.cancelLookup();
 		applyPendingInput();
 		if (getEditPoiData().hasChanges()) {
 			FragmentManager fragmentManager = getFragmentManager();
@@ -504,6 +509,11 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		} else {
 			dismiss();
 		}
+	}
+
+	@NonNull
+	public EditPoiController getController() {
+		return controller;
 	}
 
 	public EditPoiData getEditPoiData() {
