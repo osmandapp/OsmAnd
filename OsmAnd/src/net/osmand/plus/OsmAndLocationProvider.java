@@ -746,8 +746,11 @@ public class OsmAndLocationProvider implements SensorEventListener {
 		net.osmand.Location updatedLocation = setLocationForRouting(location, routingHelper);
 		app.getWaypointHelper().locationChanged(location);
 		NavigationSession carNavigationSession = app.getCarNavigationSession();
-		if (carNavigationSession != null && carNavigationSession.hasStarted()) {
+		boolean carScreenShown = carNavigationSession != null && carNavigationSession.hasStarted();
+		if (carScreenShown) {
 			carNavigationSession.updateLocation(location);
+		}
+		if (carScreenShown || app.hasCarClusterSession()) {
 			this.location = updatedLocation;
 			updateLocation(this.location);
 		}
