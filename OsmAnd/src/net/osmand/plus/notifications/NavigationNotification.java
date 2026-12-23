@@ -35,6 +35,7 @@ import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.NextDirectionInfo;
 import net.osmand.plus.routing.RouteDirectionInfo;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.routing.RoutingHelperUtils;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.OsmAndFormatterParams;
@@ -171,7 +172,8 @@ public class NavigationNotification extends OsmandNotification {
 				}
 
 				String turnName = turnType != null ? RouteCalculationResult.toString(turnType, app, true) : "";
-				String streetName = ri != null ? ri.getDescriptionRoutePart(app) : "";
+				String streetName = ri != null ? RoutingHelperUtils.formatStreetName(ri.getStreetName(), ri.getRef(),
+						ri.getDestinationName(), app.getString(R.string.towards)) : "";
 				String distance = canBeSeen() && ri != null ? getDistanceStep(nextTurnDistance) : null;
 				if (turnType == null) {
 					notificationTitle = app.getString(R.string.shared_string_navigation);
@@ -183,9 +185,9 @@ public class NavigationNotification extends OsmandNotification {
 						turnLocation != null ? turnLocation.getLatitude() : null,
 						turnLocation != null ? turnLocation.getLongitude() : null);
 				if (!Algorithms.isEmpty(streetName)) {
-					notificationText.append(streetName).append("\n");
+					notificationText.append(streetName).append(" • ");
 				}
-				notificationText.append(etaStr);
+				notificationText.append(app.getString(R.string.shared_string_eta)).append(" ").append(etaStr);
 			} else {
 				notificationTitle = app.getString(R.string.shared_string_navigation);
 				String error = routingHelper.getLastRouteCalcErrorShort();
@@ -207,6 +209,7 @@ public class NavigationNotification extends OsmandNotification {
 
 		Builder notificationBuilder = createBuilder(wearable)
 				.setContentTitle(notificationTitle)
+				.setContentText(notificationText)
 				.setCategory(NotificationCompat.CATEGORY_NAVIGATION)
 				.setStyle(new BigTextStyle().bigText(notificationText))
 				.setLargeIcon(turnBitmap);
