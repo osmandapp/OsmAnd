@@ -56,7 +56,7 @@ class MediaLibraryScanner(private val app: OsmandApplication, private val plugin
 		}
 		if (!checkReferences) return entries.values.toList()
 		val references = app.galleryHelper.mediaReferences.collect()
-		return entries.map { (key, entry) -> entry.copy(referenced = references.contains(key)) }
+		return entries.map { (key, entry) -> entry.copy(referenced = references.contains(key) || !references.complete) }
 	}
 
 	companion object {

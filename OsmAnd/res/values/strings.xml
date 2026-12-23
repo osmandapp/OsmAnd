@@ -12,8 +12,6 @@
 	Thx - Hardy
 -->
 	<string name="media_not_attached">Not attached</string>
-	<string name="media_all_attached_title">No unattached media</string>
-	<string name="media_all_attached_descr">All media files are attached to a favorite or a track.</string>
 	<string name="delete_unused_media_title">Delete attached media?</string>
 	<string name="delete_unused_media_descr">Media files that were attached only to the deleted favorites: %1$d (%2$s). They will be permanently deleted from your device.</string>
 	<string name="shared_string_keep">Keep</string>

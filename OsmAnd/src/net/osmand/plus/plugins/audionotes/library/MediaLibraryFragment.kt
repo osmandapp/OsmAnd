@@ -34,12 +34,14 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 	private var binder: GalleryGridBinder? = null
 	private var chips: ChipsLayout? = null
 	private var chipsContainer: View? = null
-	private var toolbarSelectionMode = false
+	private var tabsHidden = false
 	private var resumedBefore = false
 	private val toolbarBackground = ColorDrawable()
 	private val toolbarRecolor by lazy { GalleryToolbarRecolor(app) }
 	private val backCallback = object : OnBackPressedCallback(false) {
-		override fun handleOnBackPressed() = controller.exitSelectionMode()
+		override fun handleOnBackPressed() {
+			if (controller.isSelectionMode()) controller.exitSelectionMode() else controller.showUnattachedOnly(false)
+		}
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,7 +51,7 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 		val plugin = requireNotNull(PluginsHelper.getPlugin(AudioVideoNotesPlugin::class.java))
 		controller = MediaLibraryController(app, plugin)
 		controller.restoreCollapsedGroups(savedInstanceState?.getStringArrayList(COLLAPSED_GROUPS_KEY).orEmpty())
-		if (savedInstanceState?.getBoolean(UNATTACHED_ONLY_KEY) == true) controller.showUnattachedOnly(true)
+		controller.unattachedOnly = savedInstanceState?.getBoolean(UNATTACHED_ONLY_KEY) == true
 		if (savedInstanceState?.getBoolean(SELECTION_MODE_KEY) == true) {
 			controller.restoreSelection(savedInstanceState.getStringArrayList(SELECTED_IDS_KEY).orEmpty())
 		}
@@ -98,7 +100,11 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 
 	@Deprecated("Deprecated in Java")
 	override fun onOptionsItemSelected(item: MenuItem): Boolean {
-		if (!controller.isSelectionMode()) return false
+		if (!controller.isSelectionMode()) {
+			if (!controller.unattachedOnly || item.itemId != android.R.id.home) return false
+			controller.showUnattachedOnly(false)
+			return true
+		}
 		return when (item.itemId) {
 			android.R.id.home -> { controller.exitSelectionMode(); true }
 			R.id.select_all -> { controller.toggleSelectAll(); true }
@@ -114,7 +120,7 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 		val binder = binder ?: return
 		binder.updateItems()
 		val items = binder.items
-		chipsContainer?.isVisible = controller.unattachedOnly || items.isNotEmpty() && items.none { it is GalleryItem.NoMedia }
+		chipsContainer?.isVisible = items.isNotEmpty() && items.none { it is GalleryItem.NoMedia }
 		updateChips()
 	}
 
@@ -132,7 +138,6 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 			when (it) {
 				GRID_CHIP -> controller.setDisplayMode(if (controller.getDisplayMode() == GalleryDisplayMode.GRID) GalleryDisplayMode.LIST else GalleryDisplayMode.GRID)
 				GROUP_CHIP -> controller.toggleGrouping()
-				NOT_ATTACHED_CHIP -> controller.showUnattachedOnly(!controller.unattachedOnly)
 			}
 		}
 		view.setOnDropdownItemClickListener { _, id -> GallerySortMode.entries.getOrNull(id)?.let(controller::onSortModeSelected) }
@@ -152,8 +157,7 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 						showDividerBelow = GallerySortMode.entries.getOrNull(index + 1)?.let { it.group != item.group } == true)
 				}),
 			chip(GRID_CHIP, MediaLibraryIcons.GRID, R.string.shared_string_grid, controller.getDisplayMode() == GalleryDisplayMode.GRID),
-			chip(GROUP_CHIP, MediaLibraryIcons.GROUP_BY, R.string.shared_string_group, controller.isGrouped()),
-			chip(NOT_ATTACHED_CHIP, MediaLibraryIcons.NOT_ATTACHED, R.string.media_not_attached, controller.unattachedOnly)
+			chip(GROUP_CHIP, MediaLibraryIcons.GROUP_BY, R.string.shared_string_group, controller.isGrouped())
 		))
 	}
 
@@ -172,11 +176,11 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 		val bar = host.supportActionBar ?: return
 		host.setToolbarVisibility(false)
 		val selected = controller.isSelectionMode()
-		backCallback.isEnabled = selected
-		val changed = toolbarSelectionMode != selected
-		if (changed) {
-			host.animateShowHideTabs(selected)
-			toolbarSelectionMode = selected
+		val hideTabs = selected || controller.unattachedOnly
+		backCallback.isEnabled = hideTabs
+		if (tabsHidden != hideTabs) {
+			host.animateShowHideTabs(hideTabs)
+			tabsHidden = hideTabs
 		}
 		bar.setHomeButtonEnabled(true)
 		bar.setDisplayHomeAsUpEnabled(true)
@@ -190,7 +194,7 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 			bar.setHomeAsUpIndicator(app.uiUtilities.getIcon(AndroidUtils.getNavigationIconResId(app),
 				ColorUtilities.getActiveButtonsAndLinksTextColorId(nightMode)))
 			barColor = ColorUtilities.getAppBarColor(app, nightMode)
-			bar.setTitle(R.string.shared_string_my_places)
+			bar.setTitle(if (controller.unattachedOnly) R.string.media_not_attached else R.string.shared_string_my_places)
 			host.updateStatusBarColor()
 		}
 		val background = toolbarBackground
@@ -230,6 +234,5 @@ class MediaLibraryFragment : BaseOsmAndFragment(), IGalleryGridView {
 		private const val SORT_CHIP = "sort"
 		private const val GRID_CHIP = "grid"
 		private const val GROUP_CHIP = "group"
-		private const val NOT_ATTACHED_CHIP = "not_attached"
 	}
 }

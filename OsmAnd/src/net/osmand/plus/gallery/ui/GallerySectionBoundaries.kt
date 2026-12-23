@@ -26,6 +26,7 @@ data class GallerySectionBoundary(
 object GallerySectionBoundaries {
 	const val ALL_SECTION = "all"
 	const val EMPTY_SECTION = "empty"
+	const val UNATTACHED_SECTION = "unattached"
 
 	fun build(items: List<GalleryItem>): List<GallerySectionBoundary?> {
 		val result = MutableList<GallerySectionBoundary?>(items.size) { null }
@@ -33,6 +34,11 @@ object GallerySectionBoundaries {
 		while (position < items.size) {
 			val first = position
 			val item = items[first]
+			if (item is GalleryItem.UnattachedMedia) {
+				result[first] = GallerySectionBoundary(UNATTACHED_SECTION, first, first, first, false, true, true)
+				position++
+				continue
+			}
 			if (item !is GalleryItem.GroupHeader && item !is GalleryItem.Media && item !is GalleryItem.NoMedia) {
 				position++
 				continue

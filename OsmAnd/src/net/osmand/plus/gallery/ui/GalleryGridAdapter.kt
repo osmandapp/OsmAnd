@@ -19,11 +19,11 @@ import net.osmand.plus.gallery.ui.holders.GalleryMediaViewHolder
 import net.osmand.plus.gallery.ui.holders.MediaCountHolder
 import net.osmand.plus.gallery.ui.holders.MediaHolderType
 import net.osmand.plus.gallery.ui.holders.MediaStatsHolder
-import net.osmand.plus.gallery.ui.holders.EmptyStateHolder
 import net.osmand.plus.gallery.ui.holders.NoInternetHolder
 import net.osmand.plus.gallery.ui.holders.NoMediaHolder
 import net.osmand.plus.gallery.ui.holders.SortBarHolder
 import net.osmand.plus.gallery.ui.holders.GroupHeaderHolder
+import net.osmand.plus.gallery.ui.holders.UnattachedMediaHolder
 import net.osmand.plus.utils.UiUtilities
 import net.osmand.shared.media.MediaProvider
 import net.osmand.shared.media.domain.MediaItem
@@ -74,6 +74,7 @@ class GalleryGridAdapter(
 
 	var selectionMode: Boolean = false
 	var listRowFactory: ((ViewGroup) -> GalleryMediaListViewHolder)? = null
+	var onUnattachedMediaClicked: () -> Unit = {}
 	var emptyRowFactory: ((ViewGroup) -> RecyclerView.ViewHolder)? = null
 
 	@JvmOverloads
@@ -135,6 +136,7 @@ class GalleryGridAdapter(
 	override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
 		return when (viewType) {
 			GROUP_HEADER_TYPE -> GroupHeaderHolder(inflate(R.layout.gallery_group_header_item, parent), app, onGroupHeaderClicked)
+			UNATTACHED_MEDIA_TYPE -> UnattachedMediaHolder(inflate(R.layout.media_not_attached_item, parent), app) { onUnattachedMediaClicked() }
 			SPACER_TYPE -> object : RecyclerView.ViewHolder(inflate(R.layout.gallery_spacer_item, parent)) {}
 			MAIN_MEDIA_TYPE, MEDIA_TYPE -> {
 				val itemView = inflate(R.layout.gallery_card_item, parent)
@@ -182,6 +184,7 @@ class GalleryGridAdapter(
 		boundSections[holder] = getSectionBoundary(position)
 		when {
 			holder is GroupHeaderHolder && item is GalleryItem.GroupHeader -> holder.bind(item, nightMode)
+			holder is UnattachedMediaHolder && item is GalleryItem.UnattachedMedia -> holder.bind(item, nightMode)
 			holder is GalleryMediaViewHolder && item is GalleryItem.Media -> {
 				val holderType = mediaHolderType(position)
 				val imageSizePx = when (holderType) {
@@ -202,8 +205,6 @@ class GalleryGridAdapter(
 			holder is ActionViewHolder && item is GalleryItem.Action ->
 				holder.bindView(nightMode, activity, item)
 			holder is NoMediaHolder && item is GalleryItem.NoMedia ->
-				holder.bindView(item, nightMode)
-			holder is EmptyStateHolder && item is GalleryItem.NoMedia ->
 				holder.bindView(item, nightMode)
 			holder is NoInternetHolder && item is GalleryItem.NoInternet ->
 				holder.bindView(nightMode, loadingImages)
@@ -286,6 +287,7 @@ class GalleryGridAdapter(
 	override fun getItemViewType(position: Int): Int = when (val item = items[position]) {
 		is GalleryItem.GroupHeader -> GROUP_HEADER_TYPE
 		is GalleryItem.Spacer -> SPACER_TYPE
+		is GalleryItem.UnattachedMedia -> UNATTACHED_MEDIA_TYPE
 		is GalleryItem.Media ->
 			if (displayMode == GalleryDisplayMode.LIST) {
 				LIST_MEDIA_TYPE
@@ -319,6 +321,7 @@ class GalleryGridAdapter(
 		private const val SORT_BAR_TYPE = 8
 		private const val GROUP_HEADER_TYPE = 9
 		private const val SPACER_TYPE = 10
+		private const val UNATTACHED_MEDIA_TYPE = 11
 
 		private const val UPDATE_PROGRESS_BAR_PAYLOAD_TYPE = 1
 		private const val SELECTION_PAYLOAD_TYPE = 2

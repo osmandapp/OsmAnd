@@ -19,7 +19,7 @@ data class MediaLibraryEntry(
 ) : SortableMedia {
 	val href: String get() = (mediaItem as? MediaItem.Internal)?.let { LinkMediaFactory.createInternalUri(it.relativePath) }
 		?: mediaItem.mediaUri
-	val unattached: Boolean get() = attachments.isEmpty() && referenced == false
+	val unattached: Boolean get() = attachments.isEmpty() && recording == null && referenced == false
 	override val id get() = mediaItem.id
 	override val title get() = mediaItem.title
 	override val type get() = mediaItem.type

@@ -13,6 +13,7 @@ import net.osmand.shared.media.domain.MediaType
 sealed class GalleryItem {
 	data class GroupHeader(val type: MediaType, val collapsed: Boolean) : GalleryItem()
 	data object Spacer : GalleryItem()
+	data class UnattachedMedia(val text: String) : GalleryItem()
 
 	data class Media(
 		val mediaItem: MediaItem,
