@@ -503,7 +503,7 @@ public class StreetNameWidget extends MapWidget {
 			RouteDataObject lastKnownSegment = locationProvider.getLastKnownRouteSegment();
 			Location lastKnownLocation = locationProvider.getLastKnownLocation();
 			if (lastKnownSegment != null && lastKnownLocation != null) {
-				String locale = settings.MAP_PREFERRED_LOCALE.get();
+				String locale = settings.getStreetNamesLocale();
 				boolean transliterate = settings.MAP_TRANSLITERATE_NAMES.get();
 				boolean direction = lastKnownSegment.bearingVsRouteDirection(lastKnownLocation);
 
