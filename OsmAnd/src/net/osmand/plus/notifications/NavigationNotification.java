@@ -55,8 +55,6 @@ public class NavigationNotification extends OsmandNotification {
 	public static final String OSMAND_STOP_NAVIGATION_SERVICE_ACTION = "OSMAND_STOP_NAVIGATION_SERVICE_ACTION";
 	public static final String GROUP_NAME = "NAVIGATION";
 
-	private static final int[] DISTANCE_STEPS = {50, 100, 200, 500, 1000};
-
 	private boolean leftSide;
 	private Bitmap turnBitmap;
 	private TurnDrawable turnDrawable;
@@ -174,7 +172,8 @@ public class NavigationNotification extends OsmandNotification {
 				String turnName = turnType != null ? RouteCalculationResult.toString(turnType, app, true) : "";
 				String streetName = ri != null ? RoutingHelperUtils.formatStreetName(ri.getStreetName(), ri.getRef(),
 						ri.getDestinationName(), app.getString(R.string.towards)) : "";
-				String distance = canBeSeen() && ri != null ? getDistanceStep(nextTurnDistance) : null;
+				String distance = canBeSeen() && ri != null
+						? OsmAndFormatter.getFormattedDistance(nextTurnDistance, app, OsmAndFormatterParams.USE_LOWER_BOUNDS) : null;
 				if (turnType == null) {
 					notificationTitle = app.getString(R.string.shared_string_navigation);
 				} else {
@@ -262,21 +261,6 @@ public class NavigationNotification extends OsmandNotification {
 			if (notification.bigContentView != null)
 				notification.bigContentView.setViewVisibility(smallIconViewId, View.INVISIBLE);
 		}
-	}
-
-	@NonNull
-	private String getDistanceStep(int distance) {
-		for (int step : DISTANCE_STEPS) {
-			if (distance <= step) {
-				return "< " + formatDistance(step);
-			}
-		}
-		return "> " + formatDistance(DISTANCE_STEPS[DISTANCE_STEPS.length - 1]);
-	}
-
-	@NonNull
-	private String formatDistance(int distance) {
-		return OsmAndFormatter.getFormattedDistance(distance, app, OsmAndFormatterParams.USE_LOWER_BOUNDS);
 	}
 
 	@NonNull
