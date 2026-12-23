@@ -15,6 +15,7 @@ import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
 import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.plus.views.mapwidgets.appearance.ResolvedPanelAppearance;
+import net.osmand.plus.views.mapwidgets.configure.settings.InclinometerCalibrationFragment;
 import net.osmand.plus.views.mapwidgets.utils.InclinometerSensor;
 import net.osmand.plus.views.mapwidgets.utils.InclinometerSensor.InclinometerListener;
 import net.osmand.plus.views.mapwidgets.widgetstates.InclinometerWidgetState;
@@ -86,6 +87,10 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 	@Override
 	protected View.OnClickListener getOnClickListener() {
 		return v -> {
+			if (!sensor.isCalibrated()) {
+				InclinometerCalibrationFragment.showInstance(mapActivity.getSupportFragmentManager());
+				return;
+			}
 			// the units are switched either by tap or from the widget settings
 			widgetState.changeToNextState();
 			updateInfo(null);
@@ -94,6 +99,10 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 
 	@Override
 	protected void updateSimpleWidgetInfo(@Nullable DrawSettings drawSettings) {
+		if (!sensor.isCalibrated()) {
+			clearValue();
+			return;
+		}
 		if (sensor.isSensorAvailable()) {
 			sensor.requestUpdates(this);
 		}
@@ -104,15 +113,37 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 
 	@Override
 	public void onInclinationChanged(float pitchDegrees, float rollDegrees) {
+		if (!sensor.isCalibrated()) {
+			clearValue();
+			return;
+		}
 		angle = widgetType == WidgetType.INCLINOMETER_PITCH ? pitchDegrees : rollDegrees;
 		hasValue = true;
 		updateZone();
 		updateText();
+		applyZoneColor();
+	}
+
+	// Without the calibration the tilt of the mount would look like the tilt of the vehicle
+	private void clearValue() {
+		if (!hasValue) {
+			return;
+		}
+		hasValue = false;
+		zone = TiltZone.SAFE;
+		cachedText = null;
+		cachedDirection = null;
+		updateIconDirection(null);
+		setText(NO_VALUE, null);
+		ResolvedPanelAppearance appearance = getPanelAppearance();
+		if (appearance != null) {
+			onPanelAppearanceChanged(appearance);
+		}
 	}
 
 	@Override
 	public boolean isInclinometerActive() {
-		return isAttached() && isViewVisible() && !mapActivity.isActivityDestroyed()
+		return sensor.isCalibrated() && isAttached() && isViewVisible() && !mapActivity.isActivityDestroyed()
 				&& mapActivity.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
 	}
 
@@ -197,7 +228,7 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 	}
 
 	private void applyZoneColor() {
-		if (textView != null) {
+		if (textView != null && hasValue) {
 			textView.setTextColor(ContextCompat.getColor(app, zone.colorId));
 		}
 	}

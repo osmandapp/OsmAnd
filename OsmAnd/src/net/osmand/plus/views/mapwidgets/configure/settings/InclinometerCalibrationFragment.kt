@@ -5,27 +5,28 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentManager
+import com.google.android.material.button.MaterialButton
 import net.osmand.plus.R
-import net.osmand.plus.base.BaseFullScreenFragment
+import net.osmand.plus.base.BaseMaterialFragment
 import net.osmand.plus.helpers.AndroidUiHelper
 import net.osmand.plus.utils.AndroidUtils
-import net.osmand.plus.utils.ColorUtilities
+import net.osmand.plus.utils.InsetTarget
+import net.osmand.plus.utils.InsetTargetsCollection
 import net.osmand.plus.views.mapwidgets.WidgetType
+import net.osmand.plus.views.mapwidgets.configure.settings.InclinometerWidgetInfoFragment.formatOffset
 import net.osmand.plus.views.mapwidgets.utils.InclinometerSensor
 import net.osmand.plus.views.mapwidgets.utils.InclinometerSensor.InclinometerListener
 import net.osmand.plus.views.mapwidgets.widgets.InclinometerWidget
-import net.osmand.plus.widgets.dialogbutton.DialogButton
-import net.osmand.plus.views.mapwidgets.configure.settings.InclinometerWidgetInfoFragment.formatOffset
+import net.osmand.plus.widgets.ui.GroupFooterView
 import kotlin.math.abs
 
 /**
  * Calibration screen of the inclinometer widgets: a live bubble level and
  * the Calibrate / Reset buttons. The calibration is shared by all inclinometer widgets.
  */
-class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerListener {
+class InclinometerCalibrationFragment : BaseMaterialFragment(), InclinometerListener {
 
 	companion object {
 		val TAG: String = InclinometerCalibrationFragment::class.java.simpleName
@@ -47,46 +48,52 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 	private lateinit var levelView: InclinometerLevelView
 	private lateinit var pitchValue: TextView
 	private lateinit var rollValue: TextView
-	private lateinit var statusTitle: TextView
-	private lateinit var calibrateButton: DialogButton
-	private lateinit var resetButton: DialogButton
+	private lateinit var calibrateButton: MaterialButton
+	private lateinit var resetButton: MaterialButton
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		sensor = app.inclinometerSensor
+		sensor = osmandApp.inclinometerSensor
 	}
 
 	override fun isUsedOnMap(): Boolean = true
 
-	override fun getStatusBarColorId(): Int {
-		AndroidUiHelper.setStatusBarContentColor(view, nightMode)
-		return ColorUtilities.getListBgColorId(nightMode)
+	override fun getStatusBarColorId(): Int =
+		if (nightMode) R.color.surface_dark else R.color.surface_light
+
+	override fun getInsetTargets(): InsetTargetsCollection {
+		val collection = InsetTargetsCollection()
+		collection.add(InsetTarget.createRootInset())
+		collection.add(InsetTarget.createHorizontalLandscape(R.id.toolbar, R.id.columns))
+		collection.add(InsetTarget.createScrollable(R.id.scroll_view))
+		return collection
 	}
 
-	override fun getContentStatusBarNightMode(): Boolean = nightMode
-
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-		updateNightMode()
-		val view = inflate(R.layout.fragment_inclinometer_calibration, container, false)
-		setupToolbar(view)
+		val view = inflater.inflate(R.layout.fragment_inclinometer_calibration, container, false)
+		setupToolbar(view, R.string.inclinometer_calibration)
 
 		levelView = view.findViewById(R.id.level_view)
 		levelView.setColors(
-			ColorUtilities.getSecondaryIconColor(app, nightMode),
-			ColorUtilities.getActiveColor(app, nightMode),
-			ContextCompat.getColor(app, R.color.inclinometer_level_safe),
-			ContextCompat.getColor(app, R.color.inclinometer_level_warning)
+			AndroidUtils.getColorFromAttr(view.context, R.attr.colorOutline),
+			AndroidUtils.getColorFromAttr(view.context, R.attr.colorPrimary),
+			ContextCompat.getColor(view.context, R.color.inclinometer_level_safe),
+			ContextCompat.getColor(view.context, R.color.inclinometer_level_warning)
 		)
 		pitchValue = view.findViewById(R.id.pitch_value)
 		rollValue = view.findViewById(R.id.roll_value)
-		statusTitle = view.findViewById(R.id.status_title)
+		if (!sensor.isSensorAvailable) {
+			view.findViewById<GroupFooterView>(R.id.calibration_description)
+				.setText(R.string.inclinometer_sensor_unavailable)
+		}
 
 		calibrateButton = view.findViewById(R.id.calibrate_button)
+		calibrateButton.isEnabled = sensor.isSensorAvailable
 		calibrateButton.setOnClickListener {
 			if (sensor.calibrate()) {
-				app.showShortToastMessage(R.string.inclinometer_calibration_saved)
+				osmandApp.showShortToastMessage(R.string.inclinometer_calibration_saved)
 			} else {
-				app.showShortToastMessage(R.string.inclinometer_sensor_unavailable)
+				osmandApp.showShortToastMessage(R.string.inclinometer_sensor_unavailable)
 			}
 			onCalibrationChanged()
 		}
@@ -95,19 +102,9 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 			sensor.resetCalibration()
 			onCalibrationChanged()
 		}
-		updateStatus()
+		updateButtons()
 		updateValues()
-
-		AndroidUtils.addStatusBarPadding21v(requireMyActivity(), view)
 		return view
-	}
-
-	private fun setupToolbar(view: View) {
-		val toolbar = view.findViewById<Toolbar>(R.id.toolbar)
-		toolbar.navigationIcon = getContentIcon(AndroidUtils.getNavigationIconResId(app))
-		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up)
-		toolbar.setNavigationOnClickListener { requireActivity().onBackPressed() }
-		toolbar.setTitleTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode))
 	}
 
 	override fun onResume() {
@@ -143,19 +140,13 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 	}
 
 	private fun onCalibrationChanged() {
-		updateStatus()
+		updateButtons()
 		parentFragmentManager.setFragmentResult(CALIBRATION_CHANGED_KEY, Bundle.EMPTY)
 	}
 
-	private fun updateStatus() {
+	private fun updateButtons() {
 		val calibrated = sensor.isCalibrated
-		statusTitle.setText(when {
-			!sensor.isSensorAvailable -> R.string.inclinometer_sensor_unavailable
-			calibrated -> R.string.inclinometer_calibrated
-			else -> R.string.inclinometer_not_calibrated
-		})
-		calibrateButton.setTitleId(if (calibrated) R.string.inclinometer_recalibrate else R.string.inclinometer_calibrate)
-		calibrateButton.isEnabled = sensor.isSensorAvailable
+		calibrateButton.setText(if (calibrated) R.string.inclinometer_recalibrate else R.string.inclinometer_calibrate)
 		AndroidUiHelper.updateVisibility(resetButton, calibrated)
 	}
 }
