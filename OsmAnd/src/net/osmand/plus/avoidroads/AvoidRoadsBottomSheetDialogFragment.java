@@ -34,6 +34,7 @@ import net.osmand.plus.base.bottomsheetmenu.SimpleBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.SubtitleDividerItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.TitleItem;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
 import net.osmand.plus.routepreparationmenu.RoutingOptionsHelper;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
@@ -260,8 +261,17 @@ public class AvoidRoadsBottomSheetDialogFragment extends MenuBottomSheetDialogFr
 	private void showOnMap(@NonNull AvoidRoadInfo roadInfo) {
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
-			mapActivity.getMapRouteInfoMenu().hide();
-			app.getAvoidSpecificRoads().showOnMap(mapActivity, roadInfo);
+			MapRouteInfoMenu routeInfoMenu = mapActivity.getMapRouteInfoMenu();
+			if (routeInfoMenu.isVisible()) {
+				// during navigation the route menu returns the map to the current location when it closes
+				routeInfoMenu.setOnDismissListener(dialog -> {
+					routeInfoMenu.setOnDismissListener(null);
+					app.getAvoidSpecificRoads().showOnMap(mapActivity, roadInfo);
+				});
+				routeInfoMenu.hide();
+			} else {
+				app.getAvoidSpecificRoads().showOnMap(mapActivity, roadInfo);
+			}
 			Fragment fragment = getTargetFragment();
 			if (fragment != null) {
 				fragment.onActivityResult(getTargetRequestCode(), OPEN_AVOID_ROADS_DIALOG_REQUEST_CODE, null);
