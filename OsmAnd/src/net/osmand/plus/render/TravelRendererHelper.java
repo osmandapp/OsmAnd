@@ -258,7 +258,7 @@ public class TravelRendererHelper implements RendererEventListener {
 			PoiUIFilter routeArticlePointsFilter = app.getPoiFilters().getFilterById(PoiUIFilter.STD_PREFIX + ROUTE_ARTICLE_POINT);
 			if (routeArticlePointsFilter != null) {
 				Set<String> selectedCategories = new HashSet<>();
-				List<String> categories = app.getResourceManager().searchPoiSubTypesByPrefix(MapPoiTypes.CATEGORY);
+				List<String> categories = app.getResourceManager().searchPoiSubTypesByPrefix(MapPoiTypes.CATEGORY, true);
 				for (String category : categories) {
 					CommonPreference<Boolean> prop = getRoutePointCategoryProperty(category);
 					if (prop.get()) {
