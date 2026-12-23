@@ -26,7 +26,6 @@ import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.helpers.LocaleHelper;
 import net.osmand.plus.plugins.osmedit.data.EditPoiData;
 import net.osmand.plus.plugins.osmedit.dialogs.EditPoiDialogFragment;
-import net.osmand.plus.plugins.osmedit.dialogs.EditPoiDialogFragment.OnFragmentActivatedListener;
 import net.osmand.plus.plugins.osmedit.dialogs.OpeningHoursDaysDialogFragment;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
@@ -41,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFragmentActivatedListener {
+public class BasicEditPoiFragment extends BaseFullScreenFragment {
 
 	private static final String OPENING_HOURS = "opening_hours";
 	private OpeningHoursAdapter openingHoursAdapter;
@@ -109,7 +108,7 @@ public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFr
 				null, null, openingHoursAdapter, nightMode, getEditPoiFragment(), editPoiListener);
 		recyclerView.setLayoutManager(new LinearLayoutManager(app));
 		recyclerView.setAdapter(contentAdapter);
-		onFragmentActivated();
+		refreshFromData();
 
 		return view;
 	}
@@ -214,8 +213,7 @@ public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFr
 		return fragment.getEditPoiData();
 	}
 
-	@Override
-	public void onFragmentActivated() {
+	public void refreshFromData() {
 		EditPoiData data = getData();
 		if (data == null) {
 			return;

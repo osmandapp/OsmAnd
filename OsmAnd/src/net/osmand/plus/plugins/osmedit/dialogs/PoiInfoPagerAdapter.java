@@ -9,7 +9,6 @@ import net.osmand.plus.plugins.osmedit.fragments.BasicEditPoiFragment;
 
 public class PoiInfoPagerAdapter extends FragmentStateAdapter {
 
-	private final Fragment[] fragments = {new BasicEditPoiFragment(), new AdvancedEditPoiFragment()};
 	private final String[] titles;
 
 	PoiInfoPagerAdapter(Fragment fragment, String[] titles) {
@@ -24,11 +23,11 @@ public class PoiInfoPagerAdapter extends FragmentStateAdapter {
 	@NonNull
 	@Override
 	public Fragment createFragment(int position) {
-		return fragments[position];
+		return position == 0 ? new BasicEditPoiFragment() : new AdvancedEditPoiFragment();
 	}
 
 	@Override
 	public int getItemCount() {
-		return fragments.length;
+		return titles.length;
 	}
 }

@@ -64,6 +64,8 @@ import net.osmand.plus.plugins.osmedit.data.EditPoiData;
 import net.osmand.plus.plugins.osmedit.data.OpenstreetmapPoint;
 import net.osmand.plus.plugins.osmedit.data.OsmPoint;
 import net.osmand.plus.plugins.osmedit.data.OsmPoint.Action;
+import net.osmand.plus.plugins.osmedit.fragments.AdvancedEditPoiFragment;
+import net.osmand.plus.plugins.osmedit.fragments.BasicEditPoiFragment;
 import net.osmand.plus.plugins.osmedit.helpers.OpenstreetmapLocalUtil;
 import net.osmand.plus.plugins.osmedit.helpers.OpenstreetmapRemoteUtil;
 import net.osmand.plus.plugins.osmedit.helpers.OpenstreetmapUtil;
@@ -114,7 +116,6 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	private ViewPager2 viewPager;
 	private ExtendedEditText poiTypeEditText;
 
-	private OnSaveButtonClickListener onSaveButtonClickListener;
 	private OsmandTextFieldBoxes poiTypeTextInputLayout;
 	private View view;
 
@@ -162,28 +163,20 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		viewPager.setAdapter(pagerAdapter);
 		viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
 			@Override
-			public void onPageScrolled(int position, float positionOffset,
-					int positionOffsetPixels) {
-				super.onPageScrolled(position, positionOffset, positionOffsetPixels);
-			}
-
-			@Override
 			public void onPageSelected(int position) {
 				if (position == ADVANCED_TAB) {
 					controller.cancelLookup();
-				}
-				Fragment pageFragment = pagerAdapter.createFragment(position);
-				((OnFragmentActivatedListener) pageFragment).onFragmentActivated();
-				if (pageFragment instanceof OnSaveButtonClickListener) {
-					onSaveButtonClickListener = (OnSaveButtonClickListener) pageFragment;
+					AdvancedEditPoiFragment advanced = findPage(AdvancedEditPoiFragment.class);
+					if (advanced != null) {
+						advanced.updateViews();
+					}
 				} else {
-					onSaveButtonClickListener = null;
+					applyPendingInput();
+					BasicEditPoiFragment basic = findPage(BasicEditPoiFragment.class);
+					if (basic != null) {
+						basic.refreshFromData();
+					}
 				}
-			}
-
-			@Override
-			public void onPageScrollStateChanged(int state) {
-				super.onPageScrollStateChanged(state);
 			}
 		});
 
@@ -492,9 +485,21 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 				}, getActivity(), openstreetmapUtil, action == Action.MODIFY ? editPoiData.getChangedTags() : null);
 	}
 
+	// ViewPager2 can restore pages without calling the adapter's createFragment().
+	@Nullable
+	private <T extends Fragment> T findPage(@NonNull Class<T> type) {
+		for (Fragment page : getChildFragmentManager().getFragments()) {
+			if (type.isInstance(page) && page.getView() != null) {
+				return type.cast(page);
+			}
+		}
+		return null;
+	}
+
 	private void applyPendingInput() {
-		if (onSaveButtonClickListener != null) {
-			onSaveButtonClickListener.onSaveButtonClick();
+		AdvancedEditPoiFragment advanced = findPage(AdvancedEditPoiFragment.class);
+		if (advanced != null) {
+			advanced.applyPendingInput();
 		}
 	}
 
@@ -652,14 +657,6 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		}
 		return handled;
 	};
-
-	public interface OnFragmentActivatedListener {
-		void onFragmentActivated();
-	}
-
-	public interface OnSaveButtonClickListener {
-		void onSaveButtonClick();
-	}
 
 	@Override
 	public String getAnalyticsScreen() {
