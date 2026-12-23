@@ -192,7 +192,7 @@ public class NavigationNotification extends OsmandNotification {
 				if (!Algorithms.isEmpty(streetName)) {
 					notificationText.append(streetName).append(" • ");
 				}
-				notificationText.append(app.getString(R.string.shared_string_eta)).append(" ").append(etaStr);
+				notificationText.append(etaStr);
 			} else {
 				notificationTitle = app.getString(R.string.shared_string_navigation);
 				String error = routingHelper.getLastRouteCalcErrorShort();
