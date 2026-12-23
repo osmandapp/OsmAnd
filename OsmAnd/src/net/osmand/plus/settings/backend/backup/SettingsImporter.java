@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupUtils;
+import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.GlobalSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
@@ -66,7 +67,7 @@ class SettingsImporter {
 				if (fileName.equals("items.json")) {
 					String itemsJson = null;
 					try {
-						itemsJson = Algorithms.readFromInputStream(ois, false).toString();
+						itemsJson = ImportHelper.getNfcName(Algorithms.readFromInputStream(ois, false).toString());
 					} catch (IOException e) {
 						SettingsHelper.LOG.error("Error reading items.json", e);
 						throw new IllegalArgumentException("No items");
@@ -173,6 +174,7 @@ class SettingsImporter {
 		if (index != -1) {
 			entryName = entryName.substring(index + fileExt.length());
 		}
-		return entryName;
+
+		return ImportHelper.getNfcName(entryName);
 	}
 }

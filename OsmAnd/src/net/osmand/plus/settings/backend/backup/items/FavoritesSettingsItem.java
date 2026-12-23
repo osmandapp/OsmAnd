@@ -307,6 +307,10 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 					warnings.add(app.getString(R.string.settings_item_read_error, String.valueOf(getType())));
 					SettingsHelper.LOG.error("Failed read gpx file", SharedUtil.jException(gpxFile.getError()));
 				} else {
+					// A file from the Cloud keeps its group names, they match its Cloud name
+					if (settingsContext == SettingsContext.FILE) {
+						gpxFile.setNfcGroupNames();
+					}
 					Map<String, FavoriteGroup> flatGroups = new LinkedHashMap<>();
 					List<FavouritePoint> favourites = wptAsFavourites(app, gpxFile.getPointsList(), "");
 					for (FavouritePoint point : favourites) {

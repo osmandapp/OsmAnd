@@ -55,6 +55,7 @@ public class FavoritesImportTask extends BaseImportAsyncTask<Void, Void, GpxFile
 	private void mergeFavorites() {
 		boolean hasTargetFolder = targetFolder != null;
 		String defCategory = forceImport && !hasTargetFolder ? fileName : "";
+		gpxFile.setNfcGroupNames();
 		List<FavouritePoint> favourites = wptAsFavourites(app, gpxFile.getPointsList(), defCategory);
 		Map<String, PointsGroup> pointsGroups = gpxFile.getPointsGroups();
 		if (hasTargetFolder) {

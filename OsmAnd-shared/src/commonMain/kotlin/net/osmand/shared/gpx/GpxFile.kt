@@ -31,6 +31,7 @@ import net.osmand.shared.gpx.primitives.WptPt
 import net.osmand.shared.io.KFile
 import net.osmand.shared.util.KAlgorithms
 import net.osmand.shared.util.KMapUtils
+import net.osmand.shared.util.KUnicode
 import kotlin.collections.set
 
 
@@ -249,6 +250,29 @@ class GpxFile : GpxExtensions {
 		pointsGroups.remove(prevGroupName)
 		pointsGroups[pointsGroup.name] = pointsGroup
 		modifiedTime = currentTimeMillis()
+	}
+
+	fun setNfcGroupNames(): Boolean {
+		var changed = false
+		for (point in points) {
+			val category = point.category ?: continue
+			val nfcCategory = KUnicode.normalizeNFC(category)
+			if (nfcCategory != category) {
+				point.category = nfcCategory
+				changed = true
+			}
+		}
+		for (group in pointsGroups.values.toList()) {
+			val name = group.name
+			val nfcName = KUnicode.normalizeNFC(name)
+			if (nfcName != name) {
+				group.name = nfcName
+				updatePointsGroup(name, group)
+				changed = true
+			}
+		}
+
+		return changed
 	}
 
 	fun isCloudmadeRouteFile(): Boolean {

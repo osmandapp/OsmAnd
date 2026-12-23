@@ -66,6 +66,7 @@ import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.shared.gpx.GpxFile;
+import net.osmand.shared.util.KUnicode;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
 
@@ -183,7 +184,7 @@ public class ImportHelper {
 		boolean isFileIntent = "file".equals(scheme);
 		boolean isOsmandSubdir = Algorithms.isSubDirectory(app.getAppPath(GPX_INDEX_DIR), new File(uri.getPath()));
 		boolean saveFile = !isFileIntent || !isOsmandSubdir;
-		String fileName = isFileIntent ? new File(uri.getPath()).getName() : getNameFromContentUri(app, uri);
+		String fileName = isFileIntent ? getNfcFileName(uri.getPath()) : getNameFromContentUri(app, uri);
 		CallbackWithObject<Pair<GpxFile, Long>> callback = pair -> {
 			if (pair != null) {
 				importGpxOrFavourites(pair.first, fileName, pair.second, saveFile, false,
@@ -226,7 +227,7 @@ public class ImportHelper {
 			if ("file".equals(scheme)) {
 				String path = uri.getPath();
 				if (!Algorithms.isEmpty(path)) {
-					handleFileImport(uri, new File(path).getName(), intent.getExtras(), true);
+					handleFileImport(uri, getNfcFileName(path), intent.getExtras(), true);
 				}
 			} else if ("content".equals(scheme)) {
 				handleContentImport(uri, intent.getExtras(), true);
@@ -278,11 +279,23 @@ public class ImportHelper {
 			if (returnCursor != null && !returnCursor.isClosed()) {
 				returnCursor.close();
 			}
-			return name;
+
+			return name != null ? getNfcName(name) : null;
 		} catch (RuntimeException e) {
 			LOG.error(e.getMessage(), e);
 			return null;
 		}
+	}
+
+	// Imported names go in NFC like typed ones, so the Cloud gets one form of a name
+	@NonNull
+	public static String getNfcName(@NonNull String name) {
+		return KUnicode.INSTANCE.normalizeNFC(name);
+	}
+
+	@NonNull
+	public static String getNfcFileName(@NonNull String path) {
+		return getNfcName(new File(path).getName());
 	}
 
 	public void handleGpxImport(@NonNull Uri uri, @NonNull String fileName,
@@ -476,7 +489,7 @@ public class ImportHelper {
 				if ("file".equals(scheme)) {
 					String path = data.getPath();
 					if (path != null) {
-						fileName = new File(path).getName();
+						fileName = getNfcFileName(path);
 					}
 				} else if ("content".equals(scheme)) {
 					fileName = getNameFromContentUri(app, data);
