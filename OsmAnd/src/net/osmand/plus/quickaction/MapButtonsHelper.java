@@ -378,6 +378,11 @@ public class MapButtonsHelper {
 		allTypes.add(ShowHideFitnessTrailsAction.TYPE);
 		allTypes.add(ShowHideRunningRoutesAction.TYPE);
 		allTypes.add(ShowHideCoordinatesGridAction.TYPE);
+		allTypes.add(ShowHideMapDetailsAction.TYPE);
+		allTypes.add(ShowHideMapObjectsAction.TYPE);
+		allTypes.add(ChangeRoadStyleAction.TYPE);
+		allTypes.add(ChangeMapLanguageAction.TYPE);
+		allTypes.add(ChangeTextSizeAction.TYPE);
 		// navigation
 		allTypes.add(NavVoiceAction.TYPE);
 		allTypes.add(NavDirectionsFromAction.TYPE);
