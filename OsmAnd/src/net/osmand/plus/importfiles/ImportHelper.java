@@ -287,7 +287,7 @@ public class ImportHelper {
 		}
 	}
 
-	// Imported names go in NFC like typed ones, so the Cloud gets one form of a name
+	// All names go in NFC everywhere
 	@NonNull
 	public static String getNfcName(@NonNull String name) {
 		return KUnicode.INSTANCE.normalizeNFC(name);
