@@ -65372,32 +65372,49 @@ public final class OsmandOdb {
      */
     int getVia();
 
-    // optional string condition = 5;
+    // repeated string tags = 5;
     /**
-     * <code>optional string condition = 5;</code>
+     * <code>repeated string tags = 5;</code>
      *
      * <pre>
-     * opening_hours syntax, restriction applies only when it is met
+     * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+     * c - condition, opening_hours syntax: applies only when it is met
+     * e - except, list of vehicles separated by ; that ignore the restriction
      * </pre>
      */
-    boolean hasCondition();
+    java.util.List<java.lang.String>
+    getTagsList();
     /**
-     * <code>optional string condition = 5;</code>
+     * <code>repeated string tags = 5;</code>
      *
      * <pre>
-     * opening_hours syntax, restriction applies only when it is met
+     * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+     * c - condition, opening_hours syntax: applies only when it is met
+     * e - except, list of vehicles separated by ; that ignore the restriction
      * </pre>
      */
-    java.lang.String getCondition();
+    int getTagsCount();
     /**
-     * <code>optional string condition = 5;</code>
+     * <code>repeated string tags = 5;</code>
      *
      * <pre>
-     * opening_hours syntax, restriction applies only when it is met
+     * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+     * c - condition, opening_hours syntax: applies only when it is met
+     * e - except, list of vehicles separated by ; that ignore the restriction
+     * </pre>
+     */
+    java.lang.String getTags(int index);
+    /**
+     * <code>repeated string tags = 5;</code>
+     *
+     * <pre>
+     * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+     * c - condition, opening_hours syntax: applies only when it is met
+     * e - except, list of vehicles separated by ; that ignore the restriction
      * </pre>
      */
     com.google.protobuf.ByteString
-        getConditionBytes();
+        getTagsBytes(int index);
   }
   /**
    * Protobuf type {@code OsmAnd.OBF.RestrictionData}
@@ -65471,8 +65488,11 @@ public final class OsmandOdb {
               break;
             }
             case 42: {
-              bitField0_ |= 0x00000010;
-              condition_ = input.readBytes();
+              if (!((mutable_bitField0_ & 0x00000010) == 0x00000010)) {
+                tags_ = new com.google.protobuf.LazyStringArrayList();
+                mutable_bitField0_ |= 0x00000010;
+              }
+              tags_.add(input.readBytes());
               break;
             }
           }
@@ -65483,6 +65503,9 @@ public final class OsmandOdb {
         throw new com.google.protobuf.InvalidProtocolBufferException(
             e.getMessage()).setUnfinishedMessage(this);
       } finally {
+        if (((mutable_bitField0_ & 0x00000010) == 0x00000010)) {
+          tags_ = new com.google.protobuf.UnmodifiableLazyStringList(tags_);
+        }
         this.unknownFields = unknownFields.build();
         makeExtensionsImmutable();
       }
@@ -65579,59 +65602,58 @@ public final class OsmandOdb {
       return via_;
     }
 
-    // optional string condition = 5;
-    public static final int CONDITION_FIELD_NUMBER = 5;
-    private java.lang.Object condition_;
+    // repeated string tags = 5;
+    public static final int TAGS_FIELD_NUMBER = 5;
+    private com.google.protobuf.LazyStringList tags_;
     /**
-     * <code>optional string condition = 5;</code>
+     * <code>repeated string tags = 5;</code>
      *
      * <pre>
-     * opening_hours syntax, restriction applies only when it is met
+     * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+     * c - condition, opening_hours syntax: applies only when it is met
+     * e - except, list of vehicles separated by ; that ignore the restriction
      * </pre>
      */
-    public boolean hasCondition() {
-      return ((bitField0_ & 0x00000010) == 0x00000010);
+    public java.util.List<java.lang.String>
+        getTagsList() {
+      return tags_;
     }
     /**
-     * <code>optional string condition = 5;</code>
+     * <code>repeated string tags = 5;</code>
      *
      * <pre>
-     * opening_hours syntax, restriction applies only when it is met
+     * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+     * c - condition, opening_hours syntax: applies only when it is met
+     * e - except, list of vehicles separated by ; that ignore the restriction
      * </pre>
      */
-    public java.lang.String getCondition() {
-      java.lang.Object ref = condition_;
-      if (ref instanceof java.lang.String) {
-        return (java.lang.String) ref;
-      } else {
-        com.google.protobuf.ByteString bs = 
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        if (bs.isValidUtf8()) {
-          condition_ = s;
-        }
-        return s;
-      }
+    public int getTagsCount() {
+      return tags_.size();
     }
     /**
-     * <code>optional string condition = 5;</code>
+     * <code>repeated string tags = 5;</code>
      *
      * <pre>
-     * opening_hours syntax, restriction applies only when it is met
+     * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+     * c - condition, opening_hours syntax: applies only when it is met
+     * e - except, list of vehicles separated by ; that ignore the restriction
+     * </pre>
+     */
+    public java.lang.String getTags(int index) {
+      return tags_.get(index);
+    }
+    /**
+     * <code>repeated string tags = 5;</code>
+     *
+     * <pre>
+     * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+     * c - condition, opening_hours syntax: applies only when it is met
+     * e - except, list of vehicles separated by ; that ignore the restriction
      * </pre>
      */
     public com.google.protobuf.ByteString
-        getConditionBytes() {
-      java.lang.Object ref = condition_;
-      if (ref instanceof java.lang.String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        condition_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
+        getTagsBytes(int index) {
+      return tags_.getByteString(index);
     }
 
     private void initFields() {
@@ -65639,7 +65661,7 @@ public final class OsmandOdb {
       from_ = 0;
       to_ = 0;
       via_ = 0;
-      condition_ = "";
+      tags_ = com.google.protobuf.LazyStringArrayList.EMPTY;
     }
     private byte memoizedIsInitialized = -1;
     public final boolean isInitialized() {
@@ -65677,8 +65699,8 @@ public final class OsmandOdb {
       if (((bitField0_ & 0x00000008) == 0x00000008)) {
         output.writeInt32(4, via_);
       }
-      if (((bitField0_ & 0x00000010) == 0x00000010)) {
-        output.writeBytes(5, getConditionBytes());
+      for (int i = 0; i < tags_.size(); i++) {
+        output.writeBytes(5, tags_.getByteString(i));
       }
       getUnknownFields().writeTo(output);
     }
@@ -65705,9 +65727,14 @@ public final class OsmandOdb {
         size += com.google.protobuf.CodedOutputStream
           .computeInt32Size(4, via_);
       }
-      if (((bitField0_ & 0x00000010) == 0x00000010)) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeBytesSize(5, getConditionBytes());
+      {
+        int dataSize = 0;
+        for (int i = 0; i < tags_.size(); i++) {
+          dataSize += com.google.protobuf.CodedOutputStream
+            .computeBytesSizeNoTag(tags_.getByteString(i));
+        }
+        size += dataSize;
+        size += 1 * getTagsList().size();
       }
       size += getUnknownFields().getSerializedSize();
       memoizedSerializedSize = size;
@@ -65833,7 +65860,7 @@ public final class OsmandOdb {
         bitField0_ = (bitField0_ & ~0x00000004);
         via_ = 0;
         bitField0_ = (bitField0_ & ~0x00000008);
-        condition_ = "";
+        tags_ = com.google.protobuf.LazyStringArrayList.EMPTY;
         bitField0_ = (bitField0_ & ~0x00000010);
         return this;
       }
@@ -65879,10 +65906,12 @@ public final class OsmandOdb {
           to_bitField0_ |= 0x00000008;
         }
         result.via_ = via_;
-        if (((from_bitField0_ & 0x00000010) == 0x00000010)) {
-          to_bitField0_ |= 0x00000010;
+        if (((bitField0_ & 0x00000010) == 0x00000010)) {
+          tags_ = new com.google.protobuf.UnmodifiableLazyStringList(
+              tags_);
+          bitField0_ = (bitField0_ & ~0x00000010);
         }
-        result.condition_ = condition_;
+        result.tags_ = tags_;
         result.bitField0_ = to_bitField0_;
         onBuilt();
         return result;
@@ -65911,9 +65940,14 @@ public final class OsmandOdb {
         if (other.hasVia()) {
           setVia(other.getVia());
         }
-        if (other.hasCondition()) {
-          bitField0_ |= 0x00000010;
-          condition_ = other.condition_;
+        if (!other.tags_.isEmpty()) {
+          if (tags_.isEmpty()) {
+            tags_ = other.tags_;
+            bitField0_ = (bitField0_ & ~0x00000010);
+          } else {
+            ensureTagsIsMutable();
+            tags_.addAll(other.tags_);
+          }
           onChanged();
         }
         this.mergeUnknownFields(other.getUnknownFields());
@@ -66087,100 +66121,149 @@ public final class OsmandOdb {
         return this;
       }
 
-      // optional string condition = 5;
-      private java.lang.Object condition_ = "";
-      /**
-       * <code>optional string condition = 5;</code>
-       *
-       * <pre>
-       * opening_hours syntax, restriction applies only when it is met
-       * </pre>
-       */
-      public boolean hasCondition() {
-        return ((bitField0_ & 0x00000010) == 0x00000010);
+      // repeated string tags = 5;
+      private com.google.protobuf.LazyStringList tags_ = com.google.protobuf.LazyStringArrayList.EMPTY;
+      private void ensureTagsIsMutable() {
+        if (!((bitField0_ & 0x00000010) == 0x00000010)) {
+          tags_ = new com.google.protobuf.LazyStringArrayList(tags_);
+          bitField0_ |= 0x00000010;
+         }
       }
       /**
-       * <code>optional string condition = 5;</code>
+       * <code>repeated string tags = 5;</code>
        *
        * <pre>
-       * opening_hours syntax, restriction applies only when it is met
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
        * </pre>
        */
-      public java.lang.String getCondition() {
-        java.lang.Object ref = condition_;
-        if (!(ref instanceof java.lang.String)) {
-          java.lang.String s = ((com.google.protobuf.ByteString) ref)
-              .toStringUtf8();
-          condition_ = s;
-          return s;
-        } else {
-          return (java.lang.String) ref;
-        }
+      public java.util.List<java.lang.String>
+          getTagsList() {
+        return java.util.Collections.unmodifiableList(tags_);
       }
       /**
-       * <code>optional string condition = 5;</code>
+       * <code>repeated string tags = 5;</code>
        *
        * <pre>
-       * opening_hours syntax, restriction applies only when it is met
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
+       * </pre>
+       */
+      public int getTagsCount() {
+        return tags_.size();
+      }
+      /**
+       * <code>repeated string tags = 5;</code>
+       *
+       * <pre>
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
+       * </pre>
+       */
+      public java.lang.String getTags(int index) {
+        return tags_.get(index);
+      }
+      /**
+       * <code>repeated string tags = 5;</code>
+       *
+       * <pre>
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
        * </pre>
        */
       public com.google.protobuf.ByteString
-          getConditionBytes() {
-        java.lang.Object ref = condition_;
-        if (ref instanceof String) {
-          com.google.protobuf.ByteString b = 
-              com.google.protobuf.ByteString.copyFromUtf8(
-                  (java.lang.String) ref);
-          condition_ = b;
-          return b;
-        } else {
-          return (com.google.protobuf.ByteString) ref;
-        }
+          getTagsBytes(int index) {
+        return tags_.getByteString(index);
       }
       /**
-       * <code>optional string condition = 5;</code>
+       * <code>repeated string tags = 5;</code>
        *
        * <pre>
-       * opening_hours syntax, restriction applies only when it is met
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
        * </pre>
        */
-      public Builder setCondition(
+      public Builder setTags(
+          int index, java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  ensureTagsIsMutable();
+        tags_.set(index, value);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated string tags = 5;</code>
+       *
+       * <pre>
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
+       * </pre>
+       */
+      public Builder addTags(
           java.lang.String value) {
         if (value == null) {
     throw new NullPointerException();
   }
-  bitField0_ |= 0x00000010;
-        condition_ = value;
+  ensureTagsIsMutable();
+        tags_.add(value);
         onChanged();
         return this;
       }
       /**
-       * <code>optional string condition = 5;</code>
+       * <code>repeated string tags = 5;</code>
        *
        * <pre>
-       * opening_hours syntax, restriction applies only when it is met
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
        * </pre>
        */
-      public Builder clearCondition() {
+      public Builder addAllTags(
+          java.lang.Iterable<java.lang.String> values) {
+        ensureTagsIsMutable();
+        super.addAll(values, tags_);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated string tags = 5;</code>
+       *
+       * <pre>
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
+       * </pre>
+       */
+      public Builder clearTags() {
+        tags_ = com.google.protobuf.LazyStringArrayList.EMPTY;
         bitField0_ = (bitField0_ & ~0x00000010);
-        condition_ = getDefaultInstance().getCondition();
         onChanged();
         return this;
       }
       /**
-       * <code>optional string condition = 5;</code>
+       * <code>repeated string tags = 5;</code>
        *
        * <pre>
-       * opening_hours syntax, restriction applies only when it is met
+       * key, value, key, value... they only narrow the restriction, unknown keys are ignored
+       * c - condition, opening_hours syntax: applies only when it is met
+       * e - except, list of vehicles separated by ; that ignore the restriction
        * </pre>
        */
-      public Builder setConditionBytes(
+      public Builder addTagsBytes(
           com.google.protobuf.ByteString value) {
         if (value == null) {
     throw new NullPointerException();
   }
-  bitField0_ |= 0x00000010;
-        condition_ = value;
+  ensureTagsIsMutable();
+        tags_.add(value);
         onChanged();
         return this;
       }
@@ -81548,59 +81631,59 @@ public final class OsmandOdb {
       "\030\007 \001(\t\022\n\n\002id\030\010 \001(\004\022\026\n\016textCategories\030\016 \003" +
       "(\r\022\022\n\ntextValues\030\017 \003(\t\022\023\n\013precisionXY\030\020 " +
       "\001(\005\022\025\n\ttagGroups\030\021 \003(\rB\002\020\001\"\032\n\007IdTable\022\017\n" +
-      "\007routeId\030\001 \003(\022\"Y\n\017RestrictionData\022\014\n\004typ" +
+      "\007routeId\030\001 \003(\022\"T\n\017RestrictionData\022\014\n\004typ" +
       "e\030\001 \002(\005\022\014\n\004from\030\002 \002(\005\022\n\n\002to\030\003 \002(\005\022\013\n\003via" +
-      "\030\004 \001(\005\022\021\n\tcondition\030\005 \001(\t\"x\n\tRouteData\022\016" +
-      "\n\006points\030\001 \002(\014\022\022\n\npointTypes\030\004 \001(\014\022\022\n\npo" +
-      "intNames\030\005 \001(\014\022\r\n\005types\030\007 \002(\014\022\017\n\007routeId" +
-      "\030\014 \002(\005\022\023\n\013stringNames\030\016 \001(\014\"\304\005\n\022OsmAndRo",
-      "utingIndex\022\014\n\004name\030\001 \002(\t\022?\n\005rules\030\002 \003(\0132" +
-      "0.OsmAnd.OBF.OsmAndRoutingIndex.RouteEnc" +
-      "odingRule\022>\n\trootBoxes\030\003 \003(\0132+.OsmAnd.OB" +
-      "F.OsmAndRoutingIndex.RouteDataBox\022A\n\014bas" +
-      "emapBoxes\030\004 \003(\0132+.OsmAnd.OBF.OsmAndRouti" +
-      "ngIndex.RouteDataBox\022=\n\006blocks\030\005 \003(\0132-.O" +
-      "smAnd.OBF.OsmAndRoutingIndex.RouteDataBl" +
-      "ock\032;\n\021RouteEncodingRule\022\013\n\003tag\030\003 \002(\t\022\r\n" +
-      "\005value\030\005 \002(\t\022\n\n\002id\030\007 \001(\r\032\231\001\n\014RouteDataBo" +
-      "x\022\014\n\004left\030\001 \002(\021\022\r\n\005right\030\002 \002(\021\022\013\n\003top\030\003 ",
-      "\002(\021\022\016\n\006bottom\030\004 \002(\021\022\023\n\013shiftToData\030\005 \001(\007" +
-      "\022:\n\005boxes\030\007 \003(\0132+.OsmAnd.OBF.OsmAndRouti" +
-      "ngIndex.RouteDataBox\032\303\001\n\016RouteDataBlock\022" +
-      "$\n\007idTable\030\005 \001(\0132\023.OsmAnd.OBF.IdTable\022*\n" +
-      "\013dataObjects\030\006 \003(\0132\025.OsmAnd.OBF.RouteDat" +
-      "a\0221\n\014restrictions\030\007 \003(\0132\033.OsmAnd.OBF.Res" +
-      "trictionData\022,\n\013stringTable\030\010 \001(\0132\027.OsmA" +
-      "nd.OBF.StringTable\"\231\010\n\024OsmAndHHRoutingIn" +
-      "dex\022\017\n\007edition\030\001 \002(\003\022\017\n\007profile\030\002 \002(\t\022\025\n" +
-      "\rprofileParams\030\003 \003(\t\022/\n\016tagValuesTable\030\004",
-      " \001(\0132\027.OsmAnd.OBF.StringTable\022E\n\npointBo" +
-      "xes\030\005 \002(\01321.OsmAnd.OBF.OsmAndHHRoutingIn" +
-      "dex.HHRoutePointsBox\022L\n\rpointSegments\030\006 " +
-      "\003(\01325.OsmAnd.OBF.OsmAndHHRoutingIndex.HH" +
-      "RouteBlockSegments\032\324\001\n\020HHRoutePointsBox\022" +
-      "\014\n\004left\030\002 \002(\021\022\r\n\005right\030\003 \002(\021\022\013\n\003top\030\004 \002(" +
-      "\021\022\016\n\006bottom\030\005 \002(\021\022@\n\005boxes\030\006 \003(\01321.OsmAn" +
-      "d.OBF.OsmAndHHRoutingIndex.HHRoutePoints" +
-      "Box\022D\n\006points\030\007 \003(\01324.OsmAnd.OBF.OsmAndH" +
-      "HRoutingIndex.HHRouteNetworkPoint\032\366\001\n\023HH",
-      "RouteNetworkPoint\022\n\n\002id\030\001 \002(\005\022\n\n\002dx\030\002 \002(" +
-      "\021\022\n\n\002dy\030\003 \002(\021\022\020\n\010globalId\030\004 \002(\005\022\016\n\006roadI" +
-      "d\030\005 \002(\003\022\031\n\021roadStartEndIndex\030\006 \002(\005\022\021\n\tcl" +
-      "usterId\030\007 \001(\005\022\023\n\013dualPointId\030\010 \001(\005\022\025\n\rdu" +
-      "alClusterId\030\t \001(\005\022\022\n\nprofileIds\030\n \003(\005\022\022\n" +
-      "\npartialInd\030\013 \001(\005\022\027\n\013tagValueIds\030\014 \003(\005B\002" +
-      "\020\001\032\360\001\n\024HHRouteBlockSegments\022\024\n\014idRangeSt" +
-      "art\030\001 \002(\005\022\025\n\ridRangeLength\030\002 \002(\005\022\021\n\tprof" +
-      "ileId\030\003 \001(\005\022J\n\013innerBlocks\030\006 \003(\01325.OsmAn" +
-      "d.OBF.OsmAndHHRoutingIndex.HHRouteBlockS",
-      "egments\022L\n\rpointSegments\030\004 \003(\01325.OsmAnd." +
-      "OBF.OsmAndHHRoutingIndex.HHRoutePointSeg" +
-      "ments\032?\n\024HHRoutePointSegments\022\022\n\nsegment" +
-      "sIn\030\002 \002(\014\022\023\n\013segmentsOut\030\003 \002(\014\"T\n\013OsmAnd" +
-      "Owner\022\014\n\004name\030\001 \002(\t\022\020\n\010resource\030\002 \001(\t\022\023\n" +
-      "\013description\030\003 \001(\t\022\020\n\010pluginid\030\004 \001(\tB\036\n\021" +
-      "net.osmand.binaryB\tOsmandOdb"
+      "\030\004 \001(\005\022\014\n\004tags\030\005 \003(\t\"x\n\tRouteData\022\016\n\006poi" +
+      "nts\030\001 \002(\014\022\022\n\npointTypes\030\004 \001(\014\022\022\n\npointNa" +
+      "mes\030\005 \001(\014\022\r\n\005types\030\007 \002(\014\022\017\n\007routeId\030\014 \002(" +
+      "\005\022\023\n\013stringNames\030\016 \001(\014\"\304\005\n\022OsmAndRouting",
+      "Index\022\014\n\004name\030\001 \002(\t\022?\n\005rules\030\002 \003(\01320.Osm" +
+      "And.OBF.OsmAndRoutingIndex.RouteEncoding" +
+      "Rule\022>\n\trootBoxes\030\003 \003(\0132+.OsmAnd.OBF.Osm" +
+      "AndRoutingIndex.RouteDataBox\022A\n\014basemapB" +
+      "oxes\030\004 \003(\0132+.OsmAnd.OBF.OsmAndRoutingInd" +
+      "ex.RouteDataBox\022=\n\006blocks\030\005 \003(\0132-.OsmAnd" +
+      ".OBF.OsmAndRoutingIndex.RouteDataBlock\032;" +
+      "\n\021RouteEncodingRule\022\013\n\003tag\030\003 \002(\t\022\r\n\005valu" +
+      "e\030\005 \002(\t\022\n\n\002id\030\007 \001(\r\032\231\001\n\014RouteDataBox\022\014\n\004" +
+      "left\030\001 \002(\021\022\r\n\005right\030\002 \002(\021\022\013\n\003top\030\003 \002(\021\022\016",
+      "\n\006bottom\030\004 \002(\021\022\023\n\013shiftToData\030\005 \001(\007\022:\n\005b" +
+      "oxes\030\007 \003(\0132+.OsmAnd.OBF.OsmAndRoutingInd" +
+      "ex.RouteDataBox\032\303\001\n\016RouteDataBlock\022$\n\007id" +
+      "Table\030\005 \001(\0132\023.OsmAnd.OBF.IdTable\022*\n\013data" +
+      "Objects\030\006 \003(\0132\025.OsmAnd.OBF.RouteData\0221\n\014" +
+      "restrictions\030\007 \003(\0132\033.OsmAnd.OBF.Restrict" +
+      "ionData\022,\n\013stringTable\030\010 \001(\0132\027.OsmAnd.OB" +
+      "F.StringTable\"\231\010\n\024OsmAndHHRoutingIndex\022\017" +
+      "\n\007edition\030\001 \002(\003\022\017\n\007profile\030\002 \002(\t\022\025\n\rprof" +
+      "ileParams\030\003 \003(\t\022/\n\016tagValuesTable\030\004 \001(\0132",
+      "\027.OsmAnd.OBF.StringTable\022E\n\npointBoxes\030\005" +
+      " \002(\01321.OsmAnd.OBF.OsmAndHHRoutingIndex.H" +
+      "HRoutePointsBox\022L\n\rpointSegments\030\006 \003(\01325" +
+      ".OsmAnd.OBF.OsmAndHHRoutingIndex.HHRoute" +
+      "BlockSegments\032\324\001\n\020HHRoutePointsBox\022\014\n\004le" +
+      "ft\030\002 \002(\021\022\r\n\005right\030\003 \002(\021\022\013\n\003top\030\004 \002(\021\022\016\n\006" +
+      "bottom\030\005 \002(\021\022@\n\005boxes\030\006 \003(\01321.OsmAnd.OBF" +
+      ".OsmAndHHRoutingIndex.HHRoutePointsBox\022D" +
+      "\n\006points\030\007 \003(\01324.OsmAnd.OBF.OsmAndHHRout" +
+      "ingIndex.HHRouteNetworkPoint\032\366\001\n\023HHRoute",
+      "NetworkPoint\022\n\n\002id\030\001 \002(\005\022\n\n\002dx\030\002 \002(\021\022\n\n\002" +
+      "dy\030\003 \002(\021\022\020\n\010globalId\030\004 \002(\005\022\016\n\006roadId\030\005 \002" +
+      "(\003\022\031\n\021roadStartEndIndex\030\006 \002(\005\022\021\n\tcluster" +
+      "Id\030\007 \001(\005\022\023\n\013dualPointId\030\010 \001(\005\022\025\n\rdualClu" +
+      "sterId\030\t \001(\005\022\022\n\nprofileIds\030\n \003(\005\022\022\n\npart" +
+      "ialInd\030\013 \001(\005\022\027\n\013tagValueIds\030\014 \003(\005B\002\020\001\032\360\001" +
+      "\n\024HHRouteBlockSegments\022\024\n\014idRangeStart\030\001" +
+      " \002(\005\022\025\n\ridRangeLength\030\002 \002(\005\022\021\n\tprofileId" +
+      "\030\003 \001(\005\022J\n\013innerBlocks\030\006 \003(\01325.OsmAnd.OBF" +
+      ".OsmAndHHRoutingIndex.HHRouteBlockSegmen",
+      "ts\022L\n\rpointSegments\030\004 \003(\01325.OsmAnd.OBF.O" +
+      "smAndHHRoutingIndex.HHRoutePointSegments" +
+      "\032?\n\024HHRoutePointSegments\022\022\n\nsegmentsIn\030\002" +
+      " \002(\014\022\023\n\013segmentsOut\030\003 \002(\014\"T\n\013OsmAndOwner" +
+      "\022\014\n\004name\030\001 \002(\t\022\020\n\010resource\030\002 \001(\t\022\023\n\013desc" +
+      "ription\030\003 \001(\t\022\020\n\010pluginid\030\004 \001(\tB\036\n\021net.o" +
+      "smand.binaryB\tOsmandOdb"
     };
     com.google.protobuf.Descriptors.FileDescriptor.InternalDescriptorAssigner assigner =
       new com.google.protobuf.Descriptors.FileDescriptor.InternalDescriptorAssigner() {
@@ -81888,7 +81971,7 @@ public final class OsmandOdb {
           internal_static_OsmAnd_OBF_RestrictionData_fieldAccessorTable = new
             com.google.protobuf.GeneratedMessage.FieldAccessorTable(
               internal_static_OsmAnd_OBF_RestrictionData_descriptor,
-              new java.lang.String[] { "Type", "From", "To", "Via", "Condition", });
+              new java.lang.String[] { "Type", "From", "To", "Via", "Tags", });
           internal_static_OsmAnd_OBF_RouteData_descriptor =
             getDescriptor().getMessageTypes().get(41);
           internal_static_OsmAnd_OBF_RouteData_fieldAccessorTable = new

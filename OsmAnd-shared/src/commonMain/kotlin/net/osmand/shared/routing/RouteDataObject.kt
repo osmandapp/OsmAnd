@@ -50,7 +50,7 @@ class RouteDataObject {
 	var restrictionsVia: LongArray? = null
 
 	@JvmField
-	var restrictionsCondition: Array<String?>? = null
+	var restrictionsTags: Array<Array<String>?>? = null
 
 	@JvmField
 	var pointTypes: Array<IntArray?>? = null
@@ -101,7 +101,7 @@ class RouteDataObject {
 		this.nameIds = copy.nameIds
 		this.restrictions = copy.restrictions
 		this.restrictionsVia = copy.restrictionsVia
-		this.restrictionsCondition = copy.restrictionsCondition
+		this.restrictionsTags = copy.restrictionsTags
 		this.pointTypes = copy.pointTypes
 		this.pointNames = copy.pointNames
 		this.pointNameTypes = copy.pointNameTypes
@@ -121,7 +121,7 @@ class RouteDataObject {
 		}
 		var equals = restrictions.contentEquals(thatObj.restrictions) &&
 				restrictionsVia.contentEquals(thatObj.restrictionsVia) &&
-				restrictionsCondition.contentEquals(thatObj.restrictionsCondition)
+				restrictionsTags.contentDeepEquals(thatObj.restrictionsTags)
 
 		val types = this.types
 		val thatTypes = thatObj.types
@@ -434,7 +434,7 @@ class RouteDataObject {
 		if (via != null && k < via.size) {
 			ri.viaWay = via[k]
 		}
-		ri.condition = getRestrictionCondition(k)
+		ri.tags = getRestrictionTags(k)
 		return ri
 	}
 
@@ -446,7 +446,7 @@ class RouteDataObject {
 		return 0
 	}
 
-	fun getRestrictionCondition(i: Int): String? = restrictionsCondition?.getOrNull(i)
+	fun getRestrictionTags(i: Int): Array<String>? = restrictionsTags?.getOrNull(i)
 
 	fun getRestrictionId(i: Int): Long = restrictions!![i] shr RESTRICTION_SHIFT
 
@@ -928,11 +928,30 @@ class RouteDataObject {
 		var viaWay: Long = 0
 
 		@JvmField
-		var condition: String? = null
+		var tags: Array<String>? = null
 
 		/** Optional, to simulate a linked list. */
 		@JvmField
 		var next: RestrictionInfo? = null
+
+		fun getTag(key: String): String? {
+			val tags = this.tags ?: return null
+			for (i in 0 until tags.size - 1 step 2) {
+				if (tags[i] == key) {
+					return tags[i + 1]
+				}
+			}
+			return null
+		}
+
+		fun addTagString(s: String) {
+			tags = (tags ?: emptyArray()) + s
+		}
+
+		companion object {
+			const val CONDITION_TAG = "c"
+			const val EXCEPT_TAG = "e"
+		}
 
 		fun length(): Int {
 			val next = this.next ?: return 1
@@ -956,15 +975,15 @@ class RouteDataObject {
 		}
 	}
 
-	fun setRestrictionCondition(k: Int, condition: String) {
-		var conditions = restrictionsCondition
-		if (conditions == null) {
-			conditions = arrayOfNulls(restrictions!!.size)
-		} else if (conditions.size <= k) {
-			conditions = conditions.copyOf(restrictions!!.size)
+	fun setRestrictionTags(k: Int, tags: Array<String>) {
+		var allTags = restrictionsTags
+		if (allTags == null) {
+			allTags = arrayOfNulls(restrictions!!.size)
+		} else if (allTags.size <= k) {
+			allTags = allTags.copyOf(restrictions!!.size)
 		}
-		conditions[k] = condition
-		restrictionsCondition = conditions
+		allTags[k] = tags
+		restrictionsTags = allTags
 	}
 
 	fun setRestrictionVia(k: Int, viaWay: Long) {

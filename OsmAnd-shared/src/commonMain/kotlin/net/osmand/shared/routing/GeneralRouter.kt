@@ -52,6 +52,9 @@ class GeneralRouter : VehicleRouter {
 
 	// cached values
 	private var restrictionsAware = true
+
+	var exceptVehicles: String? = null
+		private set
 	private var sharpTurn = 0f
 	private var shortWaySharpTurn = 0f
 	private var slightTurn = 0f
@@ -158,6 +161,9 @@ class GeneralRouter : VehicleRouter {
 			maxSpeed = parseSilentFloat(params[MAX_SPEED], maxSpeed)
 		}
 		maxVehicleSpeed = maxSpeed
+		exceptVehicles = params.keys.filter { it.startsWith("profile_") }
+			.firstNotNullOfOrNull { getAttribute(EXCEPT_VEHICLES + "_" + it.removePrefix("profile_")) }
+			?: getAttribute(EXCEPT_VEHICLES)
 		if (shortestRoute) {
 			if (profile == GeneralRouterProfile.BICYCLE) {
 				maxSpeed = min(BICYCLE_SHORTEST_DEFAULT_SPEED, maxSpeed)
@@ -1235,6 +1241,7 @@ class GeneralRouter : VehicleRouter {
 		const val AVOID_MOTORWAY = "avoid_motorway"
 		const val AVOID_UNPAVED = "avoid_unpaved"
 		const val PREFER_MOTORWAYS = "prefer_motorway"
+		const val EXCEPT_VEHICLES = "exceptVehicles"
 		const val ALLOW_PRIVATE = "allow_private"
 		const val ALLOW_PRIVATE_FOR_TRUCK = "allow_private_for_truck"
 		const val HAZMAT_CATEGORY = "hazmat_category"

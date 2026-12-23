@@ -7,6 +7,7 @@ import net.osmand.util.OpeningHoursParser;
 import net.osmand.util.OpeningHoursParser.OpeningHours;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
@@ -143,24 +144,39 @@ public class RouteConditionalHelper {
 		return !hours.isOpenedForTime(calendar);
 	}
 
-	public void processConditionalRestrictions(RouteDataObject rdo, long conditionalTime) {
-		if (rdo.restrictionsCondition == null) {
+	public void processRestrictionTags(RouteDataObject rdo, String exceptVehicles, long conditionalTime) {
+		if (rdo.restrictionsTags == null) {
 			return;
 		}
 		List<RestrictionInfo> active = new ArrayList<>();
 		for (int i = 0; i < rdo.getRestrictionLength(); i++) {
 			RestrictionInfo info = rdo.getRestrictionInfo(i);
-			if (info.condition == null || isConditionMet(info.condition, conditionalTime)) {
+			String condition = info.getTag(RestrictionInfo.CONDITION_TAG);
+			if ((condition == null || isConditionMet(condition, conditionalTime))
+					&& !isExcepted(info.getTag(RestrictionInfo.EXCEPT_TAG), exceptVehicles)) {
 				active.add(info);
 			}
 		}
 		rdo.restrictions = null;
 		rdo.restrictionsVia = null;
-		rdo.restrictionsCondition = null;
+		rdo.restrictionsTags = null;
 		for (int i = 0; i < active.size(); i++) {
 			RestrictionInfo info = active.get(i);
 			rdo.setRestriction(i, info.toWay, info.type, info.viaWay);
 		}
+	}
+
+	private boolean isExcepted(String except, String exceptVehicles) {
+		if (except == null || exceptVehicles == null) {
+			return false;
+		}
+		List<String> vehicles = Arrays.asList(exceptVehicles.split(";"));
+		for (String vehicle : except.split(";")) {
+			if (vehicles.contains(vehicle)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private boolean isConditionMet(String condition, long conditionalTime) {

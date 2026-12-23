@@ -279,7 +279,7 @@ class RoutingContext : RoutingRequest {
 					if (ambiguousConditionalTags != null) {
 						conditionalHelper.resolveAmbiguousConditionalTags(ro, ambiguousConditionalTags)
 					}
-					conditionalHelper.processConditionalRestrictions(ro, conditionalTime)
+					conditionalHelper.processRestrictionTags(ro, config.router.exceptVehicles, conditionalTime)
 					var closed = false
 					if (conditionalTime != null) {
 						conditionalHelper.processConditionalTags(ro, conditionalTime)

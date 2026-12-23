@@ -28,7 +28,7 @@ public class RouteDataObject {
 	public int[] pointsY;
 	public long[] restrictions;
 	public long[] restrictionsVia;
-	public String[] restrictionsCondition;
+	public String[][] restrictionsTags;
 	public int[][] pointTypes;
 	public String[][] pointNames;
 	public int[][] pointNameTypes;
@@ -67,7 +67,7 @@ public class RouteDataObject {
 		this.nameIds = copy.nameIds;
 		this.restrictions = copy.restrictions;
 		this.restrictionsVia = copy.restrictionsVia;
-		this.restrictionsCondition = copy.restrictionsCondition;
+		this.restrictionsTags = copy.restrictionsTags;
 		this.pointTypes = copy.pointTypes;
 		this.pointNames = copy.pointNames;
 		this.pointNameTypes = copy.pointNameTypes;
@@ -88,7 +88,7 @@ public class RouteDataObject {
 			boolean equals = true;
 			equals = equals && Arrays.equals(this.restrictions, thatObj.restrictions);
 			equals = equals && Arrays.equals(this.restrictionsVia, thatObj.restrictionsVia);
-			equals = equals && Arrays.equals(this.restrictionsCondition, thatObj.restrictionsCondition);
+			equals = equals && Arrays.deepEquals(this.restrictionsTags, thatObj.restrictionsTags);
 
 			if (equals) {
 				if (this.types == null || thatObj.types == null) {
@@ -422,7 +422,7 @@ public class RouteDataObject {
 		if (restrictionsVia != null && k < restrictionsVia.length) {
 			ri.viaWay = restrictionsVia[k];
 		}
-		ri.condition = getRestrictionCondition(k);
+		ri.tags = getRestrictionTags(k);
 		return ri;
 	}
 
@@ -433,9 +433,9 @@ public class RouteDataObject {
 		return 0;
 	}
 
-	public String getRestrictionCondition(int i) {
-		if (restrictionsCondition != null && restrictionsCondition.length > i) {
-			return restrictionsCondition[i];
+	public String[] getRestrictionTags(int i) {
+		if (restrictionsTags != null && restrictionsTags.length > i) {
+			return restrictionsTags[i];
 		}
 		return null;
 	}
@@ -1000,12 +1000,34 @@ public class RouteDataObject {
 	}
 
 	public static class RestrictionInfo {
+		public static final String CONDITION_TAG = "c";
+		public static final String EXCEPT_TAG = "e";
+
 		public int type;
 		public long toWay;
 		public long viaWay;
-		public String condition;
+		public String[] tags;
 
 		public RestrictionInfo next; // optional to simulate linked list
+
+		public String getTag(String key) {
+			for (int i = 0; tags != null && i + 1 < tags.length; i += 2) {
+				if (tags[i].equals(key)) {
+					return tags[i + 1];
+				}
+			}
+			return null;
+		}
+
+		public void addTag(String key, String value) {
+			addTagString(key);
+			addTagString(value);
+		}
+
+		public void addTagString(String s) {
+			tags = tags == null ? new String[1] : Arrays.copyOf(tags, tags.length + 1);
+			tags[tags.length - 1] = s;
+		}
 
 		public int length() {
 			if (next == null) {
@@ -1033,13 +1055,13 @@ public class RouteDataObject {
 		}
 	}
 
-	public void setRestrictionCondition(int k, String condition) {
-		if (restrictionsCondition == null) {
-			restrictionsCondition = new String[restrictions.length];
-		} else if (restrictionsCondition.length <= k) {
-			restrictionsCondition = Arrays.copyOf(restrictionsCondition, restrictions.length);
+	public void setRestrictionTags(int k, String[] tags) {
+		if (restrictionsTags == null) {
+			restrictionsTags = new String[restrictions.length][];
+		} else if (restrictionsTags.length <= k) {
+			restrictionsTags = Arrays.copyOf(restrictionsTags, restrictions.length);
 		}
-		restrictionsCondition[k] = condition;
+		restrictionsTags[k] = tags;
 	}
 
 	public void setRestrictionVia(int k, long viaWay) {
