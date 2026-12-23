@@ -163,6 +163,7 @@ public class FileUtils {
 	public static void updateRenamedGpx(@NonNull OsmandApplication app, @NonNull File src, @NonNull File dest) {
 		GpxFile gpxFile = null;
 		app.getGpxDbHelper().rename(SharedUtil.kFile(src), SharedUtil.kFile(dest));
+		app.getSmartFolderHelper().onTrackRenamed(SharedUtil.kFile(src), SharedUtil.kFile(dest));
 		app.getMapButtonsHelper().onRenameGpxFile(src.getAbsolutePath(), dest.getAbsolutePath());
 
 		GpxSelectionHelper gpxSelectionHelper = app.getSelectedGpxHelper();
