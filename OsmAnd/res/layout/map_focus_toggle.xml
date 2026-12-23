@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButtonToggleGroup xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:layout_marginHorizontal="@dimen/content_padding"
+	android:saveEnabled="false"
+	app:selectionRequired="true"
+	app:singleSelection="true">
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/hide_button"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:saveEnabled="false"
+		android:text="@string/shared_string_hide" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/keep_button"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:saveEnabled="false"
+		android:text="@string/map_focus_keep" />
+
+</com.google.android.material.button.MaterialButtonToggleGroup>

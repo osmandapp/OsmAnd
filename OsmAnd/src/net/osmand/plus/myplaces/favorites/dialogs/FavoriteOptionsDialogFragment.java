@@ -142,6 +142,19 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		items.add(groupItem);
 		items.add(new DividerItem(app));
 
+		String focusPath = folderPath;
+		BaseBottomSheetItem focusItem = new SimpleBottomSheetItem.Builder()
+				.setIcon(getContentIcon(R.drawable.ic_action_camera_focus))
+				.setTitle(getString(R.string.map_focus_on_group))
+				.setLayoutId(R.layout.bottom_sheet_item_simple)
+				.setOnClickListener(v -> {
+					Bundle state = getParentFragment() instanceof BaseFavoriteListFragment parent ? parent.storeState() : null;
+					app.getMapFocusManager().showOnlyFavoriteGroup(focusPath);
+					dismiss();
+					MapActivity.launchMapActivityMoveToTop(requireActivity(), state, null, null);
+				})
+				.create();
+
 		if (group != null) {
 			BaseBottomSheetItem showOnMapItem = new BottomSheetItemWithCompoundButton.Builder()
 					.setChecked(group.isVisible())
@@ -156,6 +169,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 					})
 					.create();
 			items.add(showOnMapItem);
+			items.add(focusItem);
 
 			BaseBottomSheetItem pinItem = new SimpleBottomSheetItem.Builder()
 					.setIcon(getContentIcon(group.isPinned() ? R.drawable.ic_action_drawing_pin_disable : R.drawable.ic_action_drawing_pin))
@@ -169,6 +183,9 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 					})
 					.create();
 			items.add(pinItem);
+			items.add(new DividerHalfItem(getContext()));
+		} else {
+			items.add(focusItem);
 			items.add(new DividerHalfItem(getContext()));
 		}
 

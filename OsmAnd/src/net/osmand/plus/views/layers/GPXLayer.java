@@ -332,7 +332,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 		if (customObjectsDelegate != null) {
 			visibleGPXFiles = customObjectsDelegate.getMapObjects();
 		} else {
-			visibleGPXFiles = new ArrayList<>(selectedGpxHelper.getSelectedGPXFiles());
+			visibleGPXFiles = getTracksOnMap();
 		}
 		boolean tmpVisibleTrackChanged = updateTmpVisibleTrack(visibleGPXFiles);
 
@@ -401,6 +401,11 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 				cachedTrack.onPaletteUpdated(paletteName);
 			}
 		}
+	}
+
+	@NonNull
+	private List<SelectedGpxFile> getTracksOnMap() {
+		return new ArrayList<>(app.getMapFocusManager().getVisibleTracks(selectedGpxHelper.getSelectedGPXFiles()));
 	}
 
 	private boolean updateTmpVisibleTrack(@NonNull List<SelectedGpxFile> visibleGPXFiles) {
@@ -1547,7 +1552,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	}
 
 	private boolean isGpxFileSelected(@NonNull GpxFile gpxFile) {
-		return customObjectsDelegate != null || getTrackDbItems(gpxFile).selected();
+		return customObjectsDelegate != null || getTrackDbItems(gpxFile).selected() || app.getMapFocusManager().isFocusTrack(gpxFile.getPath());
 	}
 
 	@NonNull
@@ -1645,7 +1650,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 			}
 		}
 
-		List<SelectedGpxFile> visibleGpxFiles = new ArrayList<>(selectedGpxHelper.getSelectedGPXFiles());
+		List<SelectedGpxFile> visibleGpxFiles = getTracksOnMap();
 		for (SelectedGpxFile g : visibleGpxFiles) {
 			List<WptPt> pts = getSelectedFilePoints(g);
 			for (WptPt waypoint : pts) {
@@ -1664,7 +1669,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	}
 
 	public void collectTracksFromPoint(@NonNull MapSelectionResult result, boolean showTrackPointMenu) {
-		List<SelectedGpxFile> selectedGpxFiles = new ArrayList<>(selectedGpxHelper.getSelectedGPXFiles());
+		List<SelectedGpxFile> selectedGpxFiles = getTracksOnMap();
 		if (selectedGpxFiles.isEmpty()) {
 			return;
 		}

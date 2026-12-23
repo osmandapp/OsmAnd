@@ -19,6 +19,10 @@ public interface TrackFolderOptionsListener {
 
 	}
 
+	default void showOnlyFolder(@NonNull TrackFolder folder) {
+
+	}
+
 	default void showExportDialog(@NonNull TrackFolder folder) {
 
 	}

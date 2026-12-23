@@ -75,6 +75,7 @@ import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.inapp.InAppPurchaseHelper;
 import net.osmand.plus.keyevent.InputDevicesHelper;
 import net.osmand.plus.keyevent.KeyEventHelper;
+import net.osmand.plus.mapfocus.MapFocusManager;
 import net.osmand.plus.mapmarkers.MapMarkersDbHelper;
 import net.osmand.plus.mapmarkers.MapMarkersHelper;
 import net.osmand.plus.measurementtool.MeasurementEditingContext;
@@ -188,6 +189,7 @@ public class OsmandApplication extends MultiDexApplication {
 	FavouritesHelper favoritesHelper;
 	CommandPlayer player;
 	GpxSelectionHelper selectedGpxHelper;
+	MapFocusManager mapFocusManager;
 	GpxDisplayHelper gpxDisplayHelper;
 	PaletteRepository paletteRepository;
 	SavingTrackHelper savingTrackHelper;
@@ -465,6 +467,11 @@ public class OsmandApplication extends MultiDexApplication {
 		return appCustomization;
 	}
 
+	public MapFocusManager getMapFocusManager() {
+		return mapFocusManager;
+	}
+
+	@NonNull
 	public MapButtonsHelper getMapButtonsHelper() {
 		return mapButtonsHelper;
 	}

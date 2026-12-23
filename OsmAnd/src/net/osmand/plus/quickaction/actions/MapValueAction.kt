@@ -110,10 +110,15 @@ abstract class MapValueAction : SwitchableAction<String> {
 			.setPositiveButton(R.string.shared_string_add) { _, _ ->
 				values.filterIndexed { index, _ -> checked[index] }.forEach { adapter.addItem(it, activity) }
 			}
+		setupAddDialog(data, activity, adapter)
 		CustomAlert.showMultiSelection(data, names, checked) { view ->
 			val which = view.tag as Int
 			checked[which] = !checked[which]
 		}
+	}
+
+	protected open fun setupAddDialog(data: AlertDialogData, activity: MapActivity,
+			adapter: SwitchableAction<String>.Adapter) {
 	}
 
 	companion object {

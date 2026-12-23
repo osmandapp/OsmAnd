@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical">
+
+	<com.google.android.material.bottomsheet.BottomSheetDragHandleView
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content" />
+
+	<TextView
+		android:id="@+id/title"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="@dimen/content_padding"
+		android:layout_marginBottom="@dimen/content_padding"
+		android:textAppearance="?attr/textAppearanceTitleLarge"
+		android:textColor="?attr/colorOnSurface"
+		tools:text="Focus" />
+
+	<com.google.android.material.textfield.TextInputLayout
+		android:id="@+id/search_layout"
+		style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="@dimen/content_padding"
+		android:layout_marginBottom="@dimen/content_padding"
+		android:hint="@string/shared_string_search"
+		android:visibility="gone"
+		app:endIconDrawable="@drawable/ic_action_clear_field"
+		app:endIconMode="clear_text">
+
+		<com.google.android.material.textfield.TextInputEditText
+			android:id="@+id/search_edit"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:importantForAutofill="no"
+			android:inputType="text"
+			android:maxLines="1" />
+
+	</com.google.android.material.textfield.TextInputLayout>
+
+	<androidx.core.widget.NestedScrollView
+		android:id="@+id/scroll_view"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_weight="1">
+
+		<LinearLayout
+			android:id="@+id/rows"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical" />
+
+	</androidx.core.widget.NestedScrollView>
+
+	<LinearLayout
+		android:id="@+id/buttons"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="horizontal"
+		android:padding="@dimen/content_padding">
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/secondary_button"
+			style="?attr/materialButtonOutlinedStyle"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_marginEnd="@dimen/content_padding_half"
+			android:layout_weight="1"
+			android:text="@string/shared_string_cancel" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/primary_button"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="@dimen/content_padding_half"
+			android:layout_weight="1"
+			android:text="@string/shared_string_apply" />
+
+	</LinearLayout>
+
+</LinearLayout>

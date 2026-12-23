@@ -74,6 +74,11 @@ class SmartFolderOptionsController(
 				showSmartFolderTracksOnMap(smartFolder)
 			}
 
+			SmartFolderOption.SHOW_ONLY_THIS -> {
+				dialogManager.askDismissDialog(PROCESS_ID)
+				optionsListener?.showOnlySmartFolder(smartFolder)
+			}
+
 			SmartFolderOption.shared_string_rename -> {
 				showRenameDialog()
 			}

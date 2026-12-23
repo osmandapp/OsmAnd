@@ -29,6 +29,7 @@ import net.osmand.data.SpecialPointType;
 import net.osmand.plus.R;
 import net.osmand.plus.mapmarkers.MapMarker;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
+import net.osmand.plus.mapfocus.MapFocusManager;
 import net.osmand.plus.mapmarkers.MapMarkersHelper;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
@@ -58,6 +59,8 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	private static final Log LOG = PlatformUtil.getLog(FavouritesLayer.class);
 
 	private FavouritesHelper favouritesHelper;
+	private MapFocusManager mapFocusManager;
+	private int mapFocusVersion;
 	private MapMarkersHelper mapMarkersHelper;
 	protected List<FavouritePoint> cache = new ArrayList<>();
 	private MapTextLayer textLayer;
@@ -90,6 +93,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 
 		settings = view.getApplication().getSettings();
 		favouritesHelper = view.getApplication().getFavoritesHelper();
+		mapFocusManager = view.getApplication().getMapFocusManager();
 		mapMarkersHelper = view.getApplication().getMapMarkersHelper();
 		textLayer = view.getLayerByClass(MapTextLayer.class);
 		defaultColor = ContextCompat.getColor(getContext(), R.color.color_favorite);
@@ -133,12 +137,14 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		boolean textVisible = isTextVisible();
 		boolean textVisibleChanged = this.textVisible != textVisible;
 		this.textVisible = textVisible;
-		boolean showFavorites = this.settings.SHOW_FAVORITES.get() || customObjectsDelegate != null;
+		boolean showFavorites = shouldShowFavorites() || customObjectsDelegate != null;
 		boolean showFavoritesChanged = !Algorithms.objectEquals(this.showFavorites, showFavorites);
 		this.showFavorites = showFavorites;
 		long favoritesChangedTime = favouritesHelper.getLastModifiedTime();
-		boolean favoritesChanged = this.favoritesChangedTime != favoritesChangedTime;
+		int mapFocusVersion = mapFocusManager.getVersion();
+		boolean favoritesChanged = this.favoritesChangedTime != favoritesChangedTime || this.mapFocusVersion != mapFocusVersion;
 		this.favoritesChangedTime = favoritesChangedTime;
+		this.mapFocusVersion = mapFocusVersion;
 
 		cache.clear();
 		if (hasMapRenderer()) {
@@ -246,7 +252,18 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	 * even if its folder is hidden. Other points follow the visibility of their folder.
 	 */
 	private boolean isPointVisibleOnMap(@NonNull FavouritePoint point) {
+		if (customObjectsDelegate != null) {
+			return isPointShown(point);
+		}
+		return mapFocusManager.isFavoriteVisible(point, isPointShown(point));
+	}
+
+	private boolean isPointShown(@NonNull FavouritePoint point) {
 		return point.isVisible() || showHiddenParking && point.getSpecialPointType() == SpecialPointType.PARKING;
+	}
+
+	private boolean shouldShowFavorites() {
+		return settings.SHOW_FAVORITES.get() || mapFocusManager.hasActiveFavorites();
 	}
 
 	public boolean hasPointOnMapAt(@NonNull LatLon latLon) {
@@ -347,7 +364,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 				textStyle, density * scale);
 		if (customObjectsDelegate != null) {
 			showFavoritePoints(provider, textScale, false, customObjectsDelegate.getMapObjects());
-		} else if (settings.SHOW_FAVORITES.get() && favouritesHelper.isFavoritesLoaded()) {
+		} else if (shouldShowFavorites() && favouritesHelper.isFavoritesLoaded()) {
 			for (FavoriteGroup group : getFavoriteGroups()) {
 				showFavoritePoints(provider, textScale, isSynced(group), new ArrayList<>(group.getPoints()));
 			}
@@ -437,7 +454,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 
 	@Override
 	public void collectObjectsFromPoint(@NonNull MapSelectionResult result, @NonNull MapSelectionRules rules) {
-		if (settings.SHOW_FAVORITES.get() && result.getTileBox().getZoom() >= START_ZOOM) {
+		if (shouldShowFavorites() && result.getTileBox().getZoom() >= START_ZOOM) {
 			collectFavoritesFromPoint(result);
 		}
 	}

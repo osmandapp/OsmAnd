@@ -86,4 +86,5 @@ public class QuickActionIds {
 	public static final int CHANGE_ROAD_STYLE_ACTION_ID = 86;
 	public static final int CHANGE_MAP_LANGUAGE_ACTION_ID = 87;
 	public static final int CHANGE_TEXT_SIZE_ACTION_ID = 88;
+	public static final int MAP_FOCUS_ACTION_ID = 89;
 }

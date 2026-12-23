@@ -11,6 +11,25 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="map_focus">Focus</string>
+	<string name="map_focus_favorites_groups">Favorites groups</string>
+	<string name="map_focus_track_folders">Track folders</string>
+	<string name="map_focus_smart_folders">Smart folders</string>
+	<string name="map_focus_nothing_to_select">Nothing to select yet</string>
+	<string name="map_focus_on_folder">Focus on folder</string>
+	<string name="map_focus_on_group">Focus on group</string>
+	<string name="map_focus_new">New Focus</string>
+	<string name="map_focus_edit">Edit Focus</string>
+	<string name="map_focus_delete">Delete Focus?</string>
+	<string name="map_focus_action_descr">The button turns the added Focus on and off, or switches between several. If the list is empty, it uses all of them. If there is no Focus yet, it opens a new one.</string>
+	<string name="map_focus_other_favorites">Other favorites</string>
+	<string name="map_focus_other_tracks">Other tracks</string>
+	<string name="map_focus_keep">Keep</string>
+	<string name="map_focus_hides_other">hides the rest</string>
+	<string name="map_focus_hides_other_favorites">hides other favorites</string>
+	<string name="map_focus_hides_other_tracks">hides other tracks</string>
+	<string name="map_focus_keeps_other">keeps the rest</string>
+	<string name="map_focus_others_hidden">Others are hidden by Focus</string>
 	<string name="quick_action_map_objects">Map objects</string>
 	<string name="quick_action_map_objects_descr">A button to hide the selected objects on the map or show them again.</string>
 	<string name="quick_action_map_details_descr">A button to show or hide the selected details on the map.</string>
@@ -254,6 +273,10 @@
 	<string name="crash_report_sent">Report sent. Thank you!</string>
 	<string name="crash_report_send_failed">Could not send the report. Try again later.</string>
 	<string name="share_favorites_media_preparation_failed">Couldn\'t include attached media. Sharing points only.</string>
+	<plurals name="map_focus_favorites_count">
+		<item quantity="one">%d favorite</item>
+		<item quantity="other">%d favorites</item>
+	</plurals>
 	<plurals name="files_count">
 		<item quantity="one">%d file</item>
 		<item quantity="other">%d files</item>
