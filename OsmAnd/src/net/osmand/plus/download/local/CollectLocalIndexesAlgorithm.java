@@ -12,9 +12,11 @@ import net.osmand.OnResultCallback;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.download.local.dialogs.LiveGroupItem;
 import net.osmand.plus.helpers.FileNameTranslationHelper;
+import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -44,7 +46,17 @@ public class CollectLocalIndexesAlgorithm {
 	                          @NonNull File directory, boolean addUnknown) {
 		addUnknown = rules.shouldAddUnknown(directory, addUnknown);
 		File[] listFiles = directory.listFiles();
-		if (!Algorithms.isEmpty(listFiles)) {
+		if (Algorithms.isEmpty(listFiles)) {
+			return;
+		}
+		List<? extends LocalItem> pluginItems = PluginsHelper.collectLocalItems(directory, listFiles);
+		if (pluginItems != null) {
+			for (LocalItem item : pluginItems) {
+				LocalCategory category = categories.computeIfAbsent(item.getType().getCategoryType(), LocalCategory::new);
+				category.addLocalItem(item);
+				onLocalItemAddedCallback.onResult(item);
+			}
+		} else {
 			for (File file : listFiles) {
 				LocalItemType type = addFile(categories, file, addUnknown);
 
@@ -59,12 +71,7 @@ public class CollectLocalIndexesAlgorithm {
 	private LocalItemType addFile(@NonNull Map<CategoryType, LocalCategory> categories, @NonNull File file, boolean addUnknown) {
 		LocalItemType itemType = LocalItemUtils.getItemType(app, file);
 		if (itemType != null && (itemType != OTHER || addUnknown)) {
-			CategoryType categoryType = itemType.getCategoryType();
-			LocalCategory category = categories.get(categoryType);
-			if (category == null) {
-				category = new LocalCategory(categoryType);
-				categories.put(categoryType, category);
-			}
+			LocalCategory category = categories.computeIfAbsent(itemType.getCategoryType(), LocalCategory::new);
 			addLocalItem(category, file, itemType);
 		}
 		return itemType;

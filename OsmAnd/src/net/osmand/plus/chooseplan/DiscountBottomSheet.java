@@ -285,7 +285,7 @@ public class DiscountBottomSheet extends BaseMaterialBottomSheetDialogFragment i
 	private List<OsmAndFeature> getBannerFeatures(@Nullable String inAppSku) {
 		if (isMapsPlusSku(inAppSku)) {
 			return MAPS_PLUS_BANNER_FEATURES;
-		} else if (InAppPurchaseUtils.isMapsPlusAvailable(getApp(), false) || InAppPurchaseUtils.isFullVersionAvailable(getApp(), false)) {
+		} else if (InAppPurchaseUtils.isMapsPlusPurchased(getApp()) || InAppPurchaseUtils.isFullVersionPurchased(getApp())) {
 			return OSMAND_PRO_WITH_MAPS_PLUS_BANNER_FEATURES;
 		}
 		return OSMAND_PRO_BANNER_FEATURES;
@@ -486,9 +486,8 @@ public class DiscountBottomSheet extends BaseMaterialBottomSheetDialogFragment i
 	}
 
 	private boolean isMapsPlusPurchased() {
-		return !Version.isFreeVersion(getApp())
-				|| InAppPurchaseUtils.isMapsPlusAvailable(getApp(), false)
-				|| InAppPurchaseUtils.isFullVersionAvailable(getApp(), false);
+		return InAppPurchaseUtils.hasFullVersion(getApp())
+				|| InAppPurchaseUtils.isMapsPlusPurchased(getApp());
 	}
 
 	private void updatePriceButtons(@NonNull View view) {

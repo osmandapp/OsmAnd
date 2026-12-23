@@ -30,8 +30,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +45,7 @@ public class FeedbackHelper {
 	private static final String EXIT_INFO_PATH = "exit_info.txt";
 	private static final String LOGCAT_PATH = "logcat.txt";
 	private static final String CRASH_REPORT_URL = "https://osmand.net/api/crash-report";
+	static final String CRASH_REPORT_ZIP = "crash_report.zip";
 	private static final int MAX_SYSTEM_CRASH_LOGS_IN_REPORT = 3;
 	// the memory log is kept at this size on disk too, so the whole ring travels; as text it
 	// compresses to a couple of hundred kilobytes
@@ -78,42 +77,19 @@ public class FeedbackHelper {
 		return getCrashLog() != null || nativeCrashHandler.hasCrashLogs();
 	}
 
-	@NonNull
-	private List<File> collectCrashLogFiles() {
-		List<File> files = nativeCrashHandler.collectCrashLogs();
-		File crashLog = getCrashLog();
-		if (crashLog != null) {
-			files.add(0, crashLog);
-		}
-		return files;
-	}
-
 	public void sendCrashLog() {
-		sendCrashLog(collectCrashLogFiles());
-	}
-
-	public void sendCrashLog(@NonNull File file) {
-		sendCrashLog(Collections.singletonList(file));
-	}
-
-	private void sendCrashLog(@NonNull List<File> files) {
-		if (files.isEmpty()) {
+		if (!hasCrashLogs()) {
 			app.showToastMessage(R.string.data_is_not_available);
 			return;
 		}
-		String deviceInfo = getDeviceInfo();
-		Intent intent = new Intent(files.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
-		intent.putExtra(Intent.EXTRA_EMAIL, new String[] {"crash@osmand.net"});
+		new SaveCrashReportTask(app).execute();
+	}
 
-		if (files.size() == 1) {
-			intent.putExtra(Intent.EXTRA_STREAM, AndroidUtils.getUriForFile(app, files.get(0)));
-		} else {
-			ArrayList<Uri> uris = new ArrayList<>(files.size());
-			for (File file : files) {
-				uris.add(AndroidUtils.getUriForFile(app, file));
-			}
-			intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
-		}
+	public void sendCrashLog(@NonNull File file) {
+		String deviceInfo = getDeviceInfo();
+		Intent intent = new Intent(Intent.ACTION_SEND);
+		intent.putExtra(Intent.EXTRA_EMAIL, new String[] {"crash@osmand.net"});
+		intent.putExtra(Intent.EXTRA_STREAM, AndroidUtils.getUriForFile(app, file));
 		intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 		intent.setType("*/*");
 		intent.putExtra(Intent.EXTRA_SUBJECT, "OsmAnd bug");
@@ -150,7 +126,7 @@ public class FeedbackHelper {
 		params.put("osversion", Build.VERSION.RELEASE);
 
 		StreamWriter writer = (outputStream, progress) -> writeCrashReport(outputStream);
-		AndroidNetworkUtils.uploadFileAsync(CRASH_REPORT_URL, writer, "crash_report.zip", false, params, null,
+		AndroidNetworkUtils.uploadFileAsync(CRASH_REPORT_URL, writer, CRASH_REPORT_ZIP, false, params, null,
 				new OnFileUploadCallback() {
 					@Override
 					public void onFileUploadDone(@NonNull NetworkResult result) {
@@ -164,7 +140,7 @@ public class FeedbackHelper {
 				});
 	}
 
-	private void writeCrashReport(@NonNull OutputStream outputStream) throws IOException {
+	void writeCrashReport(@NonNull OutputStream outputStream) throws IOException {
 		ZipOutputStream zip = new ZipOutputStream(outputStream);
 		putZipEntry(zip, STATE_PATH, CrashReportState.build(app).getBytes());
 		String exitInfo = nativeCrashHandler.buildExitInfo();

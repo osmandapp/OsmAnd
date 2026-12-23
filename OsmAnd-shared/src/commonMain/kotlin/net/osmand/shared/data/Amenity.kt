@@ -84,6 +84,8 @@ class Amenity : MapObject() {
 
 	fun getRegionName(): String? = regionName
 
+	override fun getTransliterationRegion(): String? = regionName ?: super.getTransliterationRegion()
+
 	fun getMapIconName(): String? = mapIconName
 
 	fun setMapIconName(mapIconName: String?) {

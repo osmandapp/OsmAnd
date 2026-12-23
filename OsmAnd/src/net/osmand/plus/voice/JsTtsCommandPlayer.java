@@ -8,6 +8,7 @@ import android.media.AudioAttributes;
 import android.os.Build;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.TextToSpeech.OnUtteranceCompletedListener;
+import android.speech.tts.Voice;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,6 +26,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -224,7 +227,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			log.debug("ttsRequests=" + ttsRequests);
 			params.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, newUtteranceId());
 			if (AudioFocusHelperImpl.playbackAuthorized) {
-				if (mTts.speak(bld.toString(), TextToSpeech.QUEUE_ADD, params) == TextToSpeech.ERROR) {
+				if (speak(bld.toString(), builder.getNameVoiceLanguages()) == TextToSpeech.ERROR) {
 					// Not queued (the engine is unbound or died), so no completion callback will come
 					stop();
 				}
@@ -238,6 +241,35 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			app.showToastMessage(bld.toString());
 		}
 		return execute;
+	}
+
+	private int speak(@NonNull String text, @NonNull Map<String, String> nameLanguages) {
+		Voice commandVoice = nameLanguages.isEmpty() ? null : mTts.getVoice();
+		if (commandVoice == null) {
+			return mTts.speak(text, TextToSpeech.QUEUE_ADD, params);
+		}
+		for (String name : nameLanguages.keySet()) {
+			text = text.replace(" " + name + " ", "\n" + name + "\n");
+		}
+		List<String> parts = new ArrayList<>(Arrays.asList(text.split("\n")));
+		parts.removeIf(part -> part.codePoints().noneMatch(Character::isLetterOrDigit));
+		ttsRequests += parts.size() - 1;
+		int result = TextToSpeech.SUCCESS;
+		for (String part : parts) {
+			String language = nameLanguages.get(part);
+			if (language != null && canSpeakLanguage(language)) {
+				mTts.setLanguage(Locale.forLanguageTag(language));
+			}
+			result = Math.min(result, mTts.speak(part, TextToSpeech.QUEUE_ADD, params));
+			mTts.setVoice(commandVoice);
+		}
+		return result;
+	}
+
+	@Override
+	public boolean canSpeakLanguage(@NonNull String language) {
+		return mTts != null && speechAllowed
+				&& mTts.isLanguageAvailable(Locale.forLanguageTag(language)) >= TextToSpeech.LANG_AVAILABLE;
 	}
 
 	private void sendAlertToPebble(@NonNull String bld) {

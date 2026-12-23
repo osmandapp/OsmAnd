@@ -21,6 +21,7 @@ internal class StarMapSearchResultsAdapter(
 	private val shouldShowInfoHeader: () -> Boolean,
 	private val useExploreRowLayout: () -> Boolean,
 	private val categoryPresetProvider: () -> StarMapSearchCategoryFilter?,
+	private val catalogDescriptionProvider: () -> String?,
 	private val eventTextProvider: (StarMapSearchEntry) -> CharSequence,
 	private val onEntrySelected: (StarMapSearchEntry) -> Unit
 ) : RecyclerView.Adapter<StarMapSearchResultsAdapter.SearchViewHolder>() {
@@ -75,14 +76,21 @@ internal class StarMapSearchResultsAdapter(
 		private val headerInfoText: TextView? = view.findViewById(R.id.info_text)
 
 		fun bindInfo() {
-			val presetCategory = categoryPresetProvider() ?: return
+			val presetCategory = categoryPresetProvider()
+			val catalogDescription = if (presetCategory == null) catalogDescriptionProvider() else null
+			val iconRes = when {
+				presetCategory != null -> getCategoryIconRes(presetCategory)
+				catalogDescription != null -> R.drawable.ic_action_book_info
+				else -> return
+			}
 			headerInfoIcon?.setImageDrawable(
-				uiUtilities.getIcon(
-					getCategoryIconRes(presetCategory),
-					ColorUtilities.getActiveIconColorId(nightMode)
-				)
+				uiUtilities.getIcon(iconRes, ColorUtilities.getActiveIconColorId(nightMode))
 			)
-			headerInfoText?.setText(getCategoryInfoTextRes(presetCategory))
+			if (presetCategory != null) {
+				headerInfoText?.setText(getCategoryInfoTextRes(presetCategory))
+			} else {
+				headerInfoText?.text = catalogDescription
+			}
 			itemView.setOnClickListener(null)
 		}
 

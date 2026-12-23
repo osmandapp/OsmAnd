@@ -37,7 +37,7 @@ public class NativeCoreContext {
 	private static boolean init;
 
 	private static Map<ProviderType, ObfsCollection> obfsCollectionsByProviderType;
-	private static MapRendererContext mapRendererContext;
+	private static volatile MapRendererContext mapRendererContext;
 
 	public static boolean isInit() {
 		return init;
@@ -114,8 +114,14 @@ public class NativeCoreContext {
 		if (mapRendererContext != null && mapRendererContext.getDensity() == density) {
 			return;
 		}
-		mapRendererContext = new MapRendererContext(app, density);
-		mapRendererContext.setupObfMap(new MapStylesCollection(), obfsCollectionsByProviderType);
+		MapRendererContext context = new MapRendererContext(app, density);
+		// Other threads, e.g. the app initialization, use the context as soon as they see it
+		context.setupObfMap(new MapStylesCollection(), obfsCollectionsByProviderType);
+		MapRendererContext previousContext = mapRendererContext;
+		mapRendererContext = context;
+		if (previousContext != null) {
+			previousContext.moveSecondaryContextsTo(context);
+		}
 	}
 
 	public static void updateContourLinesDirectory(@NonNull OsmandApplication app, boolean pluginActive) {

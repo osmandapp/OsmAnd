@@ -83,6 +83,7 @@ public class GpxSelectionHelper {
 	private long pendingRestoreStartTime;
 	private final Collator collator = OsmAndCollator.primaryCollator();
 	private List<WeakReference<SelectGpxTaskListener>> listeners = new ArrayList<>();
+	private List<WeakReference<SelectedGpxFilesListener>> selectedFilesListeners = new ArrayList<>();
 	private SelectGpxTask selectGpxTask;
 
 	public GpxSelectionHelper(@NonNull OsmandApplication app) {
@@ -124,6 +125,7 @@ public class GpxSelectionHelper {
 		}
 		selectedGPXFiles = new ArrayList<>();
 		saveCurrentSelections();
+		notifySelectedFilesChanged();
 	}
 
 	public void restoreSelectedGpxFiles() {
@@ -251,6 +253,28 @@ public class GpxSelectionHelper {
 
 	public void removeListener(@NonNull SelectGpxTaskListener listener) {
 		listeners = Algorithms.updateWeakReferencesList(listeners, listener, false);
+	}
+
+	public void addSelectedFilesListener(@NonNull SelectedGpxFilesListener listener) {
+		selectedFilesListeners = Algorithms.updateWeakReferencesList(selectedFilesListeners, listener, true);
+	}
+
+	public void removeSelectedFilesListener(@NonNull SelectedGpxFilesListener listener) {
+		selectedFilesListeners = Algorithms.updateWeakReferencesList(selectedFilesListeners, listener, false);
+	}
+
+	private void notifySelectedFilesChanged() {
+		for (WeakReference<SelectedGpxFilesListener> reference : selectedFilesListeners) {
+			SelectedGpxFilesListener listener = reference.get();
+			if (listener != null) {
+				listener.onSelectedGpxFilesChanged();
+			}
+		}
+	}
+
+	// Called on the thread that shows or hides a track, which is not always the UI thread
+	public interface SelectedGpxFilesListener {
+		void onSelectedGpxFilesChanged();
 	}
 
 	@Nullable
@@ -719,6 +743,7 @@ public class GpxSelectionHelper {
 			}
 		}
 		selectedGPXFiles = selectedFiles;
+		notifySelectedFilesChanged();
 	}
 
 	public void updateSelectedGpxFile(SelectedGpxFile selectedGpxFile) {

@@ -576,7 +576,7 @@
     <string name="poi_craft_bookbinder">製本所</string>
     <string name="poi_craft_carpenter">工務店・大工</string>
     <string name="poi_craft_carpet_layer">カーペット店</string>
-    <string name="poi_craft_caterer">仕出し店</string>
+    <string name="poi_craft_caterer">仕出し店;ケータリング業者</string>
     <string name="poi_craft_clockmaker">時計工房</string>
     <string name="poi_craft_dressmaker">仕立て屋</string>
     <string name="poi_craft_electrician">電気工事店</string>
@@ -612,7 +612,7 @@
     <string name="poi_craft_tailor">仕立て屋</string>
     <string name="poi_craft_tiler">タイル店</string>
     <string name="poi_craft_tinsmith">ブリキ製品工場</string>
-    <string name="poi_craft_upholsterer">家具製造所</string>
+    <string name="poi_craft_upholsterer">家具製造所;椅子張り;張り</string>
     <string name="poi_craft_watchmaker">腕時計職人</string>
     <string name="poi_craft_window_construction">窓設置工</string>
     <string name="poi_funeral_directors">葬儀屋</string>
@@ -673,7 +673,7 @@
     <string name="poi_beacon_lateral">灯標-左舷右舷標識</string>
     <string name="poi_beacon_safe_water">灯標-安全水域標識</string>
     <string name="poi_beacon_special_purpose">灯標-特殊標識</string>
-    <string name="poi_berth">係留場所</string>
+    <string name="poi_berth">係留施設</string>
     <string name="poi_seamark_bridge">水路と交わる橋・可動橋</string>
     <string name="poi_buoy_cardinal">浮標-方位標識</string>
     <string name="poi_buoy_installation">浮標-タンカー用</string>
@@ -686,9 +686,9 @@
     <string name="poi_dry_dock">乾ドック・船渠</string>
     <string name="poi_dyke">堤防</string>
     <string name="poi_floating_dock">桟橋</string>
-    <string name="poi_fog_signal">濃霧信号</string>
+    <string name="poi_fog_signal">霧信号所</string>
     <string name="poi_seamark_harbour">港</string>
-    <string name="poi_landmark">人工建造物</string>
+    <string name="poi_landmark">陸上顕著物</string>
     <string name="poi_mooring">係留設備</string>
     <string name="poi_military_landuse">軍用エリア</string>
     <string name="poi_military_airfield">軍用飛行場</string>
@@ -712,7 +712,7 @@
     <string name="poi_small_craft_facility">小型船舶用設備</string>
     <string name="poi_topmark">トップマーク</string>
     <string name="poi_seamark_rock">岩</string>
-    <string name="poi_seamark_wreck">難破船等</string>
+    <string name="poi_seamark_wreck">沈没船等</string>
     <string name="poi_seamark_building">建造物</string>
     <string name="poi_seamark_light">導灯</string>
     <string name="poi_observation_tower">観測塔</string>
@@ -2965,10 +2965,10 @@
     <string name="poi_park_ride">公共交通機関の駐車区画・パークアンドライド</string>
     <string name="poi_car_pooling">相乗り用駐車場</string>
     <string name="poi_atm">ATM</string>
-    <string name="poi_seamark_clearance_height">通り抜け可能な高さ</string>
-    <string name="poi_seamark_clearance_height_closed">閉口時の通り抜け可能な高さ</string>
-    <string name="poi_seamark_clearance_height_open">開口時の通り抜け可能な高さ</string>
-    <string name="poi_seamark_clearance_width">通り抜け可能な横幅</string>
+    <string name="poi_seamark_clearance_height">桁下高さ</string>
+    <string name="poi_seamark_clearance_height_closed">閉口時の桁下高さ</string>
+    <string name="poi_seamark_clearance_height_open">開口時の桁下高さ</string>
+    <string name="poi_seamark_clearance_width">航行可能幅</string>
     <string name="poi_animal_shelter_wildlife">野生動物</string>
     <string name="poi_animal_shelter_horse">馬</string>
     <string name="poi_animal_shelter_mammal">哺乳類</string>

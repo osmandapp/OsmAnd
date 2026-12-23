@@ -5520,4 +5520,16 @@
     <string name="storage_unavailable_cloud_description">Sinhronizacija u oblaku je pauzirana jer vaš folder sa podacima nije bio dostupan pri pokretanju. Omogućite ponovo pristup i ponovo pokrenite OsmAnd.</string>
     <string name="gps_status_reset_app_choice">Resetuj zapamćenu aplikaciju</string>
     <string name="vessel_parameters">Parametri plovila</string>
+    <string name="poi_saved_to_osm_edits_upload_later">TOI je sačuvano u OSM izmenama. Možete ga kasnije otpremiti.</string>
+    <string name="astro_city_time_utc_offset">%1$s vreme (%2$s)</string>
+    <string name="copy_poi">Kopiraj TOI</string>
+    <string name="paste_poi">Nalepi TOI</string>
+    <string name="poi_copied_paste_hint">POI je kopirana. Dugo pritisnite neko drugo mesto na mapi i izaberite „Nalepi POI”.</string>
+    <string name="plan_route_cut_from">Iseci od ove tačke</string>
+    <string name="plan_route_cut">Iseci</string>
+    <string name="plan_route_cut_hint">Dodirnite poslednju tačku da biste uklonili</string>
+    <string name="media_export_to_gpx">Izvoz u GPX</string>
+    <string name="media_locations_export_empty">Nijedna od izabranih datoteka nema lokaciju.</string>
+    <string name="delete_cache">Obriši keš</string>
+    <string name="delete_weather_cache_warning">Ovo će takođe izbrisati sve oflajn prognoze iz %1$s.</string>
 </resources>
