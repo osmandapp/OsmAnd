@@ -32,6 +32,7 @@
 	<string name="inclinometer_reset_calibration">Reset calibration</string>
 	<string name="inclinometer_calibration_saved">Calibration saved</string>
 	<string name="inclinometer_sensor_unavailable">Tilt sensor is not available on this device.</string>
+	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
 	<string name="delete_cache">Delete cache</string>
