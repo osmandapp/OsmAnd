@@ -1,13 +1,13 @@
 package net.osmand.plus.widgets.ui
 
 import android.content.Context
+import android.os.Build
 import android.util.AttributeSet
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.Switch
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
 import com.google.android.material.materialswitch.MaterialSwitch
 import net.osmand.plus.R
 import net.osmand.plus.widgets.TextViewEx
@@ -112,7 +112,11 @@ class MainSwitchView @JvmOverloads constructor(
 	private fun updateLabel() {
 		val state = resources.getString(
 			if (switchView.isChecked) R.string.shared_string_on else R.string.shared_string_off)
-		ViewCompat.setStateDescription(this, state)
+		/* below Android 11 TalkBack does not announce a changed state description, there it reads
+		 * the checked state of the row, the same as in SwitchCompat */
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			stateDescription = state
+		}
 		/* always set: without it TalkBack takes the name from the label and reads it last */
 		contentDescription = featureLabel
 		labelView.text = if (useStateLabel) state else featureLabel
