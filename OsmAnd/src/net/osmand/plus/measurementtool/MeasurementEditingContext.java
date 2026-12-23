@@ -1272,6 +1272,17 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 		return RouteExporter.exportRoute(gpxName, getRouteSegments(), points, getRoutePoints());
 	}
 
+	@Nullable
+	private WptPt getPairPointAt(@NonNull Pair<WptPt, WptPt> pair, @NonNull WptPt pt, boolean first, boolean last) {
+		if (first && MapUtils.areLatLonEqual(pt.getLatitude(), pt.getLongitude(), pair.first.getLatitude(), pair.first.getLongitude())) {
+			return pair.first;
+		}
+		if (last && MapUtils.areLatLonEqual(pt.getLatitude(), pt.getLongitude(), pair.second.getLatitude(), pair.second.getLongitude())) {
+			return pair.second;
+		}
+		return null;
+	}
+
 	private TrkSegment getRouteSegment(int startPointIndex, int endPointIndex) {
 		List<RouteSegmentResult> route = new ArrayList<>();
 		List<Location> locations = new ArrayList<>();
@@ -1284,15 +1295,19 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 			List<WptPt> dataPoints = data != null ? data.getPoints() : null;
 			List<RouteSegmentResult> dataSegments = data != null ? data.getSegments() : null;
 			if (dataPoints != null && dataSegments != null) {
-				for (WptPt pt : dataPoints) {
+				for (int j = 0; j < dataPoints.size(); j++) {
+					WptPt pt = dataPoints.get(j);
+					WptPt original = getPairPointAt(pair, pt, j == 0, j == dataPoints.size() - 1);
+					double ele = original != null && !Double.isNaN(original.getEle()) ? original.getEle() : pt.getEle();
+					long time = original != null && original.getTime() > 0 ? original.getTime() : pt.getTime();
 					Location l = new Location("");
 					l.setLatitude(pt.getLatitude());
 					l.setLongitude(pt.getLongitude());
-					if (!Double.isNaN(pt.getEle())) {
-						l.setAltitude(pt.getEle());
+					if (!Double.isNaN(ele)) {
+						l.setAltitude(ele);
 					}
-					if (pt.getTime() > 0) {
-						l.setTime(pt.getTime());
+					if (time > 0) {
+						l.setTime(time);
 					}
 					if (pt.getSpeed() > 0) {
 						l.setSpeed((float)pt.getSpeed());
