@@ -107,6 +107,7 @@ public class RestoreNavigationHelper {
 					if (routeIndex != -1) {
 						builder.setSelectedRoute(routeIndex);
 					}
+					builder.setSelectedTrack(settings.GPX_TRACK_INDEX.get());
 					builder.setPassWholeRoute(settings.GPX_PASS_WHOLE_ROUTE.get());
 					builder.setReverse(settings.GPX_ROUTE_REVERSE.get());
 					builder.setReverseStrategy(settings.GPX_REVERSE_STRATEGY.get());

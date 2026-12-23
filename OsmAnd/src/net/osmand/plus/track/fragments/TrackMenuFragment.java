@@ -1747,6 +1747,15 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 		}
 	}
 
+	@Override
+	public void onTrackSelected(@NonNull GpxFile gpxFile, int selectedTrack) {
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity != null) {
+			mapActivity.getMapActions().startNavigationForTrack(gpxFile, selectedTrack, mapActivity);
+			dismiss();
+		}
+	}
+
 	public void openPlanRoute(int segmentIndex, @MeasurementToolMode int mode) {
 		MapActivity activity = getMapActivity();
 		if (activity != null) {

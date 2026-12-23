@@ -245,4 +245,13 @@ public class DashRecentsFragment extends DashLocationFragment implements OnSegme
 			closeDashboard();
 		}
 	}
+
+	@Override
+	public void onTrackSelected(@NonNull GpxFile gpxFile, int selectedTrack) {
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity != null) {
+			mapActivity.getMapActions().startNavigationForTrack(gpxFile, selectedTrack, mapActivity);
+			closeDashboard();
+		}
+	}
 }
