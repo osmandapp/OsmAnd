@@ -4,6 +4,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.google.android.material.listitem.ListItemLayout
+import net.osmand.PlatformUtil
 import net.osmand.plus.R
 
 /**
@@ -43,6 +44,13 @@ object SegmentedList {
 	 */
 	@JvmStatic
 	fun setPosition(row: View, index: Int, count: Int) {
-		(row as? ListItemLayout)?.updateAppearance(index, count)
+		if (row is ListItemLayout) {
+			row.updateAppearance(index, count)
+		} else {
+			/* any other view keeps the gap but gets no fill and no corners */
+			LOG.warn("SegmentedList: " + row.javaClass.simpleName + " is not a ListItemLayout, the row gets no background")
+		}
 	}
 }
+
+private val LOG = PlatformUtil.getLog("SegmentedList")
