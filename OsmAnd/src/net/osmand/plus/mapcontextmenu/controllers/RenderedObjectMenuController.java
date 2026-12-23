@@ -94,33 +94,45 @@ public class RenderedObjectMenuController extends MenuController {
 	@Override
 	public String getNameStr() {
 		String type = getTypeStr();
-		String name = AmenityMenuController.getNameOrOperator(
-				getNameOnlyStr(), renderedObject.getTagValue("amenity"), renderedObject.getTagValue(Amenity.OPERATOR));
+		String name = getNameOrOperator(renderedObject, getNameOnlyStr());
 		return Algorithms.isEmpty(name) ? type : name;
 	}
 
 	@NonNull
 	public String getNameOnlyStr() {
-		if (!Algorithms.isEmpty(nameStr)) {
-			return nameStr; // cached
+		if (Algorithms.isEmpty(nameStr)) {
+			nameStr = getNameOnly(renderedObject, getPreferredMapLangLC(), isTransliterateNames());
 		}
+		return nameStr;
+	}
 
-		String lang = getPreferredMapLangLC();
-		boolean transliterate = isTransliterateNames();
-		nameStr = renderedObject.getName(lang, transliterate);
+	@NonNull
+	public static String getName(@NonNull RenderedObject renderedObject, @NonNull String lang, boolean transliterate) {
+		return getNameOrOperator(renderedObject, getNameOnly(renderedObject, lang, transliterate));
+	}
 
-		if (!Algorithms.isEmpty(nameStr) && !isStartingWithRTLChar(nameStr)) {
-			return nameStr;
+	@NonNull
+	private static String getNameOrOperator(@NonNull RenderedObject renderedObject, @NonNull String name) {
+		return AmenityMenuController.getNameOrOperator(
+				name, renderedObject.getTagValue("amenity"), renderedObject.getTagValue(Amenity.OPERATOR));
+	}
+
+	@NonNull
+	private static String getNameOnly(@NonNull RenderedObject renderedObject, @NonNull String lang, boolean transliterate) {
+		String name = renderedObject.getName(lang, transliterate);
+
+		if (!Algorithms.isEmpty(name) && !isStartingWithRTLChar(name)) {
+			return name;
 		} else if (!renderedObject.getTags().isEmpty()) {
 			if (!Algorithms.isEmpty(lang)) {
-				nameStr = renderedObject.getTagValue("name:" + lang);
+				name = renderedObject.getTagValue("name:" + lang);
 			}
-			if (Algorithms.isEmpty(nameStr)) {
-				nameStr = renderedObject.getTagValue("name");
+			if (Algorithms.isEmpty(name)) {
+				name = renderedObject.getTagValue("name");
 			}
 		}
 
-		return nameStr != null ? nameStr : "";
+		return name != null ? name : "";
 	}
 
 	@Nullable
@@ -261,7 +273,7 @@ public class RenderedObjectMenuController extends MenuController {
 		}
 	}
 
-	private boolean isStartingWithRTLChar(String s) {
+	private static boolean isStartingWithRTLChar(String s) {
 		byte directionality = Character.getDirectionality(s.charAt(0));
 		return directionality == Character.DIRECTIONALITY_RIGHT_TO_LEFT
 				|| directionality == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC

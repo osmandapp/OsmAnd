@@ -98,7 +98,8 @@ class MapObjectMenuScreen(
 	}
 
 	private fun addIntermediatePoint() {
-		app.targetPointsHelper.navigateToPoint(mapObject.latLon, true, 0, mapObject.getNamedDescription(app))
+		val targets = app.targetPointsHelper
+		targets.navigateToPoint(mapObject.latLon, true, targets.intermediatePoints.size, mapObject.getNamedDescription(app))
 		closeWithToast()
 	}
 
@@ -121,10 +122,14 @@ class MapObjectMenuScreen(
 		val favorite = FavouritePoint(latLon.latitude, latLon.longitude, name, "")
 		mapObject.address?.let { favorite.address = it }
 		val amenity = mapObject.amenity
+		val renderedObject = mapObject.renderedObject
 		if (amenity != null) {
 			favorite.amenityOriginName = amenity.toStringEn()
 			favorite.iconId = RenderingIcons.getPreselectedIconId(app, amenity)
 			favorite.setAmenityExtensions(amenity.getAmenityExtensions(app.poiTypes, true, true, app.language))
+		} else if (renderedObject != null) {
+			favorite.amenityOriginName = renderedObject.toStringEn()
+			renderedObject.iconRes?.let { RenderingIcons.getResId(it) }?.let { favorite.iconId = it }
 		}
 		if (app.favoritesHelper.addFavourite(favorite)) {
 			closeWithToast()

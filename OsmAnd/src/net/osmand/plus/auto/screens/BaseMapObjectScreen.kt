@@ -17,7 +17,6 @@ import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.LifecycleOwner
-import net.osmand.data.LatLon
 import net.osmand.plus.R
 import net.osmand.plus.auto.SurfaceRenderer
 import net.osmand.plus.auto.TripUtils
@@ -36,8 +35,7 @@ abstract class BaseMapObjectScreen(
 	}
 
 	private val lastVisibleArea = Rect()
-	private var mapCenterBeforeShift: LatLon? = null
-	private var linkedBeforeShift = false
+	private var mapShifted = false
 
 	init {
 		lifecycle.addObserver(this)
@@ -45,6 +43,7 @@ abstract class BaseMapObjectScreen(
 
 	override fun onResume(owner: LifecycleOwner) {
 		super.onResume(owner)
+		mapShifted = false
 		app.carNavigationSession?.navigationCarSurface?.setCallback(this)
 		app.osmandMap.mapView.refreshMap()
 	}
@@ -75,23 +74,17 @@ abstract class BaseMapObjectScreen(
 	override fun onElevationChanging(angle: Float) {
 	}
 
-	override fun onDestroy(owner: LifecycleOwner) {
-		super.onDestroy(owner)
-		val center = mapCenterBeforeShift ?: return
-		if (!app.routingHelper.isRoutePlanningMode) {
-			app.osmandMap.mapView.animatedDraggingThread.startMoving(center.latitude, center.longitude)
-		}
-		app.mapViewTrackingUtilities.isMapLinkedToLocation = linkedBeforeShift || app.routingHelper.isFollowingMode
-	}
+	override fun shouldRestoreMapState() = true
+
+	override fun shouldRestoreMapCenter() = true
 
 	private fun showHiddenPins(mapView: OsmandMapTileView, pinsRect: RectF, visibleArea: Rect) {
 		val areaSettled = visibleArea == lastVisibleArea
 		lastVisibleArea.set(visibleArea)
-		if (!areaSettled || mapCenterBeforeShift != null || visibleArea.isEmpty || RectF(visibleArea).contains(pinsRect)) {
+		if (!areaSettled || mapShifted || visibleArea.isEmpty || RectF(visibleArea).contains(pinsRect)) {
 			return
 		}
-		mapCenterBeforeShift = LatLon(mapView.latitude, mapView.longitude)
-		linkedBeforeShift = app.mapViewTrackingUtilities.isMapLinkedToLocation
+		mapShifted = true
 		app.mapViewTrackingUtilities.isMapLinkedToLocation = false
 		mapView.animatedDraggingThread.startMoving(
 			markedObjects.map { it.latLon.latitude }.average(), markedObjects.map { it.latLon.longitude }.average()

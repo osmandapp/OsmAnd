@@ -8,8 +8,8 @@ import net.osmand.data.PointDescription
 import net.osmand.osm.PoiType
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.mapcontextmenu.controllers.AmenityMenuController
+import net.osmand.plus.mapcontextmenu.controllers.RenderedObjectMenuController
 import net.osmand.plus.views.OsmandMapTileView
-import net.osmand.plus.views.layers.MapSelectionHelper
 import net.osmand.plus.views.layers.POIMapLayer
 import net.osmand.plus.views.layers.SelectedMapObject
 import net.osmand.util.OpeningHoursParser
@@ -18,7 +18,8 @@ data class CarMapObject(
 	val latLon: LatLon,
 	val description: PointDescription,
 	val amenity: Amenity?,
-	val poiType: PoiType? = null
+	val poiType: PoiType? = null,
+	val renderedObject: RenderedObject? = null
 ) {
 	val phone: String?
 		get() = amenity?.phone?.split(";", ",")?.firstOrNull()?.trim()?.ifEmpty { null }
@@ -63,7 +64,8 @@ data class CarMapObject(
 		)
 
 		fun collect(app: OsmandApplication, mapView: OsmandMapTileView, point: PointF): List<CarMapObject> {
-			val result = MapSelectionHelper(app).collectObjectsFromMap(point, mapView.rotatedTileBox, false)
+			val selectionHelper = app.osmandMap.mapLayers.contextMenuLayer.selectionHelper
+			val result = selectionHelper.collectObjectsFromMap(point, mapView.rotatedTileBox, false)
 			return result.processedObjects
 				.mapNotNull { create(app, it) }
 				.filterNot { it.isRoadObstacle(app) }
@@ -96,9 +98,12 @@ data class CarMapObject(
 				return CarMapObject(latLon, description, amenity)
 			}
 			val type = renderedObject.tags.values.firstNotNullOfOrNull { app.poiTypes.getPoiTypeByKey(it) } ?: return null
-			val name = renderedObject.getTagValue("name") ?: ""
+			val settings = app.settings
+			val name = RenderedObjectMenuController.getName(
+				renderedObject, settings.MAP_PREFERRED_LOCALE.get().lowercase(), settings.MAP_TRANSLITERATE_NAMES.get()
+			)
 			return CarMapObject(
-				latLon, PointDescription(PointDescription.POINT_TYPE_POI, type.translation, name), null, type
+				latLon, PointDescription(PointDescription.POINT_TYPE_POI, type.translation, name), null, type, renderedObject
 			)
 		}
 	}
