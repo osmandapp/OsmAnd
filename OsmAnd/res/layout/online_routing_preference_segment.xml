@@ -132,19 +132,13 @@
 		android:paddingEnd="@dimen/content_padding"
 		android:paddingStart="@dimen/content_padding">
 
-        <net.osmand.plus.widgets.OsmandTextFieldBoxes
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.App.TextInputLayout.FilledBox"
             android:id="@+id/field_box"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            app:errorColor="@color/color_invalid"
-            app:helperTextColor="?android:textColorSecondary"
-            tools:labelText="Hint"
-            app:primaryColor="@color/active_color_primary_dark"
-            app:secondaryColor="?android:textColorSecondary">
+            android:layout_height="wrap_content">
 
-            <studio.carbonylgroup.textfieldboxes.ExtendedEditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -154,7 +148,7 @@
                 android:scrollHorizontally="false"
                 tools:text="Text" />
 
-        </net.osmand.plus.widgets.OsmandTextFieldBoxes>
+        </com.google.android.material.textfield.TextInputLayout>
 
         <net.osmand.plus.widgets.TextViewEx
             android:id="@+id/helper_text"
