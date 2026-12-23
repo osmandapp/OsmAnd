@@ -5466,4 +5466,7 @@
     <string name="media_locations_export_empty">Aucun des fichiers sélectionnés n\'a d\'emplacement.</string>
     <string name="delete_cache">Vider le cache</string>
     <string name="delete_weather_cache_warning">Cela supprimera également toutes les prévisions hors ligne de %1$s.</string>
+    <string name="traffic_warning_tram">Passage à niveau pour tramway</string>
+    <string name="speak_street_names_by_local_voice">Les noms de rue dans la langue locale</string>
+    <string name="speak_street_names_by_local_voice_descr">Les instructions vocales lisent les noms de rue avec la voix TTS correspondant à la langue de la région cartographiée. Cette fonctionnalité est disponible lorsque la langue de la carte est réglée sur « Noms locaux » et que cette voix est installée.</string>
 </resources>
