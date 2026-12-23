@@ -31,7 +31,6 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.auto.NavigationCarAppService;
 import net.osmand.plus.auto.NavigationSession;
-import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.NextDirectionInfo;
 import net.osmand.plus.routing.RouteDirectionInfo;
@@ -45,8 +44,8 @@ import net.osmand.util.Algorithms;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.util.Arrays;
 import java.util.Date;
-import java.util.List;
 
 public class NavigationNotification extends OsmandNotification {
 
@@ -54,6 +53,8 @@ public class NavigationNotification extends OsmandNotification {
 	public static final String OSMAND_RESUME_NAVIGATION_SERVICE_ACTION = "OSMAND_RESUME_NAVIGATION_SERVICE_ACTION";
 	public static final String OSMAND_STOP_NAVIGATION_SERVICE_ACTION = "OSMAND_STOP_NAVIGATION_SERVICE_ACTION";
 	public static final String GROUP_NAME = "NAVIGATION";
+
+	private static final int[] DISTANCE_STEPS = {50, 100, 200, 500, 1000};
 
 	private boolean leftSide;
 	private Bitmap turnBitmap;
@@ -103,6 +104,11 @@ public class NavigationNotification extends OsmandNotification {
 	}
 
 	@Override
+	protected boolean hasWearableCopy() {
+		return true;
+	}
+
+	@Override
 	public boolean isActive() {
 		RoutingHelper routingHelper = app.getRoutingHelper();
 		return routingHelper.isFollowingMode()
@@ -136,29 +142,19 @@ public class NavigationNotification extends OsmandNotification {
 		if (isUsedByService(service)) {
 			color = app.getColor(R.color.osmand_orange);
 
-			String distanceStr = OsmAndFormatter.getFormattedDistance(routingHelper.getLeftDistance(), app,
-					OsmAndFormatterParams.USE_LOWER_BOUNDS);
-			String timeStr = OsmAndFormatter.getFormattedDuration(routingHelper.getLeftTime(), app);
 			String etaStr = SimpleDateFormat.getTimeInstance(DateFormat.SHORT)
 					.format(new Date(System.currentTimeMillis() + routingHelper.getLeftTime() * 1000L));
-			String speedStr = null;
-			Location location = getLastKnownLocation();
-			if (location != null && location.hasSpeed()) {
-				speedStr = OsmAndFormatter.getFormattedSpeed(location.getSpeed(), app);
-			}
 
 			TurnType turnType = null;
 			boolean deviatedFromRoute;
 			int turnImminent = 0;
 			int nextTurnDistance = 0;
-			int nextNextTurnDistance = 0;
 			RouteDirectionInfo ri = null;
 			if (routingHelper.isRouteCalculated() && routingHelper.isFollowingMode()) {
 				deviatedFromRoute = routingHelper.isDeviatedFromRoute();
 
 				if (deviatedFromRoute) {
 					turnType = TurnType.valueOf(TurnType.OFFR, leftSide);
-					nextTurnDistance = (int) routingHelper.getRouteDeviation();
 				} else {
 					NextDirectionInfo calc1 = new NextDirectionInfo();
 					NextDirectionInfo r = routingHelper.getNextRouteDirectionInfo(calc1, true);
@@ -167,8 +163,6 @@ public class NavigationNotification extends OsmandNotification {
 						turnType = r.directionInfo.getTurnType();
 						nextTurnDistance = r.distanceTo;
 						turnImminent = r.imminent;
-						NextDirectionInfo next = routingHelper.getNextRouteDirectionInfoAfter(r, calc1, true);
-						nextNextTurnDistance = next.distanceTo;
 					}
 				}
 
@@ -176,36 +170,22 @@ public class NavigationNotification extends OsmandNotification {
 					turnBitmap = getTurnBitmap(turnType, turnImminent, deviatedFromRoute);
 				}
 
-				notificationTitle = OsmAndFormatter.getFormattedDistance(nextTurnDistance, app, OsmAndFormatterParams.USE_LOWER_BOUNDS)
-						+ (turnType != null ? " • " + RouteCalculationResult.toString(turnType, app, true) : "");
-				if (ri != null && !Algorithms.isEmpty(ri.getDescriptionRoutePart(app))) {
-					notificationText.append(ri.getDescriptionRoutePart(app));
-					if (nextNextTurnDistance > 0) {
-						notificationText.append(" ").append(OsmAndFormatter.getFormattedDistance(nextNextTurnDistance, app,
-								OsmAndFormatterParams.USE_LOWER_BOUNDS));
-					}
-					notificationText.append("\n");
+				String turnName = turnType != null ? RouteCalculationResult.toString(turnType, app, true) : "";
+				String streetName = ri != null ? ri.getDescriptionRoutePart(app) : "";
+				String distance = canBeSeen() && ri != null ? getDistanceStep(nextTurnDistance) : null;
+				if (turnType == null) {
+					notificationTitle = app.getString(R.string.shared_string_navigation);
+				} else {
+					notificationTitle = distance != null ? distance + " • " + turnName : turnName;
 				}
-
-				int distanceToNextIntermediate = routingHelper.getLeftDistanceNextIntermediate();
-				if (distanceToNextIntermediate > 0) {
-					int nextIntermediateIndex = routingHelper.getRoute().getNextIntermediate();
-					List<TargetPoint> intermediatePoints = app.getTargetPointsHelper().getIntermediatePoints();
-					if (nextIntermediateIndex < intermediatePoints.size()) {
-						TargetPoint nextIntermediate = intermediatePoints.get(nextIntermediateIndex);
-						notificationText.append(OsmAndFormatter.getFormattedDistance(distanceToNextIntermediate, app,
-										OsmAndFormatterParams.USE_LOWER_BOUNDS))
-								.append(" • ")
-								.append(nextIntermediate.getOnlyName());
-						notificationText.append("\n");
-					}
+				Location turnLocation = ri != null ? routingHelper.getRoute().getLocationFromRouteDirection(ri) : null;
+				event = Arrays.asList(turnName, streetName, distance != null ? distance : turnImminent,
+						turnLocation != null ? turnLocation.getLatitude() : null,
+						turnLocation != null ? turnLocation.getLongitude() : null);
+				if (!Algorithms.isEmpty(streetName)) {
+					notificationText.append(streetName).append("\n");
 				}
-				notificationText.append(distanceStr)
-						.append(" • ").append(timeStr)
-						.append(" • ").append(etaStr);
-				if (speedStr != null) {
-					notificationText.append(" • ").append(speedStr);
-				}
+				notificationText.append(etaStr);
 			} else {
 				notificationTitle = app.getString(R.string.shared_string_navigation);
 				String error = routingHelper.getLastRouteCalcErrorShort();
@@ -214,11 +194,13 @@ public class NavigationNotification extends OsmandNotification {
 				} else {
 					notificationText.append(error);
 				}
+				event = Arrays.asList(notificationTitle, notificationText.toString());
 			}
 		} else if (routingHelper.isRoutePlanningMode() && routingHelper.isPauseNavigation()) {
 			ongoing = false;
 			notificationTitle = app.getString(R.string.shared_string_navigation);
 			notificationText.append(app.getString(R.string.shared_string_paused));
+			event = Arrays.asList(notificationTitle, notificationText.toString());
 		} else {
 			return null;
 		}
@@ -279,8 +261,19 @@ public class NavigationNotification extends OsmandNotification {
 		}
 	}
 
-	private Location getLastKnownLocation() {
-		return app.getLocationProvider().getLastKnownLocation();
+	@NonNull
+	private String getDistanceStep(int distance) {
+		for (int step : DISTANCE_STEPS) {
+			if (distance <= step) {
+				return "< " + formatDistance(step);
+			}
+		}
+		return "> " + formatDistance(DISTANCE_STEPS[DISTANCE_STEPS.length - 1]);
+	}
+
+	@NonNull
+	private String formatDistance(int distance) {
+		return OsmAndFormatter.getFormattedDistance(distance, app, OsmAndFormatterParams.USE_LOWER_BOUNDS);
 	}
 
 	@NonNull

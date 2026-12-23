@@ -36,10 +36,24 @@ public class NotificationHelper {
 	private DownloadNotification downloadNotification;
 	private FallbackNotification fallbackNotification;
 	private final List<OsmandNotification> all = new ArrayList<>();
+	private final NotificationVisibility visibility;
 
 	public NotificationHelper(@NonNull OsmandApplication app) {
 		this.app = app;
 		init();
+		visibility = new NotificationVisibility(app, this::refreshPostedNotifications);
+	}
+
+	public boolean canBeSeen() {
+		return visibility.canBeSeen();
+	}
+
+	private void refreshPostedNotifications() {
+		for (OsmandNotification notification : all) {
+			if (notification.isPosted()) {
+				notification.refreshNotification();
+			}
+		}
 	}
 
 	private void init() {
