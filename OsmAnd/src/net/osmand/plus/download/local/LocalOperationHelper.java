@@ -12,6 +12,7 @@ import static net.osmand.IndexConstants.HIDDEN_BACKUP_DIR;
 import static net.osmand.IndexConstants.HIDDEN_DIR;
 import static net.osmand.IndexConstants.MAPS_PATH;
 import static net.osmand.IndexConstants.NAUTICAL_INDEX_DIR;
+import static net.osmand.IndexConstants.OBF_RASTER_CACHE_FILE;
 import static net.osmand.IndexConstants.ROADS_INDEX_DIR;
 import static net.osmand.IndexConstants.SQLITE_EXT;
 import static net.osmand.IndexConstants.SRTM_INDEX_DIR;
@@ -21,6 +22,7 @@ import static net.osmand.IndexConstants.TILES_INDEX_DIR;
 import static net.osmand.IndexConstants.VOICE_INDEX_DIR;
 import static net.osmand.IndexConstants.WIKIVOYAGE_INDEX_DIR;
 import static net.osmand.IndexConstants.WIKI_INDEX_DIR;
+import static net.osmand.plus.download.local.LocalItemType.CACHE;
 import static net.osmand.plus.download.local.LocalItemType.COLOR_DATA;
 import static net.osmand.plus.download.local.LocalItemType.DEPTH_DATA;
 import static net.osmand.plus.download.local.LocalItemType.FONT_DATA;
@@ -77,7 +79,23 @@ public class LocalOperationHelper {
 	}
 
 	private boolean deleteItem(@NonNull LocalItem item) {
+		if (item instanceof ClearableItem clearable) {
+			return clearable.clear(app);
+		}
 		File file = item.getFile();
+		if (OBF_RASTER_CACHE_FILE.equals(file.getName())) {
+			// The renderer keeps this database open: empty it in place instead of unlinking it.
+			MapRendererContext mapRendererContext = NativeCoreContext.getMapRendererContext();
+			if (mapRendererContext != null && mapRendererContext.clearObfRasterCache()) {
+				return true;
+			}
+		} else if (item.getType() == CACHE) {
+			// So does the terrain collection with its caches.
+			MapRendererContext mapRendererContext = NativeCoreContext.getMapRendererContext();
+			if (mapRendererContext != null && mapRendererContext.clearTerrainCache(file)) {
+				return true;
+			}
+		}
 		boolean success = Algorithms.removeAllFiles(file);
 
 		if (InAppPurchaseUtils.isLiveUpdatesAvailable(app)) {

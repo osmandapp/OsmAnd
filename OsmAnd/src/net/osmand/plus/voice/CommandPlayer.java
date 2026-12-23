@@ -123,6 +123,10 @@ public abstract class CommandPlayer {
 
 	public abstract boolean supportsStructuredStreetNames();
 
+	public boolean canSpeakLanguage(@NonNull String language) {
+		return false;
+	}
+
 	@NonNull
 	public abstract List<String> playCommands(@NonNull CommandBuilder builder);
 

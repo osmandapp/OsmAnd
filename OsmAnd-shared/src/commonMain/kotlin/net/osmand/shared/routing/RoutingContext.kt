@@ -164,14 +164,16 @@ class RoutingContext : RoutingRequest {
 		startX = start.preciseX
 		startY = start.preciseY
 		startRoadId = start.getRoad().getId()
-		startSegmentInd = start.getSegmentStart().toInt()
+		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
+		startSegmentInd = minOf(start.getSegmentStart().toInt(), start.getSegmentEnd().toInt())
 	}
 
 	fun initTargetPoint(end: RouteSegmentPoint) {
 		targetX = end.preciseX
 		targetY = end.preciseY
 		targetRoadId = end.getRoad().getId()
-		targetSegmentInd = end.getSegmentStart().toInt()
+		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
+		targetSegmentInd = minOf(end.getSegmentStart().toInt(), end.getSegmentEnd().toInt())
 	}
 
 	fun unloadAllData() {
@@ -277,10 +279,12 @@ class RoutingContext : RoutingRequest {
 					if (ambiguousConditionalTags != null) {
 						conditionalHelper.resolveAmbiguousConditionalTags(ro, ambiguousConditionalTags)
 					}
+					var closed = false
 					if (conditionalTime != null) {
 						conditionalHelper.processConditionalTags(ro, conditionalTime)
+						closed = conditionalHelper.isClosedByOpeningHours(ro, conditionalTime)
 					}
-					if (config.router.acceptLine(ro)) {
+					if (!closed && config.router.acceptLine(ro)) {
 						if (excludeNotAllowed != null && !excludeNotAllowed.contains(ro.getId())) {
 							// don't attach point for route precalculation
 							if (!config.router.attributes.containsKey(GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED)) {

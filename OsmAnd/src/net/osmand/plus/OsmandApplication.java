@@ -16,6 +16,7 @@ import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Message;
+import android.os.Process;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
@@ -26,6 +27,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.compose.ui.AndroidComposeUiFlags;
 import androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback;
+import androidx.core.app.LocaleManagerCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
@@ -139,6 +141,7 @@ import net.osmand.shared.settings.enums.MetricsConstants;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -242,6 +245,8 @@ public class OsmandApplication extends MultiDexApplication {
 	private final Map<String, Builder> customRoutingConfigs = new ConcurrentHashMap<>();
 	private File externalStorageDirectory;
 	private boolean externalStorageDirectoryReadOnly;
+	// A directory selected later in this process does not rehydrate the GPX cache.
+	@Nullable private File unavailableStorageDirectoryAtStartup;
 	private boolean appInForeground;
 	private boolean androidAutoInForeground;
 	private float density = 0f;
@@ -249,7 +254,9 @@ public class OsmandApplication extends MultiDexApplication {
 
 	@Override
 	public void onCreate() {
-		if (RestartActivity.isRestartProcess(this)) {
+		// An isolated process (e.g. a WebView renderer) may not call getRunningAppProcesses() and must not init the app
+		boolean isolatedProcess = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && Process.isIsolated();
+		if (isolatedProcess || RestartActivity.isRestartProcess(this)) {
 			return;
 		}
 		long timeToStart = System.currentTimeMillis();
@@ -285,6 +292,7 @@ public class OsmandApplication extends MultiDexApplication {
 		}
 		externalStorageDirectory = settings.getExternalStorageDirectory();
 		if (!FileUtils.isWritable(externalStorageDirectory)) {
+			unavailableStorageDirectoryAtStartup = externalStorageDirectory;
 			externalStorageDirectoryReadOnly = true;
 			externalStorageDirectory = settings.getInternalAppPath();
 		}
@@ -340,6 +348,11 @@ public class OsmandApplication extends MultiDexApplication {
 
 	public boolean isPlusVersionInApp() {
 		return true;
+	}
+
+	@Nullable
+	public File getUnavailableStorageDirectoryAtStartup() {
+		return unavailableStorageDirectoryAtStartup;
 	}
 
 	public boolean isExternalStorageDirectoryReadOnly() {
@@ -597,8 +610,17 @@ public class OsmandApplication extends MultiDexApplication {
 
 	@Override
 	public void onConfigurationChanged(@NonNull Configuration newConfig) {
+		Locale preferredLocale = localeHelper.getPreferredLocale();
+		boolean applyPreferredLocale = preferredLocale != null && !Objects.equals(newConfig.locale.getLanguage(), preferredLocale.getLanguage());
+
+		// newConfig carries the system language: when OsmAnd applies its own, getResources() has to keep it
+		Configuration config = newConfig;
+		if (applyPreferredLocale) {
+			config = new Configuration(newConfig);
+			config.setLocale(preferredLocale);
+		}
 		Resources resources = getResources();
-		resources.updateConfiguration(newConfig, resources.getDisplayMetrics());
+		resources.updateConfiguration(config, resources.getDisplayMetrics());
 
 		resources = getBaseContext().getResources();
 		resources.updateConfiguration(newConfig, resources.getDisplayMetrics());
@@ -617,13 +639,20 @@ public class OsmandApplication extends MultiDexApplication {
 			}
 		}
 
-		Locale preferredLocale = localeHelper.getPreferredLocale();
-		if (preferredLocale != null && !Objects.equals(newConfig.locale.getLanguage(), preferredLocale.getLanguage())) {
+		if (applyPreferredLocale) {
 			super.onConfigurationChanged(newConfig);
 			Locale.setDefault(preferredLocale);
 			localeHelper.checkPreferredLocale();
 		} else {
 			super.onConfigurationChanged(newConfig);
+			// On System default, a language Android reports for the app was picked in App info: take it over. Android
+			// reports none while a language picked in OsmAnd settings waits for its hand-over. No settings in the
+			// isolated and restart processes
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && preferredLocale == null && settings != null
+					&& Algorithms.isEmpty(settings.PREFERRED_LOCALE.get())
+					&& !LocaleManagerCompat.getApplicationLocales(this).isEmpty()) {
+				localeHelper.checkPreferredLocale();
+			}
 		}
 	}
 
@@ -859,10 +888,16 @@ public class OsmandApplication extends MultiDexApplication {
 	public void onCarNavigationSessionStart(@NonNull NavigationSession carNavigationSession) {
 		androidAutoInForeground = true;
 		routingHelper.onCarNavigationStart();
+		for (OsmandPlugin plugin : PluginsHelper.getEnabledPlugins()) {
+			plugin.onCarNavigationSessionStart();
+		}
 	}
 
 	public void onCarNavigationSessionStop(@NonNull NavigationSession carNavigationSession) {
 		androidAutoInForeground = false;
+		for (OsmandPlugin plugin : PluginsHelper.getEnabledPlugins()) {
+			plugin.onCarNavigationSessionStop();
+		}
 	}
 
 	public void setCarNavigationSession(@Nullable NavigationSession carNavigationSession) {
@@ -1035,6 +1070,11 @@ public class OsmandApplication extends MultiDexApplication {
 		externalStorageDirectory = settings.getExternalStorageDirectory();
 		externalStorageDirectoryReadOnly = false;
 		getResourceManager().resetStoreDirectory();
+		try {
+			regions.reopenFile(getAppPath(OsmandRegions.REGIONS_OCBF));
+		} catch (IOException e) {
+			LOG.error(e.getMessage(), e);
+		}
 	}
 
 	public void applyTheme(@NonNull Context context) {
@@ -1309,7 +1349,7 @@ public class OsmandApplication extends MultiDexApplication {
 	}
 
 	public boolean useOpenGlRenderer() {
-		return NativeCoreContext.isInit() && settings.USE_OPENGL_RENDER.get();
+		return NativeCoreContext.isInit() && settings.isOpenGlRendererEnabled();
 	}
 
 	private void enableStrictMode() {

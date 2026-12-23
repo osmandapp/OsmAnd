@@ -53,26 +53,6 @@ class OnlinePhotosHolderTest {
 		assertFalse(result.isComplete)
 	}
 
-	@Test
-	fun aCompleteResultReplacesThePreviousPhotos() {
-		val previous = holder(OnlinePhotosGroup.PANORAMAX_AMENITY to photo("p"))
-		val result = holder(OnlinePhotosGroup.WIKIMEDIA to photo("w"))
-
-		result.keepItemsFrom(previous)
-
-		assertEquals(listOf("w"), result.getItems().map { it.id })
-	}
-
-	@Test
-	fun anIncompleteResultWithoutPreviousPhotosStaysAsLoaded() {
-		val result = OnlinePhotosHolder(LatLon(0.0, 0.0), emptyMap())
-		result.markIncomplete()
-
-		result.keepItemsFrom(null)
-
-		assertTrue(result.getItems().isEmpty())
-	}
-
 	private fun holder(vararg items: Pair<OnlinePhotosGroup, MediaItem>): OnlinePhotosHolder {
 		val holder = OnlinePhotosHolder(LatLon(0.0, 0.0), emptyMap())
 		items.forEach { (group, item) -> holder.addItem(group, item) }

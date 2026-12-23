@@ -7,6 +7,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -54,6 +55,7 @@ import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenDialogFragment;
+import net.osmand.plus.download.DownloadActivity;
 import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
 import net.osmand.plus.exploreplaces.ExplorePlacesFragment;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
@@ -75,6 +77,7 @@ import net.osmand.plus.search.listitems.QuickSearchButtonListItem;
 import net.osmand.plus.search.listitems.QuickSearchDisabledHistoryItem;
 import net.osmand.plus.search.listitems.QuickSearchHeaderListItem;
 import net.osmand.plus.search.listitems.QuickSearchListItem;
+import net.osmand.plus.search.listitems.QuickSearchListItemType;
 import net.osmand.plus.search.listitems.QuickSearchMoreListItem;
 import net.osmand.plus.search.listitems.QuickSearchMoreListItem.SearchMoreItemOnClickListener;
 import net.osmand.plus.search.listitems.QuickSearchSimpleButtonListItem;
@@ -161,6 +164,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	private final List<ChipsLayout.ChipData> filterChipItems = new ArrayList<>();
 	private View advancedCoordinatesCard;
 	private SearchResultCollection unfilteredResultCollection;
+	private SearchResultCollection popularPlacesCollection;
+	private PoiUIFilter popularPlacesFilter;
 	private TextView sendEmptySearchText;
 	private FrameLayout sendEmptySearchButton;
 	private QuickSearchMainListFragment mainSearchFragment;
@@ -508,6 +513,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				}
 				if (!searchQuery.equalsIgnoreCase(newQueryText)) {
 					resetSpatialSearchScope();
+					// as currentCategoryFilterParams below, or the list stays filtered by what the chip no longer shows
+					resetAppliedPoiFilter();
 					categorySearchByFilter = false;
 					currentSearchFilterId = null;
 					currentCategoryFilterParams = null;
@@ -516,7 +523,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 						cancelSearch();
 						setResultCollection(null);
 						searchUICore.resetPhrase();
-						mainSearchFragment.getAdapter().clear();
+						// null until the list fragment's onActivityCreated, e.g. while the restored search field gets its text back
+						QuickSearchListAdapter adapter = mainSearchFragment.getListAdapter();
+						if (adapter != null) {
+							adapter.clear();
+						}
 						updateTopFilterChips();
 					} else {
 						runSearch();
@@ -584,6 +595,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			contextMenu.closeActiveToolbar();
 
 			List<QuickSearchListItem> searchItems = getExploreSpatialSearchItems();
+			searchHelper.setSpatialItemsOnMap(searchItems);
 			showToolbar(filter, title, searchItems == null);
 			if (searchItems != null) {
 				applySpatialSearchMapObjects(activity, searchItems);
@@ -620,7 +632,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		List<QuickSearchListItem> items = new ArrayList<>();
 		if (!Algorithms.isEmpty(results)) {
 			for (SearchResult result : results) {
-				if (result.object instanceof MapObject || result.objectType == ObjectType.SUGGESTION) {
+				if (result.object instanceof MapObject) {
 					items.add(new QuickSearchListItem(app, result));
 				}
 			}
@@ -648,6 +660,15 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		}
 		activity.getMapLayers().getPoiMapLayer().setCustomMapObjects(amenities);
 		spatialSearchMapObjectsApplied = true;
+	}
+
+	private void restoreSpatialSearchMapObjects(@NonNull MapActivity activity,
+	                                            @NonNull List<QuickSearchListItem> searchItems) {
+		applySpatialSearchMapObjects(activity, searchItems);
+		ExplorePlacesFragment fragment = activity.getFragmentsHelper().getExplorePlacesFragment();
+		if (fragment != null) {
+			fragment.setSearchItems(searchItems);
+		}
 	}
 
 	@Nullable
@@ -787,10 +808,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			TopToolbarController controller = mapActivity.getTopToolbarController(toolbarController.getType());
 			if (controller == null) {
 				PoiUIFilter filter = toolbarController.getSelectedFilter();
-				if (toolbarTitle != null) {
-					showToolbar(filter, toolbarTitle);
-				} else {
-					showToolbar(filter);
+				String title = toolbarTitle != null ? toolbarTitle : getText();
+				List<QuickSearchListItem> searchItems = searchHelper.getSpatialItemsOnMap();
+				showToolbar(filter, title, searchItems == null);
+				if (searchItems != null) {
+					restoreSpatialSearchMapObjects(mapActivity, searchItems);
 				}
 			}
 		}
@@ -919,6 +941,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		useMapCenter = !isMapCenterAtMyLocation(mapCenter);
 		updateSearchAroundLocation(useMapCenter ? mapCenter : new LatLon(location.getLatitude(), location.getLongitude()));
 		updateUseMapCenterUI();
+		// history rows measure from the search location they were loaded with
+		reloadHistory();
 		updateContent(null);
 	}
 
@@ -1288,6 +1312,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		unfilteredResultCollection = source;
 		renderSearchResult(getFilteredResultCollection(source), false);
 		updateTopFilterChips();
+		addMoreButton(isSearchMoreAvailable(source.getPhrase()));
 	}
 
 	@NonNull
@@ -1408,8 +1433,10 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			} else if (object instanceof TopIndexFilter topIndexFilter) {
 				PoiUIFilter poiUIFilter = initPoiUIFilter(topIndexFilter, ProcessTopIndex.FILTER);
 				if (poiUIFilter != null) {
+					// Show on map leaves the brand as a key / name filter on this cached filter
+					poiUIFilter.setFilterByKey(null);
+					poiUIFilter.setFilterByName(null);
 					filterId = poiUIFilter.getFilterId();
-					filterByName = topIndexFilter.getValue();
 				}
 			}
 		}
@@ -1554,6 +1581,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		useMapCenter = true;
 		useSpatialSearchLocation = false;
 		updateSearchAroundLocation(mapCenter);
+		// history rows measure from the search location they were loaded with
+		reloadHistory();
 		updateUseMapCenterUI();
 		updateClearButtonAndHint();
 		updateClearButtonVisibility(true);
@@ -1648,7 +1677,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		updateChipsState();
 		if (changed) {
 			applySelectedSortSetting();
-			rerunCurrentSearchQuery(true);
+			if (popularPlacesCollection != null) {
+				renderPopularPlaces(false);
+			} else {
+				rerunCurrentSearchQuery(true);
+			}
 		}
 	}
 
@@ -1949,6 +1982,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	private void setResultCollection(SearchResultCollection resultCollection, boolean preserveSelectedPoiTypeNames) {
 		if (resultCollection == null) {
 			unfilteredResultCollection = null;
+			popularPlacesCollection = null;
+			popularPlacesFilter = null;
 			preservePoiTypeChips = preserveSelectedPoiTypeNames || shouldPreservePoiTypeChipsDuringSearch();
 			if (!preserveSelectedPoiTypeNames) {
 				selectedResultPoiTypeNames.clear();
@@ -2009,8 +2044,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				}
 				break;
 		}
+		updateUseMapCenterUI();
 		if (useMapCenter) {
-			updateUseMapCenterUI();
 			searchListFragment.updateLocation(null);
 		}
 	}
@@ -2251,6 +2286,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		rows.add(new QuickSearchButtonListItem(app, R.drawable.ic_action_postcode, getString(R.string.select_postcode), v -> {
 			searchEditText.setHint(R.string.type_postcode);
 			startPostcodeSearch();
+			setResultCollection(null);
 			mainSearchFragment.getAdapter().clear();
 			updateTabBarVisibility(false);
 			openKeyboard();
@@ -2481,6 +2517,12 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 	private void runCoreSearchInternal(String text, boolean showQuickResult, boolean searchMore,
 	                                   SearchResultListener resultListener, boolean preserveSelectedPoiTypeNames) {
+		if (searchHelper.updateSearchEngine(searchUICore.getSearchSettings().getOriginalLocation()) && searchMore) {
+			// the results and the radius of the other engine are not continued: search anew
+			searchUICore.updateSettings(searchUICore.getSearchSettings().setRadiusLevel(1));
+			runCoreSearch(text, showQuickResult, false, resultListener, true);
+			return;
+		}
 		searchUICore.search(text, showQuickResult, new ResultMatcher<SearchResult>() {
 			SearchResultCollection regionResultCollection;
 			SearchCoreAPI regionResultApi;
@@ -2686,7 +2728,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		LatLon location = referenceObject != null ? referenceObject.getLocation() : null;
 		if (location != null) {
 			spatialSearchLocation = new LatLon(location.getLatitude(), location.getLongitude());
-			spatialSearchScopeName = referenceObject.getName();
+			spatialSearchScopeName = referenceObject.getName(searchSettings.getLang(), searchSettings.isTransliterate());
 			spatialSearchBBox31 = getSpatialCategoryBBox31(referenceObject);
 			useSpatialSearchLocation = true;
 			useMapCenter = false;
@@ -2777,6 +2819,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		}
 		if (searchLatLon != null) {
 			updateSearchAroundLocation(searchLatLon);
+			// history rows measure from the search location they were loaded with
+			reloadHistory();
 		}
 		updateUseMapCenterUI();
 	}
@@ -2830,6 +2874,21 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			updateTopFilterChips();
 			applySelectedSortSetting();
 			runCoreSearch(txt, false, false);
+		}
+	}
+
+	/**
+	 * The name and values applied in Filters live in the category's PoiUIFilter: editing or clearing
+	 * the query drops them too, or the category stays filtered with nothing visible in the query.
+	 */
+	private void resetAppliedPoiFilter() {
+		if (Algorithms.isBlank(currentCategoryFilterParams)) {
+			return;
+		}
+		SearchWord word = searchUICore.getPhrase().getLastSelectedWord();
+		PoiUIFilter filter = getAppliedFiltersSource(word);
+		if (filter != null) {
+			filter.removeUnsavedFilterByName();
 		}
 	}
 
@@ -2905,7 +2964,10 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			searchUICore.updateSettings(settings.setRadiusLevel(settings.getRadiusLevel() + 1));
 		}
 		applySelectedSortSetting();
-		runCoreSearch(searchQuery, false, true);
+		// spatial rows are appended without deduplication, and a larger radius finds them again: replace them
+		SearchResultCollection collection = getResultCollection();
+		boolean spatialResults = collection != null && collection.isSkipSorting();
+		runCoreSearch(searchQuery, false, !spatialResults, spatialResults);
 	}
 
 	private boolean showMoreSpatialSearchResults() {
@@ -2963,8 +3025,24 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				}
 				updateSendEmptySearchBottomBar(false);
 			}
+			updateResultsUseMapCenter(res);
 			mainSearchFragment.updateListAdapter(rows, append, false);
+			addUpdateMapsForNewSearchRow();
 			updateTopFilterChips();
+		}
+	}
+
+	private void addUpdateMapsForNewSearchRow() {
+		// null until the list fragment's onActivityCreated, e.g. while the view pager restores its page
+		QuickSearchListAdapter adapter = mainSearchFragment.getListAdapter();
+		int maps = searchHelper.getMapsWithoutSpatialSearch().size();
+		if (adapter != null && maps > 0 && !isTextEmpty()) {
+			String title = getString(R.string.update_maps_to_use_new_search, String.valueOf(maps));
+			adapter.insertListItem(new QuickSearchButtonListItem(app, R.drawable.ic_action_update, title, v -> {
+				Intent intent = new Intent(app, app.getAppCustomization().getDownloadIndexActivity());
+				intent.putExtra(DownloadActivity.TAB_TO_OPEN, DownloadActivity.UPDATES_TAB);
+				startActivity(intent);
+			}), 0);
 		}
 	}
 
@@ -3104,10 +3182,24 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		}
 	}
 
+	// Results keep the distances of the place they were found from, so only results found from
+	// the current search location are shown as measured from the map center
+	private void updateResultsUseMapCenter(@Nullable SearchResultCollection res) {
+		QuickSearchListAdapter adapter = mainSearchFragment.getListAdapter();
+		if (adapter != null) {
+			SearchPhrase phrase = res != null ? res.getPhrase() : null;
+			boolean foundFromSearchLocation = phrase == null || Algorithms.objectEquals(
+					phrase.getSettings().getOriginalLocation(), searchUICore.getSearchSettings().getOriginalLocation());
+			adapter.setUseMapCenter(useMapCenter && foundFromSearchLocation);
+		}
+	}
+
 	private void updateUseMapCenterUI() {
-		if (!paused && !cancelPrev) {
+		// not skipped while cancelPrev is set: a cleared query keeps it set until the next search starts
+		if (!paused) {
 			if (mainSearchFragment != null) {
-				mainSearchFragment.getListAdapter().setUseMapCenter(useMapCenter);
+				updateResultsUseMapCenter(unfilteredResultCollection != null
+						? unfilteredResultCollection : getResultCollection());
 			}
 			if (historySearchFragment != null) {
 				historySearchFragment.getListAdapter().setUseMapCenter(useMapCenter);
@@ -3234,10 +3326,44 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 	private void updateShowOnMapFab() {
 		if (showOnMapFab != null && buttonToolbarView != null) {
-			boolean visible = buttonToolbarView.getVisibility() == View.VISIBLE && isSearchViewVisible();
-			showOnMapFab.setVisibility(visible ? View.VISIBLE : View.GONE);
-			updateFabMargins();
+			boolean visible = buttonToolbarView.getVisibility() == View.VISIBLE
+					&& isSearchViewVisible() && hasShowOnMapContent();
+			int visibility = visible ? View.VISIBLE : View.GONE;
+			if (showOnMapFab.getVisibility() != visibility) {
+				showOnMapFab.setVisibility(visibility);
+				updateFabMargins();
+			}
 		}
+	}
+
+	private boolean hasShowOnMapContent() {
+		SearchPhrase phrase = searchUICore.getPhrase();
+		boolean showsListResults = phrase.isNoSelectedType() || phrase.isLastWord(POI_TYPE);
+		return !showsListResults || hasMainListResults();
+	}
+
+	private boolean hasMainListResults() {
+		QuickSearchListAdapter adapter = mainSearchFragment != null ? mainSearchFragment.getListAdapter() : null;
+		if (adapter != null) {
+			for (int i = 0; i < adapter.getCount(); i++) {
+				if (isShownOnMap(adapter.getItem(i))) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean isShownOnMap(@NonNull QuickSearchListItem item) {
+		if (item.getType() != QuickSearchListItemType.SEARCH_RESULT) {
+			return false;
+		}
+		SearchResult searchResult = item.getSearchResult();
+		return searchResult != null && searchResult.object instanceof MapObject;
+	}
+
+	void onMainListChanged() {
+		updateShowOnMapFab();
 	}
 
 	private void updateFabMargins() {
@@ -3341,15 +3467,28 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	}
 
 	public void showResult(@NonNull PoiUIFilter filter, @NonNull SearchResultCollection collection) {
+		popularPlacesCollection = collection;
+		popularPlacesFilter = filter;
 		mainSearchFragment.getAdapter().clear();
-		updateSearchResult(collection, true);
-		((QuickSearchListAdapter) mainSearchFragment.getAdapter()).setPoiUIFilter(filter);
+		applySelectedSortSetting();
+		renderPopularPlaces(true);
 		updateTabBarVisibility(false);
 		setButtonToolbarVisible(true);
 		toolbarEdit.setVisibility(View.GONE);
 		searchEditText.setHint(R.string.popular_places);
 		searchEditText.setEnabled(false);
 		toolbar.setVisibility(View.VISIBLE);
+	}
+
+	private void renderPopularPlaces(boolean append) {
+		SearchResultCollection collection = popularPlacesCollection;
+		if (selectedSortByOption == SortByOption.NEAREST) {
+			SearchPhrase phrase = SearchPhrase.emptyPhrase(searchUICore.getSearchSettings());
+			collection = new SearchResultCollection(phrase)
+					.addSearchResults(popularPlacesCollection.getCurrentSearchResults(), true, false);
+		}
+		updateSearchResult(collection, append);
+		((QuickSearchListAdapter) mainSearchFragment.getAdapter()).setPoiUIFilter(popularPlacesFilter);
 	}
 
 	public void showSearchHistoryResult(@NonNull SearchResult searchResult) {

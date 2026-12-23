@@ -38,6 +38,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.ActivityCompat;
 
 import net.osmand.GeoidAltitudeCorrection;
+import net.osmand.MovementDetector;
 import net.osmand.PlatformUtil;
 import net.osmand.ResultMatcher;
 import net.osmand.StateChangedListener;
@@ -166,6 +167,7 @@ public class OsmAndLocationProvider implements SensorEventListener {
 	private final NavigationInfo navigationInfo;
 	private final CurrentPositionHelper currentPositionHelper;
 	private final OsmAndLocationSimulation locationSimulation;
+	private final MovementDetector movementDetector = new MovementDetector();
 	private LocationServiceHelper locationServiceHelper;
 
 	private net.osmand.Location location;
@@ -601,6 +603,12 @@ public class OsmAndLocationProvider implements SensorEventListener {
 			if (l.hasVerticalAccuracy()) {
 				r.setVerticalAccuracy(l.getVerticalAccuracyMeters());
 			}
+			if (l.hasSpeedAccuracy()) {
+				r.setSpeedAccuracy(l.getSpeedAccuracyMetersPerSecond());
+			}
+			if (l.hasBearingAccuracy()) {
+				r.setBearingAccuracy(l.getBearingAccuracyDegrees());
+			}
 		}
 		if (l.hasSpeed()) {
 			r.setSpeed(l.getSpeed());
@@ -720,6 +728,7 @@ public class OsmAndLocationProvider implements SensorEventListener {
 			return;
 		}
 		prevLocation = location;
+		movementDetector.update(location);
 		if (location != null) {
 			lastTimeLocationFixed = System.currentTimeMillis();
 			if (isPointAccurateForRouting(location) && !isTunnelLocationSimulated(location)) {
@@ -757,6 +766,7 @@ public class OsmAndLocationProvider implements SensorEventListener {
 			gpsInfo.reset();
 		}
 		enhanceLocation(location);
+		movementDetector.update(location);
 
 		if (location != null) {
 			// use because there is a bug on some devices with location.getTime()
@@ -851,6 +861,10 @@ public class OsmAndLocationProvider implements SensorEventListener {
 	                               boolean cancelPreviousSearch,
 	                               ResultMatcher<RouteDataObject> result) {
 		return currentPositionHelper.getRouteSegment(loc, appMode, cancelPreviousSearch, result);
+	}
+
+	public boolean isMoving() {
+		return movementDetector.isMoving();
 	}
 
 	@Nullable

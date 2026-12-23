@@ -64,6 +64,9 @@ import net.osmand.aidlapi.gpx.AGpxSearchResult;
 import net.osmand.aidlapi.gpx.GpxSearchParams;
 import net.osmand.aidlapi.gpx.GpxPointsParams;
 import net.osmand.aidlapi.info.AMapWidgetValue;
+import net.osmand.aidlapi.info.AMapWidgetsLayout;
+import net.osmand.aidlapi.info.MapWidgetsLayoutParams;
+import net.osmand.aidlapi.info.SetMapWidgetsPanelParams;
 import net.osmand.aidlapi.map.AMapScreenshot;
 import net.osmand.aidlapi.map.MapScreenshotParams;
 import net.osmand.aidlapi.map.AFlyoverFile;
@@ -141,7 +144,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 public class OsmandAidlServiceV2 extends Service implements AidlCallbackListenerV2 {
 
@@ -150,8 +152,6 @@ public class OsmandAidlServiceV2 extends Service implements AidlCallbackListener
 	private final Map<Long, AidlCallbackParams> callbacks = new ConcurrentHashMap<>();
 	private Handler mHandler;
 	HandlerThread mHandlerThread = new HandlerThread("OsmAndAidlServiceV2Thread");
-
-	private final AtomicLong aidlCallbackId = new AtomicLong(0);
 
 	private OsmandApplication getApp() {
 		return (OsmandApplication) getApplication();
@@ -204,12 +204,8 @@ public class OsmandAidlServiceV2 extends Service implements AidlCallbackListener
 		return getApp().getPackageManager().getNameForUid(Binder.getCallingUid());
 	}
 
-	private long getCallbackId() {
-		return aidlCallbackId.get();
-	}
-
 	private long getAndIncrementCallbackId() {
-		return aidlCallbackId.getAndIncrement();
+		return getApp().getAidlApi().getAndIncrementCallbackId();
 	}
 
 	@Override
@@ -777,6 +773,29 @@ public class OsmandAidlServiceV2 extends Service implements AidlCallbackListener
 			try {
 				OsmandAidlApi api = getApi("getMapWidgetValues");
 				return api != null && widgets != null && api.getMapWidgetValues(widgets);
+			} catch (Exception e) {
+				handleException(e);
+				return false;
+			}
+		}
+
+		@Override
+		public AMapWidgetsLayout getMapWidgetsLayout(MapWidgetsLayoutParams params) {
+			try {
+				OsmandAidlApi api = getApi("getMapWidgetsLayout");
+				return api != null && params != null ? api.getMapWidgetsLayout(params.getAppModeKey()) : null;
+			} catch (Exception e) {
+				handleException(e);
+				return null;
+			}
+		}
+
+		@Override
+		public boolean setMapWidgetsPanel(SetMapWidgetsPanelParams params) {
+			try {
+				OsmandAidlApi api = getApi("setMapWidgetsPanel");
+				return api != null && params != null
+						&& api.setMapWidgetsPanel(params.getAppModeKey(), params.getPanel(), params.getPages());
 			} catch (Exception e) {
 				handleException(e);
 				return false;

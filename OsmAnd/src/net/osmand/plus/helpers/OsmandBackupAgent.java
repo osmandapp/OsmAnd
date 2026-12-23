@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.mapmarkers.MapMarkersDbHelper;
 import net.osmand.plus.myplaces.favorites.FavouritesFileHelper;
 import net.osmand.plus.plugins.osmedit.helpers.OsmBugsDbHelper;
@@ -87,6 +88,21 @@ public class OsmandBackupAgent extends BackupAgentHelper {
 				// The referrer belongs to the backed up install, a new install has to read its own
 				.remove(OsmandSettings.INSTALL_REFERRER_ID)
 				.remove(OsmandSettings.INSTALL_REFERRER_CHECKED_ID)
+				// The install id belongs to the backed up device, a new one is generated on first use
+				.remove(OsmandSettings.USER_ANDROID_ID_ID)
+				.remove(OsmandSettings.USER_ANDROID_ID_EXPIRED_TIME_ID)
+				// A new phone gets its own Cloud device and restore key: CloudRestoreKey signs it in
+				.remove(OsmandSettings.BACKUP_DEVICE_ID_ID)
+				.remove(OsmandSettings.BACKUP_ACCESS_TOKEN_ID)
+				// Signed out until CloudRestoreKey signs it in: no Cloud purchase, as after BackupHelper.logout()
+				.remove(OsmandSettings.BACKUP_FREE_ACCOUNT_TIME_ID)
+				.remove(OsmandSettings.BACKUP_PROMOCODE_ID)
+				.remove(OsmandSettings.BACKUP_PURCHASE_ACTIVE_ID)
+				.remove(OsmandSettings.BACKUP_SUBSCRIPTION_SKU_ID)
+				.remove(OsmandSettings.BACKUP_SUBSCRIPTION_ORIGIN_ID)
 				.apply();
+		if (getApplicationContext() instanceof OsmandApplication app && app.getBackupHelper() != null) {
+			app.getBackupHelper().getRestoreKey().onRestoreFinished();
+		}
 	}
 }

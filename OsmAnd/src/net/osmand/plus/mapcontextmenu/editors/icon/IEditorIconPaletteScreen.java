@@ -6,5 +6,6 @@ public interface IEditorIconPaletteScreen {
 	void onScreenModeChanged();
 	void updateSelectedCategory();
 	void dismiss();
+	boolean isNightMode();
 
 }

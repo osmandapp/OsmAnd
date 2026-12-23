@@ -37,6 +37,7 @@ import net.osmand.plus.chooseplan.OsmAndFeature;
 import net.osmand.plus.dashboard.tools.DashFragmentData;
 import net.osmand.plus.download.DownloadActivityType;
 import net.osmand.plus.download.DownloadOsmandIndexesHelper.IndexFileList;
+import net.osmand.plus.download.local.LocalItem;
 import net.osmand.plus.download.DownloadResources;
 import net.osmand.plus.download.IndexItem;
 import net.osmand.plus.gallery.data.GalleryKey;
@@ -75,6 +76,7 @@ import org.apache.commons.logging.Log;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -438,6 +440,14 @@ public abstract class OsmandPlugin {
 		return null;
 	}
 
+	/**
+	 * Local storage items of a directory the plugin owns, or null to list its files by the common rules.
+	 */
+	@Nullable
+	public List<? extends LocalItem> collectLocalItems(@NonNull File directory, @NonNull File[] files) {
+		return null;
+	}
+
 	public void addCommonKeyEventAssignments(@NonNull List<KeyAssignment> assignments) {
 	}
 
@@ -572,6 +582,16 @@ public abstract class OsmandPlugin {
 	}
 
 	public void onCarNavigationSessionCreated() {
+
+	}
+
+	/** The Android Auto screen of the app became visible in the car. */
+	public void onCarNavigationSessionStart() {
+
+	}
+
+	/** The Android Auto screen of the app is no longer visible in the car. */
+	public void onCarNavigationSessionStop() {
 
 	}
 

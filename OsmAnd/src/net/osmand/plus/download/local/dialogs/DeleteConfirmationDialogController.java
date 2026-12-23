@@ -9,7 +9,11 @@ import net.osmand.plus.R;
 import net.osmand.plus.base.dialog.BaseDialogController;
 import net.osmand.plus.base.dialog.DialogManager;
 import net.osmand.plus.download.local.BaseLocalItem;
+import net.osmand.plus.download.local.LocalItemType;
+import net.osmand.plus.download.local.LocalItemUtils;
 import net.osmand.plus.download.local.MultipleLocalItem;
+
+import java.util.Collections;
 
 public class DeleteConfirmationDialogController extends BaseDialogController {
 
@@ -36,7 +40,9 @@ public class DeleteConfirmationDialogController extends BaseDialogController {
 
 	@NonNull
 	public CharSequence getDialogTitle() {
-		if (localItem instanceof MultipleLocalItem) {
+		if (localItem.getType() == LocalItemType.CACHE) {
+			return getString(R.string.delete_cache);
+		} else if (localItem instanceof MultipleLocalItem) {
 			return getString(R.string.delete_folder);
 		} else {
 			return getString(R.string.delete_map);
@@ -45,7 +51,10 @@ public class DeleteConfirmationDialogController extends BaseDialogController {
 
 	@NonNull
 	public CharSequence getDialogSummary() {
-		if (localItem instanceof MultipleLocalItem folder) {
+		if (localItem.getType() == LocalItemType.CACHE) {
+			String message = getString(R.string.delete_confirmation_msg, localItem.getName(app));
+			return LocalItemUtils.appendDeleteWarnings(app, message, Collections.singleton(localItem));
+		} else if (localItem instanceof MultipleLocalItem folder) {
 			return getString(R.string.delete_folder_description, folder.getName());
 		} else {
 			return getString(R.string.delete_map_description, localItem.getName(app));

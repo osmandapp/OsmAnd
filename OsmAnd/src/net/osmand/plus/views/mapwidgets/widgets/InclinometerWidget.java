@@ -122,8 +122,41 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 		if (!Objects.equals(text, cachedText) || !Objects.equals(direction, cachedDirection)) {
 			cachedText = text;
 			cachedDirection = direction;
-			// the arrow is part of the value, so it has the full text height and the zone color
-			setText(direction != null ? text + " " + direction : text, null);
+			updateIconDirection(direction);
+			// with the icon hidden the arrow is a part of the value
+			setText(direction != null && !shouldShowIcon() ? text + " " + direction : text, null);
+		}
+	}
+
+	private void updateIconDirection(@Nullable String direction) {
+		if (direction == null) {
+			setIcons(widgetType);
+		} else {
+			setIcons(R.drawable.widget_inclinometer_arrow_day, R.drawable.widget_inclinometer_arrow_night);
+		}
+		if (imageView != null) {
+			imageView.setRotation(getIconRotation(direction));
+		}
+	}
+
+	private static float getIconRotation(@Nullable String direction) {
+		if (direction == null) {
+			return 0;
+		}
+		return switch (direction) {
+			case ARROW_RIGHT -> 90;
+			case ARROW_FRONT_DOWN -> 180;
+			case ARROW_LEFT -> 270;
+			default -> 0;
+		};
+	}
+
+	@Override
+	public void updateWidgetView() {
+		super.updateWidgetView();
+		cachedText = null;
+		if (hasValue) {
+			updateText();
 		}
 	}
 
