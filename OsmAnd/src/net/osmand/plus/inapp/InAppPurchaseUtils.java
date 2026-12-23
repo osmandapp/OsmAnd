@@ -52,72 +52,50 @@ public class InAppPurchaseUtils {
 
 
 	public static boolean isFullVersionAvailable(@NonNull OsmandApplication app) {
-		return isFullVersionAvailable(app, true);
-	}
-
-	public static boolean isFullVersionAvailable(@NonNull OsmandApplication app, boolean checkDevBuild) {
-		return isFullVersionPurchased(app) || checkDeveloperBuildIfNeeded(app, checkDevBuild);
+		return isFullVersionPurchased(app) || Version.isDeveloperBuild(app);
 	}
 
 	public static boolean isMapsPlusAvailable(@NonNull OsmandApplication app) {
-		return isMapsPlusAvailable(app, true);
-	}
-
-	public static boolean isMapsPlusAvailable(@NonNull OsmandApplication app, boolean checkDevBuild) {
-		return isMapsPlusPurchased(app) || checkDeveloperBuildIfNeeded(app, checkDevBuild);
+		return isMapsPlusPurchased(app) || Version.isDeveloperBuild(app);
 	}
 
 	public static boolean isOsmAndProAvailable(@NonNull OsmandApplication app) {
-		return isOsmAndProAvailable(app, true);
-	}
-
-	public static boolean isOsmAndProAvailable(@NonNull OsmandApplication app, boolean checkDevBuild) {
-		return isOsmAndProPurchased(app) || isPromoSubscribed(app) || checkDeveloperBuildIfNeeded(app, checkDevBuild);
+		return hasOsmAndPro(app) || Version.isDeveloperBuild(app);
 	}
 
 	public static boolean isPaidVersion(@NonNull OsmandApplication app) {
-		return isPaidVersion(app, true);
-	}
-
-	public static boolean isPaidVersion(@NonNull OsmandApplication app, boolean checkDevBuild) {
-		return !Version.isFreeVersion(app)
-				|| isFullVersionAvailable(app, checkDevBuild)
-				|| isLiveUpdatesAvailable(app, checkDevBuild)
-				|| isMapsPlusAvailable(app, checkDevBuild)
-				|| isOsmAndProAvailable(app, checkDevBuild)
-				|| isBrandPromoAvailable(app);
-	}
-
-	public static boolean hasFullVersion(@NonNull OsmandApplication app) {
-		return !Version.isFreeVersion(app) || isFullVersionAvailable(app, false);
-	}
-
-	private static boolean checkDeveloperBuildIfNeeded(@NonNull OsmandApplication app, boolean shouldCheck) {
-		return shouldCheck && Version.isDeveloperBuild(app);
+		return hasPaidVersion(app) || Version.isDeveloperBuild(app);
 	}
 
 	public static boolean isSubscribedToAny(@NonNull OsmandApplication app) {
-		return isSubscribedToAny(app, true);
-	}
-
-	public static boolean isSubscribedToAny(@NonNull OsmandApplication app, boolean checkDevBuild) {
-		return checkDeveloperBuildIfNeeded(app, checkDevBuild)
-				|| isMapsPlusAvailable(app, checkDevBuild)
-				|| isOsmAndProAvailable(app, checkDevBuild)
-				|| isMapperUpdatesSubscribed(app)
-				|| isLiveUpdatesPurchased(app)
-				|| isBrandPromoAvailable(app);
+		return hasAnySubscription(app) || Version.isDeveloperBuild(app);
 	}
 
 	public static boolean isLiveUpdatesAvailable(@NonNull OsmandApplication app) {
-		return isLiveUpdatesAvailable(app, true);
+		return hasLiveUpdates(app) || Version.isDeveloperBuild(app);
 	}
 
-	public static boolean isLiveUpdatesAvailable(@NonNull OsmandApplication app, boolean checkDevBuild) {
+	// has*: what the user owns (purchases, promos, the paid OsmAnd+ app), a developer build does not count
+	public static boolean hasFullVersion(@NonNull OsmandApplication app) {
+		return !Version.isFreeVersion(app) || isFullVersionPurchased(app);
+	}
+
+	public static boolean hasOsmAndPro(@NonNull OsmandApplication app) {
+		return isOsmAndProPurchased(app) || isPromoSubscribed(app);
+	}
+
+	public static boolean hasPaidVersion(@NonNull OsmandApplication app) {
+		return hasFullVersion(app) || hasAnySubscription(app);
+	}
+
+	private static boolean hasAnySubscription(@NonNull OsmandApplication app) {
+		return hasLiveUpdates(app) || isMapsPlusPurchased(app);
+	}
+
+	private static boolean hasLiveUpdates(@NonNull OsmandApplication app) {
 		return isLiveUpdatesPurchased(app)
-				|| isOsmAndProAvailable(app, checkDevBuild)
+				|| hasOsmAndPro(app)
 				|| isMapperUpdatesSubscribed(app)
-				|| checkDeveloperBuildIfNeeded(app, checkDevBuild)
 				|| isBrandPromoAvailable(app);
 	}
 
@@ -150,7 +128,7 @@ public class InAppPurchaseUtils {
 	}
 
 	public static boolean isBackupAvailable(@NonNull OsmandApplication app) {
-		return isOsmAndProAvailable(app, false);
+		return hasOsmAndPro(app);
 	}
 
 	public static boolean isWeatherAvailable(@NonNull OsmandApplication app) {

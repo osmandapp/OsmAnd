@@ -307,6 +307,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 
 		intentHelper = new IntentHelper(this);
 		intentHelper.parseLaunchIntents();
+		app.getBackupHelper().getRestoreKey().onAppOpened();
 
 		OsmandMapTileView mapView = getMapView();
 

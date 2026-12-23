@@ -5360,4 +5360,14 @@
     <string name="vessel_parameters">Παράμετροι σκάφους</string>
     <string name="poi_saved_to_osm_edits_upload_later">Το ΣΕ αποθηκεύτηκε στις επεξεργασίες OSM. Μπορείτε να το ανεβάσετε αργότερα.</string>
     <string name="astro_city_time_utc_offset">Ώρα %1$s (%2$s)</string>
+    <string name="copy_poi">Αντιγραφή ΣΕ</string>
+    <string name="paste_poi">Επικόλληση ΣΕ</string>
+    <string name="poi_copied_paste_hint">Το ΣΕ αντιγράφηκε. Πατήστε παρατετάμενα μια άλλη τοποθεσία στον χάρτη και επιλέξτε \"Επικόλληση ΣΕ\".</string>
+    <string name="plan_route_cut_from">Κόψιμο από αυτό το σημείο</string>
+    <string name="plan_route_cut">Κόψιμο</string>
+    <string name="plan_route_cut_hint">Πατήστε το τελευταίο σημείο για αφαίρεση</string>
+    <string name="media_export_to_gpx">Εξαγωγή σε GPX</string>
+    <string name="media_locations_export_empty">Κανένα από τα επιλεγμένα αρχεία δεν διαθέτει τοποθεσία.</string>
+    <string name="delete_cache">Διαγραφή κρυφής μνήμης</string>
+    <string name="delete_weather_cache_warning">Αυτό θα διαγράψει επίσης οποιεσδήποτε προγνώσεις εκτός σύνδεσης από %1$s.</string>
 </resources>

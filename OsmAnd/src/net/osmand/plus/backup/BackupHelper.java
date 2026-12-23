@@ -118,12 +118,19 @@ public class BackupHelper {
 	private long maximumAccountSize;
 
 	private final BackupListeners backupListeners = new BackupListeners();
+	private final CloudRestoreKey restoreKey;
 
 	public BackupHelper(@NonNull OsmandApplication app) {
 		this.app = app;
 		this.executor = new BackupExecutor(app);
 		this.settings = app.getSettings();
 		this.dbHelper = new BackupDbHelper(app);
+		this.restoreKey = new CloudRestoreKey(app, this);
+	}
+
+	@NonNull
+	public CloudRestoreKey getRestoreKey() {
+		return restoreKey;
 	}
 
 	@NonNull
@@ -268,7 +275,20 @@ public class BackupHelper {
 		settings.BACKUP_LAST_DOWNLOADED_TIME.set(System.currentTimeMillis() + 1);
 	}
 
+	public void saveDeviceRegistration(@NonNull JSONObject result) throws JSONException {
+		settings.BACKUP_DEVICE_ID.set(result.getString("id"));
+		settings.BACKUP_USER_ID.set(result.getString("userid"));
+		settings.BACKUP_NATIVE_DEVICE_ID.set(result.getString("deviceid"));
+		settings.BACKUP_ACCESS_TOKEN.set(result.getString("accesstoken"));
+		settings.BACKUP_ACCESS_TOKEN_UPDATE_TIME.set(result.getString("udpatetime"));
+		if (result.has("email")) {
+			settings.BACKUP_USER_EMAIL.set(result.getString("email"));
+		}
+		resetBackupPurchase();
+	}
+
 	public void logout() {
+		restoreKey.delete();
 		resetBackupPurchase();
 		settings.BACKUP_DEVICE_ID.resetToDefault();
 		settings.BACKUP_ACCESS_TOKEN.resetToDefault();
@@ -567,9 +587,10 @@ public class BackupHelper {
 	void downloadFileList(@Nullable OnDownloadFileListListener listener, boolean autoSync) throws UserNotRegisteredException {
 		checkRegistered();
 
+		String accessToken = getAccessToken();
 		Map<String, String> params = new HashMap<>();
 		params.put("deviceid", getDeviceId());
-		params.put("accessToken", getAccessToken());
+		params.put("accessToken", accessToken);
 		params.put("allVersions", "true");
 
 		List<ExportType> types = ExportType.getEnabledExportTypes(app, autoSync);
@@ -590,6 +611,9 @@ public class BackupHelper {
 					if (!Algorithms.isEmpty(error)) {
 						status = STATUS_SERVER_ERROR;
 						message = error;
+						if (new BackupError(error).getCode() == SERVER_ERROR_CODE_PROVIDED_TOKEN_IS_NOT_VALID) {
+							restoreKey.onSessionRevoked(accessToken);
+						}
 					} else if (!Algorithms.isEmpty(resultJson)) {
 						try {
 							JSONObject res = new JSONObject(resultJson);

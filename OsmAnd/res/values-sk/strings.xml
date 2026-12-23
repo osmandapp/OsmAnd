@@ -5458,4 +5458,5 @@
     <string name="vessel_parameters">Parametre plavidla</string>
     <string name="aidl_permissions_descr">Čo môže %1$s (%2$s) robiť v OsmAnde.</string>
     <string name="aidl_permissions_request_title">Povoliť %1$s použiť OsmAnd?</string>
+    <string name="poi_saved_to_osm_edits_upload_later">Bod záujmu bol uložený do úprav OSM. Môžete ho odoslať neskôr.</string>
 </resources>

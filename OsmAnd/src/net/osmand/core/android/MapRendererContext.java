@@ -183,8 +183,10 @@ public class MapRendererContext {
 		if (mapPresentationEnvironment != null) {
 			updateMapPresentationEnvironment(forceUpdateProviders);
 		}
+		// A forced update is for this map, e.g. for its night mode or screen. A secondary map has its own,
+		// it reloads its tiles only when what it shows changes
 		for (MapRendererContext context : secondaryContexts) {
-			context.updateMapSettings(forceUpdateProviders);
+			context.updateMapSettings(false);
 		}
 	}
 
@@ -460,6 +462,33 @@ public class MapRendererContext {
 			return provider.clearLocalCache();
 		}
 		return false;
+	}
+
+	/**
+	 * Empties a terrain cache through the open terrain collection, so the file is not deleted under SQLite.
+	 * Returns false when the collection does not hold the cache.
+	 */
+	public boolean clearTerrainCache(@NonNull File file) {
+		RasterType rasterType = switch (file.getName()) {
+			case "heightmap_cache.sqlite" -> RasterType.Heightmap;
+			case "hillshade_cache.sqlite" -> RasterType.Hillshade;
+			case "slope_cache.sqlite" -> RasterType.Slope;
+			case "height_cache.sqlite" -> RasterType.Height;
+			default -> null;
+		};
+		// Not getGeoTiffCollection(): it would open the caches only to clear them.
+		GeoTiffCollection collection = geoTiffCollection;
+		if (rasterType == null || collection == null
+				|| !collection.removeOlderTilesFromCache(rasterType, Long.MAX_VALUE)) {
+			return false;
+		}
+		// The tiles are gone: a VACUUM that the collection's own connection blocks only keeps the file size.
+		TileSqliteDatabase database = new TileSqliteDatabase(file.getAbsolutePath());
+		if (database.open(true)) {
+			database.compact();
+			database.close(false);
+		}
+		return true;
 	}
 
 	public void resetRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
@@ -832,13 +861,19 @@ public class MapRendererContext {
 		}
 
 		public boolean styleSettingsChanged(@NonNull CachedMapPresentation other) {
-			QStringList names = other.styleSettings.keys();
+			// A setting back to its default has no key, so the keys are compared both ways
+			return hasChangedSettings(styleSettings, other.styleSettings)
+					|| hasChangedSettings(other.styleSettings, styleSettings);
+		}
+
+		private static boolean hasChangedSettings(@NonNull QStringStringHash settings, @NonNull QStringStringHash newSettings) {
+			QStringList names = newSettings.keys();
 			for (int i = 0; i < names.size(); i++) {
 				String name = names.get(i);
 				if (name.equals("appMode") || name.equals("baseAppMode")) {
 					continue;
 				}
-				if (!styleSettings.has_key(name) || !Algorithms.objectEquals(other.styleSettings.get(name), styleSettings.get(name))) {
+				if (!settings.has_key(name) || !Algorithms.objectEquals(newSettings.get(name), settings.get(name))) {
 					return true;
 				}
 			}

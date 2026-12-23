@@ -195,7 +195,7 @@ public final class RoutePreviewScreen extends BaseAndroidAutoScreen implements I
 			}
 			routeRows.add(new Row.Builder().setTitle(title).addText(description).build());
 			this.routeRows = routeRows;
-			calculating = app.getRoutingHelper().isRouteBeingCalculated();
+			calculating = false;
 			invalidate();
 			startCountdownIfReady();
 		} else if (routingHelper.getRoute().hasMissingMaps()) {

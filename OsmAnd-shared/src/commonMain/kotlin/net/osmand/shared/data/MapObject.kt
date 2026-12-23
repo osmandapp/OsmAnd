@@ -1,5 +1,6 @@
 package net.osmand.shared.data
 
+import net.osmand.shared.binary.BinaryMapIndexReader
 import net.osmand.shared.binary.ObfConstants
 import net.osmand.shared.util.KAlgorithms
 import net.osmand.shared.util.KCollator
@@ -194,7 +195,10 @@ abstract class MapObject : Comparable<MapObject> {
 				// get name
 				val names = this.names
 				if (names != null) {
-					val nm = names[lang]
+					var nm = names[lang]
+					if (nm.isNullOrEmpty()) {
+						nm = KTransliterationHelper.getFallbackLanguages(lang).firstNotNullOfOrNull { names[it]?.ifEmpty { null } }
+					}
 					if (!KAlgorithms.isEmpty(nm)) {
 						return unzipContent(nm)!!
 					}
@@ -214,7 +218,7 @@ abstract class MapObject : Comparable<MapObject> {
 		if (!KAlgorithms.isEmpty(enName)) {
 			return unzipContent(this.enName)!!
 		} else if (!KAlgorithms.isEmpty(getName()) && transliterate) {
-			return KTransliterationHelper.transliterate(getName())
+			return KTransliterationHelper.transliterate(getName(), getTransliterationRegion())
 		}
 		return ""
 	}
@@ -328,6 +332,10 @@ abstract class MapObject : Comparable<MapObject> {
 	}
 
 	fun getReferenceFile(): Any? = referenceFile
+
+	/** Map the object was read from ("Bulgaria_europe_2.obf"), for the transliteration rules of its country, or null */
+	open fun getTransliterationRegion(): String? =
+		(referenceFile as? BinaryMapIndexReader)?.getFile()?.name()
 
 	protected fun getMinBbox(ll: KLatLon): KQuadRect {
 		val d = 0.002
