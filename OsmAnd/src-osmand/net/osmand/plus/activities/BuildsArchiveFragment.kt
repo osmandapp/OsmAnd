@@ -12,7 +12,7 @@ import net.osmand.plus.base.BaseMaterialFragment
 import net.osmand.plus.utils.InsetTarget
 import net.osmand.plus.utils.InsetTargetsCollection
 import net.osmand.plus.widgets.ui.SegmentedList
-import net.osmand.plus.widgets.ui.SettingRow
+import net.osmand.plus.widgets.ui.SettingListItem
 import java.util.Date
 
 /** Night builds that are no longer the latest ones, newest first. */
@@ -88,7 +88,7 @@ class BuildsArchiveFragment : BaseMaterialFragment(), BuildsManager.Listener {
 
 		override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RowHolder =
 			RowHolder(LayoutInflater.from(parent.context)
-				.inflate(R.layout.item_ui_setting_row, parent, false))
+				.inflate(R.layout.item_ui_setting_list_item, parent, false))
 
 		override fun onBindViewHolder(holder: RowHolder, position: Int) {
 			val view = holder.row.view
@@ -107,6 +107,6 @@ class BuildsArchiveFragment : BaseMaterialFragment(), BuildsManager.Listener {
 	}
 
 	private class RowHolder(view: View) : RecyclerView.ViewHolder(view) {
-		val row = SettingRow(view)
+		val row = SettingListItem(view)
 	}
 }

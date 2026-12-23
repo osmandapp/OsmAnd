@@ -48,7 +48,7 @@ If a screen seems to need something the kit does not provide, stop and ask in th
 | `MainSwitchView` | `ui_main_switch.xml` | [Main switch](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2334-3582) | Master toggle for the whole screen |
 | `GroupHeaderView` | `ui_group_header.xml` | TODO | Title above a card; optional trailing icon button |
 | `SegmentedList` | — | TODO | A group of rows; picks each row's shape from its position |
-| `SettingRow` | `item_ui_setting_row.xml` | TODO | One row inside a `SegmentedList` |
+| `SettingListItem` | `item_ui_setting_list_item.xml` | TODO | One row inside a `SegmentedList` |
 | `SliderListItem` | `item_ui_slider_list_item.xml` | [List item slider](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2502-8148) | A row with a title, a value and a slider, inside a `SegmentedList` |
 | `GroupFooterView` | `ui_group_footer.xml` | [Group footer](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2325-4534) | Explanation below the card it belongs to |
 | `MaterialButton` (native, no OsmAnd class) | — | [Button](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2349-6407) | Filled, Tonal, Outlined and Text actions |
@@ -66,7 +66,7 @@ ScreenDescriptionView
 MainSwitchView
   GroupHeaderView
   SegmentedList
-    SettingRow
+    SettingListItem
     SliderListItem
   GroupFooterView
   (next group…)
@@ -154,9 +154,9 @@ Native `MaterialButtonToggleGroup`; in the Expressive theme its default style is
 
 Figma: [Connected button group](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2229-4243)
 
-### SegmentedList / SettingRow
+### SegmentedList / SettingListItem
 
-`SegmentedList.apply(container)` gives every visible row its shape and the gap between rows. Call it again after a row is shown or hidden; in a `RecyclerView` call `setPosition(row, index, count)` for each row instead. `SettingRow` binds one row.
+`SegmentedList.apply(container)` gives every visible row its shape and the gap between rows. Call it again after a row is shown or hidden; in a `RecyclerView` call `setPosition(row, index, count)` for each row instead. `SettingListItem` binds one row.
 
 - Every direct child of the container is a `ListItemLayout` with a `ListItemCardView` inside: a kit row, or your own content in the same two views, as in `item_ui_slider_list_item.xml`. Any other view gets no background and no corners.
 - Clicks and focus belong to the `ListItemCardView`, not to the `ListItemLayout`.
@@ -166,7 +166,7 @@ Figma: [Connected button group](https://www.figma.com/design/lrvcZk05PlOpwYJyZTH
 
 A row of a `SegmentedList`: title, value on the right, slider below. It gets its shape like any other row, so a slider can follow the switch it depends on in the same group.
 
-- Title is regular weight, the same as `SettingRow`.
+- Title is regular weight, the same as `SettingListItem`.
 - The value is committed immediately. No Save button.
 - The screen supplies the value format and units; the component hardcodes neither. TalkBack reads the formatted value, never the handle index.
 - Stops (`tickVisible`) only for a discrete scale — a fixed set of values. A continuous scale has no stops.
