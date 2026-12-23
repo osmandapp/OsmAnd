@@ -39,6 +39,7 @@ import net.osmand.router.GpxRouteApproximation;
 import org.apache.commons.logging.Log;
 
 import java.util.List;
+import java.util.Objects;
 
 public class GpxApproximationFragment extends ContextMenuScrollFragment implements SliderCardListener, ProfileCardListener, GpxApproximationListener {
 
@@ -228,7 +229,7 @@ public class GpxApproximationFragment extends ContextMenuScrollFragment implemen
 			((GpxApproximationFragmentListener) fragment)
 					.onGpxApproximationDone(approximations, points, helper.getAppMode());
 		}
-		setApplyButtonEnabled(!approximations.isEmpty());
+		setApplyButtonEnabled(approximations.stream().anyMatch(Objects::nonNull));
 	}
 
 	private void setApplyButtonEnabled(boolean enabled) {
