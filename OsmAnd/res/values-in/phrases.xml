@@ -688,7 +688,7 @@
     <string name="poi_self_service">Layanan mandiri</string>
     <string name="poi_service_general">Layanan</string>
     <string name="poi_highway_crossing_type">Jenis</string>
-    <string name="poi_traffic_signals_sound">Suara</string>
+    <string name="poi_traffic_signals_sound">Sinyal Suara Penyeberangan</string>
     <string name="poi_payment_toll_type">Jenis pembayaran</string>
     <string name="poi_water_source">Sumber air</string>
     <string name="poi_fire_hydrant_position">Posisi</string>
@@ -1127,8 +1127,8 @@
     <string name="poi_grassland">Padang rumput</string>
     <string name="poi_grass">Rumput</string>
     <string name="poi_garden">Taman</string>
-    <string name="poi_traffic_signals_sound_no">Suara: tidak</string>
-    <string name="poi_traffic_signals_sound_yes">Suara sinyal lalin: ya</string>
+    <string name="poi_traffic_signals_sound_no">Sinyal Suara Penyeberangan: tidak</string>
+    <string name="poi_traffic_signals_sound_yes">Sinyal Suara Penyeberangan: ya</string>
     <string name="poi_toll_yes">Tol</string>
     <string name="poi_smoking_isolated">Merokok: di ruangan terisolasi</string>
     <string name="poi_smoking_separated">Merokok: di ruangan terpisah</string>
@@ -1442,9 +1442,9 @@
     <string name="poi_climbing_quality">Kualitas memanjat</string>
     <string name="poi_landuse">Penggunaan tanah</string>
     <string name="poi_entertainment">Santai</string>
-    <string name="poi_traffic_calming_rumble_strip">Pita penggaduh</string>
-    <string name="poi_traffic_calming_table">Meja kecepatan</string>
-    <string name="poi_traffic_calming_choker">Choker</string>
+    <string name="poi_traffic_calming_rumble_strip">Garis kejut</string>
+    <string name="poi_traffic_calming_table">Polisi tidur datar</string>
+    <string name="poi_traffic_calming_choker">Penyempitan jalan</string>
     <string name="poi_traffic_calming_island">Pulau lalu lintas</string>
     <string name="poi_fuel_octane_80">Oktan 80</string>
     <string name="poi_fuel_octane_98">Oktan 98</string>
@@ -1469,7 +1469,7 @@
     <string name="poi_service_fleurop_filter">Layanan Fleurop</string>
     <string name="poi_heating_filter">Penghangat</string>
     <string name="poi_computer_parts">Bagian untuk komputer</string>
-    <string name="poi_traffic_calming_hump">Punuk kecepatan</string>
+    <string name="poi_traffic_calming_hump">Punuk jalan</string>
     <string name="poi_slipway">Galangan</string>
     <string name="poi_ferry_terminal">Terminal feri</string>
     <string name="poi_aerialway_station">Stasiun jalan udara;Stasiun kereta gantung</string>

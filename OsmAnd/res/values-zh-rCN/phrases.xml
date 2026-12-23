@@ -17,7 +17,7 @@
     <string name="poi_subway_station_filter">地铁站</string>
     <string name="poi_beauty_salon_service">服务</string>
     <string name="poi_shop_food">便利店和超市</string>
-    <string name="poi_traffic_signals_sound">语音</string>
+    <string name="poi_traffic_signals_sound">行人过街语音提示器</string>
     <string name="poi_service_general">服务</string>
     <string name="poi_brushless">无刷</string>
     <string name="poi_animal_training_type">类型</string>
@@ -405,8 +405,8 @@
     <string name="poi_fireplace_yes">壁炉: 是</string>
     <string name="poi_covered_yes">有覆盖: 是</string>
     <string name="poi_tactile_paving_yes">盲道: 是</string>
-    <string name="poi_traffic_signals_sound_yes">交通信号声音: 是</string>
-    <string name="poi_traffic_signals_sound_no">声音：无</string>
+    <string name="poi_traffic_signals_sound_yes">行人过街语音提示器: 是</string>
+    <string name="poi_traffic_signals_sound_no">行人过街语音提示器：无</string>
     <string name="poi_railway_crossing">铁路交叉口</string>
     <string name="poi_horse_riding">骑马</string>
     <string name="poi_garden">花园</string>
@@ -1118,7 +1118,7 @@
     <string name="poi_fuel_coal">燃料：煤</string>
     <string name="poi_fuel_charcoal">燃料：木炭</string>
     <string name="poi_traffic_calming_choker">减速缩口</string>
-    <string name="poi_traffic_calming_table">减速平台</string>
+    <string name="poi_traffic_calming_table">平顶减速带</string>
     <string name="poi_traffic_calming_island">车流分隔岛</string>
     <string name="poi_motorcycle">摩托车店;摩托车商店</string>
     <string name="poi_optician">验光师;眼镜店</string>
