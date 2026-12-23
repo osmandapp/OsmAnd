@@ -5,6 +5,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
+import androidx.core.view.ViewCompat
 import com.google.android.material.materialswitch.MaterialSwitch
 import net.osmand.plus.R
 
@@ -69,6 +70,19 @@ class SettingRow(val view: View) {
 
 	fun setOnClickListener(listener: View.OnClickListener?) {
 		card.setOnClickListener(listener)
+	}
+
+	/**
+	 * false for a row that only shows information: no click, no pressed state and no keyboard
+	 * focus stop, the look stays that of a normal row. Call it after [setOnClickListener] and
+	 * [setRowEnabled]: both make the card clickable again. isClickable on [view] has no effect:
+	 * the card is the click target.
+	 */
+	fun setRowClickable(clickable: Boolean) {
+		card.isClickable = clickable
+		card.isFocusable = clickable
+		/* TalkBack keeps reading the title and the subtitle as one item */
+		ViewCompat.setScreenReaderFocusable(card, !clickable)
 	}
 
 	fun setContentDescription(description: CharSequence?) {
