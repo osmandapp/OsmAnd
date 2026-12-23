@@ -2114,6 +2114,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 					return;
 				}
 				selectTrack(gpxFile, false);
+				app.getSettings().GPX_TRACK_INDEX.resetToDefault();
 				onGpxSelected(app, gpxFile, app.getSettings().GPX_SEGMENT_INDEX, selectedSegment);
 			}
 
@@ -2122,7 +2123,18 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				if (app == null) {
 					return;
 				}
+				app.getSettings().GPX_TRACK_INDEX.resetToDefault();
 				onGpxSelected(app, gpxFile, app.getSettings().GPX_ROUTE_INDEX, selectedRoute);
+			}
+
+			@Override
+			public void onTrackSelected(@NonNull GpxFile gpxFile, int selectedTrack) {
+				if (app == null) {
+					return;
+				}
+				app.getSettings().GPX_SEGMENT_INDEX.resetToDefault();
+				app.getSettings().GPX_ROUTE_INDEX.resetToDefault();
+				onGpxSelected(app, gpxFile, app.getSettings().GPX_TRACK_INDEX, selectedTrack);
 			}
 		};
 	}
@@ -2130,11 +2142,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	private void onGpxSelected(@NonNull OsmandApplication app, @NonNull GpxFile gpxFile, @NonNull OsmandPreference<Integer> gpxRouteSegmentPreference, int selectedIndex) {
 		gpxRouteSegmentPreference.set(selectedIndex);
 		selectTrack(gpxFile, false);
-		GPXRouteParamsBuilder paramsBuilder = app.getRoutingHelper().getCurrentGPXRoute();
-		if (paramsBuilder != null) {
-			paramsBuilder.setSelectedRoute(selectedIndex);
-			app.getRoutingHelper().onSettingsChanged(true);
-		}
+		app.getRoutingHelper().onSettingsChanged(true);
 		if (mapActivity != null) {
 			openFollowTrackFragment(mapActivity);
 		}

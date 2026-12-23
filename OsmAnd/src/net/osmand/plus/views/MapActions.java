@@ -97,6 +97,7 @@ public class MapActions {
 			builder.setCalculateOsmAndRoute(settings.GPX_ROUTE_CALC.get());
 			builder.setSelectedSegment(settings.GPX_SEGMENT_INDEX.get());
 			builder.setSelectedRoute(settings.GPX_ROUTE_INDEX.get());
+			builder.setSelectedTrack(settings.GPX_TRACK_INDEX.get());
 			builder.setPassWholeRoute(settings.GPX_PASS_WHOLE_ROUTE.get());
 			builder.setReverseStrategy(settings.GPX_REVERSE_STRATEGY.get());
 			settings.GPX_ROUTE_REVERSE.set(false);
@@ -572,6 +573,7 @@ public class MapActions {
 			@NonNull MapActivity mapActivity) {
 		settings.GPX_SEGMENT_INDEX.set(selectedSegment);
 		settings.GPX_ROUTE_INDEX.resetToDefault();
+		settings.GPX_TRACK_INDEX.resetToDefault();
 		startNavigationForGpx(gpxFile, mapActivity);
 		GPXRouteParamsBuilder paramsBuilder = routingHelper.getCurrentGPXRoute();
 		if (paramsBuilder != null) {
@@ -584,12 +586,21 @@ public class MapActions {
 			@NonNull MapActivity mapActivity) {
 		settings.GPX_ROUTE_INDEX.set(selectedRoute);
 		settings.GPX_SEGMENT_INDEX.resetToDefault();
+		settings.GPX_TRACK_INDEX.resetToDefault();
 		startNavigationForGpx(gpxFile, mapActivity);
 		GPXRouteParamsBuilder paramsBuilder = routingHelper.getCurrentGPXRoute();
 		if (paramsBuilder != null) {
 			paramsBuilder.setSelectedRoute(selectedRoute);
 			routingHelper.onSettingsChanged(true);
 		}
+	}
+
+	public void startNavigationForTrack(@NonNull GpxFile gpxFile, int selectedTrack,
+			@NonNull MapActivity mapActivity) {
+		settings.GPX_TRACK_INDEX.set(selectedTrack);
+		settings.GPX_SEGMENT_INDEX.resetToDefault();
+		settings.GPX_ROUTE_INDEX.resetToDefault();
+		startNavigationForGpx(gpxFile, mapActivity);
 	}
 
 	public void startNavigationForGpx(@NonNull GpxFile gpxFile, @NonNull MapActivity mapActivity) {

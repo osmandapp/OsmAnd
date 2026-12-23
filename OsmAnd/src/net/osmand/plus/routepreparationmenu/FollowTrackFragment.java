@@ -45,6 +45,7 @@ import net.osmand.plus.routepreparationmenu.cards.TrackEditCard;
 import net.osmand.plus.routepreparationmenu.cards.TracksToFollowCard;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.TracksSortByMode;
 import net.osmand.plus.track.SelectTrackTabsFragment;
 import net.osmand.plus.track.data.GPXInfo;
@@ -578,6 +579,7 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 	@Override
 	public void onSegmentSelect(@NonNull GpxFile gpxFile, int selectedSegment) {
 		app.getSettings().GPX_SEGMENT_INDEX.set(selectedSegment);
+		app.getSettings().GPX_TRACK_INDEX.resetToDefault();
 		selectTrackToFollow(gpxFile, false);
 		GPXRouteParamsBuilder paramsBuilder = app.getRoutingHelper().getCurrentGPXRoute();
 		if (paramsBuilder != null) {
@@ -591,12 +593,24 @@ public class FollowTrackFragment extends ContextMenuScrollFragment implements Ca
 	@Override
 	public void onRouteSelected(@NonNull GpxFile gpxFile, int selectedRoute) {
 		app.getSettings().GPX_ROUTE_INDEX.set(selectedRoute);
+		app.getSettings().GPX_TRACK_INDEX.resetToDefault();
 		selectTrackToFollow(gpxFile, false);
 		GPXRouteParamsBuilder paramsBuilder = app.getRoutingHelper().getCurrentGPXRoute();
 		if (paramsBuilder != null) {
 			paramsBuilder.setSelectedRoute(selectedRoute);
 			app.getRoutingHelper().onSettingsChanged(true);
 		}
+		updateSelectionMode(false);
+	}
+
+	@Override
+	public void onTrackSelected(@NonNull GpxFile gpxFile, int selectedTrack) {
+		OsmandSettings settings = app.getSettings();
+		settings.GPX_TRACK_INDEX.set(selectedTrack);
+		settings.GPX_SEGMENT_INDEX.resetToDefault();
+		settings.GPX_ROUTE_INDEX.resetToDefault();
+		selectTrackToFollow(gpxFile, false);
+		app.getRoutingHelper().onSettingsChanged(true);
 		updateSelectionMode(false);
 	}
 

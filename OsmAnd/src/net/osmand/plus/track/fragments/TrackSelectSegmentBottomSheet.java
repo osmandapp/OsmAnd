@@ -27,6 +27,7 @@ import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.TrackSelectSegmentAdapter;
 import net.osmand.plus.helpers.TrackSelectSegmentAdapter.RouteItem;
 import net.osmand.plus.helpers.TrackSelectSegmentAdapter.SegmentItem;
+import net.osmand.plus.helpers.TrackSelectSegmentAdapter.TrackItem;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.FontCache;
@@ -159,6 +160,8 @@ public class TrackSelectSegmentBottomSheet extends MenuBottomSheetDialogFragment
 				onSegmentSelectedListener.onSegmentSelect(gpxFile, item.index);
 			} else if (item instanceof RouteItem) {
 				onSegmentSelectedListener.onRouteSelected(gpxFile, item.index);
+			} else if (item instanceof TrackItem) {
+				onSegmentSelectedListener.onTrackSelected(gpxFile, item.index);
 			}
 		}
 	}
@@ -167,6 +170,8 @@ public class TrackSelectSegmentBottomSheet extends MenuBottomSheetDialogFragment
 		void onSegmentSelect(@NonNull GpxFile gpxFile, int selectedSegment);
 
 		void onRouteSelected(@NonNull GpxFile gpxFile, int selectedRoute);
+
+		void onTrackSelected(@NonNull GpxFile gpxFile, int selectedTrack);
 	}
 
 	public static boolean shouldShowForGpxFile(@NonNull GpxFile gpxFile) {

@@ -15,6 +15,7 @@ import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.TrackSelectSegmentAdapter;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
 import net.osmand.plus.track.data.GPXInfo;
+import net.osmand.plus.track.helpers.GpxDisplayHelper;
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
@@ -25,6 +26,7 @@ import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxHelper;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.primitives.Route;
+import net.osmand.shared.gpx.primitives.Track;
 import net.osmand.shared.gpx.primitives.TrkSegment;
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.shared.io.KFile;
@@ -87,7 +89,10 @@ public class TrackEditCard extends MapBaseCard {
 		if (routeParams != null) {
 			int selectedRoute = routeParams.getSelectedRoute();
 			int selectedSegment = routeParams.getSelectedSegment();
-			if (selectedSegment != -1 && gpxFile.getNonEmptySegmentsCount() > selectedSegment) {
+			Track track = routeParams.getTrackToFollow();
+			if (track != null) {
+				setupSecondRow(TrackSelectSegmentAdapter.getTrackTime(track), TrackSelectSegmentAdapter.getTrackDistance(track));
+			} else if (selectedSegment != -1 && gpxFile.getNonEmptySegmentsCount() > selectedSegment) {
 				List<TrkSegment> segments = gpxFile.getNonEmptyTrkSegments(false);
 				TrkSegment segment = segments.get(selectedSegment);
 				setupSecondRow(segment.getPoints());
@@ -113,14 +118,15 @@ public class TrackEditCard extends MapBaseCard {
 	}
 
 	private void setupSecondRow(@NonNull List<WptPt> points) {
+		setupSecondRow(TrackSelectSegmentAdapter.getSegmentTime(points), TrackSelectSegmentAdapter.getDistance(points));
+	}
+
+	private void setupSecondRow(long time, double distance) {
 		TextView timeView = view.findViewById(R.id.time);
 		ImageView timeIcon = view.findViewById(R.id.time_icon);
 		TextView distanceView = view.findViewById(R.id.distance);
 
-		long time = TrackSelectSegmentAdapter.getSegmentTime(points);
-		double distance = TrackSelectSegmentAdapter.getDistance(points);
-
-		boolean timeAvailable = time != 1;
+		boolean timeAvailable = time > 1;
 		if (timeAvailable) {
 			timeView.setText(Algorithms.formatDuration((int) (time / 1000), app.accessibilityEnabled()));
 		}
@@ -136,7 +142,10 @@ public class TrackEditCard extends MapBaseCard {
 		GpxFile gpxFile = paramsBuilder.getFile();
 		int selectedRoute = paramsBuilder.getSelectedRoute();
 		int selectedSegment = paramsBuilder.getSelectedSegment();
-		if (gpxFile.getNonEmptySegmentsCount() > 1 && selectedSegment != -1) {
+		Track track = paramsBuilder.getTrackToFollow();
+		if (track != null) {
+			return GpxDisplayHelper.getTrackName(gpxFile, track, app) + ", " + fileName;
+		} else if (gpxFile.getNonEmptySegmentsCount() > 1 && selectedSegment != -1) {
 			int totalCount = gpxFile.getNonEmptyTrkSegments(false).size();
 			return app.getString(R.string.of, selectedSegment + 1, totalCount) + ", " + fileName;
 		} else if (gpxFile.getRoutes().size() > 1 && selectedRoute != -1) {

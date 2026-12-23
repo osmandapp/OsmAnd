@@ -547,6 +547,15 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 	}
 
 	@Override
+	public void onTrackSelected(@NonNull GpxFile gpxFile, int selectedTrack) {
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity != null) {
+			mapActivity.getMapActions().startNavigationForTrack(gpxFile, selectedTrack, mapActivity);
+			dismiss();
+		}
+	}
+
+	@Override
 	public void onUpdatedIndexesList() {
 		if (menu != null) {
 			menu.onUpdatedIndexesList();
