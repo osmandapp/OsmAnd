@@ -36,7 +36,7 @@ import java.util.Set;
 public class AvoidRoadsHelper {
 
 	private static final float MAX_AVOID_ROUTE_SEARCH_RADIUS_DP = 32f;
-	// the avoided-road icons are drawn from this zoom
+	// close enough to see which road the icon stands on
 	private static final int SHOW_ON_MAP_MIN_ZOOM = 15;
 
 	private final OsmandApplication app;
@@ -370,14 +370,16 @@ public class AvoidRoadsHelper {
 		return app.getString(R.string.shared_string_road);
 	}
 
+	// the same names as in the road class chart of the route details, see routeInfo_roadClass in default.render.xml
 	@StringRes
 	private int getRoadTypeNameId(@Nullable String highway) {
 		if (highway == null) {
 			return R.string.shared_string_road;
 		}
 		return switch (highway) {
-			case "motorway", "motorway_link", "trunk", "trunk_link" -> R.string.rendering_attr_highway_class_motorway_name;
-			case "primary", "primary_link", "secondary", "secondary_link" -> R.string.rendering_attr_highway_class_state_road_name;
+			case "motorway", "motorway_link" -> R.string.rendering_attr_highway_class_motorway_name;
+			case "trunk", "trunk_link", "primary", "primary_link" -> R.string.rendering_attr_highway_class_state_road_name;
+			case "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified" -> R.string.rendering_attr_highway_class_road_name;
 			case "residential", "living_street" -> R.string.rendering_attr_highway_class_street_name;
 			case "service" -> R.string.rendering_attr_highway_class_service_name;
 			case "track" -> R.string.rendering_attr_highway_class_track_name;
