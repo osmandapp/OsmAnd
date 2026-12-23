@@ -125,16 +125,15 @@ public class AvoidRoadsHelper {
 	public void removeImpassableRoad(@NonNull LatLon latLon) {
 		AvoidRoadInfo roadInfo = getAvoidRoadInfo(latLon);
 		if (roadInfo != null) {
-			removeImpassableRoad(roadInfo);
-		} else {
-			settings.removeImpassableRoad(latLon);
+			removeImpassableRoadFromList(roadInfo);
+			removeFromRoutingConfigs(roadInfo.getId());
 		}
+		settings.removeImpassableRoad(latLon);
 	}
 
+	// by location: the road could get another name or id since the caller took it from the list
 	public void removeImpassableRoad(@NonNull AvoidRoadInfo roadInfo) {
-		removeImpassableRoadFromList(roadInfo);
-		removeFromRoutingConfigs(roadInfo.getId());
-		settings.removeImpassableRoad(roadInfo.getLatLon());
+		removeImpassableRoad(roadInfo.getLatLon());
 	}
 
 	public void showOnMap(@NonNull MapActivity activity, @NonNull AvoidRoadInfo roadInfo) {
