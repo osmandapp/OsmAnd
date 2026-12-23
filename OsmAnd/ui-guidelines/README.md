@@ -49,7 +49,7 @@ If a screen seems to need something the kit does not provide, stop and ask in th
 | `GroupHeaderView` | `ui_group_header.xml` | TODO | Title above a card; optional trailing icon button |
 | `SegmentedList` | — | TODO | A group of rows; picks each row's shape from its position |
 | `SettingRow` | `item_ui_setting_row.xml` | TODO | One row inside a `SegmentedList` |
-| `SliderListItem` (planned) | `item_ui_slider_list_item.xml` | [List item slider](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2502-8148) | A row with a title, a value and a slider, inside a `SegmentedList` |
+| `SliderListItem` | `item_ui_slider_list_item.xml` | [List item slider](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2502-8148) | A row with a title, a value and a slider, inside a `SegmentedList` |
 | `GroupFooterView` | `ui_group_footer.xml` | [Group footer](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2325-4534) | Explanation below the card it belongs to |
 | `MaterialButton` (native, no OsmAnd class) | — | [Button](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2349-6407) | Filled, Tonal, Outlined and Text actions |
 | `MaterialButtonToggleGroup` (native, no OsmAnd class) | — | [Connected button group](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2229-4243) | A single choice between 2–4 short options, e.g. TCP / UDP |
@@ -79,6 +79,7 @@ MainSwitchView
 Small top app bar at the top of every Material 3 screen. Include it with `<include layout="@layout/ui_material_app_bar" />`; there is no view class — the layout only configures the native `AppBarLayout` and `MaterialToolbar`.
 
 - Background is the screen background (`colorSurface`). It does not change colour on scroll (`liftOnScroll="false"`): in the light theme `colorSurfaceContainer` is white and would merge with the cards scrolling under it. Same behaviour as Android system Settings.
+- Don't set up the toolbar by hand. In a `BaseMaterialFragment`, `setupToolbar(…)` sets the title and the back button, `addToolbarAction(…)` adds an icon action, `addResetAction(…)` adds "Reset to default".
 - Only the small size is implemented. Medium and large app bars need design approval.
 
 Figma: [Top app bar](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=1958-4725)
@@ -124,15 +125,22 @@ Figma: [Screen description](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/
 
 Native Material 3 Expressive buttons in four types. Colours, pressed / focused / disabled states and corners come from the theme — a screen only picks the type.
 
-| Type | Use for |
-|---|---|
-| Filled | The main action of a screen or card. One per screen or card. |
-| Tonal | An important action that is not the main one, or the main action of a card when the screen already has a Filled button. |
-| Outlined | A secondary action next to a Filled or Tonal one (e.g. Cancel next to Save). |
-| Text | The lowest-emphasis action; dialog buttons. |
+| Type | In the layout | Use for |
+|---|---|---|
+| Filled | no `style` | The main action of a screen or card. One per screen or card. |
+| Tonal | `style="?attr/materialButtonTonalStyle"` | An important action that is not the main one, or the main action of a card when the screen already has a Filled button. |
+| Outlined | `style="?attr/materialButtonOutlinedStyle"` | A secondary action next to a Filled or Tonal one (e.g. Cancel next to Save). |
+| Text | `style="?attr/borderlessButtonStyle"` | The lowest-emphasis action; dialog buttons. |
 
 - Don't set `backgroundTint`, `textColor`, `cornerRadius` or a custom style on a button.
-- How to use each type on a screen: TODO — examples are added by the Buttons task.
+
+```xml
+<com.google.android.material.button.MaterialButton
+	style="?attr/materialButtonTonalStyle"
+	android:layout_width="wrap_content"
+	android:layout_height="wrap_content"
+	android:text="@string/ais_set_mmsi" />
+```
 
 Figma: [Button](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2349-6407)
 
@@ -148,20 +156,22 @@ Figma: [Connected button group](https://www.figma.com/design/lrvcZk05PlOpwYJyZTH
 
 ### SegmentedList / SettingRow
 
-`SegmentedList` assigns the row shape from the row's position in the group, so hiding a row keeps the group's corners correct. `SettingRow` binds one row.
+`SegmentedList.apply(container)` gives every visible row its shape and the gap between rows. Call it again after a row is shown or hidden; in a `RecyclerView` call `setPosition(row, index, count)` for each row instead. `SettingRow` binds one row.
+
+- Every direct child of the container is a `ListItemLayout` with a `ListItemCardView` inside: a kit row, or your own content in the same two views, as in `item_ui_slider_list_item.xml`. Any other view gets no background and no corners.
+- Clicks and focus belong to the `ListItemCardView`, not to the `ListItemLayout`.
+- A row that only shows information: `setRowClickable(false)`. Don't use `setRowEnabled(false)` for it: that means a setting that is not available now.
 
 ### SliderListItem
 
-Planned — replaces `ui_slider_card.xml`, which is a standalone card and can't be part of a group.
-
-A row of a `SegmentedList`: title, value on the right, slider below. It has no background of its own; `SegmentedList` gives it its shape, like any other row, so a slider can follow the switch it depends on in the same group.
+A row of a `SegmentedList`: title, value on the right, slider below. It gets its shape like any other row, so a slider can follow the switch it depends on in the same group.
 
 - Title is regular weight, the same as `SettingRow`.
 - The value is committed immediately. No Save button.
 - The screen supplies the value format and units; the component hardcodes neither. TalkBack reads the formatted value, never the handle index.
 - Stops (`tickVisible`) only for a discrete scale — a fixed set of values. A continuous scale has no stops.
 - A non-linear scale maps the handle to an index in a list of values. A stored value that is not on the scale falls back to the first stop and is saved.
-- Two handles (`Slider=Two` in Figma, native `RangeSlider`) are not implemented yet; they need design approval and code.
+- One handle is `setStops` for a list of values or `setContinuous` for a continuous scale; two handles (`Slider=Two` in Figma) are `setRange`.
 
 Figma: [List item slider](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--AND-?node-id=2502-8148)
 
@@ -197,7 +207,7 @@ Figma: [Dialog](https://www.figma.com/design/lrvcZk05PlOpwYJyZTHcPK/UI-Library--
 - Don't colour or restyle the buttons of a connected button group on a screen — the theme owns them.
 - Don't override a text field's colours, shape or icons on a screen — use the native styles.
 - Don't set a dialog's background, corners or button styles per dialog — the theme owns them.
-- Don't build an app bar by hand or override its colours on a screen — include `ui_material_app_bar`.
+- Don't build an app bar or set up its toolbar by hand, or override its colours on a screen — include `ui_material_app_bar` and use `BaseMaterialFragment`.
 - Don't build a custom header, footer or row when a component above fits. If none fits, add a new component here instead of a one-off layout.
 
 ## Adding a component
