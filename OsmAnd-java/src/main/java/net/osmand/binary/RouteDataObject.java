@@ -28,6 +28,7 @@ public class RouteDataObject {
 	public int[] pointsY;
 	public long[] restrictions;
 	public long[] restrictionsVia;
+	public String[] restrictionsCondition;
 	public int[][] pointTypes;
 	public String[][] pointNames;
 	public int[][] pointNameTypes;
@@ -66,6 +67,7 @@ public class RouteDataObject {
 		this.nameIds = copy.nameIds;
 		this.restrictions = copy.restrictions;
 		this.restrictionsVia = copy.restrictionsVia;
+		this.restrictionsCondition = copy.restrictionsCondition;
 		this.pointTypes = copy.pointTypes;
 		this.pointNames = copy.pointNames;
 		this.pointNameTypes = copy.pointNameTypes;
@@ -86,6 +88,7 @@ public class RouteDataObject {
 			boolean equals = true;
 			equals = equals && Arrays.equals(this.restrictions, thatObj.restrictions);
 			equals = equals && Arrays.equals(this.restrictionsVia, thatObj.restrictionsVia);
+			equals = equals && Arrays.equals(this.restrictionsCondition, thatObj.restrictionsCondition);
 
 			if (equals) {
 				if (this.types == null || thatObj.types == null) {
@@ -419,6 +422,7 @@ public class RouteDataObject {
 		if (restrictionsVia != null && k < restrictionsVia.length) {
 			ri.viaWay = restrictionsVia[k];
 		}
+		ri.condition = getRestrictionCondition(k);
 		return ri;
 	}
 
@@ -427,6 +431,13 @@ public class RouteDataObject {
 			return restrictionsVia[i];
 		}
 		return 0;
+	}
+
+	public String getRestrictionCondition(int i) {
+		if (restrictionsCondition != null && restrictionsCondition.length > i) {
+			return restrictionsCondition[i];
+		}
+		return null;
 	}
 
 	public long getRestrictionId(int i) {
@@ -992,6 +1003,7 @@ public class RouteDataObject {
 		public int type;
 		public long toWay;
 		public long viaWay;
+		public String condition;
 
 		public RestrictionInfo next; // optional to simulate linked list
 
@@ -1019,6 +1031,15 @@ public class RouteDataObject {
 		if (viaWay != 0) {
 			setRestrictionVia(k, viaWay);
 		}
+	}
+
+	public void setRestrictionCondition(int k, String condition) {
+		if (restrictionsCondition == null) {
+			restrictionsCondition = new String[restrictions.length];
+		} else if (restrictionsCondition.length <= k) {
+			restrictionsCondition = Arrays.copyOf(restrictionsCondition, restrictions.length);
+		}
+		restrictionsCondition[k] = condition;
 	}
 
 	public void setRestrictionVia(int k, long viaWay) {

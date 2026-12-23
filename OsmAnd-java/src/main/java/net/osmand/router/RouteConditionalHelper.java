@@ -2,11 +2,14 @@ package net.osmand.router;
 
 import net.osmand.binary.BinaryMapRouteReaderAdapter;
 import net.osmand.binary.RouteDataObject;
+import net.osmand.binary.RouteDataObject.RestrictionInfo;
 import net.osmand.util.OpeningHoursParser;
 import net.osmand.util.OpeningHoursParser.OpeningHours;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class RouteConditionalHelper {
@@ -131,19 +134,55 @@ public class RouteConditionalHelper {
 		if (openingHours == null || !isFerry(rdo)) {
 			return false;
 		}
-		OpeningHours hours;
-		if (parsedOpeningHours.containsKey(openingHours)) {
-			hours = parsedOpeningHours.get(openingHours);
-		} else {
-			hours = OpeningHoursParser.parseOpenedHours(openingHours);
-			parsedOpeningHours.put(openingHours, hours);
-		}
+		OpeningHours hours = parseOpeningHours(openingHours);
 		if (hours == null) {
 			return false;
 		}
 		Calendar calendar = Calendar.getInstance();
 		calendar.setTimeInMillis(conditionalTime);
 		return !hours.isOpenedForTime(calendar);
+	}
+
+	public void processConditionalRestrictions(RouteDataObject rdo, long conditionalTime) {
+		if (rdo.restrictionsCondition == null) {
+			return;
+		}
+		List<RestrictionInfo> active = new ArrayList<>();
+		for (int i = 0; i < rdo.getRestrictionLength(); i++) {
+			RestrictionInfo info = rdo.getRestrictionInfo(i);
+			if (info.condition == null || isConditionMet(info.condition, conditionalTime)) {
+				active.add(info);
+			}
+		}
+		rdo.restrictions = null;
+		rdo.restrictionsVia = null;
+		rdo.restrictionsCondition = null;
+		for (int i = 0; i < active.size(); i++) {
+			RestrictionInfo info = active.get(i);
+			rdo.setRestriction(i, info.toWay, info.type, info.viaWay);
+		}
+	}
+
+	private boolean isConditionMet(String condition, long conditionalTime) {
+		if (conditionalTime == 0) {
+			return false;
+		}
+		OpeningHours hours = parseOpeningHours(condition);
+		if (hours == null) {
+			return false;
+		}
+		Calendar calendar = Calendar.getInstance();
+		calendar.setTimeInMillis(conditionalTime);
+		return hours.isOpenedForTime(calendar);
+	}
+
+	private OpeningHours parseOpeningHours(String value) {
+		if (parsedOpeningHours.containsKey(value)) {
+			return parsedOpeningHours.get(value);
+		}
+		OpeningHours hours = OpeningHoursParser.parseOpenedHours(value);
+		parsedOpeningHours.put(value, hours);
+		return hours;
 	}
 
 	private boolean isFerry(RouteDataObject rdo) {

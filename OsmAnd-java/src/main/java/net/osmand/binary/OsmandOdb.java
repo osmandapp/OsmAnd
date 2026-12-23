@@ -65371,6 +65371,33 @@ public final class OsmandOdb {
      * <code>optional int32 via = 4;</code>
      */
     int getVia();
+
+    // optional string condition = 5;
+    /**
+     * <code>optional string condition = 5;</code>
+     *
+     * <pre>
+     * opening_hours syntax, restriction applies only when it is met
+     * </pre>
+     */
+    boolean hasCondition();
+    /**
+     * <code>optional string condition = 5;</code>
+     *
+     * <pre>
+     * opening_hours syntax, restriction applies only when it is met
+     * </pre>
+     */
+    java.lang.String getCondition();
+    /**
+     * <code>optional string condition = 5;</code>
+     *
+     * <pre>
+     * opening_hours syntax, restriction applies only when it is met
+     * </pre>
+     */
+    com.google.protobuf.ByteString
+        getConditionBytes();
   }
   /**
    * Protobuf type {@code OsmAnd.OBF.RestrictionData}
@@ -65441,6 +65468,11 @@ public final class OsmandOdb {
             case 32: {
               bitField0_ |= 0x00000008;
               via_ = input.readInt32();
+              break;
+            }
+            case 42: {
+              bitField0_ |= 0x00000010;
+              condition_ = input.readBytes();
               break;
             }
           }
@@ -65547,11 +65579,67 @@ public final class OsmandOdb {
       return via_;
     }
 
+    // optional string condition = 5;
+    public static final int CONDITION_FIELD_NUMBER = 5;
+    private java.lang.Object condition_;
+    /**
+     * <code>optional string condition = 5;</code>
+     *
+     * <pre>
+     * opening_hours syntax, restriction applies only when it is met
+     * </pre>
+     */
+    public boolean hasCondition() {
+      return ((bitField0_ & 0x00000010) == 0x00000010);
+    }
+    /**
+     * <code>optional string condition = 5;</code>
+     *
+     * <pre>
+     * opening_hours syntax, restriction applies only when it is met
+     * </pre>
+     */
+    public java.lang.String getCondition() {
+      java.lang.Object ref = condition_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        if (bs.isValidUtf8()) {
+          condition_ = s;
+        }
+        return s;
+      }
+    }
+    /**
+     * <code>optional string condition = 5;</code>
+     *
+     * <pre>
+     * opening_hours syntax, restriction applies only when it is met
+     * </pre>
+     */
+    public com.google.protobuf.ByteString
+        getConditionBytes() {
+      java.lang.Object ref = condition_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        condition_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
     private void initFields() {
       type_ = 0;
       from_ = 0;
       to_ = 0;
       via_ = 0;
+      condition_ = "";
     }
     private byte memoizedIsInitialized = -1;
     public final boolean isInitialized() {
@@ -65589,6 +65677,9 @@ public final class OsmandOdb {
       if (((bitField0_ & 0x00000008) == 0x00000008)) {
         output.writeInt32(4, via_);
       }
+      if (((bitField0_ & 0x00000010) == 0x00000010)) {
+        output.writeBytes(5, getConditionBytes());
+      }
       getUnknownFields().writeTo(output);
     }
 
@@ -65613,6 +65704,10 @@ public final class OsmandOdb {
       if (((bitField0_ & 0x00000008) == 0x00000008)) {
         size += com.google.protobuf.CodedOutputStream
           .computeInt32Size(4, via_);
+      }
+      if (((bitField0_ & 0x00000010) == 0x00000010)) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBytesSize(5, getConditionBytes());
       }
       size += getUnknownFields().getSerializedSize();
       memoizedSerializedSize = size;
@@ -65738,6 +65833,8 @@ public final class OsmandOdb {
         bitField0_ = (bitField0_ & ~0x00000004);
         via_ = 0;
         bitField0_ = (bitField0_ & ~0x00000008);
+        condition_ = "";
+        bitField0_ = (bitField0_ & ~0x00000010);
         return this;
       }
 
@@ -65782,6 +65879,10 @@ public final class OsmandOdb {
           to_bitField0_ |= 0x00000008;
         }
         result.via_ = via_;
+        if (((from_bitField0_ & 0x00000010) == 0x00000010)) {
+          to_bitField0_ |= 0x00000010;
+        }
+        result.condition_ = condition_;
         result.bitField0_ = to_bitField0_;
         onBuilt();
         return result;
@@ -65809,6 +65910,11 @@ public final class OsmandOdb {
         }
         if (other.hasVia()) {
           setVia(other.getVia());
+        }
+        if (other.hasCondition()) {
+          bitField0_ |= 0x00000010;
+          condition_ = other.condition_;
+          onChanged();
         }
         this.mergeUnknownFields(other.getUnknownFields());
         return this;
@@ -65977,6 +66083,104 @@ public final class OsmandOdb {
       public Builder clearVia() {
         bitField0_ = (bitField0_ & ~0x00000008);
         via_ = 0;
+        onChanged();
+        return this;
+      }
+
+      // optional string condition = 5;
+      private java.lang.Object condition_ = "";
+      /**
+       * <code>optional string condition = 5;</code>
+       *
+       * <pre>
+       * opening_hours syntax, restriction applies only when it is met
+       * </pre>
+       */
+      public boolean hasCondition() {
+        return ((bitField0_ & 0x00000010) == 0x00000010);
+      }
+      /**
+       * <code>optional string condition = 5;</code>
+       *
+       * <pre>
+       * opening_hours syntax, restriction applies only when it is met
+       * </pre>
+       */
+      public java.lang.String getCondition() {
+        java.lang.Object ref = condition_;
+        if (!(ref instanceof java.lang.String)) {
+          java.lang.String s = ((com.google.protobuf.ByteString) ref)
+              .toStringUtf8();
+          condition_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string condition = 5;</code>
+       *
+       * <pre>
+       * opening_hours syntax, restriction applies only when it is met
+       * </pre>
+       */
+      public com.google.protobuf.ByteString
+          getConditionBytes() {
+        java.lang.Object ref = condition_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          condition_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string condition = 5;</code>
+       *
+       * <pre>
+       * opening_hours syntax, restriction applies only when it is met
+       * </pre>
+       */
+      public Builder setCondition(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  bitField0_ |= 0x00000010;
+        condition_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string condition = 5;</code>
+       *
+       * <pre>
+       * opening_hours syntax, restriction applies only when it is met
+       * </pre>
+       */
+      public Builder clearCondition() {
+        bitField0_ = (bitField0_ & ~0x00000010);
+        condition_ = getDefaultInstance().getCondition();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string condition = 5;</code>
+       *
+       * <pre>
+       * opening_hours syntax, restriction applies only when it is met
+       * </pre>
+       */
+      public Builder setConditionBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  bitField0_ |= 0x00000010;
+        condition_ = value;
         onChanged();
         return this;
       }
@@ -81344,59 +81548,59 @@ public final class OsmandOdb {
       "\030\007 \001(\t\022\n\n\002id\030\010 \001(\004\022\026\n\016textCategories\030\016 \003" +
       "(\r\022\022\n\ntextValues\030\017 \003(\t\022\023\n\013precisionXY\030\020 " +
       "\001(\005\022\025\n\ttagGroups\030\021 \003(\rB\002\020\001\"\032\n\007IdTable\022\017\n" +
-      "\007routeId\030\001 \003(\022\"F\n\017RestrictionData\022\014\n\004typ" +
+      "\007routeId\030\001 \003(\022\"Y\n\017RestrictionData\022\014\n\004typ" +
       "e\030\001 \002(\005\022\014\n\004from\030\002 \002(\005\022\n\n\002to\030\003 \002(\005\022\013\n\003via" +
-      "\030\004 \001(\005\"x\n\tRouteData\022\016\n\006points\030\001 \002(\014\022\022\n\np" +
-      "ointTypes\030\004 \001(\014\022\022\n\npointNames\030\005 \001(\014\022\r\n\005t" +
-      "ypes\030\007 \002(\014\022\017\n\007routeId\030\014 \002(\005\022\023\n\013stringNam" +
-      "es\030\016 \001(\014\"\304\005\n\022OsmAndRoutingIndex\022\014\n\004name\030",
-      "\001 \002(\t\022?\n\005rules\030\002 \003(\01320.OsmAnd.OBF.OsmAnd" +
-      "RoutingIndex.RouteEncodingRule\022>\n\trootBo" +
-      "xes\030\003 \003(\0132+.OsmAnd.OBF.OsmAndRoutingInde" +
-      "x.RouteDataBox\022A\n\014basemapBoxes\030\004 \003(\0132+.O" +
-      "smAnd.OBF.OsmAndRoutingIndex.RouteDataBo" +
-      "x\022=\n\006blocks\030\005 \003(\0132-.OsmAnd.OBF.OsmAndRou" +
-      "tingIndex.RouteDataBlock\032;\n\021RouteEncodin" +
-      "gRule\022\013\n\003tag\030\003 \002(\t\022\r\n\005value\030\005 \002(\t\022\n\n\002id\030" +
-      "\007 \001(\r\032\231\001\n\014RouteDataBox\022\014\n\004left\030\001 \002(\021\022\r\n\005" +
-      "right\030\002 \002(\021\022\013\n\003top\030\003 \002(\021\022\016\n\006bottom\030\004 \002(\021",
-      "\022\023\n\013shiftToData\030\005 \001(\007\022:\n\005boxes\030\007 \003(\0132+.O" +
-      "smAnd.OBF.OsmAndRoutingIndex.RouteDataBo" +
-      "x\032\303\001\n\016RouteDataBlock\022$\n\007idTable\030\005 \001(\0132\023." +
-      "OsmAnd.OBF.IdTable\022*\n\013dataObjects\030\006 \003(\0132" +
-      "\025.OsmAnd.OBF.RouteData\0221\n\014restrictions\030\007" +
-      " \003(\0132\033.OsmAnd.OBF.RestrictionData\022,\n\013str" +
-      "ingTable\030\010 \001(\0132\027.OsmAnd.OBF.StringTable\"" +
-      "\231\010\n\024OsmAndHHRoutingIndex\022\017\n\007edition\030\001 \002(" +
-      "\003\022\017\n\007profile\030\002 \002(\t\022\025\n\rprofileParams\030\003 \003(" +
-      "\t\022/\n\016tagValuesTable\030\004 \001(\0132\027.OsmAnd.OBF.S",
-      "tringTable\022E\n\npointBoxes\030\005 \002(\01321.OsmAnd." +
-      "OBF.OsmAndHHRoutingIndex.HHRoutePointsBo" +
-      "x\022L\n\rpointSegments\030\006 \003(\01325.OsmAnd.OBF.Os" +
-      "mAndHHRoutingIndex.HHRouteBlockSegments\032" +
-      "\324\001\n\020HHRoutePointsBox\022\014\n\004left\030\002 \002(\021\022\r\n\005ri" +
-      "ght\030\003 \002(\021\022\013\n\003top\030\004 \002(\021\022\016\n\006bottom\030\005 \002(\021\022@" +
-      "\n\005boxes\030\006 \003(\01321.OsmAnd.OBF.OsmAndHHRouti" +
-      "ngIndex.HHRoutePointsBox\022D\n\006points\030\007 \003(\013" +
-      "24.OsmAnd.OBF.OsmAndHHRoutingIndex.HHRou" +
-      "teNetworkPoint\032\366\001\n\023HHRouteNetworkPoint\022\n",
-      "\n\002id\030\001 \002(\005\022\n\n\002dx\030\002 \002(\021\022\n\n\002dy\030\003 \002(\021\022\020\n\010gl" +
-      "obalId\030\004 \002(\005\022\016\n\006roadId\030\005 \002(\003\022\031\n\021roadStar" +
-      "tEndIndex\030\006 \002(\005\022\021\n\tclusterId\030\007 \001(\005\022\023\n\013du" +
-      "alPointId\030\010 \001(\005\022\025\n\rdualClusterId\030\t \001(\005\022\022" +
-      "\n\nprofileIds\030\n \003(\005\022\022\n\npartialInd\030\013 \001(\005\022\027" +
-      "\n\013tagValueIds\030\014 \003(\005B\002\020\001\032\360\001\n\024HHRouteBlock" +
-      "Segments\022\024\n\014idRangeStart\030\001 \002(\005\022\025\n\ridRang" +
-      "eLength\030\002 \002(\005\022\021\n\tprofileId\030\003 \001(\005\022J\n\013inne" +
-      "rBlocks\030\006 \003(\01325.OsmAnd.OBF.OsmAndHHRouti" +
-      "ngIndex.HHRouteBlockSegments\022L\n\rpointSeg",
-      "ments\030\004 \003(\01325.OsmAnd.OBF.OsmAndHHRouting" +
-      "Index.HHRoutePointSegments\032?\n\024HHRoutePoi" +
-      "ntSegments\022\022\n\nsegmentsIn\030\002 \002(\014\022\023\n\013segmen" +
-      "tsOut\030\003 \002(\014\"T\n\013OsmAndOwner\022\014\n\004name\030\001 \002(\t" +
-      "\022\020\n\010resource\030\002 \001(\t\022\023\n\013description\030\003 \001(\t\022" +
-      "\020\n\010pluginid\030\004 \001(\tB\036\n\021net.osmand.binaryB\t" +
-      "OsmandOdb"
+      "\030\004 \001(\005\022\021\n\tcondition\030\005 \001(\t\"x\n\tRouteData\022\016" +
+      "\n\006points\030\001 \002(\014\022\022\n\npointTypes\030\004 \001(\014\022\022\n\npo" +
+      "intNames\030\005 \001(\014\022\r\n\005types\030\007 \002(\014\022\017\n\007routeId" +
+      "\030\014 \002(\005\022\023\n\013stringNames\030\016 \001(\014\"\304\005\n\022OsmAndRo",
+      "utingIndex\022\014\n\004name\030\001 \002(\t\022?\n\005rules\030\002 \003(\0132" +
+      "0.OsmAnd.OBF.OsmAndRoutingIndex.RouteEnc" +
+      "odingRule\022>\n\trootBoxes\030\003 \003(\0132+.OsmAnd.OB" +
+      "F.OsmAndRoutingIndex.RouteDataBox\022A\n\014bas" +
+      "emapBoxes\030\004 \003(\0132+.OsmAnd.OBF.OsmAndRouti" +
+      "ngIndex.RouteDataBox\022=\n\006blocks\030\005 \003(\0132-.O" +
+      "smAnd.OBF.OsmAndRoutingIndex.RouteDataBl" +
+      "ock\032;\n\021RouteEncodingRule\022\013\n\003tag\030\003 \002(\t\022\r\n" +
+      "\005value\030\005 \002(\t\022\n\n\002id\030\007 \001(\r\032\231\001\n\014RouteDataBo" +
+      "x\022\014\n\004left\030\001 \002(\021\022\r\n\005right\030\002 \002(\021\022\013\n\003top\030\003 ",
+      "\002(\021\022\016\n\006bottom\030\004 \002(\021\022\023\n\013shiftToData\030\005 \001(\007" +
+      "\022:\n\005boxes\030\007 \003(\0132+.OsmAnd.OBF.OsmAndRouti" +
+      "ngIndex.RouteDataBox\032\303\001\n\016RouteDataBlock\022" +
+      "$\n\007idTable\030\005 \001(\0132\023.OsmAnd.OBF.IdTable\022*\n" +
+      "\013dataObjects\030\006 \003(\0132\025.OsmAnd.OBF.RouteDat" +
+      "a\0221\n\014restrictions\030\007 \003(\0132\033.OsmAnd.OBF.Res" +
+      "trictionData\022,\n\013stringTable\030\010 \001(\0132\027.OsmA" +
+      "nd.OBF.StringTable\"\231\010\n\024OsmAndHHRoutingIn" +
+      "dex\022\017\n\007edition\030\001 \002(\003\022\017\n\007profile\030\002 \002(\t\022\025\n" +
+      "\rprofileParams\030\003 \003(\t\022/\n\016tagValuesTable\030\004",
+      " \001(\0132\027.OsmAnd.OBF.StringTable\022E\n\npointBo" +
+      "xes\030\005 \002(\01321.OsmAnd.OBF.OsmAndHHRoutingIn" +
+      "dex.HHRoutePointsBox\022L\n\rpointSegments\030\006 " +
+      "\003(\01325.OsmAnd.OBF.OsmAndHHRoutingIndex.HH" +
+      "RouteBlockSegments\032\324\001\n\020HHRoutePointsBox\022" +
+      "\014\n\004left\030\002 \002(\021\022\r\n\005right\030\003 \002(\021\022\013\n\003top\030\004 \002(" +
+      "\021\022\016\n\006bottom\030\005 \002(\021\022@\n\005boxes\030\006 \003(\01321.OsmAn" +
+      "d.OBF.OsmAndHHRoutingIndex.HHRoutePoints" +
+      "Box\022D\n\006points\030\007 \003(\01324.OsmAnd.OBF.OsmAndH" +
+      "HRoutingIndex.HHRouteNetworkPoint\032\366\001\n\023HH",
+      "RouteNetworkPoint\022\n\n\002id\030\001 \002(\005\022\n\n\002dx\030\002 \002(" +
+      "\021\022\n\n\002dy\030\003 \002(\021\022\020\n\010globalId\030\004 \002(\005\022\016\n\006roadI" +
+      "d\030\005 \002(\003\022\031\n\021roadStartEndIndex\030\006 \002(\005\022\021\n\tcl" +
+      "usterId\030\007 \001(\005\022\023\n\013dualPointId\030\010 \001(\005\022\025\n\rdu" +
+      "alClusterId\030\t \001(\005\022\022\n\nprofileIds\030\n \003(\005\022\022\n" +
+      "\npartialInd\030\013 \001(\005\022\027\n\013tagValueIds\030\014 \003(\005B\002" +
+      "\020\001\032\360\001\n\024HHRouteBlockSegments\022\024\n\014idRangeSt" +
+      "art\030\001 \002(\005\022\025\n\ridRangeLength\030\002 \002(\005\022\021\n\tprof" +
+      "ileId\030\003 \001(\005\022J\n\013innerBlocks\030\006 \003(\01325.OsmAn" +
+      "d.OBF.OsmAndHHRoutingIndex.HHRouteBlockS",
+      "egments\022L\n\rpointSegments\030\004 \003(\01325.OsmAnd." +
+      "OBF.OsmAndHHRoutingIndex.HHRoutePointSeg" +
+      "ments\032?\n\024HHRoutePointSegments\022\022\n\nsegment" +
+      "sIn\030\002 \002(\014\022\023\n\013segmentsOut\030\003 \002(\014\"T\n\013OsmAnd" +
+      "Owner\022\014\n\004name\030\001 \002(\t\022\020\n\010resource\030\002 \001(\t\022\023\n" +
+      "\013description\030\003 \001(\t\022\020\n\010pluginid\030\004 \001(\tB\036\n\021" +
+      "net.osmand.binaryB\tOsmandOdb"
     };
     com.google.protobuf.Descriptors.FileDescriptor.InternalDescriptorAssigner assigner =
       new com.google.protobuf.Descriptors.FileDescriptor.InternalDescriptorAssigner() {
@@ -81684,7 +81888,7 @@ public final class OsmandOdb {
           internal_static_OsmAnd_OBF_RestrictionData_fieldAccessorTable = new
             com.google.protobuf.GeneratedMessage.FieldAccessorTable(
               internal_static_OsmAnd_OBF_RestrictionData_descriptor,
-              new java.lang.String[] { "Type", "From", "To", "Via", });
+              new java.lang.String[] { "Type", "From", "To", "Via", "Condition", });
           internal_static_OsmAnd_OBF_RouteData_descriptor =
             getDescriptor().getMessageTypes().get(41);
           internal_static_OsmAnd_OBF_RouteData_fieldAccessorTable = new

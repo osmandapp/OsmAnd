@@ -310,6 +310,7 @@ public class RoutingContext {
 							if (config.ambiguousConditionalTags != null) {
 								conditionalHelper.resolveAmbiguousConditionalTags(ro, config.ambiguousConditionalTags);
 							}
+							conditionalHelper.processConditionalRestrictions(ro, config.routeCalculationTime);
 							boolean closed = false;
 							if (config.routeCalculationTime != 0) {
 								conditionalHelper.processConditionalTags(ro, config.routeCalculationTime);

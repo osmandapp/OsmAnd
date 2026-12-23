@@ -50,6 +50,9 @@ class RouteDataObject {
 	var restrictionsVia: LongArray? = null
 
 	@JvmField
+	var restrictionsCondition: Array<String?>? = null
+
+	@JvmField
 	var pointTypes: Array<IntArray?>? = null
 
 	@JvmField
@@ -98,6 +101,7 @@ class RouteDataObject {
 		this.nameIds = copy.nameIds
 		this.restrictions = copy.restrictions
 		this.restrictionsVia = copy.restrictionsVia
+		this.restrictionsCondition = copy.restrictionsCondition
 		this.pointTypes = copy.pointTypes
 		this.pointNames = copy.pointNames
 		this.pointNameTypes = copy.pointNameTypes
@@ -116,7 +120,8 @@ class RouteDataObject {
 			return false
 		}
 		var equals = restrictions.contentEquals(thatObj.restrictions) &&
-				restrictionsVia.contentEquals(thatObj.restrictionsVia)
+				restrictionsVia.contentEquals(thatObj.restrictionsVia) &&
+				restrictionsCondition.contentEquals(thatObj.restrictionsCondition)
 
 		val types = this.types
 		val thatTypes = thatObj.types
@@ -429,6 +434,7 @@ class RouteDataObject {
 		if (via != null && k < via.size) {
 			ri.viaWay = via[k]
 		}
+		ri.condition = getRestrictionCondition(k)
 		return ri
 	}
 
@@ -439,6 +445,8 @@ class RouteDataObject {
 		}
 		return 0
 	}
+
+	fun getRestrictionCondition(i: Int): String? = restrictionsCondition?.getOrNull(i)
 
 	fun getRestrictionId(i: Int): Long = restrictions!![i] shr RESTRICTION_SHIFT
 
@@ -919,6 +927,9 @@ class RouteDataObject {
 		@JvmField
 		var viaWay: Long = 0
 
+		@JvmField
+		var condition: String? = null
+
 		/** Optional, to simulate a linked list. */
 		@JvmField
 		var next: RestrictionInfo? = null
@@ -943,6 +954,17 @@ class RouteDataObject {
 		if (viaWay != 0L) {
 			setRestrictionVia(k, viaWay)
 		}
+	}
+
+	fun setRestrictionCondition(k: Int, condition: String) {
+		var conditions = restrictionsCondition
+		if (conditions == null) {
+			conditions = arrayOfNulls(restrictions!!.size)
+		} else if (conditions.size <= k) {
+			conditions = conditions.copyOf(restrictions!!.size)
+		}
+		conditions[k] = condition
+		restrictionsCondition = conditions
 	}
 
 	fun setRestrictionVia(k: Int, viaWay: Long) {

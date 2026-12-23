@@ -263,6 +263,7 @@ class BinaryMapRouteReaderAdapter internal constructor(private val map: BinaryMa
 									via = idTables[value.viaWay.toInt()]
 								}
 								fromr.setRestriction(k, idTables[value.toWay.toInt()], value.type, via)
+								value.condition?.let { fromr.setRestrictionCondition(k, it) }
 							}
 							value = value?.next
 						}
@@ -333,6 +334,7 @@ class BinaryMapRouteReaderAdapter internal constructor(private val map: BinaryMa
 							RestrictionData.TO_FIELD_NUMBER -> ri.toWay = codedIS.readInt32().toLong()
 							RestrictionData.TYPE_FIELD_NUMBER -> ri.type = codedIS.readInt32()
 							RestrictionData.VIA_FIELD_NUMBER -> ri.viaWay = codedIS.readInt32().toLong()
+							RestrictionData.CONDITION_FIELD_NUMBER -> ri.condition = codedIS.readString()
 							else -> skipUnknownField(ts)
 						}
 					}
@@ -568,6 +570,7 @@ class BinaryMapRouteReaderAdapter internal constructor(private val map: BinaryMa
 		const val FROM_FIELD_NUMBER = 2
 		const val TO_FIELD_NUMBER = 3
 		const val VIA_FIELD_NUMBER = 4
+		const val CONDITION_FIELD_NUMBER = 5
 	}
 
 	companion object {
