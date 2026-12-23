@@ -1144,7 +1144,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (view == null) {
 			return;
 		}
-		PointF ratio = mapViewTrackingUtilities.getMapDisplayPositionManager().getMapRatio();
+		MapDisplayPositionManager displayPositionManager = mapViewTrackingUtilities.getMapDisplayPositionManager();
+		PointF ratio = displayPositionManager.getMapRatio();
 		int cy = (int) (ratio.y * view.getHeight());
 		int cx = (int) (ratio.x * view.getWidth());
 		boolean updateMapRenderer = false;
@@ -1172,7 +1173,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				notifyViewportChanged();
 			}
 
-			if (mapRenderer != null) {
+			// Initialize an unset target here. SurfaceRenderer moves an existing car target with its GL viewport.
+			if (mapRenderer != null && (updateMapRenderer || !isCarView() || !displayPositionManager.hasCustomMapRatio())) {
 				mapRenderer.setMapTarget(new PointI(cx, cy), mapRenderer.getTarget());
 			}
 			setElevationAngle(elevationAngle);

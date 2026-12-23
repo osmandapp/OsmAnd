@@ -28,6 +28,7 @@ import net.osmand.core.android.MapRendererContext;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.core.android.MapRendererView.MapRendererViewListener;
 import net.osmand.core.jni.AreaI;
+import net.osmand.core.jni.PointI;
 import net.osmand.core.jni.ZoomLevel;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.AppInitEvents;
@@ -62,7 +63,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 	private final CarSurfaceView surfaceView;
 	private OsmandMapTileView mapView;
 	private final Handler handler;
-	private final AtomicReference<AreaI> pendingViewport = new AtomicReference<>();
+	private final AtomicReference<PointI> pendingMapCenter = new AtomicReference<>();
 
 	@Nullable
 	private AtlasMapRendererView offscreenMapRendererView;
@@ -104,13 +105,6 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 			int containerHeight = surfaceContainer.getHeight();
 
 			int centerX = visibleArea.centerX();
-			if (offscreenMapRendererView != null) {
-				// Center the 3D vanishing point on the visible map. Extend only the GL viewport
-				// to cover both edges of the surface, keeping the bitmap at the host's size.
-				int halfWidth = Math.max(centerX, containerWidth - centerX);
-				pendingViewport.set(new AreaI(0, centerX - halfWidth, containerHeight, centerX + halfWidth));
-			}
-
 			float ratioY = cachedRatioY;
 			float defaultRatioY = displayPositionManager.getNavigationMapPosition().getRatioY();
 			if (defaultRatioY != cachedDefaultRatioY || (float) containerHeight / visibleAreaHeight > VISIBLE_AREA_Y_MIN_DETECTION_SIZE) {
@@ -120,6 +114,10 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 				cachedDefaultRatioY = defaultRatioY;
 			}
 			displayPositionManager.setCustomMapRatio((float) centerX / containerWidth, ratioY);
+			if (offscreenMapRendererView != null) {
+				pendingMapCenter.set(new PointI(centerX, (int) (ratioY * containerHeight)));
+				offscreenMapRendererView.requestRender();
+			}
 			mapView.refreshMap();
 		}
 		renderFrame();
@@ -172,7 +170,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		public void onSurfaceDestroyed(@NonNull SurfaceContainer surfaceContainer) {
 			synchronized (SurfaceRenderer.this) {
 				Log.i(TAG, "Surface destroyed");
-				pendingViewport.set(null);
+				pendingMapCenter.set(null);
 				if (surface != null) {
 					surface.release();
 					surface = null;
@@ -258,10 +256,13 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	@Override
 	public void onUpdateFrame(MapRendererView mapRendererView) {
-		// Apply once after surface initialization, which resets the viewport in the core.
-		AreaI viewport = pendingViewport.get();
-		if (viewport != null && pendingViewport.compareAndSet(viewport, null)) {
-			mapRendererView.setViewport(viewport, false);
+		// Move the vanishing point and the map target together before the core prepares this frame.
+		PointI center = pendingMapCenter.getAndSet(null);
+		if (center != null) {
+			int x = center.getX();
+			int halfWidth = Math.max(x, mapRendererView.getWindowWidth() - x);
+			mapRendererView.setViewport(new AreaI(0, x - halfWidth, mapRendererView.getWindowHeight(), x + halfWidth), false);
+			mapRendererView.setMapTarget(center, mapRendererView.getTarget());
 		}
 	}
 
@@ -472,7 +473,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	public synchronized void stopOffscreenRenderer() {
 		Log.i(TAG, "stopOffscreenRenderer");
-		pendingViewport.set(null);
+		pendingMapCenter.set(null);
 		if (offscreenMapRendererView != null) {
 			if (mapView != null) {
 				mapView.removeElevationListener(this);
