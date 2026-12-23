@@ -5,6 +5,7 @@ import static net.osmand.util.Algorithms.capitalizeFirstLetter;
 
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -217,7 +218,11 @@ public class AvoidRoadsBottomSheetDialogFragment extends MenuBottomSheetDialogFr
 			AndroidUiHelper.updateVisibility(view.findViewById(R.id.waypoint_deviation), false);
 			showPlace(roadInfo, view.findViewById(R.id.waypoint_desc_text), distanceOrigin != null);
 
+			// the row layout keeps the keyboard focus out of its buttons, but only this one removes a road
+			((ViewGroup) view).setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
 			ImageButton removeButton = view.findViewById(R.id.info_close);
+			removeButton.setFocusable(true);
+			view.setNextFocusRightId(R.id.info_close);
 			removeButton.setImageDrawable(getContentIcon(R.drawable.ic_action_remove_dark));
 			removeButton.setOnClickListener(v -> {
 				removedImpassableRoads.add(roadInfo);
