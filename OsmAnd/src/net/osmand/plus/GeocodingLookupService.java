@@ -254,12 +254,12 @@ public class GeocodingLookupService {
 		return readers;
 	}
 
-	// the roads near the point, nearest first, passed to the callback on the lookup thread; null when a
-	// newer request of the same kind replaced this one
+	// Roads are delivered nearest first on the lookup thread. Only requests that opt into
+	// cancellation supersede each other. A superseded request receives null.
 	public void findRoads(@NonNull Location loc, @NonNull RoadsLookup kind, boolean cancelPreviousSearch,
 	                      @Nullable ApplicationMode appMode, @NonNull Consumer<List<GeocodingResult>> callback) {
 		AtomicInteger requestNumber = roadsRequests[kind.ordinal()];
-		int request = requestNumber.incrementAndGet();
+		int request = cancelPreviousSearch ? requestNumber.incrementAndGet() : 0;
 		lookupThread.submit(() -> {
 			if (cancelPreviousSearch && request != requestNumber.get()) {
 				callback.accept(null);
@@ -273,17 +273,17 @@ public class GeocodingLookupService {
 	@Nullable
 	private List<GeocodingResult> searchRoads(double lat, double lon, @NonNull RoadsLookup kind,
 	                                          @Nullable ApplicationMode appMode) {
-		List<BinaryMapReaderResource> checkReaders = checkReaders(lat, lon, usedReaders, kind.addressData);
-		if (appMode == null) {
-			appMode = app.getSettings().getApplicationMode();
-		}
-		if (ctx == null || ctxAppMode != appMode || checkReaders != usedReaders) {
-			initCtx(checkReaders, appMode);
-			if (ctx == null) {
-				return null;
-			}
-		}
 		try {
+			List<BinaryMapReaderResource> checkReaders = checkReaders(lat, lon, usedReaders, kind.addressData);
+			if (appMode == null) {
+				appMode = app.getSettings().getApplicationMode();
+			}
+			if (ctx == null || ctxAppMode != appMode || checkReaders != usedReaders) {
+				initCtx(checkReaders, appMode);
+				if (ctx == null) {
+					return null;
+				}
+			}
 			return new GeocodingUtilities().reverseGeocodingSearch(kind.addressData ? defCtx : ctx, lat, lon,
 					kind.allowEmptyNames);
 		} catch (Exception e) {
