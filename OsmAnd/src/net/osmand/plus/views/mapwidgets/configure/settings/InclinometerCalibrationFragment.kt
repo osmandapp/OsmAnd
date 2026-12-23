@@ -29,6 +29,7 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 
 	companion object {
 		val TAG: String = InclinometerCalibrationFragment::class.java.simpleName
+		const val CALIBRATION_CHANGED_KEY = "inclinometer_calibration_changed"
 
 		@JvmStatic
 		fun showInstance(manager: FragmentManager) {
@@ -87,12 +88,12 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 			} else {
 				app.showShortToastMessage(R.string.inclinometer_sensor_unavailable)
 			}
-			updateStatus()
+			onCalibrationChanged()
 		}
 		resetButton = view.findViewById(R.id.reset_calibration_button)
 		resetButton.setOnClickListener {
 			sensor.resetCalibration()
-			updateStatus()
+			onCalibrationChanged()
 		}
 		updateStatus()
 		updateValues()
@@ -139,6 +140,11 @@ class InclinometerCalibrationFragment : BaseFullScreenFragment(), InclinometerLi
 		val value = formatOffset(abs(degrees))
 		val arrow = InclinometerWidget.getDirectionArrow(widgetType, degrees)
 		return if (arrow != null) "$value $arrow" else value
+	}
+
+	private fun onCalibrationChanged() {
+		updateStatus()
+		parentFragmentManager.setFragmentResult(CALIBRATION_CHANGED_KEY, Bundle.EMPTY)
 	}
 
 	private fun updateStatus() {

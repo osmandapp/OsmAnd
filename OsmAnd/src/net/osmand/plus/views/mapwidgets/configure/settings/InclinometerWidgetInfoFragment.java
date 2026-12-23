@@ -92,6 +92,8 @@ public class InclinometerWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 		ImageView calibrationArrow = view.findViewById(R.id.calibration_arrow);
 		calibrationArrow.setImageDrawable(AndroidUtils.getDrawableForDirection(app, calibrationArrow.getDrawable()));
 		updateCalibrationStatus();
+		requireActivity().getSupportFragmentManager().setFragmentResultListener(
+				InclinometerCalibrationFragment.CALIBRATION_CHANGED_KEY, this, (key, result) -> updateCalibrationStatus());
 	}
 
 	private void setupThresholdsSlider() {
