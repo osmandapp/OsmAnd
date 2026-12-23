@@ -2446,7 +2446,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		} else if (actionCode == MotionEvent.ACTION_UP && pinchZoomInertia.isTracking()) {
 			// Both fingers are up and the renderer has restored the original target pixel.
 			PinchZoomInertia.Glide glide = pinchZoomInertia.pendingGlide(event.getEventTime(), event.getX(), event.getY());
-			if (glide != null && multiTouchSupport != null) {
+			if (glide != null && multiTouchSupport != null && !settings.ACCESSIBILITY_PINCH_ZOOM_MAGNIFICATION.get()) {
 				animatedDraggingThread.startPinchZoom(glide, multiTouchSupport.getCenterPoint());
 			}
 			cancelPinchZoomInertia();
@@ -2467,6 +2467,12 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 	public void setPinchZoomMagnificationEnabled(boolean enabled) {
 		MapTileViewMultiTouchZoomListener.isPinchZoomMagnificationEnabled = enabled;
+		if (enabled) {
+			cancelPinchZoomInertia();
+			if (animatedDraggingThread.isAnimatingPinchZoom()) {
+				animatedDraggingThread.stopAnimating();
+			}
+		}
 	}
 
 	private class MapTileViewMultiTouchZoomListener implements MultiTouchZoomListener, DoubleTapZoomListener {
@@ -2675,6 +2681,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				deltaZoom = 0; // keep only rotating
 			} else {
 				startZooming = true;
+				// A quick pinch, including magnification, must not trigger a two-finger tap on release.
+				blockTwoFingersTap = true;
 			}
 			if (mapGestureAllowed(MapGestureType.TWO_POINTERS_ROTATION) && isAngleOverThreshold(Math.abs(relAngle), Math.abs(deltaZoom))) {
 				startRotating = true;
@@ -2721,10 +2729,6 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 						magnifying = false;
 						mapRenderer.setViewportScale(0.0, false);
 						mapRenderer.setViewportShift(0, 0, false);
-					}
-					// A quick pinch can end inside the two-finger tap timeout on either renderer.
-					if (startZooming) {
-						blockTwoFingersTap = true;
 					}
 					changeZoomPosition((float) deltaZoom, relAngle);
 					if (mapRenderer != null && startZooming && !isPinchZoomMagnificationEnabled
