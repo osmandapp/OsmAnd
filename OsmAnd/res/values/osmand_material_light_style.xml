@@ -3,8 +3,8 @@
 
 	<!-- Material 3 Expressive: the same colour system as Material 3 plus the component styles the
 	     Material 3 screens are designed with (connected button groups, sized sliders, expressive
-	     buttons and dialogs). The switch is the native M3 one; the legacy profile coloured switch
-	     (Widget.App.Material.Switch) has to be set explicitly. -->
+	     buttons and dialogs). The switch is the native M3 one with the colours of the UI Library
+	     (Widget.OsmAnd.Material3.Switch); a screen sets no style on a switch. -->
 	<style name="OsmandMaterialLightTheme" parent="Theme.Material3Expressive.Light">
 
 		<item name="colorSurface">@color/surface_light</item>
