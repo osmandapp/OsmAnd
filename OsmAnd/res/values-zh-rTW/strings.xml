@@ -615,7 +615,7 @@
     <string name="routing_attr_avoid_ferries_description">避開渡輪</string>
     <string name="routing_attr_avoid_motorway_name">避開高速公路</string>
     <string name="routing_attr_avoid_motorway_description">避開高速公路</string>
-    <string name="routing_attr_weight_name">車輛重量</string>
+    <string name="routing_attr_weight_name">車身重量</string>
     <string name="routing_attr_weight_description">指定車輛在道路上允許的最大重量限制。</string>
     <string name="route_descr_select_destination">設定目的地</string>
     <string name="shared_string_favorite">我的最愛</string>
@@ -968,7 +968,7 @@
     <string name="rendering_attr_hideHouseNumbers_name">門牌號碼</string>
     <string name="routing_attr_avoid_borders_description">避開跨越國界</string>
     <string name="routing_attr_height_name">高度</string>
-    <string name="routing_attr_height_description">指定被允許在道路上行駛的車輛高度。</string>
+    <string name="routing_attr_height_description">指定被允許在道路上行駛的車身高度。</string>
     <string name="shared_string_logoff">登出</string>
     <string name="rendering_value_disabled_name">已停用</string>
     <string name="rendering_value_walkingRoutesScopeOSMC_name">網路從屬</string>
@@ -1014,7 +1014,7 @@
     <string name="lang_eo">世界語</string>
     <string name="restart_is_required">需要重新啟動以套用變更。</string>
     <string name="rendering_attr_currentTrackColor_name">GPX 的顏色</string>
-    <string name="rendering_attr_currentTrackWidth_name">GPX 的寬度</string>
+    <string name="rendering_attr_currentTrackWidth_name">GPX 的線寬</string>
     <string name="rendering_value_red_name">紅</string>
     <string name="rendering_value_translucent_red_name">半透明的紅色</string>
     <string name="rendering_value_translucent_orange_name">半透明的橙色</string>
@@ -1158,7 +1158,7 @@
     <string name="osn_close_dialog_error">無法關閉註解。</string>
     <string name="shared_string_commit">提交</string>
     <string name="rendering_attr_currentTrackColor_description">GPX 的顏色</string>
-    <string name="rendering_attr_currentTrackWidth_description">GPX 的寬度</string>
+    <string name="rendering_attr_currentTrackWidth_description">GPX 的線寬</string>
     <string name="rendering_attr_roadStyle_description">道路樣式</string>
     <string name="poi_dialog_reopen">重新開啟</string>
     <string name="copied_to_clipboard">複製到剪貼簿</string>
@@ -2197,7 +2197,7 @@
     <string name="rendering_attr_piste_difficulty_undefined_name">未分級</string>
     <string name="routeInfo_piste_difficulty_name">滑雪難度</string>
     <string name="routing_attr_width_name">寬度</string>
-    <string name="routing_attr_width_description">在路徑當指定允許的車輛寬度限制。</string>
+    <string name="routing_attr_width_description">在路徑當指定允許的車身寬度限制。</string>
     <string name="avoid_in_routing_descr_">避開特定路徑與道路類型</string>
     <string name="app_mode_utv">並排車</string>
     <string name="rendering_attr_piste_difficulty_aerialway_name">空中纜車</string>
@@ -2513,7 +2513,7 @@
     <string name="shared_string_delete_all_q">刪除全部？</string>
     <string name="delete_all_actions_message_q">刪除 %d 快速動作？</string>
     <string name="screen_timeout">螢幕逾時</string>
-    <string name="width_limit_description">請提供你的車輛寬度，因為某些路徑的限制可能適用於超寬車輛。</string>
+    <string name="width_limit_description">請提供車身寬度，因為某些路徑的限制可能適用於超寬車輛。</string>
     <string name="height_limit_description">請提供你的車輛高度，因為某些路徑的限制可能適用於超高車輛。</string>
     <string name="weight_limit_description">請提供你的車輛重量，因為某些路徑的限制可能適用於重型車輛。</string>
     <string name="shared_string_tones">色調</string>
@@ -2523,10 +2523,10 @@
     <string name="turn_screen_on_power_button_disabled">已停用。需要「喚醒後逾時」中啟用「保持螢幕開啟」。</string>
     <string name="add_online_source">新增線上地圖</string>
     <string name="clear_tiles_warning">套用這些變更將會清除這個圖磚來源的快取資料</string>
-    <string name="vessel_height_warning_link">設定船艦高度</string>
-    <string name="vessel_height_warning">設定船艦高度以避免矮橋。如果橋是可動式的，則會使用開啟時的高度。</string>
-    <string name="vessel_height_limit_description">設定船艦高度以避免矮橋。提醒：對於可升降橋樑，系統將參考其開啟狀態的淨空高度。</string>
-    <string name="vessel_width_limit_description">設定船隻寬度，避免通過狹窄橋樑</string>
+    <string name="vessel_height_warning_link">設定船身高度</string>
+    <string name="vessel_height_warning">設定船身高度以避免矮橋。如果橋是可動式的，則會使用開啟時的垂直間隙。</string>
+    <string name="vessel_height_limit_description">設定船身高度以避免矮橋。提醒：對於可升降橋樑，系統將參考其開啟狀態的垂直間隙。</string>
+    <string name="vessel_width_limit_description">設定船身寬度，避免通過狹窄橋樑</string>
     <string name="quick_action_showhide_mapillary_descr">在地圖上顯示或隱藏 Mapillary 圖層的開關。</string>
     <string name="uninstall_speed_cameras">解除安裝測速照相</string>
     <string name="shared_string_legal">法律</string>
@@ -2561,7 +2561,7 @@
     <string name="add_to_a_track">新增到軌跡</string>
     <string name="add_hidden_group_info">新增的地點可以在「%s」中找到。請取消選擇的群組，以便在地圖上顯示它們。</string>
     <string name="track_show_start_finish_icons">顯示開始與結束圖示</string>
-    <string name="select_track_width">選取寬度</string>
+    <string name="select_track_width">選取線寬</string>
     <string name="gpx_split_interval_descr">選擇要在軌跡上顯示的間隔，並標記距離或時間。</string>
     <string name="gpx_split_interval_none_descr">選取所需的分割選項：按時間或按距離。</string>
     <string name="shared_string_custom">自訂</string>
@@ -2854,7 +2854,7 @@
     <string name="recorded_description">錄製的聲音聽起來更好，但僅能播放預先錄製的片段，例如轉彎指示。無法讀出街道名稱或 POI 名稱。</string>
     <string name="use_system_language">使用系統語言</string>
     <string name="shared_string_itinerary">行程</string>
-    <string name="route_line_use_map_style_width">使用地圖樣式 (%1$s) 預設線粗。</string>
+    <string name="route_line_use_map_style_width">使用地圖樣式 (%1$s) 預設線條粗細。</string>
     <string name="route_line_use_map_style_color">使用地圖樣式 (%1$s) 預設色彩。</string>
     <string name="poi_routes">路徑</string>
     <string name="routing_attr_avoid_low_emission_zone_description">避開低排放區域</string>
@@ -3404,7 +3404,7 @@
     <string name="compass_always_visible">一律可見</string>
     <string name="compass_desc">顯示北邊的方向。</string>
     <string name="compass_click_desc">點兩下指南針按鈕切換地圖方向模式。</string>
-    <string name="rendering_attr_depthContourWidth_description">等深線寬度</string>
+    <string name="rendering_attr_depthContourWidth_description">等深線線條粗細</string>
     <string name="rendering_attr_showMtbScaleIMBATrails_name">顯示山地自行車 IMBA 路線</string>
     <string name="rendering_attr_showMtbScaleIMBATrails_description">顯示山地自行車專用路線。</string>
     <string name="average_speed_skip_stops_desc">低於 %1$s 的速度將被計算在內，並會影響平均速度。</string>
@@ -3556,7 +3556,7 @@
     <string name="shared_string_next_sunrise">下次日出</string>
     <string name="shared_string_sunset">日落</string>
     <string name="map_widget_group_sunrise_sunset_desc">這些小工具顯示有關下一次日出和日落的資訊。</string>
-    <string name="rendering_attr_depthContourWidth_name">線條寬度</string>
+    <string name="rendering_attr_depthContourWidth_name">線條粗細</string>
     <string name="storage_migration_fragment_close_descr">複製僅完成 %1$s%%。若您立刻停止，應用程式可能會無法正常運作。</string>
     <string name="quick_action_precipitation_layer">顯示或是隱藏地圖上降雨量的切換鍵。</string>
     <string name="quick_action_wind_layer">顯示或是隱藏地圖上風力圖層的切鍵鍵。</string>
@@ -4719,7 +4719,7 @@
     <string name="routing_attr_maxaxleload_name">最大軸重</string>
     <string name="centimeter">厘米</string>
     <string name="shared_string_centimeters">厘米</string>
-    <string name="bicycle_width_limit_description">提供您的自行車寬度，以避免狹窄的自行車道。</string>
+    <string name="bicycle_width_limit_description">提供您的自行車車身寬度，以避免狹窄的自行車道。</string>
     <string name="copy_link">複製連結</string>
     <string name="routing_attr_pt_limit_name">顯示 N 條最佳路線</string>
     <string name="routing_attr_pt_limit_description">指定要顯示的最佳路線數量</string>

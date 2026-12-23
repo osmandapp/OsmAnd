@@ -2048,7 +2048,7 @@
     <string name="routing_attr_length_name">長度</string>
     <string name="routing_attr_length_description">指定路線上允許的車輛長度。</string>
     <string name="quick_action_showhide_mapillary_descr">在地圖上顯示或隱藏 Mapillary 圖層的開關。</string>
-    <string name="vessel_width_limit_description">設定船隻闊度，以避免通過狹窄橋樑</string>
+    <string name="vessel_width_limit_description">設定船身闊度，以避免通過狹窄橋樑</string>
     <string name="vessel_height_limit_description">設定船隻高度，以避免撞上矮橋。請注意，如遇可升降橋樑，系統將採用其開啟狀態的高度。</string>
     <string name="vessel_height_warning">設定船隻高度，以免撞到矮橋。若遇可升降橋樑，系統將採用橋樑開啟時的高度。</string>
     <string name="vessel_height_warning_link">設定船艦高度</string>
@@ -2100,7 +2100,7 @@
     <string name="lenght_limit_description">提供您的車輛長度，某些路徑限制可能適用於較長的車輛。</string>
     <string name="weight_limit_description">輸入您車輛的實際重量，因為部分路線設有重型車輛的通行限制。</string>
     <string name="height_limit_description">輸入您車輛的實際高度，因為部分路線設有超高車輛的通行限制。</string>
-    <string name="width_limit_description">輸入您車輛的實際闊度，因為部分路線設有超闊車輛的通行限制。</string>
+    <string name="width_limit_description">輸入車身的實際闊度，因為部分路線設有超闊車輛的通行限制。</string>
     <string name="unsupported_type_error">不支援的類型</string>
     <string name="index_item_world_basemap_detailed">全球地圖總覽（詳細）</string>
     <string name="profiles_for_action_not_found">找不到任何這類的設定檔。</string>
@@ -3780,9 +3780,9 @@
     <string name="routing_attr_weight_name">車輛重量</string>
     <string name="routing_attr_weight_description">指定道路允許的車輛最大重量限制。</string>
     <string name="routing_attr_width_name">闊度</string>
-    <string name="routing_attr_width_description">在路線當指定允許的車輛闊度限制。</string>
+    <string name="routing_attr_width_description">在路線當指定允許的車身闊度限制。</string>
     <string name="routing_attr_height_name">高度</string>
-    <string name="routing_attr_height_description">指定道路准許的車輛最大高度限制。</string>
+    <string name="routing_attr_height_description">指定道路准許的車身最大高度限制。</string>
     <string name="android_19_location_disabled">從 Android 4.4 (KitKat) 開始，舊的儲存資料夾 (%s) 已被棄用。您是否要將所有 OsmAnd 檔案複製到新的儲存位置？ \n註一：您舊的檔案將維持不變（但可以手動刪除）。 \n註二：在新的儲存位置 OsmAnd 和 OsmAnd+ 之間將無法共用檔案。</string>
     <string name="copying_osmand_files">複製 OsmAnd 資料檔案…</string>
     <string name="calculate_osmand_route_gpx">離線的 OsmAnd 路線計算</string>
@@ -4676,4 +4676,5 @@
     <string name="backup_deleted_all_data">已刪除所有資料。</string>
     <string name="backup_deleting_all_data">正在刪除所有資料……</string>
     <string name="file_name_containes_illegal_char">檔案名稱不可包含：%1$s</string>
+    <string name="bicycle_width_limit_description">提供您的單車車身寬度，以避免狹窄的單車徑。</string>
 </resources>
