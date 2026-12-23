@@ -110,7 +110,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	private final OsmEditingPlugin plugin = PluginsHelper.requirePlugin(OsmEditingPlugin.class);
 	private OpenstreetmapUtil openstreetmapUtil;
 
-	private EditPoiData editPoiData;
+	private EditPoiController controller;
 	private ViewPager2 viewPager;
 	private ExtendedEditText poiTypeEditText;
 
@@ -129,7 +129,13 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		}
 
 		Entity entity = AndroidUtils.getSerializable(getArguments(), KEY_AMENITY_ENTITY, Entity.class);
-		editPoiData = new EditPoiData(entity, app);
+		controller = EditPoiController.obtain(app, entity, savedInstanceState);
+	}
+
+	@Override
+	public void onDestroy() {
+		controller.finishProcessIfNeeded(getActivity());
+		super.onDestroy();
 	}
 
 	@Override
@@ -137,12 +143,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 			@Nullable Bundle savedInstanceState) {
 		updateNightMode();
 		view = inflate(R.layout.fragment_edit_poi, container, false);
-		if (savedInstanceState != null) {
-			Map<String, String> map = (Map<String, String>) AndroidUtils.getSerializable(savedInstanceState, TAGS_LIST, LinkedHashMap.class);
-			if (!Algorithms.isEmpty(map)) {
-				editPoiData.updateTags(map);
-			}
-		}
+		EditPoiData editPoiData = getEditPoiData();
 
 		boolean isAddingPoi = getArguments().getBoolean(IS_ADDING_POI);
 
@@ -222,6 +223,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 
 		ExtendedEditText poiNameEditText = view.findViewById(R.id.poiNameEditText);
 		AndroidUtils.setTextHorizontalGravity(poiNameEditText, Gravity.START);
+		poiNameEditText.setText(editPoiData.getTag(OSMTagKey.NAME.getValue()));
 		poiNameEditText.addTextChangedListener(new SimpleTextWatcher() {
 			@Override
 			public void afterTextChanged(Editable s) {
@@ -235,7 +237,6 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 				}
 			}
 		});
-		poiNameEditText.setText(editPoiData.getTag(OSMTagKey.NAME.getValue()));
 		poiNameEditText.requestFocus();
 		AndroidUtils.showSoftKeyboard(getActivity(), poiNameEditText);
 		poiTypeTextInputLayout = view.findViewById(R.id.poiTypeTextInputLayout);
@@ -245,8 +246,8 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		poiTypeEditText.addTextChangedListener(new SimpleTextWatcher() {
 			@Override
 			public void afterTextChanged(Editable s) {
-				if (!getEditPoiData().isInEdit()) {
-					getEditPoiData().updateTypeTag(s.toString(), true);
+				if (!editPoiData.isInEdit() && !TextUtils.equals(editPoiData.getPoiTypeString(), s)) {
+					editPoiData.updateTypeTag(s.toString(), true);
 					if (!app.isApplicationInitializing()) {
 						PoiCategory category = editPoiData.getPoiCategory();
 						if (category != null) {
@@ -289,7 +290,6 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		if (editPoiData.hasEmptyValue()) {
 			viewPager.setCurrentItem(ADVANCED_TAB);
 		}
-		editPoiData.setupInitPoint();
 
 		AppBarLayout appBarLayout = view.findViewById(R.id.app_bar);
 		appBarLayout.addOnOffsetChangedListener((layout, verticalOffset) -> {
@@ -336,7 +336,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 
 	@Override
 	public void onSaveInstanceState(@NonNull Bundle outState) {
-		outState.putSerializable(TAGS_LIST, (Serializable) new LinkedHashMap<>(editPoiData.getTagValues()));
+		controller.saveState(outState);
 		super.onSaveInstanceState(outState);
 	}
 
@@ -354,6 +354,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 
 	public void trySave() {
 		applyPendingInput();
+		EditPoiData editPoiData = getEditPoiData();
 		String tagWithExceedingValue = isTextLengthInRange();
 		boolean poiTypeChanged = editPoiData.isPoiTypeChanged()
 				&& !Algorithms.stringsEqual(editPoiData.getPoiTypeString(), editPoiData.getTag(POI_TYPE_TAG));
@@ -380,7 +381,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	private String isTextLengthInRange() {
-		for (Entry<String, String> s : editPoiData.getTagValues().entrySet()) {
+		for (Entry<String, String> s : getEditPoiData().getTagValues().entrySet()) {
 			if (!Algorithms.isEmpty(s.getValue()) && s.getValue().length() > AMENITY_TEXT_LENGTH) {
 				return s.getKey();
 			}
@@ -411,6 +412,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	public void save() {
+		EditPoiData editPoiData = getEditPoiData();
 		Entity original = editPoiData.getEntity();
 		boolean offlineEdit = openstreetmapUtil instanceof OpenstreetmapLocalUtil;
 		Entity entity;
@@ -494,7 +496,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 
 	private void dismissCheckForChanges() {
 		applyPendingInput();
-		if (editPoiData.hasChanges()) {
+		if (getEditPoiData().hasChanges()) {
 			FragmentManager fragmentManager = getFragmentManager();
 			if (fragmentManager != null) {
 				AreYouSureBottomSheetDialogFragment.showInstance(fragmentManager, this);
@@ -505,7 +507,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	public EditPoiData getEditPoiData() {
-		return editPoiData;
+		return controller.getData();
 	}
 
 	public void setSubCategory(String subCategory) {
@@ -531,12 +533,14 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	public void setPoiCategory(PoiCategory type) {
+		EditPoiData editPoiData = getEditPoiData();
 		editPoiData.updateType(type);
 		poiTypeEditText.setText(editPoiData.getPoiTypeString());
 		setAdapterForPoiTypeEditText();
 	}
 
 	private void setAdapterForPoiTypeEditText() {
+		EditPoiData editPoiData = getEditPoiData();
 		Map<String, PoiType> subCategories = new LinkedHashMap<>();
 		PoiCategory ct = editPoiData.getPoiCategory();
 		if (ct != null) {
