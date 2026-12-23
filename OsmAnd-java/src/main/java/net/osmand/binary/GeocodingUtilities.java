@@ -3,6 +3,7 @@ package net.osmand.binary;
 import net.osmand.CollatorStringMatcher.StringMatcherMode;
 import net.osmand.PlatformUtil;
 import net.osmand.ResultMatcher;
+import net.osmand.binary.BinaryMapAddressReaderAdapter.CityBlocks;
 import net.osmand.binary.BinaryMapIndexReader.SearchRequest;
 import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteRegion;
 import net.osmand.data.Building;
@@ -53,6 +54,7 @@ public class GeocodingUtilities {
 
 	public static final float THRESHOLD_MULTIPLIER_SKIP_BUILDINGS_AFTER = 1.5f;
 	public static final float DISTANCE_BUILDING_PROXIMITY = 100;
+	public static final int DISTANCE_STREET_FROM_BUILDING = 5000;
 	
 	public static int GEOCODING_POI_MEMORY = 512; 
 
@@ -534,6 +536,52 @@ public class GeocodingUtilities {
 		return true;
 	}
 
+	private List<GeocodingResult> findBuildingsAround(GeocodingResult road, BinaryMapIndexReader reader,
+			StreetsCache cache, ResultMatcher<GeocodingResult> cancel) throws IOException {
+		LatLon point = road.searchPoint;
+		int x31 = MapUtils.get31TileNumberX(point.getLongitude());
+		int y31 = MapUtils.get31TileNumberY(point.getLatitude());
+		List<City> cities = new ArrayList<>();
+		SearchRequest<City> cityRequest = BinaryMapIndexReader.buildAddressRequest(new ResultMatcher<City>() {
+			@Override
+			public boolean publish(City city) {
+				int[] bbox = city.getBbox31();
+				if (bbox == null ? MapUtils.getDistance(city.getLocation(), point) < DISTANCE_STREET_FROM_BUILDING
+						: x31 >= bbox[0] && x31 <= bbox[2] && y31 >= bbox[1] && y31 <= bbox[3]) {
+					cities.add(city);
+				}
+				return false;
+			}
+
+			@Override
+			public boolean isCancelled() {
+				return cancel != null && cancel.isCancelled();
+			}
+		});
+		reader.getCities(cityRequest, CityBlocks.CITY_TOWN_TYPE, null, null);
+		reader.getCities(cityRequest, CityBlocks.VILLAGES_TYPE, null, null);
+		List<Street> streets = new ArrayList<>();
+		for (City city : cities) {
+			if (cancel != null && cancel.isCancelled()) {
+				break;
+			}
+			streets.addAll(reader.searchStreetsByBuilding(city, point, DISTANCE_STREET_FROM_BUILDING,
+					(int) DISTANCE_BUILDING_PROXIMITY));
+		}
+		List<GeocodingResult> buildings = new ArrayList<>();
+		for (Street street : streets) {
+			if (cancel != null && cancel.isCancelled()) {
+				break;
+			}
+			GeocodingResult result = new GeocodingResult(road);
+			result.street = street;
+			result.streetName = street.getName();
+			result.city = street.getCity();
+			buildings.addAll(loadStreetBuildings(road, reader, result, cache));
+		}
+		return buildings;
+	}
+
 	public static RoutingContext buildDefaultContextForPOI(BinaryMapIndexReader index) throws FileNotFoundException, IOException {
 		BinaryMapIndexReader geocoding = new BinaryMapIndexReader(new RandomAccessFile(index.getFile(), "r"), index);
 		RoutingMemoryLimits memoryLimit = new RoutingMemoryLimits(GEOCODING_POI_MEMORY, GEOCODING_POI_MEMORY);
@@ -551,9 +599,25 @@ public class GeocodingUtilities {
 	// nearest first; stops early when the matcher is cancelled
 	public List<GeocodingResult> findAddresses(List<BinaryMapIndexReader> list, List<GeocodingResult> res,
 			ResultMatcher<GeocodingResult> cancel) throws IOException {
+		return findAddresses(list, res, res.isEmpty() ? null : res.get(0).searchPoint, cancel);
+	}
+
+	public List<GeocodingResult> findAddresses(List<BinaryMapIndexReader> list, List<GeocodingResult> res, LatLon point,
+			ResultMatcher<GeocodingResult> cancel) throws IOException {
 		List<GeocodingResult> complete = new ArrayList<GeocodingUtilities.GeocodingResult>();
 		double minBuildingDistance = 0;
 		StreetsCache cache = new StreetsCache();
+		if (point != null) {
+			GeocodingResult nearest = res.isEmpty() ? new GeocodingResult() : res.get(0);
+			nearest.searchPoint = point;
+			for (BinaryMapIndexReader reader : list) {
+				complete.addAll(findBuildingsAround(nearest, reader, cache, cancel));
+			}
+			if (!complete.isEmpty()) {
+				minBuildingDistance = Collections.min(complete, DISTANCE_COMPARATOR).getDistance();
+				res = Collections.emptyList();
+			}
+		}
 		for (GeocodingResult r : res) {
 			if (cancel != null && cancel.isCancelled()) {
 				break;

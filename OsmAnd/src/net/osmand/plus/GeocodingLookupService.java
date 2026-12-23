@@ -226,7 +226,7 @@ public class GeocodingLookupService {
 		}
 		List<GeocodingResult> addresses;
 		try {
-			addresses = new GeocodingUtilities().findAddresses(readers, roads, cancel);
+			addresses = new GeocodingUtilities().findAddresses(readers, roads, latLon, cancel);
 		} catch (IOException | RuntimeException e) {
 			LOG.error("Exception happened during reverse geocoding", e);
 			return null;

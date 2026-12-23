@@ -845,6 +845,28 @@ public class BinaryMapIndexReader {
 		throw new IllegalArgumentException("Illegal offset " + offset); //$NON-NLS-1$
 	}
 
+	public List<Street> searchStreetsByBuilding(City c, LatLon point, int streetRadius, int buildingRadius) throws IOException {
+		AddressRegion reg = checkAddressIndex(c.getFileOffset());
+		TLongArrayList offsets = new TLongArrayList();
+		codedIS.seek(c.getFileOffset());
+		long old = codedIS.pushLimitLong((long) codedIS.readRawVarint32());
+		addressAdapter.readStreetOffsetsByBuilding(c, point, streetRadius, buildingRadius, offsets);
+		codedIS.popLimit(old);
+		int x24 = MapUtils.get31TileNumberX(c.getLocation().getLongitude()) >> 7;
+		int y24 = MapUtils.get31TileNumberY(c.getLocation().getLatitude()) >> 7;
+		List<Street> streets = new ArrayList<>();
+		for (int i = 0; i < offsets.size(); i++) {
+			Street s = new Street(c);
+			s.setFileOffset(offsets.get(i));
+			codedIS.seek(offsets.get(i));
+			old = codedIS.pushLimitLong((long) codedIS.readRawVarint32());
+			addressAdapter.readStreet(s, null, false, x24, y24, null, reg.attributeTagsTable);
+			codedIS.popLimit(old);
+			streets.add(s);
+		}
+		return streets;
+	}
+
 	public void preloadBuildings(Street s, SearchRequest<Building> resultMatcher, SearchStat searchStat) throws IOException {
 		AddressRegion reg = checkAddressIndex(s.getFileOffset());
 		long statReq = 0;

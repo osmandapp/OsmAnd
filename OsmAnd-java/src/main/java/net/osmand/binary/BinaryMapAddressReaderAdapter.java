@@ -441,6 +441,106 @@ public class BinaryMapAddressReaderAdapter {
 		}
 	}
 
+	protected void readStreetOffsetsByBuilding(City city, LatLon point, int streetRadius, int buildingRadius,
+			TLongArrayList offsets) throws IOException {
+		int city24X = MapUtils.get31TileNumberX(city.getLocation().getLongitude()) >> 7;
+		int city24Y = MapUtils.get31TileNumberY(city.getLocation().getLatitude()) >> 7;
+		int x = MapUtils.get31TileNumberX(point.getLongitude()) >> 7;
+		int y = MapUtils.get31TileNumberY(point.getLatitude()) >> 7;
+		double tileSize = MapUtils.getTileDistanceWidth(point.getLatitude(), 24);
+		int streetTiles = (int) Math.ceil(streetRadius / tileSize) + 1;
+		int buildingTiles = (int) Math.ceil(buildingRadius / tileSize) + 1;
+		while (true) {
+			int t = codedIS.readTag();
+			int tag = WireFormat.getTagFieldNumber(t);
+			if (tag == 0) {
+				return;
+			} else if (tag == OsmandOdb.CityBlockIndex.STREETS_FIELD_NUMBER) {
+				long offset = codedIS.getTotalBytesRead();
+				long oldLimit = codedIS.pushLimitLong((long) codedIS.readRawVarint32());
+				if (hasBuildingAround(x - city24X, y - city24Y, streetTiles, buildingTiles)) {
+					offsets.add(offset);
+				}
+				codedIS.skipRawBytes(codedIS.getBytesUntilLimit());
+				codedIS.popLimit(oldLimit);
+			} else {
+				skipUnknownField(t);
+			}
+		}
+	}
+
+	private boolean hasBuildingAround(int x, int y, int streetTiles, int buildingTiles) throws IOException {
+		int sx = 0;
+		int sy = 0;
+		while (true) {
+			int t = codedIS.readTag();
+			switch (WireFormat.getTagFieldNumber(t)) {
+			case 0:
+				return false;
+			case OsmandOdb.StreetIndex.X_FIELD_NUMBER:
+				sx = codedIS.readSInt32();
+				if (Math.abs(sx - x) > streetTiles) {
+					return false;
+				}
+				break;
+			case OsmandOdb.StreetIndex.Y_FIELD_NUMBER:
+				sy = codedIS.readSInt32();
+				if (Math.abs(sy - y) > streetTiles) {
+					return false;
+				}
+				break;
+			case OsmandOdb.StreetIndex.BUILDINGS_FIELD_NUMBER:
+				long oldLimit = codedIS.pushLimitLong((long) codedIS.readRawVarint32());
+				boolean around = isBuildingAround(x - sx, y - sy, buildingTiles);
+				codedIS.popLimit(oldLimit);
+				if (around) {
+					return true;
+				}
+				break;
+			default:
+				skipUnknownField(t);
+				break;
+			}
+		}
+	}
+
+	private boolean isBuildingAround(int x, int y, int tiles) throws IOException {
+		int bx = 0;
+		int by = 0;
+		int bx2 = 0;
+		int by2 = 0;
+		boolean interpolated = false;
+		while (true) {
+			int t = codedIS.readTag();
+			switch (WireFormat.getTagFieldNumber(t)) {
+			case 0:
+				if (!interpolated) {
+					bx2 = bx;
+					by2 = by;
+				}
+				return x >= Math.min(bx, bx2) - tiles && x <= Math.max(bx, bx2) + tiles
+						&& y >= Math.min(by, by2) - tiles && y <= Math.max(by, by2) + tiles;
+			case OsmandOdb.BuildingIndex.X_FIELD_NUMBER:
+				bx = codedIS.readSInt32();
+				break;
+			case OsmandOdb.BuildingIndex.Y_FIELD_NUMBER:
+				by = codedIS.readSInt32();
+				break;
+			case OsmandOdb.BuildingIndex.X2_FIELD_NUMBER:
+				bx2 = codedIS.readSInt32();
+				interpolated = true;
+				break;
+			case OsmandOdb.BuildingIndex.Y2_FIELD_NUMBER:
+				by2 = codedIS.readSInt32();
+				interpolated = true;
+				break;
+			default:
+				skipUnknownField(t);
+				break;
+			}
+		}
+	}
+
 	protected Street readStreet(Street s, SearchRequest<Building> buildingsMatcher,
 			boolean loadBuildingsAndIntersected, int city24X, int city24Y, String postcodeFilter,
 			List<String> additionalTagsTable) throws IOException {
