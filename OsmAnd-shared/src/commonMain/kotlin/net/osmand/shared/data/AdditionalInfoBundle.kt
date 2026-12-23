@@ -77,36 +77,60 @@ class AdditionalInfoBundle(
 	): MutableList<AmenityTagEntry> {
 		val category = getCategory()
 		val collectedPoiTypes = LinkedHashMap<String, MutableList<PoiType>>()
-		val entries = collectPlainRows(allowNoteTag, preferredLangs, category, collectedPoiTypes, genericRowKeys)
+		val socketGroup = SocketTagGroup(poiTypes)
+		val entries = collectPlainRows(allowNoteTag, preferredLangs, category, collectedPoiTypes,
+			socketGroup, genericRowKeys)
 		entries.addAll(collectCollapsableGroups(category))
 		entries.addAll(collectPoiTypeGroups(category, collectedPoiTypes))
+		collectSocketGroup(category, socketGroup.getItems())?.let { entries.add(it) }
 		return entries
 	}
 
 	private fun collectPlainRows(
 		allowNoteTag: Boolean, preferredLangs: List<String>?, category: PoiCategory?,
-		collectedPoiTypes: MutableMap<String, MutableList<PoiType>>, genericRowKeys: Set<String>
+		collectedPoiTypes: MutableMap<String, MutableList<PoiType>>,
+		socketGroup: SocketTagGroup, genericRowKeys: Set<String>
 	): MutableList<AmenityTagEntry> {
 		val showDefaultTags = isDefaultForCategory()
 		val entries = ArrayList<AmenityTagEntry>()
 		var cuisineEntry: AmenityTagEntry? = null
 
 		for ((key, value) in getFilteredLocalizedInfo()) {
-			if (isKeyToSkip(key) || !shouldDisplayKey(key)) {
+			if (isHiddenInfoKey(key) || !shouldDisplayKey(key)) {
 				continue
 			}
 			if (!allowNoteTag && NOTE == key && value is String) {
 				continue
 			}
+			if (Amenity.XMAS_DAY_DATE == key && getFilteredInfo().containsKey(Amenity.XMAS_OPENING_HOURS)) {
+				continue
+			}
 			val strValue = value as? String
+			val isStoredKey = key in genericRowKeys
+			val matchesReservedKey = RESERVED_POI_KEYS.any { it in key }
+			if (matchesReservedKey && (!isStoredKey || !hasCustomNamespace(key))) {
+				continue
+			}
 
 			val resolvedType = resolvePoiType(category, key, strValue)
 			val additionalType = resolvedType.additionalType
 			val categoryType = resolvedType.categoryType
+			val hasPoiType = additionalType != null || categoryType != null
+			if (matchesReservedKey && hasPoiType) {
+				continue
+			}
+			val useGenericFallback = !hasPoiType && isStoredKey
+			val isDescription = !matchesReservedKey && key.contains(Amenity.DESCRIPTION)
+			if (isDescription && MapPoiTypes.ROUTE_ARTICLE == get(SUBTYPE)) {
+				continue
+			}
+			if (socketGroup.add(additionalType, strValue)) {
+				continue
+			}
 			if (isFilterOnlyOrGrouped(additionalType)) {
 				continue
 			}
-			if (additionalType == null && categoryType == null && !showDefaultTags && !genericRowKeys.contains(key)) {
+			if (!hasPoiType && !showDefaultTags && !useGenericFallback) {
 				continue
 			}
 
@@ -116,7 +140,7 @@ class AdditionalInfoBundle(
 						.setValue(strValue)
 						.setOrder(additionalType.getOrder())
 						.setResolvedType(resolvedType)
-						.setIsDescription(key.contains(Amenity.DESCRIPTION))
+						.setIsDescription(isDescription)
 						.build()
 					if (Amenity.CUISINE == key) {
 						cuisineEntry = tagEntry
@@ -134,7 +158,7 @@ class AdditionalInfoBundle(
 							.setValue(strValue)
 							.setOrder(PoiType.DEFAULT_ORDER)
 							.setResolvedType(resolvedType)
-							.setIsDescription(key.contains(Amenity.DESCRIPTION))
+							.setIsDescription(isDescription)
 							.build()
 					)
 				}
@@ -168,15 +192,7 @@ class AdditionalInfoBundle(
 				continue
 			}
 			val poiAdditionalCategoryName = categoryTypes[0].getPoiAdditionalCategory() ?: continue
-			entries.add(
-				AmenityTagEntry.Builder(poiAdditionalCategoryName)
-					.setCollapsableEntryType(AmenityTagEntry.CollapsableEntryType.POI_TYPE_GROUP)
-					.setCollapsablePoiTypes(categoryTypes)
-					.setCollapsableCategory(category)
-					.setPoiAdditional(true)
-					.setOrder(categoryTypes[0].getOrder())
-					.build()
-			)
+			entries.add(poiAdditionalGroupBuilder(poiAdditionalCategoryName, categoryTypes, category).build())
 		}
 		return entries
 	}
@@ -198,6 +214,27 @@ class AdditionalInfoBundle(
 			)
 		}
 		return entries
+	}
+
+	private fun poiAdditionalGroupBuilder(
+		name: String, types: List<PoiType>, category: PoiCategory?
+	): AmenityTagEntry.Builder =
+		AmenityTagEntry.Builder(name)
+			.setCollapsableEntryType(AmenityTagEntry.CollapsableEntryType.POI_TYPE_GROUP)
+			.setCollapsablePoiTypes(types)
+			.setCollapsableCategory(category)
+			.setPoiAdditional(true)
+			.setOrder(types[0].getOrder())
+
+	private fun collectSocketGroup(
+		category: PoiCategory?, items: List<SocketTagGroup.Item>
+	): AmenityTagEntry? {
+		val groupName = items.firstOrNull()?.type?.getPoiAdditionalCategory() ?: return null
+		return poiAdditionalGroupBuilder(groupName, items.map { it.type }, category)
+			.setCollapsableEntries(items.map {
+				AmenityTagEntry.Builder(it.type.getKeyName()).setValue(it.value).build()
+			})
+			.build()
 	}
 
 	private fun toLocalizedAmenityTagEntry(
@@ -255,21 +292,8 @@ class AdditionalInfoBundle(
 		return filtered.ifEmpty { null }
 	}
 
-	private fun shouldDisplayKey(key: String): Boolean {
-		if (key.contains(Amenity.WIKIPEDIA) || key.contains(Amenity.CONTENT)
-			|| key.contains(Amenity.SHORT_DESCRIPTION) || key.contains(MapPoiTypes.WIKI_LANG)
-		) {
-			return false
-		}
-		if (MapPoiTypes.ROUTE_ARTICLE == get(SUBTYPE) && key.contains(Amenity.DESCRIPTION)) {
-			return false
-		}
-		val t = poiTypes.getAnyPoiAdditionalTypeByKey(key)
-		if (t is PoiType && t.isHidden()) {
-			return false
-		}
-		return Amenity.NAME != key
-	}
+	private fun shouldDisplayKey(key: String): Boolean =
+		key != Amenity.NAME && getPoiAdditionalType(key, null)?.isHidden() != true
 
 	fun getCategory(): PoiCategory? {
 		if (additionalInfo == null) {
@@ -322,14 +346,27 @@ class AdditionalInfoBundle(
 		return ResolvedPoiType(additionalType, categoryType)
 	}
 
-	fun isKeyToSkip(key: String): Boolean =
+	fun isKeyToSkip(key: String): Boolean = isHiddenInfoKey(key) || key.contains(ROUTE)
+
+	private fun isHiddenInfoKey(key: String): Boolean =
 		KCollectionUtils.startsWithAny(key, COLLAPSABLE_PREFIX, ALT_NAME_WITH_LANG_PREFIX, LANG_YES)
 				|| KCollectionUtils.equalsToAny(key, WIKI_PHOTO, WIKIDATA, WIKIMEDIA_COMMONS, "image", MAPILLARY, PANORAMAX, "subway_region")
 				|| MapObject.isNameLangTag(key)
-				|| key.contains(ROUTE)
+
+	private fun hasCustomNamespace(key: String): Boolean {
+		val prefix = key.substringBefore(':', "")
+		// OSM keys join words with '_' (route_ref), a custom XML prefix is one word (routeplanner)
+		val prefixWords = "_${prefix}_"
+		return prefix.isNotEmpty() && RESERVED_POI_KEYS.none { "_${it}_" in prefixWords }
+				&& getPoiAdditionalType(prefix, null) == null
+	}
 
 	companion object {
 		const val LOCALIZATIONS = "localizations"
+
+		private val RESERVED_POI_KEYS = setOf(
+			ROUTE, Amenity.CONTENT, Amenity.WIKIPEDIA, Amenity.SHORT_DESCRIPTION, MapPoiTypes.WIKI_LANG
+		)
 
 		private val HIDDEN_EXTENSIONS = setOf(
 			GpxUtilities.COLOR_NAME_EXTENSION, GpxUtilities.ICON_NAME_EXTENSION,

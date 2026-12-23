@@ -2,6 +2,7 @@ package net.osmand.core.android;
 
 import static net.osmand.IndexConstants.GEOTIFF_DIR;
 import static net.osmand.IndexConstants.GEOTIFF_SQLITE_CACHE_DIR;
+import static net.osmand.IndexConstants.OBF_RASTER_CACHE_FILE;
 import static net.osmand.IndexConstants.OPENGL_SHADERS_CACHE_DIR;
 import static net.osmand.plus.settings.backend.OsmandSettings.BUILDINGS_3D_DEFAULT_COLOR;
 import static net.osmand.plus.views.OsmandMapTileView.FOG_DEFAULT_COLOR;
@@ -17,7 +18,6 @@ import androidx.annotation.Nullable;
 
 import net.osmand.NativeLibrary.RenderedObject;
 import net.osmand.core.jni.*;
-import net.osmand.core.jni.ElevationConfiguration.SlopeAlgorithm;
 import net.osmand.core.jni.ElevationConfiguration.VisualizationStyle;
 import net.osmand.core.jni.IGeoTiffCollection.RasterType;
 import net.osmand.core.jni.MapPresentationEnvironment.LanguagePreference;
@@ -27,10 +27,13 @@ import net.osmand.data.BaseDetailsObject;
 import net.osmand.data.LatLon;
 import net.osmand.data.QuadRect;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.util.CollectionUtils;
 import net.osmand.plus.R;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.srtm.building.Buildings3DColorType;
 import net.osmand.plus.plugins.srtm.SRTMPlugin;
+import net.osmand.plus.plugins.srtm.building.SunLight;
+import net.osmand.plus.plugins.srtm.building.SunLightMode;
 import net.osmand.plus.render.MapRenderRepositories;
 import net.osmand.plus.render.RendererRegistry;
 import net.osmand.plus.settings.backend.OsmandSettings;
@@ -104,6 +107,9 @@ public class MapRendererContext {
 	private float cachedReferenceTileSize;
 	private boolean heightmapsActive;
 
+	// Maps on other screens (the car's instrument cluster): they read the same map files and follow these settings
+	private List<MapRendererContext> secondaryContexts = new ArrayList<>();
+
 	public boolean showDebugPrimivitisationTiles = false;
 
 	public MapRendererContext(OsmandApplication app, float density) {
@@ -176,6 +182,42 @@ public class MapRendererContext {
 		}
 		if (mapPresentationEnvironment != null) {
 			updateMapPresentationEnvironment(forceUpdateProviders);
+		}
+		// A forced update is for this map, e.g. for its night mode or screen. A secondary map has its own,
+		// it reloads its tiles only when what it shows changes
+		for (MapRendererContext context : secondaryContexts) {
+			context.updateMapSettings(false);
+		}
+	}
+
+	/**
+	 * Creates a context for a map on another screen. It reads the map files of this context, and the style
+	 * and map settings reach it together with this one, until {@link #releaseSecondaryContext} is called.
+	 */
+	@NonNull
+	public MapRendererContext createSecondaryContext(float density) {
+		MapRendererContext context = new MapRendererContext(app, density);
+		context.setupObfMap(new MapStylesCollection(), obfsCollections);
+		secondaryContexts = CollectionUtils.addToList(secondaryContexts, context);
+		return context;
+	}
+
+	public void releaseSecondaryContext(@NonNull MapRendererContext context) {
+		secondaryContexts = CollectionUtils.removeFromList(secondaryContexts, context);
+		context.releaseMapRendererView(null);
+	}
+
+	/**
+	 * Hands the secondary contexts over to the context that replaces this one, e.g. for the density of a car screen.
+	 */
+	public void moveSecondaryContextsTo(@NonNull MapRendererContext context) {
+		context.secondaryContexts = CollectionUtils.addAllToList(context.secondaryContexts, secondaryContexts);
+		secondaryContexts = new ArrayList<>();
+	}
+
+	private void recreateSecondaryProviders() {
+		for (MapRendererContext context : secondaryContexts) {
+			context.recreateRasterAndSymbolsProvider(context.providerType);
 		}
 	}
 
@@ -390,6 +432,7 @@ public class MapRendererContext {
 			obfsCollection.removeDirectory(dirPath);
 		}
 		recreateRasterAndSymbolsProvider(this.providerType);
+		recreateSecondaryProviders();
 	}
 
 	public void addDirectory(String dirPath) {
@@ -398,6 +441,7 @@ public class MapRendererContext {
 			obfsCollection.addDirectory(dirPath);
 		}
 		recreateRasterAndSymbolsProvider(this.providerType);
+		recreateSecondaryProviders();
 	}
 
 	public void recreateRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
@@ -407,6 +451,44 @@ public class MapRendererContext {
 			recreate3DObjectsProvider();
 			this.providerType = providerType;
 		}
+	}
+
+	/**
+	 * Empties the OBF raster cache through its open provider, so the file is not deleted under SQLite.
+	 * Returns false when no provider holds the cache.
+	 */
+	public boolean clearObfRasterCache() {
+		if (obfMapRasterLayerProvider instanceof MapRasterLayerProvider_Software provider) {
+			return provider.clearLocalCache();
+		}
+		return false;
+	}
+
+	/**
+	 * Empties a terrain cache through the open terrain collection, so the file is not deleted under SQLite.
+	 * Returns false when the collection does not hold the cache.
+	 */
+	public boolean clearTerrainCache(@NonNull File file) {
+		RasterType rasterType = switch (file.getName()) {
+			case "heightmap_cache.sqlite" -> RasterType.Heightmap;
+			case "hillshade_cache.sqlite" -> RasterType.Hillshade;
+			case "slope_cache.sqlite" -> RasterType.Slope;
+			case "height_cache.sqlite" -> RasterType.Height;
+			default -> null;
+		};
+		// Not getGeoTiffCollection(): it would open the caches only to clear them.
+		GeoTiffCollection collection = geoTiffCollection;
+		if (rasterType == null || collection == null
+				|| !collection.removeOlderTilesFromCache(rasterType, Long.MAX_VALUE)) {
+			return false;
+		}
+		// The tiles are gone: a VACUUM that the collection's own connection blocks only keeps the file size.
+		TileSqliteDatabase database = new TileSqliteDatabase(file.getAbsolutePath());
+		if (database.open(true)) {
+			database.compact();
+			database.close(false);
+		}
+		return true;
 	}
 
 	public void resetRasterAndSymbolsProvider(@NonNull ProviderType providerType) {
@@ -466,7 +548,13 @@ public class MapRendererContext {
 		if (showDebugPrimivitisationTiles) {
 			obfMapRasterLayerProvider = new MapPrimitivesMetricsLayerProvider(mapPrimitivesProvider);
 		} else {
-			obfMapRasterLayerProvider = new MapRasterLayerProvider_Software(mapPrimitivesProvider, providerType.fillBackground, false, true);
+			MapRasterLayerProvider_Software rasterLayerProvider = new MapRasterLayerProvider_Software(
+					mapPrimitivesProvider, providerType.fillBackground, false, true);
+			if (providerType == ProviderType.MAIN) {
+				File cacheFile = new File(app.getCacheDir(), OBF_RASTER_CACHE_FILE);
+				rasterLayerProvider.setLocalCache(cacheFile.getAbsolutePath());
+			}
+			obfMapRasterLayerProvider = rasterLayerProvider;
 		}
 		// In case there's bound view and configured layer, perform setup
 		MapRendererView mapRendererView = this.mapRendererView;
@@ -506,7 +594,7 @@ public class MapRendererContext {
 	}
 
 	public void presetMapRendererOptions(@NonNull MapRendererView mapRendererView, boolean MSAAEnabled) {
-		File shadersCache = new File(app.getCacheDir(), OPENGL_SHADERS_CACHE_DIR);
+		File shadersCache = new File(app.getNoBackupFilesDir(), OPENGL_SHADERS_CACHE_DIR);
 		if (!shadersCache.exists()) {
 			shadersCache.mkdir();
 		}
@@ -525,6 +613,7 @@ public class MapRendererContext {
 			((AtlasMapRendererView) mapRendererView).setReferenceTileSizeOnScreenInPixels(cachedReferenceTileSize);
 		}
 		updateElevationConfiguration();
+		updateSunPosition();
 		updateShadows();
 
 		if (obfMapRasterLayerProvider != null) {
@@ -612,7 +701,34 @@ public class MapRendererContext {
 	public void updateShadows() {
 		MapRendererView mapRendererView = this.mapRendererView;
 		if (mapRendererView != null) {
-			mapRendererView.castShadows(app.getSettings().CAST_SHADOWS.get());
+			// as Terrain shadows, sun shadows are off while the Hillshade layer shades the relief
+			SRTMPlugin plugin = PluginsHelper.getPlugin(SRTMPlugin.class);
+			boolean shadedByHillshade = plugin != null && plugin.isReliefShadedByHillshade();
+			mapRendererView.castShadows(app.getSettings().CAST_SHADOWS.get() && !shadedByHillshade);
+		}
+	}
+
+	/**
+	 * The sun of the hillshade, the Terrain shadows and the sun shadows. In Live and Date the renderer
+	 * computes it for a moment and follows the map; Manual gives it the angles.
+	 */
+	public void updateSunPosition() {
+		MapRendererView mapRendererView = this.mapRendererView;
+		SRTMPlugin plugin = PluginsHelper.getPlugin(SRTMPlugin.class);
+		if (mapRendererView == null || plugin == null) {
+			return;
+		}
+		SunLight sunLight = plugin.getSunLight();
+		if (plugin.SUN_LIGHT_MODE.get() != SunLightMode.MANUAL) {
+			mapRendererView.setSunTime(sunLight.getSunTime());
+		} else {
+			SunLight.Angles angles = sunLight.getAngles();
+			if (angles != null) {
+				// a negative time keeps the angles set below
+				mapRendererView.setSunTime(-1);
+				mapRendererView.setSunAngle((float) angles.getAltitude());
+				mapRendererView.setSunAzimuth((float) angles.getAzimuth());
+			}
 		}
 	}
 
@@ -623,15 +739,14 @@ public class MapRendererContext {
 		}
 		ElevationConfiguration elevationConfiguration = new ElevationConfiguration();
 		SRTMPlugin plugin = PluginsHelper.getPlugin(SRTMPlugin.class);
-		boolean disableVertexHillshade = plugin != null && plugin.isTerrainLayerEnabled() && plugin.isHillshadeMode();
-		if (disableVertexHillshade) {
-			elevationConfiguration.setSlopeAlgorithm(SlopeAlgorithm.None);
+		// Terrain shadows are the vertex hillshade of the 3D relief
+		if (plugin != null && plugin.isTerrainShadowsEnabled()) {
+			elevationConfiguration.setVisualizationAlpha(plugin.getTerrainShadowsIntensity() / 100f);
+		} else {
 			elevationConfiguration.setVisualizationStyle(VisualizationStyle.None);
 		}
 		if (plugin != null) {
 			elevationConfiguration.setZScaleFactor(plugin.getVerticalExaggerationScale());
-			elevationConfiguration.setHillshadeSunAngle(plugin.HILLSHADE_SUN_ANGLE.get());
-			elevationConfiguration.setHillshadeSunAzimuth(plugin.HILLSHADE_SUN_AZIMUTH.get());
 		}
 		mapRendererView.setElevationConfiguration(elevationConfiguration);
 	}
@@ -746,13 +861,19 @@ public class MapRendererContext {
 		}
 
 		public boolean styleSettingsChanged(@NonNull CachedMapPresentation other) {
-			QStringList names = other.styleSettings.keys();
+			// A setting back to its default has no key, so the keys are compared both ways
+			return hasChangedSettings(styleSettings, other.styleSettings)
+					|| hasChangedSettings(other.styleSettings, styleSettings);
+		}
+
+		private static boolean hasChangedSettings(@NonNull QStringStringHash settings, @NonNull QStringStringHash newSettings) {
+			QStringList names = newSettings.keys();
 			for (int i = 0; i < names.size(); i++) {
 				String name = names.get(i);
 				if (name.equals("appMode") || name.equals("baseAppMode")) {
 					continue;
 				}
-				if (!styleSettings.has_key(name) || !Algorithms.objectEquals(other.styleSettings.get(name), styleSettings.get(name))) {
+				if (!settings.has_key(name) || !Algorithms.objectEquals(newSettings.get(name), settings.get(name))) {
 					return true;
 				}
 			}

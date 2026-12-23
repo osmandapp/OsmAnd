@@ -103,6 +103,8 @@ public class BackupHelper {
 	public static final int SERVER_ERROR_CODE_SUBSCRIPTION_WAS_EXPIRED_OR_NOT_PRESENT = 110;
 	public static final int SERVER_ERROR_CODE_USER_IS_ALREADY_REGISTERED = 111;
 
+	private static final long FREE_ACCOUNT_RECHECK_INTERVAL = 24 * 60 * 60 * 1000L;
+
 	private static final Map<String, String> UPLOAD_HEADERS = Collections.singletonMap("Accept-Encoding", "deflate, gzip");
 
 	private final OsmandApplication app;
@@ -116,12 +118,19 @@ public class BackupHelper {
 	private long maximumAccountSize;
 
 	private final BackupListeners backupListeners = new BackupListeners();
+	private final CloudRestoreKey restoreKey;
 
 	public BackupHelper(@NonNull OsmandApplication app) {
 		this.app = app;
 		this.executor = new BackupExecutor(app);
 		this.settings = app.getSettings();
 		this.dbHelper = new BackupDbHelper(app);
+		this.restoreKey = new CloudRestoreKey(app, this);
+	}
+
+	@NonNull
+	public CloudRestoreKey getRestoreKey() {
+		return restoreKey;
 	}
 
 	@NonNull
@@ -178,6 +187,11 @@ public class BackupHelper {
 
 	public long getMaximumAccountSize() {
 		return maximumAccountSize;
+	}
+
+	public boolean isFreeAccountOnServer() {
+		long time = settings.BACKUP_FREE_ACCOUNT_TIME.get();
+		return time > 0 && System.currentTimeMillis() - time < FREE_ACCOUNT_RECHECK_INTERVAL;
 	}
 
 	public boolean isBackupSubscriptionsExpired() {
@@ -261,13 +275,27 @@ public class BackupHelper {
 		settings.BACKUP_LAST_DOWNLOADED_TIME.set(System.currentTimeMillis() + 1);
 	}
 
+	public void saveDeviceRegistration(@NonNull JSONObject result) throws JSONException {
+		settings.BACKUP_DEVICE_ID.set(result.getString("id"));
+		settings.BACKUP_USER_ID.set(result.getString("userid"));
+		settings.BACKUP_NATIVE_DEVICE_ID.set(result.getString("deviceid"));
+		settings.BACKUP_ACCESS_TOKEN.set(result.getString("accesstoken"));
+		settings.BACKUP_ACCESS_TOKEN_UPDATE_TIME.set(result.getString("udpatetime"));
+		if (result.has("email")) {
+			settings.BACKUP_USER_EMAIL.set(result.getString("email"));
+		}
+		resetBackupPurchase();
+	}
+
 	public void logout() {
+		restoreKey.delete();
 		resetBackupPurchase();
 		settings.BACKUP_DEVICE_ID.resetToDefault();
 		settings.BACKUP_ACCESS_TOKEN.resetToDefault();
 	}
 
 	public void resetBackupPurchase() {
+		settings.BACKUP_FREE_ACCOUNT_TIME.resetToDefault();
 		settings.BACKUP_PROMOCODE.resetToDefault();
 		settings.BACKUP_PURCHASE_ACTIVE.resetToDefault();
 		settings.BACKUP_SUBSCRIPTION_SKU.resetToDefault();
@@ -514,6 +542,9 @@ public class BackupHelper {
 			}
 		}
 		String error = networkResult.getError();
+		if (error != null && new BackupError(error).getCode() == SERVER_ERROR_CODE_NO_VALID_SUBSCRIPTION) {
+			settings.BACKUP_FREE_ACCOUNT_TIME.set(System.currentTimeMillis());
+		}
 		if (error == null && status.equals("ok")) {
 			updateFileUploadTime(type, fileName, uploadTime);
 			if (autoSync) {
@@ -556,9 +587,10 @@ public class BackupHelper {
 	void downloadFileList(@Nullable OnDownloadFileListListener listener, boolean autoSync) throws UserNotRegisteredException {
 		checkRegistered();
 
+		String accessToken = getAccessToken();
 		Map<String, String> params = new HashMap<>();
 		params.put("deviceid", getDeviceId());
-		params.put("accessToken", getAccessToken());
+		params.put("accessToken", accessToken);
 		params.put("allVersions", "true");
 
 		List<ExportType> types = ExportType.getEnabledExportTypes(app, autoSync);
@@ -572,9 +604,16 @@ public class BackupHelper {
 					int status;
 					String message;
 					List<RemoteFile> remoteFiles = new ArrayList<>();
+					if (resultCode != null && RegisterDeviceCommand.isTemporallyUnavailableErrorCode(resultCode)) {
+						error = "{\"error\":{\"errorCode\":" + STATUS_SERVER_TEMPORALLY_UNAVAILABLE_ERROR
+								+ ",\"message\":\"Download file list error code: " + resultCode + "\"}}";
+					}
 					if (!Algorithms.isEmpty(error)) {
 						status = STATUS_SERVER_ERROR;
-						message = "Download file list error: " + new BackupError(error);
+						message = error;
+						if (new BackupError(error).getCode() == SERVER_ERROR_CODE_PROVIDED_TOKEN_IS_NOT_VALID) {
+							restoreKey.onSessionRevoked(accessToken);
+						}
 					} else if (!Algorithms.isEmpty(resultJson)) {
 						try {
 							JSONObject res = new JSONObject(resultJson);

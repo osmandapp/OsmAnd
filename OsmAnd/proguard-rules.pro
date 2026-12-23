@@ -98,7 +98,9 @@
 -keep,allowshrinking,allowoptimization class net.osmand.osm.MapRenderingTypes
 -keep,allowshrinking,allowoptimization class net.osmand.map.OsmandRegions
 # ICU4J (Reshaper: Bidi, ArabicShaping) reads data/icudt49b/*.icu relative to its own classes.
--keep,allowshrinking,allowoptimization class com.ibm.icu.**
+# Member names and signatures stay as well: Fire OS has com.ibm.icu on the boot class path, and it is
+# loaded instead of the bundled copy, so calls must match the original API.
+-keep,allowshrinking class com.ibm.icu.** { *; }
 
 # --- Class names used as strings ---
 -keep class net.osmand.plus.base.EnableStrictMode { <init>(); }
@@ -124,6 +126,12 @@
 -keep class org.mozilla.javascript.regexp.** { *; }
 -keep class org.mozilla.javascript.typedarrays.** { *; }
 -keep class org.mozilla.javascript.xmlimpl.** { *; }
+# ScriptRuntime resolves these by name (Kit.classOrNull). Renamed, its class constants are null: NativeRegExp.init()
+# is not matched and the first regex literal in a voice script throws IllegalStateException("RegExp").
+-keepnames class org.mozilla.javascript.Context
+-keepnames class org.mozilla.javascript.ContextFactory
+-keepnames class org.mozilla.javascript.Function
+-keepnames class org.mozilla.javascript.ScriptableObject
 
 # Optional dependency surfaces referenced by bundled libraries but not available on Android.
 -dontwarn java.beans.**

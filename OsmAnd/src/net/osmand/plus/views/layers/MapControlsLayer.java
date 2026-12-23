@@ -10,12 +10,15 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
+import android.view.Window;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -23,13 +26,11 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.MapRouteInfoMenu;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
-import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.controls.MapHudLayout;
@@ -45,8 +46,6 @@ import java.util.Set;
 
 public class MapControlsLayer extends OsmandMapLayer {
 
-	private static final int TIMEOUT_TO_SHOW_BUTTONS = 7000;
-
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
 	private final OsmandMapTileView mapView;
@@ -58,8 +57,6 @@ public class MapControlsLayer extends OsmandMapLayer {
 	private List<MapButton> customMapButtons = new ArrayList<>();
 
 	private MapRouteInfoMenu mapRouteInfoMenu;
-	private long touchEvent;
-	private boolean touchPrevFolowingMode;
 	private final Set<String> themeInfoProviderTags = new HashSet<>();
 	private WidgetsVisibilityHelper visibilityHelper;
 
@@ -218,7 +215,7 @@ public class MapControlsLayer extends OsmandMapLayer {
 
 		MapActivity activity = getMapActivity();
 		if (activity != null) {
-			AndroidUtils.showNavBar(activity);
+			showSystemBars(activity);
 		}
 	}
 
@@ -300,12 +297,38 @@ public class MapControlsLayer extends OsmandMapLayer {
 		if (isMapControlsVisible()) {
 			hideMapControls();
 			if (switchNavBarVisibility) {
-				AndroidUtils.hideNavBar(mapActivity);
+				hideSystemBars(mapActivity);
 			}
 		} else {
 			showMapControls();
 		}
 		mapActivity.updateStatusBarColor();
+	}
+
+	// Fullscreen mode hides the system bars chosen in the profile; a swipe from the edge shows them for a moment
+	private void hideSystemBars(@NonNull MapActivity activity) {
+		int types = 0;
+		if (settings.FULLSCREEN_HIDE_STATUS_BAR.get()) {
+			types |= WindowInsetsCompat.Type.statusBars();
+		}
+		if (settings.FULLSCREEN_HIDE_NAVIGATION_BAR.get()) {
+			types |= WindowInsetsCompat.Type.navigationBars();
+		}
+		if (types != 0) {
+			WindowInsetsControllerCompat controller = getInsetsController(activity);
+			controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+			controller.hide(types);
+		}
+	}
+
+	private void showSystemBars(@NonNull MapActivity activity) {
+		getInsetsController(activity).show(WindowInsetsCompat.Type.systemBars());
+	}
+
+	@NonNull
+	private WindowInsetsControllerCompat getInsetsController(@NonNull MapActivity activity) {
+		Window window = activity.getWindow();
+		return WindowCompat.getInsetsController(window, window.getDecorView());
 	}
 
 	@Override
@@ -350,23 +373,12 @@ public class MapControlsLayer extends OsmandMapLayer {
 		boolean nightMode = isNightModeForMapControls(drawSettings);
 
 		boolean isRoutePlanningMode = isInRoutePlanningMode();
-		boolean isRouteFollowingMode = !isRoutePlanningMode && app.getRoutingHelper().isFollowingMode();
-		if (!touchPrevFolowingMode && isRouteFollowingMode) {
-			touchEvent = 0;
-		}
-		boolean isTimeToShowButtons = System.currentTimeMillis() - touchEvent < TIMEOUT_TO_SHOW_BUTTONS;
-
-		boolean shouldShowRouteCalculationControls = isRoutePlanningMode || ((app.accessibilityEnabled() || isTimeToShowButtons) && isRouteFollowingMode);
-		boolean isRouteDialogOpened = mapRouteInfoMenu.isVisible() || (shouldShowRouteCalculationControls && mapRouteInfoMenu.needShowMenu());
-		touchPrevFolowingMode = isRouteFollowingMode;
-		NavigationSession carNavigationSession = app.getCarNavigationSession();
-		boolean androidAutoAttached = carNavigationSession != null && carNavigationSession.hasStarted();
-		boolean showBottomMenuButtons = visibilityHelper.shouldShowBottomMenuButtons()
-				&& (shouldShowRouteCalculationControls || !isRouteFollowingMode || androidAutoAttached);
+		boolean isRouteDialogOpened = mapRouteInfoMenu.isVisible() || (isRoutePlanningMode && mapRouteInfoMenu.needShowMenu());
+		boolean showBottomMenuButtons = visibilityHelper.shouldShowBottomMenuButtons();
 
 		mapTransparencyHelper.updateTransparencySliderUi();
 
-		mapRouteInfoMenu.setVisible(shouldShowRouteCalculationControls);
+		mapRouteInfoMenu.setVisible(isRoutePlanningMode);
 
 		for (MapButton mapButton : getAllMapButtons()) {
 			mapButton.setNightMode(nightMode);
@@ -374,17 +386,6 @@ public class MapControlsLayer extends OsmandMapLayer {
 			mapButton.setShowBottomButtons(showBottomMenuButtons);
 			mapButton.update();
 		}
-	}
-
-	@Override
-	public boolean onTouchEvent(@NonNull MotionEvent event, @NonNull RotatedTileBox tileBox) {
-		touchEvent = System.currentTimeMillis();
-
-		RoutingHelper routingHelper = app.getRoutingHelper();
-		if (routingHelper.isFollowingMode()) {
-			mapView.refreshMap();
-		}
-		return false;
 	}
 
 	private boolean isInRoutePlanningMode() {

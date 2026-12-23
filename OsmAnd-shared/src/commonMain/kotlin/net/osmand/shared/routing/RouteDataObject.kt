@@ -311,14 +311,21 @@ class RouteDataObject {
 		if (KAlgorithms.isEmpty(lang)) {
 			return names[region!!.nameTypeRule]
 		}
+		var enName: String? = null
 		for (k in names.keys()) {
-			if (region!!.routeEncodingRules.size > k && "name:$lang" == region!!.routeEncodingRules[k]?.getTag()) {
-				return names[k]
+			if (region!!.routeEncodingRules.size > k) {
+				val tag = region!!.routeEncodingRules[k]?.getTag()
+				if ("name:$lang" == tag) {
+					return names[k]
+				}
+				if ("name:en" == tag) {
+					enName = names[k]
+				}
 			}
 		}
 		val nmDef = names[region!!.nameTypeRule]
 		if (transliterate && !nmDef.isNullOrEmpty()) {
-			return KTransliterationHelper.transliterate(nmDef)
+			return if (!enName.isNullOrEmpty()) enName else KTransliterationHelper.transliterate(nmDef, region?.name)
 		}
 		return nmDef
 	}
@@ -394,7 +401,7 @@ class RouteDataObject {
 		}
 		if (highestPriorityNameKey > 0) {
 			val name = names[highestPriorityNameKey] ?: return ""
-			return if (transliterate) KTransliterationHelper.transliterate(name) else name
+			return if (transliterate) KTransliterationHelper.transliterate(name, region?.name) else name
 		}
 		return ""
 	}
@@ -939,14 +946,11 @@ class RouteDataObject {
 	}
 
 	fun setRestrictionVia(k: Int, viaWay: Long) {
-		// note: the copy below reads `restrictions`, not `restrictionsVia`. That looks wrong, but it
-		// is what the java original did and changing it would change which turns get restricted.
 		val via = restrictionsVia
 		val target: LongArray
 		if (via != null) {
-			val restrictions = this.restrictions!!
-			target = LongArray(maxOf(k + 1, restrictions.size))
-			restrictions.copyInto(target, 0, 0, restrictions.size)
+			target = LongArray(maxOf(k + 1, this.restrictions!!.size))
+			via.copyInto(target, 0, 0, via.size)
 		} else {
 			target = LongArray(k + 1)
 		}

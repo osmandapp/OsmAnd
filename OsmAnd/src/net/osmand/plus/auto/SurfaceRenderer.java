@@ -27,8 +27,11 @@ import net.osmand.core.android.AtlasMapRendererView;
 import net.osmand.core.android.MapRendererContext;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.core.android.MapRendererView.MapRendererViewListener;
+import net.osmand.core.jni.AreaI;
+import net.osmand.core.jni.PointI;
 import net.osmand.core.jni.ZoomLevel;
 import net.osmand.data.RotatedTileBox;
+import net.osmand.plus.AppInitEvents;
 import net.osmand.plus.AppInitializeListener;
 import net.osmand.plus.AppInitializer;
 import net.osmand.plus.OsmAndConstants;
@@ -40,6 +43,8 @@ import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.OsmandMapTileView.ElevationListener;
 import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * A very simple implementation of a renderer for the app's background surface.
@@ -56,8 +61,11 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	private final CarContext carContext;
 	private final CarSurfaceView surfaceView;
+	private final Object mapRatioOwner = new Object();
+	@Nullable
 	private OsmandMapTileView mapView;
 	private final Handler handler;
+	private final AtomicReference<PointI> pendingMapCenter = new AtomicReference<>();
 
 	@Nullable
 	private AtlasMapRendererView offscreenMapRendererView;
@@ -72,19 +80,11 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 	private Rect stableArea;
 
 	private float cachedRatioY = 0f;
-	private float cachedRatioX = 0f;
 	private float cachedDefaultRatioY = 0f;
-	private Rect cachedVisibleArea;
 
 	private boolean darkMode;
 
 	private SurfaceRendererCallback callback;
-
-	private static final float surfaceWidthMultiply = 0.5f;
-	private int surfaceAdditionalWidth = 0;
-	// Ratios are calculated dynamically using surfaceWidthMultiply
-	private float minRatio = 0.5f;
-	private float maxRatio = 0.5f;
 
 	public void setCallback(@Nullable SurfaceRendererCallback callback) {
 		this.callback = callback;
@@ -95,20 +95,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		void onElevationChanging(float angle);
 	}
 
-	private void setupSurfaceView(@NonNull SurfaceContainer surfaceContainer) {
-		if (getApp().useOpenGlRenderer()) {
-			surfaceAdditionalWidth = (int) ((float) surfaceContainer.getWidth() * surfaceWidthMultiply);
-		}
-
-		surfaceView.setSurfaceParams(surfaceContainer.getWidth() + surfaceAdditionalWidth,
-				surfaceContainer.getHeight(), surfaceContainer.getDpi());
-
-		minRatio = (1f - surfaceWidthMultiply) / 2.0f;
-		maxRatio = 1f - (1f - surfaceWidthMultiply) / 2.0f;
-	}
-
 	private void changeVisibleArea(@NonNull Rect visibleArea) {
-		cachedVisibleArea = visibleArea;
 		Log.i(TAG, "Visible area changed " + surface + ". stableArea: "
 				+ stableArea + " visibleArea:" + visibleArea);
 		SurfaceRenderer.this.visibleArea = visibleArea;
@@ -120,23 +107,6 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 			int containerHeight = surfaceContainer.getHeight();
 
 			int centerX = visibleArea.centerX();
-			cachedRatioX = (float) centerX / containerWidth;
-
-			float cameraCenterShiftX = 0.5f;
-			if (offscreenMapRendererView != null) {
-				float dRatio = 0.5f + (1.0f - surfaceWidthMultiply) * (((1.0f - maxRatio) + minRatio) * 0.5f);
-
-				if (cachedRatioX < minRatio) {
-					cameraCenterShiftX = 0.5f - (minRatio - cachedRatioX) * dRatio;
-					cachedRatioX = minRatio;
-				} else if (cachedRatioX > maxRatio) {
-					cameraCenterShiftX = 0.5f + (cachedRatioX - maxRatio) * dRatio;
-					cachedRatioX = maxRatio;
-				}
-			} else {
-				cameraCenterShiftX = cachedRatioX;
-			}
-
 			float ratioY = cachedRatioY;
 			float defaultRatioY = displayPositionManager.getNavigationMapPosition().getRatioY();
 			if (defaultRatioY != cachedDefaultRatioY || (float) containerHeight / visibleAreaHeight > VISIBLE_AREA_Y_MIN_DETECTION_SIZE) {
@@ -145,7 +115,12 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 				cachedRatioY = ratioY;
 				cachedDefaultRatioY = defaultRatioY;
 			}
-			displayPositionManager.setCustomMapRatio(cameraCenterShiftX, ratioY);
+			displayPositionManager.setCustomMapRatio((float) centerX / containerWidth, ratioY, mapRatioOwner);
+			if (offscreenMapRendererView != null) {
+				pendingMapCenter.set(new PointI(centerX, (int) (ratioY * containerHeight)));
+				offscreenMapRendererView.requestRender();
+			}
+			mapView.refreshMap();
 		}
 		renderFrame();
 	}
@@ -161,10 +136,10 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 				SurfaceRenderer.this.surfaceContainer = surfaceContainer;
 				surface = surfaceContainer.getSurface();
-				setupSurfaceView(surfaceContainer);
+				surfaceView.setSurfaceParams(surfaceContainer.getWidth(), surfaceContainer.getHeight(), surfaceContainer.getDpi());
 
-				if (cachedVisibleArea != null) {
-					changeVisibleArea(cachedVisibleArea);
+				if (visibleArea != null) {
+					changeVisibleArea(visibleArea);
 				}
 
 				darkMode = isNightMode();
@@ -197,13 +172,15 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		public void onSurfaceDestroyed(@NonNull SurfaceContainer surfaceContainer) {
 			synchronized (SurfaceRenderer.this) {
 				Log.i(TAG, "Surface destroyed");
+				SurfaceRenderer.this.surfaceContainer = null;
+				pendingMapCenter.set(null);
 				if (surface != null) {
 					surface.release();
 					surface = null;
 				}
 				OsmandMapTileView mapView = SurfaceRenderer.this.mapView;
 				if (mapView != null) {
-					getDisplayPositionManager().restoreMapRatio();
+					getDisplayPositionManager().restoreMapRatio(mapRatioOwner);
 					mapView.setupRenderingView();
 				}
 			}
@@ -282,6 +259,14 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	@Override
 	public void onUpdateFrame(MapRendererView mapRendererView) {
+		// Move the vanishing point and the map target together before the core prepares this frame.
+		PointI center = pendingMapCenter.getAndSet(null);
+		if (center != null) {
+			int x = center.getX();
+			int halfWidth = Math.max(x, mapRendererView.getWindowWidth() - x);
+			mapRendererView.setViewport(new AreaI(0, x - halfWidth, mapRendererView.getWindowHeight(), x + halfWidth), false);
+			mapRendererView.setMapTarget(center, mapRendererView.getTarget());
+		}
 	}
 
 	/**
@@ -362,11 +347,12 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		return (OsmandApplication) carContext.getApplicationContext();
 	}
 
+	@Nullable
 	public OsmandMapTileView getMapView() {
 		return mapView;
 	}
 
-	public void setMapView(OsmandMapTileView mapView) {
+	public void setMapView(@Nullable OsmandMapTileView mapView) {
 		if (mapView == null) {
 			stopOffscreenRenderer();
 			return;
@@ -375,10 +361,21 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		if (surface != null) {
 			mapView.setView(surfaceView);
 		}
-		if (getApp().isApplicationInitializing()) {
+		// The renderer needs only the native core, like the phone map (OsmandMapTileView.setupRenderingView):
+		// waiting for the whole app init would show the non-OpenGL map with 2D icons for several seconds
+		if (getApp().isApplicationInitializing() && !NativeCoreContext.isInit()) {
 			getApp().getAppInitializer().addListener(new AppInitializeListener() {
 				@Override
+				public void onProgress(@NonNull AppInitializer init, @NonNull AppInitEvents event) {
+					if (event == AppInitEvents.NATIVE_OPEN_GL_INITIALIZED) {
+						init.removeListener(this);
+						setupOffscreenRenderer();
+					}
+				}
+
+				@Override
 				public void onFinish(@NonNull AppInitializer init) {
+					init.removeListener(this);
 					setupOffscreenRenderer();
 				}
 			});
@@ -388,6 +385,9 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	public synchronized void setupOffscreenRenderer() {
 		Log.i(TAG, "setupOffscreenRenderer");
+		if (mapView == null) {
+			return;
+		}
 		if (getApp().useOpenGlRenderer()) {
 			if (surface != null && surface.isValid()) {
 				if (offscreenMapRendererView != null) {
@@ -403,6 +403,15 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 						offscreenMapRendererView = null;
 					}
 				}
+				// The offscreen pixel buffer keeps the size it was created with, so a new surface
+				// of another size or density needs a new view, which takes the renderer over
+				AtlasMapRendererView resizedRendererView = null;
+				if (offscreenMapRendererView != null && isOffscreenRendererSizeChanged(offscreenMapRendererView)) {
+					Log.i(TAG, "Offscreen renderer " + offscreenMapRendererView.getWindowWidth() + "x"
+							+ offscreenMapRendererView.getWindowHeight() + " is recreated for " + getWidth() + "x" + getHeight());
+					resizedRendererView = offscreenMapRendererView;
+					offscreenMapRendererView = null;
+				}
 				if (offscreenMapRendererView == null) {
 					MapRendererContext mapRendererContext = NativeCoreContext.getMapRendererContext();
 					if (mapRendererContext != null) {
@@ -417,10 +426,6 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 						NativeCoreContext.setMapRendererContext(getApp(), surfaceView.getDensity());
 						mapRendererContext = NativeCoreContext.getMapRendererContext();
 						if (mapRendererContext != null) {
-							if (surfaceContainer != null) {
-								setupSurfaceView(surfaceContainer);
-							}
-
 							offscreenMapRendererView = new AtlasMapRendererView(carContext);
 
 							boolean enableMSAA = getApp().getSettings().ENABLE_MSAA.get();
@@ -434,6 +439,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 							offscreenMapRendererView.removeAllSymbolsProviders();
 							offscreenMapRendererView.resumeSymbolsUpdate();
 							offscreenMapRendererView.setSymbolsUpdateInterval(SYMBOLS_UPDATE_INTERVAL);
+							offscreenMapRendererView.setSymbolsFade(getApp().getSettings().BATTERY_SAVING_MODE.get() ? 0 : 300, -1);
 							offscreenMapRendererView.setMaximumFrameRate(MAX_FRAME_RATE);
 							mapRendererContext.setMapRendererView(offscreenMapRendererView);
 							mapView.setMinAllowedElevationAngle(MIN_ALLOWED_ELEVATION_ANGLE_AA);
@@ -446,18 +452,37 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 							offscreenMapRendererView.addListener(this);
 							mapView.getAnimatedDraggingThread().toggleAnimations();
 
-							if (cachedVisibleArea != null) {
-								changeVisibleArea(cachedVisibleArea);
+							if (visibleArea != null) {
+								changeVisibleArea(visibleArea);
 							}
 						}
 					}
 				}
+				if (resizedRendererView != null) {
+					// After a handover this only lets the old view go, otherwise it also stops its renderer
+					resizedRendererView.stopRenderer();
+				}
 			}
+		} else if (visibleArea != null && hasSurface()) {
+			changeVisibleArea(visibleArea);
 		}
+	}
+
+	private boolean isOffscreenRendererSizeChanged(@NonNull AtlasMapRendererView rendererView) {
+		MapRendererContext mapRendererContext = NativeCoreContext.getMapRendererContext();
+		return rendererView.getWindowWidth() != getWidth() || rendererView.getWindowHeight() != getHeight()
+				|| (mapRendererContext != null && mapRendererContext.getDensity() != surfaceView.getDensity());
+	}
+
+	public boolean isCarTiltApplied() {
+		OsmandMapTileView mapView = this.mapView;
+		AtlasMapRendererView rendererView = offscreenMapRendererView;
+		return rendererView != null && mapView != null && mapView.getMapRenderer() == rendererView;
 	}
 
 	public synchronized void stopOffscreenRenderer() {
 		Log.i(TAG, "stopOffscreenRenderer");
+		pendingMapCenter.set(null);
 		if (offscreenMapRendererView != null) {
 			if (mapView != null) {
 				mapView.removeElevationListener(this);
@@ -472,6 +497,10 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 			}
 			offscreenMapRendererView = null;
 		}
+		// The car session can stop without onSurfaceDestroyed(). Ignore late callbacks
+		// and release our position before the phone reattaches the shared map.
+		mapView = null;
+		getDisplayPositionManager().restoreMapRatio(mapRatioOwner);
 	}
 
 	public int getWidth() {
@@ -525,11 +554,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 			darkMode = newDarkMode;
 			drawSettings = new DrawSettings(newDarkMode, updateVectorRendering);
 			if (offscreenMapRendererView != null) {
-				float leftOffset = 0.0f;
-				if (surfaceAdditionalWidth != 0) {
-					leftOffset = -surfaceAdditionalWidth * ((maxRatio - cachedRatioX) / (maxRatio - minRatio));
-				}
-				canvas.drawBitmap(offscreenMapRendererView.getBitmap(), leftOffset, 0, null);
+				canvas.drawBitmap(offscreenMapRendererView.getBitmap(), 0, 0, null);
 			}
 			mapView.drawOverMap(canvas, tileBox, drawSettings);
 			SurfaceRendererCallback callback = this.callback;
@@ -555,17 +580,9 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		return visibleArea != null ? visibleArea.width() : 0f;
 	}
 
-	public int getSurfaceAdditionalWidth() {
-		return surfaceAdditionalWidth;
-	}
-
 	private boolean isNightMode() {
 		OsmandApplication app = (OsmandApplication) carContext.getApplicationContext();
 		return app.getDaynightHelper().isNightModeForCar(carContext);
-	}
-
-	public float getCachedRatioX() {
-		return cachedRatioX;
 	}
 
 	public float getCachedRatioY() {

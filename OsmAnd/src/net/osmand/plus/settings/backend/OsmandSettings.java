@@ -46,7 +46,9 @@ import androidx.annotation.Nullable;
 import androidx.annotation.UiContext;
 import androidx.core.text.util.LocalePreferences;
 
+import net.osmand.Collator;
 import net.osmand.IndexConstants;
+import net.osmand.OsmAndCollator;
 import net.osmand.Period;
 import net.osmand.Period.PeriodUnit;
 import net.osmand.PlatformUtil;
@@ -76,11 +78,13 @@ import net.osmand.plus.download.IndexItem;
 import net.osmand.plus.feedback.RateUsState;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.OsmandBackupAgent;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.inapp.InAppPurchases.InAppPurchase.PurchaseOrigin;
 import net.osmand.plus.inapp.InAppPurchases.InAppSubscription.SubscriptionState;
-import net.osmand.plus.keyevent.devices.KeyboardDeviceProfile;
+import net.osmand.plus.keyevent.InputDevicePreferences;
 import net.osmand.plus.mapmarkers.CoordinateInputFormats.Format;
 import net.osmand.plus.settings.enums.FavoriteListSortMode;
+import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.accessibility.AccessibilityMode;
 import net.osmand.plus.plugins.accessibility.RelativeDirectionStyle;
 import net.osmand.plus.plugins.rastermaps.LayerTransparencySeekbarMode;
@@ -98,6 +102,7 @@ import net.osmand.plus.settings.backend.preferences.*;
 import net.osmand.plus.settings.backend.storages.ImpassableRoadsStorage;
 import net.osmand.plus.settings.backend.storages.IntermediatePointsStorage;
 import net.osmand.plus.settings.coordinates.CoordinateFormatSettingsStorage;
+import net.osmand.plus.settings.datastorage.DataStorageHelper;
 import net.osmand.plus.settings.enums.*;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FileUtils;
@@ -126,6 +131,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 public class OsmandSettings {
@@ -151,7 +157,7 @@ public class OsmandSettings {
 	private Object globalPreferences;
 	private Object profilePreferences;
 	private ApplicationMode currentMode;
-	private final Map<String, OsmandPreference<?>> registeredPreferences = new LinkedHashMap<>();
+	private final Map<String, OsmandPreference<?>> registeredPreferences = new ConcurrentHashMap<>();
 
 	// cache variables
 	private final long lastTimeInternetConnectionChecked = 0;
@@ -461,8 +467,7 @@ public class OsmandSettings {
 						modeTo.setParentAppMode(modeFrom.isCustomProfile() ? modeFrom.getParent() : modeFrom);
 					}
 				} else {
-					Object copiedValue = profilePref.getModeValue(modeFrom);
-					profilePref.setModeValue(modeTo, copiedValue);
+					profilePref.copyModeValue(modeFrom, modeTo);
 				}
 			}
 		}
@@ -489,8 +494,8 @@ public class OsmandSettings {
 		}
 	}
 
-	private boolean prefCanBeCopiedOrReset(OsmandPreference pref) {
-		return pref instanceof CommonPreference && !((CommonPreference) pref).isGlobal()
+	public boolean prefCanBeCopiedOrReset(OsmandPreference<?> pref) {
+		return pref instanceof CommonPreference<?> commonPref && commonPref.canBeCopiedOrReset()
 				&& !APP_MODE_ORDER.getId().equals(pref.getId())
 				&& !APP_MODE_VERSION.getId().equals(pref.getId());
 	}
@@ -903,7 +908,19 @@ public class OsmandSettings {
 
 	public static final String NUMBER_OF_FREE_DOWNLOADS_ID = "free_downloads_v3";
 
-	private final OsmandPreference<String> PLUGINS = new StringPreference(this, "enabled_plugins", "").makeGlobal().makeShared();
+	private final OsmandPreference<String> PLUGINS = new StringPreference(this, "enabled_plugins", "") {
+		@Override
+		public boolean writeToJson(@NonNull JSONObject json, @Nullable ApplicationMode appMode) throws JSONException {
+			if (appMode != null) {
+				return super.writeToJson(json, appMode);
+			}
+			// iOS interprets missing IDs as disabled, so defaults must be exported too.
+			Set<String> plugins = getPlugins();
+			plugins.addAll(PluginsHelper.getDefaultEnabledPluginIds(plugins));
+			json.put(getId(), TextUtils.join(",", plugins));
+			return true;
+		}
+	}.makeGlobal().makeShared();
 
 	public Set<String> getEnabledPlugins() {
 		String plugs = PLUGINS.get();
@@ -975,7 +992,7 @@ public class OsmandSettings {
 	public final CommonPreference<DataSourceType> WIKI_DATA_SOURCE_TYPE = new EnumStringPreference<>(this, "wiki_data_source_type", DataSourceType.ONLINE, DataSourceType.values()) {
 		@Override
 		public DataSourceType getProfileDefaultValue(@Nullable ApplicationMode mode) {
-			boolean paidVersion = Version.isPaidVersion(getContext());
+			boolean paidVersion = InAppPurchaseUtils.isPaidVersion(getContext());
 			return paidVersion ? DataSourceType.OFFLINE : DataSourceType.ONLINE;
 		}
 	}.makeGlobal().makeShared();
@@ -1517,6 +1534,8 @@ public class OsmandSettings {
 			Version.isGooglePlayEnabled() ? GOOGLE_PLAY_SERVICES : ANDROID_API, LocationSource.values()).makeGlobal().makeShared();
 
 	public final OsmandPreference<Boolean> MAP_EMPTY_STATE_ALLOWED = new BooleanPreference(this, "map_empty_state_allowed", false).makeProfile().cache();
+	public final OsmandPreference<Boolean> FULLSCREEN_HIDE_STATUS_BAR = new BooleanPreference(this, "fullscreen_hide_status_bar", false).makeProfile().cache();
+	public final OsmandPreference<Boolean> FULLSCREEN_HIDE_NAVIGATION_BAR = new BooleanPreference(this, "fullscreen_hide_navigation_bar", true).makeProfile().cache();
 
 	public final OsmandPreference<Boolean> FIXED_NORTH_MAP = new BooleanPreference(this, "fix_north_map", false).makeProfile().cache();
 
@@ -1536,7 +1555,7 @@ public class OsmandSettings {
 
 	public final OsmandPreference<Boolean> ONLINE_PHOTOS_ROW_COLLAPSED = new BooleanPreference(this, "online_photos_menu_collapsed", true).makeGlobal();
 	public final OsmandPreference<Boolean> EXPLORE_NEARBY_ITEMS_ROW_COLLAPSED = new BooleanPreference(this, "explore_nearby_items_menu_collapsed", true).makeGlobal();
-	public final OsmandPreference<Boolean> EXPLORE_HISTORY_ROW_COLLAPSED = new BooleanPreference(this, "explore_history_menu_collapsed", true).makeGlobal();
+	public final OsmandPreference<Boolean> EXPLORE_HISTORY_ROW_COLLAPSED = new BooleanPreference(this, "explore_history_menu_collapsed", false).makeGlobal();
 	public final OsmandPreference<Boolean> ATTACHED_MEDIA_ROW_COLLAPSED = new BooleanPreference(this, "attached_media_menu_collapsed", true).makeGlobal();
 	public final OsmandPreference<Boolean> WEBGL_SUPPORTED = new BooleanPreference(this, "webgl_supported", true).makeGlobal();
 
@@ -1594,18 +1613,26 @@ public class OsmandSettings {
 
 	public final OsmandPreference<String> BACKUP_USER_EMAIL = new StringPreference(this, "backup_user_email", "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_USER_ID = new StringPreference(this, "backup_user_id", "").makeGlobal();
-	public final OsmandPreference<String> BACKUP_DEVICE_ID = new StringPreference(this, "backup_device_id", "").makeGlobal();
+	public static final String BACKUP_DEVICE_ID_ID = "backup_device_id";
+	public final OsmandPreference<String> BACKUP_DEVICE_ID = new StringPreference(this, BACKUP_DEVICE_ID_ID, "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_NATIVE_DEVICE_ID = new StringPreference(this, "backup_native_device_id", "").makeGlobal();
-	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN = new StringPreference(this, "backup_access_token", "").makeGlobal();
+	public static final String BACKUP_ACCESS_TOKEN_ID = "backup_access_token";
+	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN = new StringPreference(this, BACKUP_ACCESS_TOKEN_ID, "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN_UPDATE_TIME = new StringPreference(this, "backup_access_token_update_time", "").makeGlobal();
 
-	public final OsmandPreference<String> BACKUP_PROMOCODE = new StringPreference(this, "backup_promocode", "").makeGlobal();
-	public final OsmandPreference<Boolean> BACKUP_PURCHASE_ACTIVE = new BooleanPreference(this, "backup_promocode_active", false).makeGlobal();
+	public static final String BACKUP_PROMOCODE_ID = "backup_promocode";
+	public final OsmandPreference<String> BACKUP_PROMOCODE = new StringPreference(this, BACKUP_PROMOCODE_ID, "").makeGlobal();
+	public static final String BACKUP_PURCHASE_ACTIVE_ID = "backup_promocode_active";
+	public final OsmandPreference<Boolean> BACKUP_PURCHASE_ACTIVE = new BooleanPreference(this, BACKUP_PURCHASE_ACTIVE_ID, false).makeGlobal();
+	public static final String BACKUP_FREE_ACCOUNT_TIME_ID = "backup_free_account_time";
+	public final OsmandPreference<Long> BACKUP_FREE_ACCOUNT_TIME = new LongPreference(this, BACKUP_FREE_ACCOUNT_TIME_ID, 0L).makeGlobal();
 	public final OsmandPreference<Long> BACKUP_PURCHASE_START_TIME = new LongPreference(this, "promo_website_start_time", 0L).makeGlobal();
 	public final OsmandPreference<Long> BACKUP_PURCHASE_EXPIRE_TIME = new LongPreference(this, "promo_website_expire_time", 0L).makeGlobal();
 	public final CommonPreference<SubscriptionState> BACKUP_PURCHASE_STATE = new EnumStringPreference<>(this, "promo_website_state", SubscriptionState.UNDEFINED, SubscriptionState.values()).makeGlobal();
-	public final CommonPreference<PurchaseOrigin> BACKUP_SUBSCRIPTION_ORIGIN = new EnumStringPreference<>(this, "backup_subscription_origin", PurchaseOrigin.UNDEFINED, PurchaseOrigin.values()).makeGlobal();
-	public final CommonPreference<String> BACKUP_SUBSCRIPTION_SKU = new StringPreference(this, "backup_subscription_sku", null).makeGlobal();
+	public static final String BACKUP_SUBSCRIPTION_ORIGIN_ID = "backup_subscription_origin";
+	public final CommonPreference<PurchaseOrigin> BACKUP_SUBSCRIPTION_ORIGIN = new EnumStringPreference<>(this, BACKUP_SUBSCRIPTION_ORIGIN_ID, PurchaseOrigin.UNDEFINED, PurchaseOrigin.values()).makeGlobal();
+	public static final String BACKUP_SUBSCRIPTION_SKU_ID = "backup_subscription_sku";
+	public final CommonPreference<String> BACKUP_SUBSCRIPTION_SKU = new StringPreference(this, BACKUP_SUBSCRIPTION_SKU_ID, null).makeGlobal();
 	public final OsmandPreference<Period.PeriodUnit> BACKUP_PURCHASE_PERIOD = new EnumStringPreference<>(this, "backup_purchase_period", null, PeriodUnit.values()).makeGlobal();
 
 	public final OsmandPreference<Long> FAVORITES_LAST_UPLOADED_TIME = new LongPreference(this, "favorites_last_uploaded_time", 0L).makeGlobal();
@@ -1689,8 +1716,10 @@ public class OsmandSettings {
 		return PROXY_HOST.get() != null && PROXY_PORT.get() > 0 && ENABLE_PROXY.get();
 	}
 
-	public final CommonPreference<String> USER_ANDROID_ID = new StringPreference(this, "user_android_id", "").makeGlobal();
-	public final CommonPreference<Long> USER_ANDROID_ID_EXPIRED_TIME = new LongPreference(this, "user_android_id_expired_time", 0).makeGlobal();
+	public static final String USER_ANDROID_ID_ID = "user_android_id";
+	public static final String USER_ANDROID_ID_EXPIRED_TIME_ID = "user_android_id_expired_time";
+	public final CommonPreference<String> USER_ANDROID_ID = new StringPreference(this, USER_ANDROID_ID_ID, "").makeGlobal();
+	public final CommonPreference<Long> USER_ANDROID_ID_EXPIRED_TIME = new LongPreference(this, USER_ANDROID_ID_EXPIRED_TIME_ID, 0).makeGlobal();
 
 
 	public final CommonPreference<Boolean> SAVE_GLOBAL_TRACK_TO_GPX = new BooleanPreference(this, "save_global_track_to_gpx", false).makeGlobal().cache();
@@ -2072,6 +2101,8 @@ public class OsmandSettings {
 		VOICE_PROMPT_DELAY[5] = new IntPreference(this, "voice_prompt_delay_5", 0).makeGlobal().makeShared().cache();    /*AudioManager.STREAM_NOTIFICATION*/
 	}
 
+	public final OsmandPreference<Boolean> SPEAK_STREET_NAMES_BY_LOCAL_VOICE = new BooleanPreference(this, "speak_street_names_by_local_voice", false).makeGlobal().makeShared().cache();
+
 	public final OsmandPreference<Boolean> DISPLAY_TTS_UTTERANCE = new BooleanPreference(this, "display_tts_utterance", false).makeGlobal().makeShared();
 
 	public final CommonPreference<Boolean> MAP_ONLINE_DATA = new BooleanPreference(this, "map_online_data", false).makeProfile();
@@ -2204,10 +2235,11 @@ public class OsmandSettings {
 
 	public final OsmandPreference<Boolean> ANIMATE_MY_LOCATION = new BooleanPreference(this, "animate_my_location", true).makeProfile().cache();
 
-	public final OsmandPreference<String> EXTERNAL_INPUT_DEVICE = new StringPreference(this, "selected_external_input_device", KeyboardDeviceProfile.ID).makeProfile();
-	public final CommonPreference<String> CUSTOM_EXTERNAL_INPUT_DEVICES = new StringPreference(this, "custom_external_input_devices_global", "").makeGlobal().makeShared();
+	public final OsmandPreference<String> EXTERNAL_INPUT_DEVICE = InputDevicePreferences.createSelectedDevicePreference(this);
+	public final CommonPreference<String> CUSTOM_EXTERNAL_INPUT_DEVICES = InputDevicePreferences.createGlobalDevicesPreference(this);
 	// Per-profile list used before custom devices became global, still read from old exports and old clients
-	public final CommonPreference<String> LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES = new StringPreference(this, "custom_external_input_devices", "").makeProfile();
+	public final CommonPreference<String> LEGACY_CUSTOM_EXTERNAL_INPUT_DEVICES = InputDevicePreferences.createLegacyDevicesPreference(this);
+	public final CommonPreference<String> MERGED_LEGACY_INPUT_DEVICES = new StringPreference(this, "merged_legacy_external_input_devices", "").makeGlobal();
 	public final OsmandPreference<Boolean> EXTERNAL_INPUT_DEVICE_ENABLED = new BooleanPreference(this, "external_input_device_enabled", true).makeProfile();
 
 	public final OsmandPreference<Boolean> ROUTE_MAP_MARKERS_START_MY_LOC = new BooleanPreference(this, "route_map_markers_start_my_loc", false).makeGlobal().makeShared().cache();
@@ -2350,6 +2382,48 @@ public class OsmandSettings {
 		return getTileSourceEntries(true);
 	}
 
+	// Map source, overlay and underlay lists: A-Z by title, equal titles by full title, then by key.
+	// Most server sources start with an emoji, so a leading emoji is ignored when comparing:
+	// otherwise all of them come first, grouped by emoji, before the titles that start with a letter.
+	@NonNull
+	public Map<String, String> getTileSourceEntriesSortedByTitle() {
+		List<Map.Entry<String, String>> entries = new ArrayList<>(getTileSourceEntries().entrySet());
+		Collator collator = OsmAndCollator.primaryCollator();
+		entries.sort((e1, e2) -> {
+			int result = collator.compare(skipLeadingEmoji(e1.getValue()), skipLeadingEmoji(e2.getValue()));
+			if (result == 0) {
+				result = collator.compare(e1.getValue(), e2.getValue());
+			}
+			return result != 0 ? result : e1.getKey().compareTo(e2.getKey());
+		});
+		Map<String, String> sorted = new LinkedHashMap<>();
+		for (Map.Entry<String, String> entry : entries) {
+			sorted.put(entry.getKey(), entry.getValue());
+		}
+		return sorted;
+	}
+
+	// Skips leading emoji (flags, variation selectors, ZWJ sequences) and the spaces after them.
+	// ASCII prefixes such as "=" stay: users put them in front of their own maps to keep them on top.
+	// Character types are used because UProperty.EMOJI needs API 28. Unassigned code points count too:
+	// newer emoji are unassigned on older Android versions.
+	@NonNull
+	private static String skipLeadingEmoji(@NonNull String title) {
+		int start = 0;
+		while (start < title.length()) {
+			int codePoint = title.codePointAt(start);
+			int type = Character.getType(codePoint);
+			boolean emoji = codePoint > 0x7F && (type == Character.OTHER_SYMBOL || type == Character.MODIFIER_SYMBOL
+					|| type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK
+					|| type == Character.FORMAT || type == Character.UNASSIGNED);
+			if (!emoji && !(start > 0 && Character.isWhitespace(codePoint))) {
+				break;
+			}
+			start += Character.charCount(codePoint);
+		}
+		return title.substring(start);
+	}
+
 	public Map<String, String> getTileSourceEntries(boolean sqlite) {
 		Map<String, String> map = new LinkedHashMap<String, String>();
 		File dir = ctx.getAppPath(IndexConstants.TILES_INDEX_DIR);
@@ -2462,7 +2536,8 @@ public class OsmandSettings {
 		int type = settingsAPI.getInt(globalPreferences, EXTERNAL_STORAGE_DIR_TYPE_V19, -1);
 		File location = getDefaultLocationV19();
 		if (type == -1) {
-			if (FileUtils.isWritable(location)) {
+			if (!DataStorageHelper.isSharedStorageDirectory(location, getDefaultInternalStorage())
+					|| FileUtils.isWritable(location)) {
 				if (tp != null) {
 					tp.value = settingsAPI.contains(globalPreferences, EXTERNAL_STORAGE_DIR_V19) ?
 							EXTERNAL_STORAGE_TYPE_SPECIFIED :
@@ -3444,10 +3519,41 @@ public class OsmandSettings {
 
 	public final CommonPreference<Integer> LOCATION_INTERPOLATION_PERCENT = new IntPreference(this, "location_interpolation_percent", 0).makeProfile().makeShared();
 
-	public final CommonPreference<Boolean> USE_OPENGL_RENDER = new BooleanPreference(this, "use_opengl_render",
+	// Shared user choice. The current device can override it with a local fallback,
+	// so other classes go through the methods below.
+	private final CommonPreference<Boolean> USE_OPENGL_RENDER = new BooleanPreference(this, "use_opengl_render",
 			Build.VERSION.SDK_INT >= Build.VERSION_CODES.P).makeGlobal().makeShared().cache();
 
+	// Device-local fallback to V1 after V2 is unavailable or repeatedly fails to initialize.
+	public final OsmandPreference<Boolean> OPENGL_RENDER_AUTO_DISABLED = new BooleanPreference(this, "opengl_render_fallback_to_legacy", false).makeGlobal().cache();
+
 	public final OsmandPreference<Integer> OPENGL_RENDER_FAILED = new IntPreference(this, "opengl_render_failed_count", 0).makeGlobal().cache();
+
+	public boolean isOpenGlRendererEnabled() {
+		return USE_OPENGL_RENDER.get() && !OPENGL_RENDER_AUTO_DISABLED.get();
+	}
+
+	// An explicit user choice clears the local fallback before retrying V2;
+	// choosing V1 while V1 is in use writes nothing. V2 is always written: on 32-bit
+	// devices NativeCoreContext starts it only once the choice is stored.
+	public void setOpenGlRendererEnabled(boolean enabled) {
+		if ((enabled || isOpenGlRendererEnabled()) && USE_OPENGL_RENDER.set(enabled)) {
+			OPENGL_RENDER_AUTO_DISABLED.set(false);
+		}
+	}
+
+	// True once V1 or V2 was chosen and stored, not only the default.
+	public boolean hasOpenGlRendererChoice() {
+		return USE_OPENGL_RENDER.isSet();
+	}
+
+	public void setOpenGlRendererDefault(boolean enabled) {
+		USE_OPENGL_RENDER.setDefaultValue(enabled);
+	}
+
+	public boolean isOpenGlRendererPreference(@NonNull OsmandPreference<?> preference) {
+		return preference == USE_OPENGL_RENDER;
+	}
 
 	public final OsmandPreference<String> CONTRIBUTION_INSTALL_APP_DATE = new StringPreference(this, "CONTRIBUTION_INSTALL_APP_DATE", null).makeGlobal();
 

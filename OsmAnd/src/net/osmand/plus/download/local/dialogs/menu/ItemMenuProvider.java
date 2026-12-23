@@ -1,5 +1,6 @@
 package net.osmand.plus.download.local.dialogs.menu;
 
+import static net.osmand.plus.download.local.LocalItemType.CACHE;
 import static net.osmand.plus.download.local.LocalItemType.TILES_DATA;
 import static net.osmand.plus.download.local.OperationType.BACKUP_OPERATION;
 import static net.osmand.plus.download.local.OperationType.CLEAR_TILES_OPERATION;
@@ -7,6 +8,8 @@ import static net.osmand.plus.download.local.OperationType.RESTORE_OPERATION;
 import static net.osmand.plus.settings.fragments.ExportSettingsFragment.SELECTED_TYPES;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -34,9 +37,12 @@ import net.osmand.plus.download.local.LocalSizeController;
 import net.osmand.plus.download.local.dialogs.DeleteConfirmationDialogController;
 import net.osmand.plus.download.local.dialogs.LocalBaseFragment;
 import net.osmand.plus.download.local.dialogs.LocalItemFragment;
+import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.plugins.development.OsmandDevelopmentPlugin;
 import net.osmand.plus.plugins.rastermaps.OsmandRasterMapsPlugin;
 import net.osmand.plus.resources.SQLiteTileSource;
 import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
+import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FileUtils;
 import net.osmand.plus.utils.UiUtilities;
 
@@ -140,6 +146,15 @@ public class ItemMenuProvider extends AbstractBaseMenuProvider {
 					return true;
 				});
 			}
+			if (type == CACHE && PluginsHelper.isActive(OsmandDevelopmentPlugin.class)) {
+				menuItem = menu.add(0, R.string.shared_string_share, Menu.NONE, R.string.shared_string_share);
+				menuItem.setIcon(getIcon(R.drawable.ic_action_gshare_dark, iconColorId));
+				menuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+				menuItem.setOnMenuItemClickListener(item -> {
+					shareCache(localItem);
+					return true;
+				});
+			}
 		}
 		if (type.isDeletionSupported()) {
 			menuItem = menu.add(1, R.string.shared_string_remove, Menu.NONE, R.string.shared_string_delete);
@@ -165,6 +180,25 @@ public class ItemMenuProvider extends AbstractBaseMenuProvider {
 		Bundle bundle = new Bundle();
 		bundle.putSerializable(SELECTED_TYPES, selectedTypes);
 		MapActivity.launchMapActivityMoveToTop(activity, null, null, bundle);
+	}
+
+	private void shareCache(@NonNull LocalItem item) {
+		Intent intent = new Intent(Intent.ACTION_SEND);
+		List<File> files = item.getFiles();
+		if (files.size() > 1) {
+			ArrayList<Uri> uris = new ArrayList<>();
+			for (File file : files) {
+				uris.add(AndroidUtils.getUriForFile(app, file));
+			}
+			intent.setAction(Intent.ACTION_SEND_MULTIPLE);
+			intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+		} else {
+			intent.putExtra(Intent.EXTRA_STREAM, AndroidUtils.getUriForFile(app, item.getFile()));
+		}
+		intent.setType("application/octet-stream");
+		intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+		Intent chooserIntent = Intent.createChooser(intent, app.getString(R.string.shared_string_share));
+		AndroidUtils.startActivityIfSafe(activity, intent, chooserIntent);
 	}
 
 	private void clearTiles(@NonNull LocalItem localItem) {

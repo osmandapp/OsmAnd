@@ -19,7 +19,6 @@ import net.osmand.search.core.SearchResult
 import net.osmand.util.Algorithms
 import kotlin.math.max
 import kotlin.math.min
-import net.osmand.data.RotatedTileBox
 
 abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext),
 	DefaultLifecycleObserver {
@@ -32,6 +31,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 	private var prevMapLinkedToLocation = false
 	private var prevFollowingMode = false
 	private var prevStateSaved = false
+	private var prevSavedBeforeCarTilt = false
 	protected var firstTimeGetTemplate = true
 
 	protected val app: OsmandApplication
@@ -71,6 +71,12 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 	}
 
 	protected open fun shouldRestoreMapState(): Boolean = false
+
+	open fun onCarNavigationStarted() {
+	}
+
+	open fun onCarNavigationStopped() {
+	}
 
 	protected open fun getConstraintLimitType(): Int {
 		return ConstraintManager.CONTENT_LIMIT_TYPE_LIST
@@ -128,10 +134,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		app.carNavigationSession?.navigationCarSurface?.let { surfaceRenderer ->
 			if (!mapRect.hasInitialState()) {
 				val mapView = app.osmandMap.mapView
-				val tb = RotatedTileBox(mapView.rotatedTileBox)
-				val surfaceAdditionalWidth = surfaceRenderer.surfaceAdditionalWidth
-				val adjustedPixWidth = tb.pixWidth - surfaceAdditionalWidth
-				tb.setPixelDimensions(adjustedPixWidth, tb.pixHeight, surfaceRenderer.cachedRatioX, surfaceRenderer.cachedRatioY)
+				val tb = mapView.rotatedTileBox
 				tb.rotate = 0f;
 				tb.setZoomAndAnimation(tb.zoom, 0.0, 0.0);
 //				tb.mapDensity = surfaceRenderer.density.toDouble() * app.settings.MAP_DENSITY.get();
@@ -179,6 +182,8 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		prevZoom = mapView.currentZoom
 		prevRotationAngle = mapView.rotate
 		prevElevationAngle = mapView.normalizeElevationAngle(mapView.elevationAngle)
+		prevSavedBeforeCarTilt = app.useOpenGlRenderer()
+				&& app.carNavigationSession?.navigationCarSurface?.isCarTiltApplied != true
 		prevStateSaved = true
 	}
 
@@ -189,6 +194,12 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		// navigation started on this screen goes to its own view, not to the one before the screen
 		val navigationStarted = app.routingHelper.isFollowingMode && !prevFollowingMode
 		val zoom = prevZoom ?: mapView.currentZoom
+		// a screen opened at session start saves the phone tilt: the car tilt is applied later, with the car surface
+		val elevation = if (navigationStarted || prevSavedBeforeCarTilt) {
+			app.settings.lastKnownMapElevation
+		} else {
+			prevElevationAngle
+		}
 		mapView.animateToState(
 			lastKnownLocation?.latitude ?: mapView.latitude,
 			lastKnownLocation?.longitude ?: mapView.longitude,
@@ -198,7 +209,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 				zoom
 			},
 			prevRotationAngle,
-			if (navigationStarted) app.settings.lastKnownMapElevation else prevElevationAngle,
+			elevation,
 			ANIMATION_RETURN_FROM_PREVIEW_TIME.toLong(),
 			false)
 	}

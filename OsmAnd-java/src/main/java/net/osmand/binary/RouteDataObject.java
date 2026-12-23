@@ -270,18 +270,23 @@ public class RouteDataObject {
 			if (Algorithms.isEmpty(lang)) {
 				return names.get(region.nameTypeRule);
 			}
+			String enName = null;
 			int[] kt = names.keys();
 			for (int i = 0; i < kt.length; i++) {
 				int k = kt[i];
 				if (region.routeEncodingRules.size() > k) {
-					if (("name:" + lang).equals(region.routeEncodingRules.get(k).getTag())) {
+					String tag = region.routeEncodingRules.get(k).getTag();
+					if (("name:" + lang).equals(tag)) {
 						return names.get(k);
+					}
+					if ("name:en".equals(tag)) {
+						enName = names.get(k);
 					}
 				}
 			}
 			String nmDef = names.get(region.nameTypeRule);
 			if (transliterate && nmDef != null && nmDef.length() > 0) {
-				return TransliterationHelper.transliterate(nmDef);
+				return !Algorithms.isEmpty(enName) ? enName : TransliterationHelper.transliterate(nmDef, region.getName());
 			}
 			return nmDef;
 		}
@@ -373,7 +378,7 @@ public class RouteDataObject {
 			}
 			if (highestPriorityNameKey > 0) {
 				String name = names.get(highestPriorityNameKey);
-				return transliterate ? TransliterationHelper.transliterate(name) : name;
+				return transliterate ? TransliterationHelper.transliterate(name, region.getName()) : name;
 			}
 		}
 		return "";
@@ -1019,7 +1024,7 @@ public class RouteDataObject {
 	public void setRestrictionVia(int k, long viaWay) {
 		if (restrictionsVia != null) {
 			long[] nrestrictionsVia = new long[Math.max(k + 1, restrictions.length)];
-			System.arraycopy(restrictions, 0, nrestrictionsVia, 0, restrictions.length);
+			System.arraycopy(restrictionsVia, 0, nrestrictionsVia, 0, restrictionsVia.length);
 			restrictionsVia = nrestrictionsVia;
 		} else {
 			restrictionsVia = new long[k + 1];

@@ -124,6 +124,65 @@ class AdditionalInfoBundleTest {
 	}
 
 	@Test
+	fun socketTagsBecomeSocketGroup() {
+		val rows = bundle(
+			"type" to "transportation", "subtype" to "charging_station", "socket:chademo" to "2",
+			"socket:chademo:output" to "50 kW", "socket:chademo:voltage" to "500", "socket:type2" to "4",
+			"socket:type2:output" to "22 kW", "socket:type2:voltage" to "400 V", "socket:type2:current" to "32",
+			"socket:type2_combo" to "1", "socket:type2_combo:output" to "150", "socket:schuko" to "no",
+			"capacity" to "6"
+		)?.getVisibleTags(false, emptyList()) ?: return
+
+		assertEquals(listOf("capacity", "socket"), rows.map { it.key })
+		val group = find(rows, "socket")!!
+		assertEquals(CollapsableEntryType.POI_TYPE_GROUP, group.collapsableEntryType)
+		assertTrue(group.poiAdditional)
+		assertEquals("transportation", group.collapsableCategory?.getKeyName())
+		assertEquals(
+			listOf("osmand_socket_type2_yes", "osmand_socket_type2_combo_yes", "osmand_socket_chademo_yes"),
+			group.collapsablePoiTypes?.map { it.getKeyName() }
+		)
+		// a bare number is shown with the unit the OSM wiki implies: kW, V, A
+		assertEquals("4 × 22 kW · 400 V · 32 A", group.getCollapsableEntryValue("osmand_socket_type2_yes"))
+		assertEquals("1 × 150 kW", group.getCollapsableEntryValue("osmand_socket_type2_combo_yes"))
+		assertEquals("2 × 50 kW · 500 V", group.getCollapsableEntryValue("osmand_socket_chademo_yes"))
+	}
+
+	@Test
+	fun socketKeysOfMapDataAndStoredPointJoinOneGroup() {
+		val rows = bundle(
+			"type" to "transportation", "subtype" to "charging_station", "socket_type2" to "yes",
+			"osm_tag_socket_type2_output" to "22 kW", "socket_type2_cable" to "1"
+		)?.getVisibleTags(false, emptyList()) ?: return
+
+		assertEquals(listOf("socket"), rows.map { it.key })
+		val group = find(rows, "socket")!!
+		assertEquals(
+			listOf("osmand_socket_type2_yes", "osmand_socket_type2_cable_yes"),
+			group.collapsablePoiTypes?.map { it.getKeyName() }
+		)
+		assertEquals("22 kW", group.getCollapsableEntryValue("osmand_socket_type2_yes"))
+		assertEquals("1", group.getCollapsableEntryValue("osmand_socket_type2_cable_yes"))
+	}
+
+	@Test
+	fun socketValuesThatAreNotOneNumber() {
+		val rows = bundle(
+			"type" to "transportation", "subtype" to "charging_station", "socket:type2" to " 4",
+			"socket:type2:output" to "22;11", "socket:type2:current" to "3x32", "socket:chademo" to "No",
+			"socket:type2_cable:output" to "43"
+		)?.getVisibleTags(false, emptyList()) ?: return
+
+		val group = find(rows, "socket")!!
+		assertEquals(
+			listOf("osmand_socket_type2_yes", "osmand_socket_type2_cable_yes"),
+			group.collapsablePoiTypes?.map { it.getKeyName() }
+		)
+		assertEquals("4 × 22 kW; 11 kW · 3x32 A", group.getCollapsableEntryValue("osmand_socket_type2_yes"))
+		assertEquals("43 kW", group.getCollapsableEntryValue("osmand_socket_type2_cable_yes"))
+	}
+
+	@Test
 	fun localizedTagTakesPreferredLanguageAsHeader() {
 		val tags = arrayOf(
 			"type" to "sustenance", "subtype" to "fast_food", "brand" to "McD", "brand:en" to "McD en",
@@ -150,10 +209,55 @@ class AdditionalInfoBundleTest {
 	}
 
 	@Test
+	fun storedNamespacedKeysMatchingPoiFiltersKeepTheirValues() {
+		val types = poiTypes ?: return
+		val custom = mapOf(
+			"vendor:route_id" to "1234",
+			"vendor:content" to "abc",
+			"vendor:wikipedia" to "en:Richmond, Virginia",
+			"vendor:short_description" to "Trail note",
+			"vendor:wiki_lang" to "uk",
+			"routeplanner:country" to "Ukraine"
+		)
+		val stored = custom + mapOf(
+			"subtype" to MapPoiTypes.ROUTE_ARTICLE,
+			"description" to "Article description",
+			"short_description" to "Article summary",
+			"wiki_lang" to "en",
+			"wiki_lang:en" to "yes",
+			"route_id" to "1",
+			"content" to "article",
+			"wikipedia" to "en:City",
+			"wikipedia:en" to "en:Richmond",
+			"route:ref" to "A1",
+			"route_ref:de_lijn" to "1;2",
+			"operator:route_id" to "2",
+			"climbing:routes" to "12",
+			"osm_tag_vendor:content_id" to "OSM",
+			"osmand:route_id" to "service",
+			"hidden" to "true"
+		)
+		val bundle = AdditionalInfoBundle(types, stored)
+
+		assertEquals(emptyList(), bundle.getVisibleTags(false, emptyList()))
+		val rows = bundle.getVisibleTags(false, emptyList(), AdditionalInfoBundle.getGenericRowKeys(stored))
+		assertEquals(custom, rows.associate { it.key to it.value })
+		assertTrue(rows.none { it.isDescription })
+	}
+
+	@Test
 	fun colonKeyResolvesThroughUnderscoreKey() {
-		val row = single(bundle("type" to "sustenance", "subtype" to "fast_food", "internet_access:fee" to "no")
-			?.getVisibleTags(false, emptyList()) ?: return)
-		assertEquals("internet_access_fee_no", row.resolvedType?.additionalType?.getKeyName())
+		val feeKey = "internet_access:fee"
+		val bundle = bundle(
+			"type" to "sustenance", "subtype" to "fast_food",
+			feeKey to "no", "internet_access:ssid" to "CafeWiFi"
+		) ?: return
+
+		val fee = bundle.resolvePoiType(bundle.getCategory(), feeKey, bundle.get(feeKey))
+		assertEquals("internet_access_fee_no", fee.additionalType?.getKeyName())
+
+		val row = single(bundle.getVisibleTags(false, emptyList()))
+		assertEquals("internet_access_ssid", row.resolvedType?.additionalType?.getKeyName())
 	}
 
 	@Test
