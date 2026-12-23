@@ -1,8 +1,5 @@
 package net.osmand.plus.plugins.mapillary;
 
-import static net.osmand.plus.plugins.mapillary.MapillaryImage.CAPTURED_AT_KEY;
-import static net.osmand.plus.plugins.mapillary.MapillaryImage.IS_PANORAMIC_KEY;
-
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -71,7 +68,8 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 	private Bitmap selectedImage;
 	private Bitmap headingImage;
 	private Paint paintPoint;
-	private Paint paintLine;
+	private final Paint[] linePaints = new Paint[3];
+	private final Paint[] pointPaints = new Paint[3];
 	private Bitmap point;
 	private boolean carView;
 	private float textScale = 1f;
@@ -94,12 +92,22 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 		super.initLayer(view);
 
 		paintPoint = new Paint();
-		paintLine = new Paint();
-		paintLine.setStyle(Paint.Style.STROKE);
-		paintLine.setAntiAlias(true);
-		paintLine.setColor(ContextCompat.getColor(getContext(), R.color.mapillary_color));
-		paintLine.setStrokeWidth(AndroidUtils.dpToPx(getContext(), 4f));
-		paintLine.setStrokeCap(Paint.Cap.ROUND);
+
+		for (int i = 0; i < MapillaryDateRanges.RANGE_COLORS.length; i++) {
+			int color = ContextCompat.getColor(getContext(), MapillaryDateRanges.RANGE_COLORS[i]);
+			Paint linePaint = new Paint();
+			linePaint.setStyle(Paint.Style.STROKE);
+			linePaint.setAntiAlias(true);
+			linePaint.setColor(color);
+			linePaint.setStrokeWidth(AndroidUtils.dpToPx(getContext(), 4f));
+			linePaint.setStrokeCap(Paint.Cap.ROUND);
+			linePaints[i] = linePaint;
+
+			Paint pointPaint = new Paint();
+			pointPaint.setAntiAlias(true);
+			pointPaint.setColor(color);
+			pointPaints[i] = pointPaint;
+		}
 
 		updateBitmaps(true);
 	}
@@ -290,6 +298,7 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 
 		Map<String, GeometryTile> tiles = new HashMap<>();
 		Map<QuadPointDouble, Map<?, ?>> visiblePoints = new HashMap<>();
+		MapillaryDateRanges dateRanges = new MapillaryDateRanges(plugin);
 		for (int i = 0; i < width; i++) {
 			for (int j = 0; j < height; j++) {
 				int tileX = (left + i) / div;
@@ -308,9 +317,9 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 						tiles.put(tileId, tile);
 						List<Geometry> geometries = tile.getData();
 						if (geometries != null) {
-							drawLines(canvas, tileBox, geometries, tileX, tileY, tileZoom);
+							drawLines(canvas, tileBox, geometries, tileX, tileY, tileZoom, dateRanges);
 							if (currentZoom >= MIN_POINTS_ZOOM) {
-								Map<QuadPointDouble, Map<?, ?>> drawnPoints = drawPoints(canvas, tileBox, geometries, tileX, tileY);
+								Map<QuadPointDouble, Map<?, ?>> drawnPoints = drawPoints(canvas, tileBox, geometries, tileX, tileY, dateRanges);
 								visiblePoints.putAll(drawnPoints);
 							}
 						}
@@ -323,38 +332,44 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 	}
 
 	private void drawLines(Canvas canvas, RotatedTileBox tileBox, List<Geometry> geometries,
-	                       int tileX, int tileY, int tileZoom) {
-		for (Geometry geometry : geometries) {
-			if (geometry.isEmpty() || filtered(geometry.getUserData())) {
-				continue;
-			}
+	                       int tileX, int tileY, int tileZoom, @NonNull MapillaryDateRanges dateRanges) {
+		// Draw order from bottom to top: red -> yellow -> green.
+		// It guarantees that newer/higher-priority (green) lines remain visible above others.
+		for (int targetFilterIndex : MapillaryDateRanges.DRAW_ORDER) {
+			for (Geometry geometry : geometries) {
+				int filterIndex = dateRanges.getRangeIndex(geometry.getUserData());
+				if (geometry.isEmpty() || filterIndex != targetFilterIndex) {
+					continue;
+				}
 
-			if (geometry instanceof MultiLineString) {
-				drawMultiLineString(canvas, tileBox, (MultiLineString) geometry, tileX, tileY, tileZoom);
-			} else if (geometry instanceof LineString) {
-				drawLineString(canvas, tileBox, (LineString) geometry, tileX, tileY, tileZoom);
+				if (geometry instanceof MultiLineString) {
+					drawMultiLineString(canvas, tileBox, (MultiLineString) geometry, tileX, tileY, tileZoom, filterIndex);
+				} else if (geometry instanceof LineString) {
+					drawLineString(canvas, tileBox, (LineString) geometry, tileX, tileY, tileZoom, filterIndex);
+				}
 			}
 		}
 	}
 
 	private void drawMultiLineString(Canvas canvas, RotatedTileBox tileBox, MultiLineString multiLineString,
-	                                 int tileX, int tileY, int tileZoom) {
+									 int tileX, int tileY, int tileZoom, int filterIndex) {
 		for (int i = 0; i < multiLineString.getNumGeometries(); i++) {
 			Geometry geometry = multiLineString.getGeometryN(i);
 			if (geometry instanceof LineString && !geometry.isEmpty()) {
-				drawLineString(canvas, tileBox, ((LineString) geometry), tileX, tileY, tileZoom);
+
+				drawLineString(canvas, tileBox, ((LineString) geometry), tileX, tileY, tileZoom, filterIndex);
 			}
 		}
 	}
 
 	private void drawLineString(Canvas canvas, RotatedTileBox tileBox, LineString line,
-	                            int tileX, int tileY, int tileZoom) {
+								int tileX, int tileY, int tileZoom, int filterIndex) {
 		Coordinate[] coordinates = line.getCoordinateSequence().toCoordinateArray();
-		draw(coordinates, canvas, tileBox, tileX, tileY, tileZoom);
+		draw(coordinates, canvas, tileBox, tileX, tileY, tileZoom, filterIndex);
 	}
 
 	private void draw(Coordinate[] points, Canvas canvas, RotatedTileBox tileBox,
-	                  int tileX, int tileY, int tileZoom) {
+	                  int tileX, int tileY, int tileZoom, int filterIndex) {
 		if (points.length > 1) {
 			int zoomDiff = tileBox.getZoom() - tileZoom;
 			int mult = (int) Math.pow(2.0, zoomDiff);
@@ -392,7 +407,7 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 					y = tileBox.getPixYFromTile(tileX + px, tileY + py, tileZoom);
 
 					if (lastX != x || lastY != y) {
-						canvas.drawLine(lastX, lastY, x, y, paintLine);
+						canvas.drawLine(lastX, lastY, x, y, linePaints[filterIndex]);
 					}
 
 					lastX = x;
@@ -407,7 +422,8 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 	}
 
 	private Map<QuadPointDouble, Map<?, ?>> drawPoints(Canvas canvas, RotatedTileBox tileBox,
-	                                             List<Geometry> geometries, int tileX, int tileY) {
+													   List<Geometry> geometries, int tileX, int tileY,
+													   @NonNull MapillaryDateRanges dateRanges) {
 		int dzoom = tileBox.getZoom() - MIN_IMAGE_LAYER_ZOOM;
 		int mult = (int) Math.pow(2.0, dzoom);
 		QuadRect tileBounds = tileBox.getTileBounds();
@@ -419,64 +435,27 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 		float phd = ph / 2;
 
 		Map<QuadPointDouble, Map<?, ?>> visiblePoints = new HashMap<>();
-		for (Geometry g : geometries) {
-			Map<?, ?> userData = g.getUserData() instanceof HashMap ? ((HashMap<?, ?>) g.getUserData()) : null;
-			if (g instanceof Point && !g.isEmpty() && userData != null) {
-				Point p = (Point) g;
-				px = p.getCoordinate().x / EXTENT;
-				py = p.getCoordinate().y / EXTENT;
-				tx = (tileX + px) * mult;
-				ty = (tileY + py) * mult;
-				if (tileBounds.contains(tx, ty, tx, ty) && !filtered(userData)) {
-					x = tileBox.getPixXFromTile(tileX + px, tileY + py, MIN_IMAGE_LAYER_ZOOM);
-					y = tileBox.getPixYFromTile(tileX + px, tileY + py, MIN_IMAGE_LAYER_ZOOM);
-					canvas.drawBitmap(point, x - pwd, y - phd, paintPoint);
-					visiblePoints.put(new QuadPointDouble(tileX + px, tileY + py), userData);
+		for (int targetFilterIndex : MapillaryDateRanges.DRAW_ORDER) {
+			for (Geometry g : geometries) {
+				Map<?, ?> userData = g.getUserData() instanceof HashMap ? ((HashMap<?, ?>) g.getUserData()) : null;
+				if (g instanceof Point && !g.isEmpty() && userData != null) {
+					Point p = (Point) g;
+					px = p.getCoordinate().x / EXTENT;
+					py = p.getCoordinate().y / EXTENT;
+					tx = (tileX + px) * mult;
+					ty = (tileY + py) * mult;
+					int filterIndex = dateRanges.getRangeIndex(userData);
+					if (tileBounds.contains(tx, ty, tx, ty) && filterIndex == targetFilterIndex) {
+						x = tileBox.getPixXFromTile(tileX + px, tileY + py, MIN_IMAGE_LAYER_ZOOM);
+						y = tileBox.getPixYFromTile(tileX + px, tileY + py, MIN_IMAGE_LAYER_ZOOM);
+						canvas.drawCircle(x, y, Math.min(pwd, phd), pointPaints[filterIndex]);
+						visiblePoints.put(new QuadPointDouble(tileX + px, tileY + py), userData);
+					}
 				}
 			}
 		}
 
 		return visiblePoints;
-	}
-
-	private boolean filtered(Object data) {
-		if (data == null) {
-			return true;
-		}
-
-		boolean shouldFilter = plugin.USE_MAPILLARY_FILTER.get();
-//		String userKey = plugin.MAPILLARY_FILTER_USER_KEY.get();
-		long from = plugin.MAPILLARY_FILTER_FROM_DATE.get();
-		long to = plugin.MAPILLARY_FILTER_TO_DATE.get();
-		boolean pano = plugin.MAPILLARY_FILTER_PANO.get();
-
-		HashMap<String, Object> userData = (HashMap<String, Object>) data;
-		long capturedAt = ((Number) userData.get(CAPTURED_AT_KEY)).longValue();
-
-		if (shouldFilter) {
-//  		Filter by user name unavailable in current API version
-//			if (!userKey.isEmpty()) {
-//				String key = (String) userData.get("userkey");
-//				if (!userKey.equals(key)) {
-//					return true;
-//				}
-//			}
-
-			if (from != 0 && to != 0) {
-				if (capturedAt < from || capturedAt > to) {
-					return true;
-				}
-			} else if ((from != 0 && capturedAt < from) || (to != 0 && capturedAt > to)) {
-				return true;
-			}
-		}
-
-		// Always filter by image type
-		if (pano) {
-			boolean isPanoramicImage = (boolean) userData.get(IS_PANORAMIC_KEY);
-			return !isPanoramicImage;
-		}
-		return false;
 	}
 
 	private void drawSelectedPoint(Canvas canvas, RotatedTileBox tileBox) {
@@ -681,14 +660,6 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 	}
 
 	private long getFilterKey() {
-		int hasFilter = plugin.USE_MAPILLARY_FILTER.get() ? 1 : 0;
-		long from = 0;
-		long to = 0;
-		if (hasFilter == 1) {
-			from = plugin.MAPILLARY_FILTER_FROM_DATE.get();
-			to = plugin.MAPILLARY_FILTER_TO_DATE.get();
-		}
-		int pano = plugin.MAPILLARY_FILTER_PANO.get() ? 1 : 0;
-		return (hasFilter << 1) + from + to + pano;
+		return new MapillaryDateRanges(plugin).getKey();
 	}
 }

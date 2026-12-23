@@ -40,7 +40,7 @@
             <TextView
                 android:id="@+id/title"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:background="@null"
                 android:ellipsize="end"
                 android:gravity="center_vertical"
@@ -53,10 +53,11 @@
             <TextView
                 android:id="@+id/description"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:background="@null"
                 android:ellipsize="end"
                 android:gravity="center_vertical"
+                android:singleLine="true"
                 android:textColor="@color/card_and_list_background_light"
                 android:textSize="@dimen/default_sub_text_size"
                 android:visibility="gone"
