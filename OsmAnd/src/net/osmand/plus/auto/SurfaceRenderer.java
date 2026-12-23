@@ -61,6 +61,8 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	private final CarContext carContext;
 	private final CarSurfaceView surfaceView;
+	private final Object mapRatioOwner = new Object();
+	@Nullable
 	private OsmandMapTileView mapView;
 	private final Handler handler;
 	private final AtomicReference<PointI> pendingMapCenter = new AtomicReference<>();
@@ -113,7 +115,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 				cachedRatioY = ratioY;
 				cachedDefaultRatioY = defaultRatioY;
 			}
-			displayPositionManager.setCustomMapRatio((float) centerX / containerWidth, ratioY);
+			displayPositionManager.setCustomMapRatio((float) centerX / containerWidth, ratioY, mapRatioOwner);
 			if (offscreenMapRendererView != null) {
 				pendingMapCenter.set(new PointI(centerX, (int) (ratioY * containerHeight)));
 				offscreenMapRendererView.requestRender();
@@ -170,6 +172,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		public void onSurfaceDestroyed(@NonNull SurfaceContainer surfaceContainer) {
 			synchronized (SurfaceRenderer.this) {
 				Log.i(TAG, "Surface destroyed");
+				SurfaceRenderer.this.surfaceContainer = null;
 				pendingMapCenter.set(null);
 				if (surface != null) {
 					surface.release();
@@ -177,7 +180,7 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 				}
 				OsmandMapTileView mapView = SurfaceRenderer.this.mapView;
 				if (mapView != null) {
-					getDisplayPositionManager().restoreMapRatio();
+					getDisplayPositionManager().restoreMapRatio(mapRatioOwner);
 					mapView.setupRenderingView();
 				}
 			}
@@ -344,11 +347,12 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		return (OsmandApplication) carContext.getApplicationContext();
 	}
 
+	@Nullable
 	public OsmandMapTileView getMapView() {
 		return mapView;
 	}
 
-	public void setMapView(OsmandMapTileView mapView) {
+	public void setMapView(@Nullable OsmandMapTileView mapView) {
 		if (mapView == null) {
 			stopOffscreenRenderer();
 			return;
@@ -381,6 +385,9 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 
 	public synchronized void setupOffscreenRenderer() {
 		Log.i(TAG, "setupOffscreenRenderer");
+		if (mapView == null) {
+			return;
+		}
 		if (getApp().useOpenGlRenderer()) {
 			if (surface != null && surface.isValid()) {
 				if (offscreenMapRendererView != null) {
@@ -456,6 +463,8 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 					resizedRendererView.stopRenderer();
 				}
 			}
+		} else if (visibleArea != null && hasSurface()) {
+			changeVisibleArea(visibleArea);
 		}
 	}
 
@@ -488,6 +497,10 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 			}
 			offscreenMapRendererView = null;
 		}
+		// The car session can stop without onSurfaceDestroyed(). Ignore late callbacks
+		// and release our position before the phone reattaches the shared map.
+		mapView = null;
+		getDisplayPositionManager().restoreMapRatio(mapRatioOwner);
 	}
 
 	public int getWidth() {
