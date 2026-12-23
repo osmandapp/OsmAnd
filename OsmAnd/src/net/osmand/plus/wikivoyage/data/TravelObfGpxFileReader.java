@@ -145,7 +145,7 @@ public class TravelObfGpxFileReader extends BaseLoadAsyncTask<Void, Void, GpxFil
     @Override
     protected GpxFile doInBackground(Void... voids) {
         GpxFile result = buildGpxFile(repos, article, this::isCancelled);
-        if (result != null && article instanceof TravelGpx) {
+        if (result != null && article instanceof TravelGpx travelGpx && !travelGpx.isSuperRoute) {
             acquireGpxFileHeightData(result);
         }
         return result;
@@ -215,8 +215,16 @@ public class TravelObfGpxFileReader extends BaseLoadAsyncTask<Void, Void, GpxFil
         List<String> pgColors = new ArrayList<>();
         List<String> pgBackgrounds = new ArrayList<>();
 
-        boolean loaded = fetchSegmentsAndPoints(repos, article, segmentList, pointList, gpxFileExtensions,
-                pgNames, pgIcons, pgColors, pgBackgrounds, isCancelled);
+        Map<String, List<BinaryMapDataObject>> memberSegments = new LinkedHashMap<>();
+        boolean loaded;
+        if (article instanceof TravelGpx superRoute && superRoute.isSuperRoute && superRoute.getAmenity() != null) {
+            Amenity amenity = superRoute.getAmenity();
+            getPointList(Map.of(amenity.getId(), amenity), gpxFileExtensions, pgNames, pgIcons, pgColors, pgBackgrounds);
+            loaded = fetchSuperRouteMembers(repos, amenity, memberSegments, pointList, isCancelled);
+        } else {
+            loaded = fetchSegmentsAndPoints(repos, article, segmentList, pointList, gpxFileExtensions,
+                    pgNames, pgIcons, pgColors, pgBackgrounds, isCancelled);
+        }
 
         if (!loaded || isCancelled.isCancelled()) {
             return null;
@@ -255,32 +263,17 @@ public class TravelObfGpxFileReader extends BaseLoadAsyncTask<Void, Void, GpxFil
         }
 
         if (!segmentList.isEmpty() || isSuperRoute) {
-            boolean hasAltitude = false;
-            Track track = new Track();
-            for (BinaryMapDataObject segment : segmentList) {
-                TrkSegment trkSegment = new TrkSegment();
-                for (int i = 0; i < segment.getPointsLength(); i++) {
-                    WptPt point = new WptPt();
-                    point.setLat(MapUtils.get31LatitudeY(segment.getPoint31YTile(i)));
-                    point.setLon(MapUtils.get31LongitudeX(segment.getPoint31XTile(i)));
-                    trkSegment.getPoints().add(point);
-                }
-                String ele_graph = segment.getTagValue(ELE_GRAPH);
-                if (!Algorithms.isEmpty(ele_graph)) {
-                    hasAltitude = true;
-                    List<Integer> heightRes = KMapAlgorithms.INSTANCE.decodeIntHeightArrayGraph(ele_graph, 3);
-                    double startEle = Algorithms.parseDoubleSilently(segment.getTagValue(START_ELEVATION), 0);
-                    KMapAlgorithms.INSTANCE.augmentTrkSegmentWithAltitudes(trkSegment, heightRes, startEle);
-                }
-                track.getSegments().add(trkSegment);
-            }
             gpxFile.setTracks(new ArrayList<>());
-            gpxFile.getTracks().add(TravelObfGpxTrackOptimizer.mergeOverlappedSegmentsAtEdges(track));
+            gpxFile.setHasAltitude(false);
+            if (isSuperRoute) {
+                memberSegments.forEach((name, segments) -> addTrack(gpxFile, name, segments));
+            } else {
+                addTrack(gpxFile, null, segmentList);
+            }
 
             if (!(article instanceof TravelGpx)) {
                 gpxFile.setRef(article.ref);
             }
-            gpxFile.setHasAltitude(hasAltitude);
             if (gpxFileExtensions.containsKey(GpxUtilities.ACTIVITY_TYPE)) {
                 final String activityType =  gpxFileExtensions.get(GpxUtilities.ACTIVITY_TYPE);
                 gpxFile.getMetadata().getExtensionsToWrite().put(GpxUtilities.ACTIVITY_TYPE, activityType);
@@ -320,6 +313,58 @@ public class TravelObfGpxFileReader extends BaseLoadAsyncTask<Void, Void, GpxFil
         }
         article.gpxFile = gpxFile;
         return gpxFile;
+    }
+
+    private void addTrack(@NonNull GpxFile gpxFile, @Nullable String name, @NonNull List<BinaryMapDataObject> segments) {
+        Track track = new Track();
+        for (BinaryMapDataObject segment : segments) {
+            TrkSegment trkSegment = new TrkSegment();
+            for (int i = 0; i < segment.getPointsLength(); i++) {
+                WptPt point = new WptPt();
+                point.setLat(MapUtils.get31LatitudeY(segment.getPoint31YTile(i)));
+                point.setLon(MapUtils.get31LongitudeX(segment.getPoint31XTile(i)));
+                trkSegment.getPoints().add(point);
+            }
+            String ele_graph = segment.getTagValue(ELE_GRAPH);
+            if (!Algorithms.isEmpty(ele_graph)) {
+                gpxFile.setHasAltitude(true);
+                List<Integer> heightRes = KMapAlgorithms.INSTANCE.decodeIntHeightArrayGraph(ele_graph, 3);
+                double startEle = Algorithms.parseDoubleSilently(segment.getTagValue(START_ELEVATION), 0);
+                KMapAlgorithms.INSTANCE.augmentTrkSegmentWithAltitudes(trkSegment, heightRes, startEle);
+            }
+            track.getSegments().add(trkSegment);
+        }
+        Track mergedTrack = TravelObfGpxTrackOptimizer.mergeOverlappedSegmentsAtEdges(track);
+        if (name != null) {
+            mergedTrack.setName(name);
+        }
+        gpxFile.getTracks().add(mergedTrack);
+    }
+
+    private boolean fetchSuperRouteMembers(@NonNull List<AmenityIndexRepository> repos,
+                                           @NonNull Amenity superRoute,
+                                           @NonNull Map<String, List<BinaryMapDataObject>> memberSegments,
+                                           @NonNull List<Amenity> pointList,
+                                           @NonNull HeightDataLoader.Cancellable isCancelled) {
+        String memberIds = superRoute.getAdditionalInfo(Amenity.ROUTE_MEMBERS_IDS);
+        Map<String, List<Amenity>> members = app.getResourceManager().getAmenitySearcher().searchRouteMembers(memberIds);
+        for (String memberId : memberIds.split(" ")) {
+            List<Amenity> amenities = members.get(memberId);
+            if (Algorithms.isEmpty(amenities) || !amenities.get(0).isRouteTrack()) {
+                continue;
+            }
+            TravelGpx member = new TravelGpx(amenities.get(0));
+            List<BinaryMapDataObject> segments = new ArrayList<>();
+            if (!fetchTravelGpx(repos, member, segments, pointList, new TreeMap<>(), new ArrayList<>(),
+                    new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), isCancelled)) {
+                return false;
+            }
+            if (!segments.isEmpty()) {
+                String name = Algorithms.isEmpty(member.getTitle()) ? memberId : member.getTitle();
+                memberSegments.computeIfAbsent(name, k -> new ArrayList<>()).addAll(segments);
+            }
+        }
+        return !isCancelled.isCancelled();
     }
 
     private void sortPointList(List<Amenity> pointList) {
@@ -580,7 +625,7 @@ public class TravelObfGpxFileReader extends BaseLoadAsyncTask<Void, Void, GpxFil
         boolean isAlreadyProcessed = false;
         List<Amenity> result = new ArrayList<>();
         for (Amenity amenity : amenityMap.values()) {
-            if (amenity.isRouteTrack()) {
+            if (amenity.isRouteTrack() || amenity.isSuperRoute()) {
                 if (!isAlreadyProcessed) {
                     isAlreadyProcessed = true;
                     reconstructActivityFromAmenity(amenity, gpxFileExtensions);
@@ -644,7 +689,7 @@ public class TravelObfGpxFileReader extends BaseLoadAsyncTask<Void, Void, GpxFil
 
     private void reconstructActivityFromAmenity(@NonNull Amenity amenity,
                                                 @NonNull Map<String, String> gpxFileExtensions) {
-        if (amenity.isRouteTrack() && amenity.getSubType() != null) {
+        if ((amenity.isRouteTrack() || amenity.isSuperRoute()) && amenity.getSubType() != null) {
             for (String subType : amenity.getSubType().split(";")) {
                 if (subType.startsWith(ROUTES_PREFIX)) {
                     String osmValue = amenity.getType().getPoiTypeByKeyName(subType).getOsmValue();

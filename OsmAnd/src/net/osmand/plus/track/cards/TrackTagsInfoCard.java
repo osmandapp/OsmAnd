@@ -4,6 +4,7 @@ import static net.osmand.aidlapi.OsmAndCustomizationConstants.CONTEXT_MENU_LINKS
 import static net.osmand.data.Amenity.DESCRIPTION;
 import static net.osmand.data.Amenity.NAME;
 import static net.osmand.data.Amenity.ROUTE_ID;
+import static net.osmand.data.Amenity.ROUTE_MEMBERS_IDS;
 import static net.osmand.shared.gpx.GpxUtilities.ACTIVITY_TYPE;
 
 import android.graphics.drawable.Drawable;
@@ -21,16 +22,22 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
 import net.osmand.binary.ObfConstants;
+import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
+import net.osmand.data.PointDescription;
 import net.osmand.osm.AbstractPoiType;
 import net.osmand.osm.MapPoiTypes;
 import net.osmand.osm.OsmRouteType;
 import net.osmand.osm.PoiType;
+import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.LocaleHelper;
+import net.osmand.plus.mapcontextmenu.SearchByRouteIdTask;
+import net.osmand.plus.mapcontextmenu.SearchByRouteIdTask.SearchType;
+import net.osmand.plus.mapcontextmenu.controllers.AmenityMenuController;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.osmedit.OsmEditingPlugin;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization;
@@ -42,6 +49,7 @@ import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.widgets.tools.ClickableSpanTouchListener;
 import net.osmand.plus.wikipedia.WikiAlgorithms;
 import net.osmand.plus.wikipedia.WikiArticleHelper;
+import net.osmand.plus.wikivoyage.data.TravelGpx;
 import net.osmand.router.network.NetworkRouteSelector.RouteKey;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.primitives.RouteActivity;
@@ -69,6 +77,8 @@ public class TrackTagsInfoCard extends BaseMetadataCard {
 	private final RouteKey routeKey;
 	private final GpxFile gpxFile;
 	private final RouteActivitySelectionHelper activityHelper;
+	private List<Amenity> memberRoutes;
+	private List<Amenity> parentRoutes;
 
 	public TrackTagsInfoCard(
 			@NonNull MapActivity activity,
@@ -113,6 +123,16 @@ public class TrackTagsInfoCard extends BaseMetadataCard {
 			createLinkItemRow(getString(R.string.shared_string_link), link, R.drawable.ic_action_link);
 		}
 
+		if (parentRoutes == null) {
+			searchLinkedRoutes();
+		}
+		for (Amenity route : memberRoutes) {
+			createRouteRow(R.string.route_members, route);
+		}
+		for (Amenity route : parentRoutes) {
+			createRouteRow(R.string.route_part_of, route);
+		}
+
 		if (routeKey != null) {
 			if (routeKey.type != OsmRouteType.UNKNOWN) {
 				String routeTypeToDisplay = AndroidUtils.getActivityTypeTitle(app, routeKey.type);
@@ -139,6 +159,52 @@ public class TrackTagsInfoCard extends BaseMetadataCard {
 			}
 		}
 		updateVisibility(view, true);
+	}
+
+	private void searchLinkedRoutes() {
+		memberRoutes = Collections.emptyList();
+		parentRoutes = Collections.emptyList();
+		String routeId = gpxFile.getExtensionsToRead().get(ROUTE_ID);
+		String memberIds = gpxFile.getExtensionsToRead().get(ROUTE_MEMBERS_IDS);
+		if (!Algorithms.isEmpty(memberIds)) {
+			OsmAndTaskManager.executeTask(new SearchByRouteIdTask(routeId, memberIds, SearchType.MEMBERS, app, amenities -> {
+				if (!amenities.isEmpty()) {
+					memberRoutes = amenities;
+					updateContent();
+				}
+			}));
+		}
+		if (routeId != null && ObfConstants.getOsmIdFromPrefixedRouteId(routeId) > 0) {
+			OsmAndTaskManager.executeTask(new SearchByRouteIdTask(routeId, null, SearchType.PART_OF, app, amenities -> {
+				if (!amenities.isEmpty()) {
+					parentRoutes = amenities;
+					updateContent();
+				}
+			}));
+		}
+	}
+
+	private void createRouteRow(@StringRes int titleId, @NonNull Amenity route) {
+		PointDescription description = mapActivity.getMapLayers().getPoiMapLayer().getObjectName(route);
+		String name = description.getName();
+		if (Algorithms.isBlank(name)) {
+			name = AmenityMenuController.getTypeStr(app, route);
+		}
+		View row = createItemRow(getString(titleId), name, getContentIcon(R.drawable.ic_action_polygom_dark));
+		TextView value = row.findViewById(R.id.description);
+		value.setTextColor(ColorUtilities.getActiveColor(app, nightMode));
+		row.setOnClickListener(v -> openRoute(route, description));
+	}
+
+	private void openRoute(@NonNull Amenity route, @NonNull PointDescription description) {
+		LatLon latLon = route.getLocation();
+		notifyCardPressed();
+		if (TravelGpx.canOpenAsTrack(route)) {
+			app.getTravelHelper().openTrackMenu(new TravelGpx(route), mapActivity, route.getGpxFileName(null), latLon, true);
+		} else {
+			mapActivity.getContextMenu().show(latLon, description, route);
+			app.getOsmandMap().setMapLocation(latLon.getLatitude(), latLon.getLongitude());
+		}
 	}
 
 	@NonNull
