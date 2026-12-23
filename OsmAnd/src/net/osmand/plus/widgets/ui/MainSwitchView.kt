@@ -113,12 +113,8 @@ class MainSwitchView @JvmOverloads constructor(
 		val state = resources.getString(
 			if (switchView.isChecked) R.string.shared_string_on else R.string.shared_string_off)
 		ViewCompat.setStateDescription(this, state)
-		if (useStateLabel) {
-			labelView.text = state
-			contentDescription = featureLabel
-		} else {
-			labelView.text = featureLabel
-			contentDescription = null
-		}
+		/* always set: without it TalkBack takes the name from the label and reads it last */
+		contentDescription = featureLabel
+		labelView.text = if (useStateLabel) state else featureLabel
 	}
 }
