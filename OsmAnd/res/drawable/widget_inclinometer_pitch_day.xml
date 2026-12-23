@@ -4,9 +4,49 @@
 	android:viewportWidth="24"
 	android:viewportHeight="24">
 	<path
-		android:fillColor="#59361B"
-		android:pathData="M12,0.5L20,9L15.5,9L15.5,15L20,15L12,23.5L4,15L8.5,15L8.5,9L4,9Z" />
+		android:pathData="M1,21L23,15.51L23,21Z"
+		android:strokeColor="@color/inclinometer_icon_outline_day"
+		android:strokeWidth="3"
+		android:strokeLineJoin="round" />
+	<group
+		android:pivotX="12"
+		android:pivotY="20.7"
+		android:rotation="-14"
+		android:scaleX="0.68"
+		android:scaleY="0.68"
+		android:translateY="-2.44">
+		<path
+			android:pathData="M4,5C2.8954,5 2,5.8954 2,7V8H0V14H2V16H4C4,17.6569 5.3432,19 7,19C8.6568,19 10,17.6569 10,16H16C16,17.6569 17.3431,19 19,19C20.6569,19 22,17.6569 22,16H24V14H23V11L22,10H17L15,5H4Z"
+			android:strokeColor="@color/inclinometer_icon_outline_day"
+			android:strokeWidth="3"
+			android:strokeLineJoin="round" />
+		<path
+			android:pathData="M2.8,16.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0ZM14.8,16.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z"
+			android:strokeColor="@color/inclinometer_icon_outline_day"
+			android:strokeWidth="1.6"
+			android:strokeLineJoin="round" />
+	</group>
 	<path
-		android:fillColor="#FFC107"
-		android:pathData="M12,3.42L15.37,7L13.5,7L13.5,17L15.37,17L12,20.58L8.63,17L10.5,17L10.5,7L8.63,7Z" />
+		android:fillColor="#2C7AF6"
+		android:pathData="M1,21L23,15.51L23,21Z" />
+	<group
+		android:pivotX="12"
+		android:pivotY="20.7"
+		android:rotation="-14"
+		android:scaleX="0.68"
+		android:scaleY="0.68"
+		android:translateY="-2.44">
+		<path
+			android:fillColor="#FFC107"
+			android:pathData="M4,5C2.8954,5 2,5.8954 2,7V8H0V14H2V16H4C4,17.6569 5.3432,19 7,19C8.6568,19 10,17.6569 10,16H16C16,17.6569 17.3431,19 19,19C20.6569,19 22,17.6569 22,16H24V14H23V11L22,10H17L15,5H4Z" />
+		<path
+			android:fillColor="@color/inclinometer_icon_outline_day"
+			android:pathData="M3.9,6.7H9.2V10.8H3.9ZM11,6.7H13.9L15.7,10.8H11ZM0,8H2V14H0Z" />
+		<path
+			android:fillColor="@color/inclinometer_icon_outline_day"
+			android:pathData="M2.8,16.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0ZM14.8,16.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z" />
+		<path
+			android:fillColor="#FFFFFF"
+			android:pathData="M4.8,16.5a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0ZM16.8,16.5a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0Z" />
+	</group>
 </vector>

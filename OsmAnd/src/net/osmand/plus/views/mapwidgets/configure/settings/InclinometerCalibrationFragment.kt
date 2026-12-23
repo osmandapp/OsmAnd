@@ -133,11 +133,8 @@ class InclinometerCalibrationFragment : BaseMaterialFragment(), InclinometerList
 		rollValue.text = formatTilt(WidgetType.INCLINOMETER_ROLL, roll)
 	}
 
-	private fun formatTilt(widgetType: WidgetType, degrees: Float): String {
-		val value = formatOffset(abs(degrees))
-		val arrow = InclinometerWidget.getDirectionArrow(widgetType, degrees)
-		return if (arrow != null) "$value $arrow" else value
-	}
+	private fun formatTilt(widgetType: WidgetType, degrees: Float): CharSequence =
+		InclinometerWidget.addDirectionArrow(widgetType, degrees, formatOffset(abs(degrees)))
 
 	private fun onCalibrationChanged() {
 		updateButtons()

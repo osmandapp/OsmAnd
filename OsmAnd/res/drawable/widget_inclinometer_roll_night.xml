@@ -4,9 +4,49 @@
 	android:viewportWidth="24"
 	android:viewportHeight="24">
 	<path
-		android:fillColor="#FFC107"
-		android:pathData="M23.5,12L15,20L15,15.5L9,15.5L9,20L0.5,12L9,4L9,8.5L15,8.5L15,4Z" />
+		android:pathData="M1,21L23,15.51L23,21Z"
+		android:strokeColor="@color/inclinometer_icon_outline_night"
+		android:strokeWidth="3"
+		android:strokeLineJoin="round" />
+	<group
+		android:pivotX="12"
+		android:pivotY="20"
+		android:rotation="-14"
+		android:scaleX="0.68"
+		android:scaleY="0.68"
+		android:translateY="-1.74">
+		<path
+			android:pathData="M5,3H19Q20.5,3 20.5,4.5V13.5H3.5V4.5Q3.5,3 5,3Z"
+			android:strokeColor="@color/inclinometer_icon_outline_night"
+			android:strokeWidth="4"
+			android:strokeLineJoin="round" />
+		<path
+			android:pathData="M4.25,11H4.3A0.85,0.85 0 0 1 5.15,11.85V19.15A0.85,0.85 0 0 1 4.3,20H4.25A0.85,0.85 0 0 1 3.4,19.15V11.85A0.85,0.85 0 0 1 4.25,11ZM19.7,11H19.75A0.85,0.85 0 0 1 20.6,11.85V19.15A0.85,0.85 0 0 1 19.75,20H19.7A0.85,0.85 0 0 1 18.85,19.15V11.85A0.85,0.85 0 0 1 19.7,11Z"
+			android:strokeColor="@color/inclinometer_icon_outline_night"
+			android:strokeWidth="4"
+			android:strokeLineJoin="round" />
+	</group>
 	<path
-		android:fillColor="#59361B"
-		android:pathData="M20.58,12L17,15.37L17,13.5L7,13.5L7,15.37L3.42,12L7,8.63L7,10.5L17,10.5L17,8.63Z" />
+		android:fillColor="#2C7AF6"
+		android:pathData="M1,21L23,15.51L23,21Z" />
+	<group
+		android:pivotX="12"
+		android:pivotY="20"
+		android:rotation="-14"
+		android:scaleX="0.68"
+		android:scaleY="0.68"
+		android:translateY="-1.74">
+		<path
+			android:fillColor="@color/inclinometer_icon_outline_night"
+			android:pathData="M4.25,11H4.3A0.85,0.85 0 0 1 5.15,11.85V19.15A0.85,0.85 0 0 1 4.3,20H4.25A0.85,0.85 0 0 1 3.4,19.15V11.85A0.85,0.85 0 0 1 4.25,11ZM19.7,11H19.75A0.85,0.85 0 0 1 20.6,11.85V19.15A0.85,0.85 0 0 1 19.75,20H19.7A0.85,0.85 0 0 1 18.85,19.15V11.85A0.85,0.85 0 0 1 19.7,11Z" />
+		<path
+			android:fillColor="#FFC107"
+			android:pathData="M5,3H19Q20.5,3 20.5,4.5V13.5H3.5V4.5Q3.5,3 5,3Z" />
+		<path
+			android:fillColor="@color/inclinometer_icon_outline_night"
+			android:pathData="M5.8,4.7H18.2V7.2H5.8ZM8.9,11.3a3.1,3.1 0 1,0 6.2,0a3.1,3.1 0 1,0 -6.2,0Z" />
+		<path
+			android:fillColor="#FFFFFF"
+			android:pathData="M10.46,11.3a1.54,1.54 0 1,0 3.08,0a1.54,1.54 0 1,0 -3.08,0Z" />
+	</group>
 </vector>

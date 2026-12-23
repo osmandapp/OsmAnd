@@ -1,8 +1,11 @@
 package net.osmand.plus.views.mapwidgets.widgets;
 
+import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.view.View;
 
-import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -14,6 +17,7 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
 import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
+import net.osmand.plus.views.mapwidgets.appearance.PanelAppearanceApplier;
 import net.osmand.plus.views.mapwidgets.appearance.ResolvedPanelAppearance;
 import net.osmand.plus.views.mapwidgets.configure.settings.InclinometerCalibrationFragment;
 import net.osmand.plus.views.mapwidgets.utils.InclinometerSensor;
@@ -28,23 +32,13 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 
 	private static final float ZONE_HYSTERESIS_DEGREES = 1f;
 
-	// Solid triangles: unlike the arrow glyphs, all four come from the same font and look alike
-	private static final String ARROW_FRONT_UP = "\u25B2";
-	private static final String ARROW_FRONT_DOWN = "\u25BC";
-	private static final String ARROW_RIGHT = "\u25B6";
-	private static final String ARROW_LEFT = "\u25C0";
+	private static final String ARROW_UP = "\u2191";
+	private static final String ARROW_RIGHT = "\u2192";
+	private static final String ARROW_DOWN = "\u2193";
+	private static final String ARROW_LEFT = "\u2190";
 
 	private enum TiltZone {
-		SAFE(R.color.inclinometer_level_safe),
-		WARNING(R.color.inclinometer_level_warning),
-		CRITICAL(R.color.inclinometer_level_critical);
-
-		@ColorRes
-		final int colorId;
-
-		TiltZone(@ColorRes int colorId) {
-			this.colorId = colorId;
-		}
+		SAFE, WARNING, CRITICAL
 	}
 
 	private final InclinometerWidgetState widgetState;
@@ -57,6 +51,8 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 	private String cachedText;
 	@Nullable
 	private String cachedDirection;
+	@Nullable
+	private InclinometerIconDrawable iconDrawable;
 
 	public InclinometerWidget(@NonNull MapActivity mapActivity, @NonNull InclinometerWidgetState widgetState,
 	                          @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
@@ -76,7 +72,7 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 		} else {
 			setText(NO_VALUE, null);
 		}
-		applyZoneColor();
+		applyZoneStyle();
 	}
 
 	@Override
@@ -121,7 +117,7 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 		hasValue = true;
 		updateZone();
 		updateText();
-		applyZoneColor();
+		updateIcon(angle);
 	}
 
 	// Without the calibration the tilt of the mount would look like the tilt of the vehicle
@@ -133,7 +129,7 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 		zone = TiltZone.SAFE;
 		cachedText = null;
 		cachedDirection = null;
-		updateIconDirection(null);
+		updateIcon(0);
 		setText(NO_VALUE, null);
 		ResolvedPanelAppearance appearance = getPanelAppearance();
 		if (appearance != null) {
@@ -153,42 +149,26 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 		if (!Objects.equals(text, cachedText) || !Objects.equals(direction, cachedDirection)) {
 			cachedText = text;
 			cachedDirection = direction;
-			updateIconDirection(direction);
-			// with the icon hidden the arrow is a part of the value
-			setText(direction != null && !shouldShowIcon() ? text + " " + direction : text, null);
+			CharSequence value = addDirectionArrow(widgetType, angle, text);
+			setText(value.toString(), null);
+			textView.setText(value);
 		}
 	}
 
-	private void updateIconDirection(@Nullable String direction) {
-		if (direction == null) {
-			setIcons(widgetType);
-		} else {
-			setIcons(R.drawable.widget_inclinometer_arrow_day, R.drawable.widget_inclinometer_arrow_night);
+	private void updateIcon(float degrees) {
+		if (iconDrawable != null) {
+			iconDrawable.setTilt(degrees);
 		}
-		if (imageView != null) {
-			imageView.setRotation(getIconRotation(direction));
-		}
-	}
-
-	private static float getIconRotation(@Nullable String direction) {
-		if (direction == null) {
-			return 0;
-		}
-		return switch (direction) {
-			case ARROW_RIGHT -> 90;
-			case ARROW_FRONT_DOWN -> 180;
-			case ARROW_LEFT -> 270;
-			default -> 0;
-		};
 	}
 
 	@Override
-	public void updateWidgetView() {
-		super.updateWidgetView();
-		cachedText = null;
-		if (hasValue) {
-			updateText();
-		}
+	public void setImageDrawable(@DrawableRes int iconId) {
+		boolean nightIcon = iconId == widgetType.nightIconId;
+		int outlineColor = ContextCompat.getColor(app, nightIcon
+				? R.color.inclinometer_icon_outline_night : R.color.inclinometer_icon_outline_day);
+		iconDrawable = new InclinometerIconDrawable(widgetType == WidgetType.INCLINOMETER_PITCH, outlineColor);
+		updateIcon(hasValue ? angle : 0);
+		setImageDrawable(iconDrawable);
 	}
 
 	@NonNull
@@ -197,14 +177,31 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 		return String.format(Locale.getDefault(), percentUnits ? "%d%%" : "%d°", value);
 	}
 
-	// Arrow showing where the vehicle leans: up/down for the front (pitch), left/right for the lowered side (roll)
+	// Arrow in place of a sign: up/down for the front (pitch), left/right for the lowered side (roll)
+	@NonNull
+	public static CharSequence addDirectionArrow(@NonNull WidgetType widgetType, float degrees, @NonNull String value) {
+		String arrow = getDirectionArrow(widgetType, degrees);
+		if (arrow == null) {
+			return value;
+		}
+		float rotation = switch (arrow) {
+			case ARROW_RIGHT -> 90;
+			case ARROW_DOWN -> 180;
+			case ARROW_LEFT -> 270;
+			default -> 0;
+		};
+		SpannableString text = new SpannableString(arrow + value);
+		text.setSpan(new TiltArrowSpan(rotation), 0, arrow.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+		return text;
+	}
+
 	@Nullable
-	public static String getDirectionArrow(@NonNull WidgetType widgetType, float degrees) {
+	private static String getDirectionArrow(@NonNull WidgetType widgetType, float degrees) {
 		if (Math.round(Math.abs(degrees)) == 0) {
 			return null;
 		}
 		if (widgetType == WidgetType.INCLINOMETER_PITCH) {
-			return degrees > 0 ? ARROW_FRONT_UP : ARROW_FRONT_DOWN;
+			return degrees > 0 ? ARROW_UP : ARROW_DOWN;
 		}
 		return degrees > 0 ? ARROW_RIGHT : ARROW_LEFT;
 	}
@@ -223,20 +220,31 @@ public class InclinometerWidget extends SimpleWidget implements InclinometerList
 		};
 		if (newZone != zone) {
 			zone = newZone;
-			applyZoneColor();
+			applyZoneStyle();
 		}
 	}
 
-	private void applyZoneColor() {
-		if (textView != null && hasValue) {
-			textView.setTextColor(ContextCompat.getColor(app, zone.colorId));
+	private void applyZoneStyle() {
+		ResolvedPanelAppearance appearance = getPanelAppearance();
+		if (textView == null || !hasValue || appearance == null) {
+			return;
+		}
+		PanelAppearanceApplier.applyPrimaryText(textView, appearance);
+		boolean nightMode = isNightMode();
+		if (zone == TiltZone.WARNING) {
+			textView.setTextColor(ContextCompat.getColor(app, nightMode
+					? R.color.inclinometer_level_warning_night : R.color.inclinometer_level_warning));
+		} else if (zone == TiltZone.CRITICAL) {
+			textView.setTextColor(ContextCompat.getColor(app, nightMode
+					? R.color.inclinometer_level_critical_night : R.color.inclinometer_level_critical));
+			textView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
 		}
 	}
 
 	@Override
 	protected void onPanelAppearanceChanged(@NonNull ResolvedPanelAppearance appearance) {
 		super.onPanelAppearanceChanged(appearance);
-		applyZoneColor();
+		applyZoneStyle();
 	}
 
 	@Override
