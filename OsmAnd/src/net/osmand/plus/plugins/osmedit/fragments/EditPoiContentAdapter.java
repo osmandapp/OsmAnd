@@ -67,6 +67,9 @@ public class EditPoiContentAdapter extends RecyclerView.Adapter<RecyclerView.Vie
 	private final Activity activity;
 
 	private EditText currentTagEditText;
+	@Nullable
+	private BasicInfoHolder basicInfoHolder;
+	private boolean basicInfoActive;
 	private final EditPoiListener editPoiListener;
 	private final EditPoiAdapterListener editPoiAdapterListener;
 
@@ -209,7 +212,8 @@ public class EditPoiContentAdapter extends RecyclerView.Adapter<RecyclerView.Vie
 		} else if (holder instanceof AddItemHolder addItemHolder) {
 			addItemHolder.bindView(editPoiListener);
 		} else if (holder instanceof BasicInfoHolder basicInfoHolder) {
-			basicInfoHolder.bindView(getData(), editPoiListener);
+			basicInfoHolder.bindView(getData().getTagValues(), editPoiListener.getLengthLimit(),
+					editPoiDialogFragment.getController());
 		} else if (holder instanceof AddOpeningHoursHolder addOpeningHoursHolder) {
 			addOpeningHoursHolder.bindView(editPoiListener);
 		} else if (holder instanceof OpenTimeListHolder openTimeListHolder && item instanceof OpenHoursItem openHoursItem) {
@@ -238,6 +242,44 @@ public class EditPoiContentAdapter extends RecyclerView.Adapter<RecyclerView.Vie
 	}
 
 	@Override
+	public void onViewAttachedToWindow(@NonNull RecyclerView.ViewHolder holder) {
+		if (holder instanceof BasicInfoHolder basic) {
+			basicInfoHolder = basic;
+			if (basicInfoActive) {
+				editPoiDialogFragment.getController().attachView(basic);
+			}
+		}
+	}
+
+	@Override
+	public void onViewDetachedFromWindow(@NonNull RecyclerView.ViewHolder holder) {
+		if (holder instanceof BasicInfoHolder basic) {
+			editPoiDialogFragment.getController().detachView(basic);
+			if (basicInfoHolder == basic) {
+				basicInfoHolder = null;
+			}
+		}
+	}
+
+	@Override
+	public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+		if (holder instanceof BasicInfoHolder basic) {
+			basic.unbind();
+		}
+	}
+
+	void setBasicInfoActive(boolean active) {
+		basicInfoActive = active;
+		if (basicInfoHolder != null) {
+			if (active) {
+				editPoiDialogFragment.getController().attachView(basicInfoHolder);
+			} else {
+				editPoiDialogFragment.getController().detachView(basicInfoHolder);
+			}
+		}
+	}
+
+	@Override
 	public int getItemCount() {
 		return items.size();
 	}
@@ -257,14 +299,6 @@ public class EditPoiContentAdapter extends RecyclerView.Adapter<RecyclerView.Vie
 		InputFilter[] getLengthLimit();
 
 		FragmentManager getChildFragmentManager();
-
-		default boolean isFragmentResumed() {
-			return false;
-		}
-
-		default boolean isBasicTagsInitialized() {
-			return false;
-		}
 	}
 
 	public interface EditPoiAdapterListener {

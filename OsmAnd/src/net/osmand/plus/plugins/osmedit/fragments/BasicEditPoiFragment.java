@@ -103,15 +103,6 @@ public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFr
 				return BasicEditPoiFragment.this.getChildFragmentManager();
 			}
 
-			@Override
-			public boolean isFragmentResumed() {
-				return BasicEditPoiFragment.this.isResumed();
-			}
-
-			@Override
-			public boolean isBasicTagsInitialized() {
-				return BasicEditPoiFragment.this.basicTagsInitialized;
-			}
 		};
 
 		contentAdapter = new EditPoiContentAdapter(requireActivity(), getContentList(),
@@ -121,6 +112,26 @@ public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFr
 		onFragmentActivated();
 
 		return view;
+	}
+
+	@Override
+	public void onResume() {
+		super.onResume();
+		contentAdapter.setBasicInfoActive(true);
+	}
+
+	@Override
+	public void onPause() {
+		contentAdapter.setBasicInfoActive(false);
+		super.onPause();
+	}
+
+	@Override
+	public void onDestroyView() {
+		RecyclerView recycler = requireView().findViewById(R.id.content_recycler_view);
+		recycler.setAdapter(null);
+		contentAdapter = null;
+		super.onDestroyView();
 	}
 
 	@Override
