@@ -1,6 +1,7 @@
 package net.osmand.plus.wikivoyage.article;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -27,6 +28,8 @@ import net.osmand.plus.base.OsmandBaseExpandableListAdapter;
 import net.osmand.plus.base.bottomsheetmenu.SimpleBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.ProgressItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.TitleItem;
+import net.osmand.plus.download.DownloadActivity;
+import net.osmand.plus.download.DownloadResourceGroupType;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.wikivoyage.data.TravelArticle;
@@ -145,6 +148,7 @@ public class WikivoyageArticleNavigationFragment extends MenuBottomSheetDialogFr
 
 		private final Drawable itemGroupIcon;
 		private final Drawable itemChildIcon;
+		private final Drawable itemMissingIcon;
 
 		ExpandableListAdapter(Context context, Map<WikivoyageSearchResult, List<WikivoyageSearchResult>> navigationMap) {
 			this.context = context;
@@ -154,6 +158,9 @@ public class WikivoyageArticleNavigationFragment extends MenuBottomSheetDialogFr
 			itemGroupIcon = getIcon(R.drawable.ic_action_list_header, nightMode
 					? R.color.icon_color_active_dark : R.color.icon_color_active_light);
 			itemChildIcon = getIcon(R.drawable.ic_action_list_bullet, nightMode
+					? R.color.icon_color_default_dark
+					: R.color.icon_color_default_light);
+			itemMissingIcon = getIcon(R.drawable.ic_action_import, nightMode
 					? R.color.icon_color_default_dark
 					: R.color.icon_color_default_light);
 		}
@@ -237,7 +244,9 @@ public class WikivoyageArticleNavigationFragment extends MenuBottomSheetDialogFr
 			} else {
 				lblListHeader.setTextColor(ColorUtilities.getSecondaryTextColor(context, nightMode));
 			}
-			lblListHeader.setCompoundDrawablesWithIntrinsicBounds(itemGroupIcon, null, null, null);
+			// a level without children is one whose travel guide is not downloaded
+			boolean missing = getChildrenCount(groupPosition) == 0;
+			lblListHeader.setCompoundDrawablesWithIntrinsicBounds(missing ? itemMissingIcon : itemGroupIcon, null, null, null);
 
 			adjustIndicator(app, groupPosition, isExpanded, convertView, !nightMode);
 			ImageView indicator = convertView.findViewById(R.id.explicit_indicator);
@@ -281,10 +290,7 @@ public class WikivoyageArticleNavigationFragment extends MenuBottomSheetDialogFr
 		expListView.setOnChildClickListener((parent, v, groupPosition, childPosition, id) -> {
 			WikivoyageSearchResult articleItem = listAdapter.getArticleItem(groupPosition, childPosition);
 			if (!showWikivoyageArticleDialogFragment(articleItem)) {
-				String selectTravelBook = getString(R.string.select_travel_book);
-				String title = articleItem.getArticleTitle();
-				String toastTitle = getString(R.string.ltr_or_rtl_combine_via_colon_with_space, selectTravelBook, title);
-				app.showToastMessage(toastTitle);
+				showTravelGuidesDownload();
 			}
 			dismiss();
 			return true;
@@ -295,12 +301,24 @@ public class WikivoyageArticleNavigationFragment extends MenuBottomSheetDialogFr
 			if (Algorithms.isEmpty(title)) {
 				app.showToastMessage(R.string.wiki_article_not_found);
 			} else {
-				showWikivoyageArticleDialogFragment(articleItem);
+				if (!showWikivoyageArticleDialogFragment(articleItem)) {
+					showTravelGuidesDownload();
+				}
 				dismiss();
 			}
 			return true;
 		});
 		return listAdapter;
+	}
+
+	private void showTravelGuidesDownload() {
+		Intent intent = new Intent(requireActivity(), app.getAppCustomization().getDownloadActivity());
+		// a group is found by its id from the root, and the id of the root is empty
+		String groupId = "#" + DownloadResourceGroupType.TRAVEL_GROUP.getDefaultId()
+				+ "#" + DownloadResourceGroupType.WIKIVOYAGE_MAPS.getDefaultId();
+		intent.putExtra(DownloadActivity.FILTER_GROUP, groupId);
+		intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+		startActivity(intent);
 	}
 
 	private boolean showWikivoyageArticleDialogFragment(@NonNull WikivoyageSearchResult articleItem) {

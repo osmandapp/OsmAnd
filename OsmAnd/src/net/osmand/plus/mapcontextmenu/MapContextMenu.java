@@ -821,7 +821,7 @@ public class MapContextMenu extends MenuTitleController implements StateChangedL
 			fragmentRef.get().refreshTitle();
 		}
 		MenuAction searchDoneAction = this.searchDoneAction;
-		if (searchDoneAction != null) {
+		if (searchDoneAction != null && !searchingAddress()) {
 			if (searchDoneAction.dlg != null) {
 				try {
 					searchDoneAction.dlg.dismiss();
@@ -1029,17 +1029,22 @@ public class MapContextMenu extends MenuTitleController implements StateChangedL
 	}
 
 	public void buttonSharePressed() {
-		MenuController menuController = getMenuController();
-		String address = getAddressToShare();
-		LatLon latLon = getLatLon();
-		if (menuController != null) {
-			menuController.share(latLon, nameStr, address);
-		} else {
-			MapActivity mapActivity = getMapActivity();
-			if (mapActivity != null) {
-				ShareMenu.show(latLon, nameStr, address, null, mapActivity);
+		callMenuAction(true, new MenuAction() {
+			@Override
+			public void run() {
+				MenuController menuController = getMenuController();
+				String address = getAddressToShare();
+				LatLon latLon = getLatLon();
+				if (menuController != null) {
+					menuController.share(latLon, nameStr, address);
+				} else {
+					MapActivity mapActivity = getMapActivity();
+					if (mapActivity != null) {
+						ShareMenu.show(latLon, nameStr, address, null, mapActivity);
+					}
+				}
 			}
-		}
+		});
 	}
 
 	public ContextMenuAdapter getActionsContextMenuAdapter(boolean configure) {
@@ -1082,7 +1087,10 @@ public class MapContextMenu extends MenuTitleController implements StateChangedL
 			WptPt point = (WptPt) object;
 			address = point.getAddress();
 		}
-		return address != null ? address : streetStr;
+		if (address == null && !streetStr.equals(addressNotFoundStr)) {
+			address = streetStr;
+		}
+		return address;
 	}
 
 	private void callMenuAction(boolean waitForAddressLookup, MenuAction menuAction) {
@@ -1108,6 +1116,12 @@ public class MapContextMenu extends MenuTitleController implements StateChangedL
 			dlg.setButton(Dialog.BUTTON_NEGATIVE, mapActivity.getResources().getString(R.string.shared_string_skip), new DialogInterface.OnClickListener() {
 				public void onClick(DialogInterface dialog, int which) {
 					cancelSearchAddress();
+				}
+			});
+			dlg.setOnCancelListener(dialog -> {
+				searchDoneAction = null;
+				if (!isVisible() && isActive()) {
+					show();
 				}
 			});
 			return dlg;

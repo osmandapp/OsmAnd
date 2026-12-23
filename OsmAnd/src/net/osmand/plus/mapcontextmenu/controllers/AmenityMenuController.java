@@ -178,7 +178,15 @@ public class AmenityMenuController extends MenuController {
 				iconName = RenderingIcons.getBigIconNameForAmenity(ctx, amenity);
 			}
 		}
-		return iconName == null ? 0 : RenderingIcons.getBigIconResourceId(iconName);
+		if (iconName == null) {
+			return 0;
+		}
+		int iconId = RenderingIcons.getBigIconResourceId(iconName);
+		// a search result marker uses app icon names, e.g. ic_action_street_name
+		if (iconId == 0) {
+			iconId = RenderingIcons.getResIdOrDefault(ctx, iconName, 0);
+		}
+		return iconId;
 	}
 
 	@Override
@@ -207,21 +215,27 @@ public class AmenityMenuController extends MenuController {
 	public String getNameStr() {
 		String preferredLang = PluginsHelper.onGetMapObjectPreferredLang(amenity,
 				getPreferredMapAppLang(), getPreferredMapLang());
-		String name = amenity.getName(preferredLang, isTransliterateNames());
+		return getNameStr(amenity, preferredLang, isTransliterateNames());
+	}
+
+	@NonNull
+	public static String getNameStr(@NonNull Amenity amenity, @Nullable String lang, boolean transliterate) {
+		String name = amenity.getName(lang, transliterate);
 		String ref = amenity.getAdditionalInfo("ref");
-		if (!TextUtils.isEmpty(ref) && !ref.equals(name)) {
-			return name + " (" + ref + ")";
+		if (Algorithms.isNotEmpty(ref) && !ref.equals(name)) {
+			return Algorithms.isBlank(name) ? ref : name + " (" + ref + ")";
 		}
-		if (Algorithms.isEmpty(name) && amenity.getSubType().equalsIgnoreCase("atm")) {
-			String operator = amenity.getAdditionalInfo("operator");
-			if (!Algorithms.isEmpty(operator)) {
-				name = operator;
-			}
-		}
+		name = getNameOrOperator(name, amenity.getSubType(), amenity.getAdditionalInfo(Amenity.OPERATOR));
 		if (Algorithms.isEmpty(name) && amenity.isRouteTrack()) {
 			name = amenity.getAdditionalInfo(Amenity.ROUTE_ID);
 		}
 		return name;
+	}
+
+	@NonNull
+	public static String getNameOrOperator(@NonNull String name, @Nullable String subType, @Nullable String operator) {
+		return Algorithms.isEmpty(name) && "atm".equalsIgnoreCase(subType) && Algorithms.isNotEmpty(operator)
+				? operator : name; // Used for "ATM" in Amenity Menu, What's here list and Search Results
 	}
 
 	@NonNull

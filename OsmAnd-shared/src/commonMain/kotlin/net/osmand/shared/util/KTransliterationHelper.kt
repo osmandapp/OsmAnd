@@ -7,6 +7,20 @@ import kotlin.jvm.JvmStatic
  */
 object KTransliterationHelper {
 
+	private val CHINESE_FALLBACK = listOf("zh-hans", "zh-hant")
+	private val CHINESE_VARIANT_FALLBACK = listOf("zh")
+
+	/**
+	 * Languages whose name:<language> stands in for a missing name:<lang>, in order:
+	 * zh-hans and zh-hant for zh, zh for zh-hans and zh-hant. Same as OsmAnd-core ICU::getFallbackLanguages.
+	 */
+	@JvmStatic
+	fun getFallbackLanguages(lang: String?): List<String> = when (lang) {
+		"zh" -> CHINESE_FALLBACK
+		"zh-hans", "zh-hant" -> CHINESE_VARIANT_FALLBACK
+		else -> emptyList()
+	}
+
 	private var japanese = false
 
 	@JvmStatic
@@ -23,6 +37,21 @@ object KTransliterationHelper {
 		// japanese is left as it is: romanising it properly needs a tokenizer, and a character by
 		// character transliteration reads worse than the original
 		return if (japanese) text else toLatin(text)
+	}
+
+	/**
+	 * Like [transliterate], by the official rules of the country of [region] where it has its own:
+	 * the name of the OBF section the text was read from, e.g. "Bulgaria_europe", or the map file name.
+	 */
+	@JvmStatic
+	fun transliterate(text: String, region: String?): String {
+		return if (japanese) text else transliterateByRegion(text, region) ?: toLatin(text)
+	}
+
+	/** The country rules of [region] alone, null when it has none. */
+	@JvmStatic
+	fun transliterateByRegion(text: String, region: String?): String? {
+		return KRegionalTransliteration.transliterate(text, region)
 	}
 }
 

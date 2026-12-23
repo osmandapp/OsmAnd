@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• 無料版：1 つの地域（国または州）のすべての地図\n\n • Android Auto が無料に。最近の目的地、Google アシスタント、Gemini に対応\n\n • 場所の周辺検索、ランキング改善、類義語、入力ミスに対応\n\n • 3D 建物に影を表示、太陽の方向を調整可能\n\n • Panoramax：地図上にストリートレベルの写真\n\n • メディアライブラリ：写真・動画・音声メモを 1 か所に\n\n • 破線・点線のトラック表示、ルート計算用の移動速度設定</string>
     <string name="installing_new_resources">新しいデータを展開中…</string>
     <string name="internet_connection_required_for_online_route">オンラインナビゲーションはオフラインでは機能しません。</string>
     <string name="gpx_option_reverse_route">経路を反転</string>
@@ -2056,7 +2057,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="rendering_attr_surface_gravel_name">砂利</string>
     <string name="rendering_attr_surface_fine_gravel_name">砂利と砂の複数舗装</string>
     <string name="rendering_attr_surface_compacted_name">砂利や土などの圧縮舗装</string>
-    <string name="routing_attr_avoid_sett_name">石畳や敷石の道を避ける</string>
+    <string name="routing_attr_avoid_sett_name">敷石の道を避ける</string>
     <string name="routing_attr_avoid_sett_description">敷石の道を避けます</string>
     <string name="rendering_attr_smoothness_excellent_name">ローラーブレードやスケボーなども走行可</string>
     <string name="rendering_attr_smoothness_good_name">ロードバイクを含め車両全般が走行可</string>
@@ -4171,8 +4172,8 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="gpx_approximation_java">ルーティングベース(Java)</string>
     <string name="shared_string_avoid">避ける</string>
     <string name="may_be_used_if_there_is_shortcut">ショートカットがある場合に使用します</string>
-    <string name="routing_attr_avoid_cobblestone_description">石畳を避けます</string>
-    <string name="routing_attr_avoid_cobblestone_name">石畳を避ける</string>
+    <string name="routing_attr_avoid_cobblestone_description">玉石の道を避けます</string>
+    <string name="routing_attr_avoid_cobblestone_name">玉石の道を避ける</string>
     <string name="routing_attr_allow_via_ferrata_name">山岳ルート(ビアフェラータ)</string>
     <string name="routing_attr_allow_via_ferrata_description">固定ケーブル、アイゼン、はしご、橋などを備えた山岳ルートです。</string>
     <string name="routing_type">ルーティングの種類</string>
