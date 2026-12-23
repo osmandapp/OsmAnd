@@ -116,10 +116,6 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 	@Override
 	public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
 		View view = themedInflater.inflate(R.layout.gpx_segment_list_item, parent, false);
-		ImageView distanceIcon = view.findViewById(R.id.distance_icon);
-		distanceIcon.setImageDrawable(iconsCache.getThemedIcon(R.drawable.ic_action_split_interval));
-		ImageView timeIcon = view.findViewById(R.id.time_icon);
-		timeIcon.setImageDrawable(iconsCache.getThemedIcon(R.drawable.ic_action_time_moving_16));
 
 		switch (viewType) {
 			case SEGMENT_TYPE:
@@ -158,10 +154,12 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 			time = getTrackTime(item.track);
 			distance = getTrackDistance(item.track);
 		}
-		String formattedTime = time > 0 ? OsmAndFormatter.getFormattedDurationShort((int) (time / 1000)) : "";
-		holder.time.setText(formattedTime);
-		holder.distance.setText(OsmAndFormatter.getFormattedDistance((float) distance, app));
-		AndroidUiHelper.updateVisibility(holder.timeIcon, time > 0);
+		String description = OsmAndFormatter.getFormattedDistance((float) distance, app);
+		if (time > 1) {
+			String formattedTime = OsmAndFormatter.getFormattedDuration(time / 1000, app);
+			description = app.getString(R.string.ltr_or_rtl_combine_via_bold_point, description, formattedTime);
+		}
+		holder.description.setText(description);
 
 		holder.itemView.setOnClickListener(v -> {
 			if (listener != null) {
@@ -241,18 +239,14 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 	abstract static class ItemViewHolder extends ViewHolder {
 
 		ImageView iconSegment;
-		ImageView timeIcon;
 		TextView name;
-		TextView distance;
-		TextView time;
+		TextView description;
 
 		ItemViewHolder(View itemView) {
 			super(itemView);
 			iconSegment = itemView.findViewById(R.id.icon);
-			timeIcon = itemView.findViewById(R.id.time_icon);
 			name = itemView.findViewById(R.id.name);
-			distance = itemView.findViewById(R.id.distance);
-			time = itemView.findViewById(R.id.time_interval);
+			description = itemView.findViewById(R.id.description);
 		}
 	}
 

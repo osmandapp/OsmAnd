@@ -43,55 +43,16 @@
 			android:textSize="@dimen/default_list_text_size"
 			tools:text="Segment" />
 
-		<LinearLayout
-			android:id="@+id/read_section"
+		<TextView
+			android:id="@+id/description"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:gravity="center_vertical"
-			android:orientation="horizontal"
+			android:layout_gravity="start"
 			android:paddingTop="@dimen/subHeaderPadding"
 			android:paddingBottom="@dimen/subHeaderPadding"
-			android:visibility="visible">
-
-			<androidx.appcompat.widget.AppCompatImageView
-				android:id="@+id/distance_icon"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:layout_marginEnd="@dimen/content_padding_half"
-				android:layout_marginRight="@dimen/content_padding_half"
-				android:contentDescription="@string/distance"
-				app:srcCompat="@drawable/ic_action_distance_16" />
-
-			<TextView
-				android:id="@+id/distance"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:layout_marginEnd="@dimen/content_padding"
-				android:layout_marginRight="@dimen/content_padding"
-				android:textColor="?android:textColorSecondary"
-				android:textSize="@dimen/default_desc_text_size"
-				tools:text="0" />
-
-			<androidx.appcompat.widget.AppCompatImageView
-				android:id="@+id/time_icon"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:layout_marginEnd="@dimen/content_padding_half"
-				android:layout_marginRight="@dimen/content_padding_half"
-				android:contentDescription="@string/track_points"
-				app:srcCompat="@drawable/ic_action_time_moving_16" />
-
-			<TextView
-				android:id="@+id/time_interval"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:layout_marginEnd="@dimen/content_padding"
-				android:layout_marginRight="@dimen/content_padding"
-				android:textColor="?android:textColorSecondary"
-				android:textSize="@dimen/default_desc_text_size"
-				tools:text="0" />
-
-		</LinearLayout>
+			android:textColor="?android:textColorSecondary"
+			android:textSize="@dimen/default_desc_text_size"
+			tools:text="5.43 mi • 12 min" />
 
 	</LinearLayout>
 
