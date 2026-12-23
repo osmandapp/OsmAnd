@@ -154,6 +154,7 @@ public class NavigationNotification extends OsmandNotification {
 
 				if (deviatedFromRoute) {
 					turnType = TurnType.valueOf(TurnType.OFFR, leftSide);
+					nextTurnDistance = (int) routingHelper.getRouteDeviation();
 				} else {
 					NextDirectionInfo calc1 = new NextDirectionInfo();
 					NextDirectionInfo r = routingHelper.getNextRouteDirectionInfo(calc1, true);
@@ -169,10 +170,15 @@ public class NavigationNotification extends OsmandNotification {
 					turnBitmap = getTurnBitmap(turnType, turnImminent, deviatedFromRoute);
 				}
 
-				String turnName = turnType != null ? RouteCalculationResult.toString(turnType, app, true) : "";
+				String turnName = "";
+				if (deviatedFromRoute) {
+					turnName = app.getString(R.string.announcement_time_off_route);
+				} else if (turnType != null) {
+					turnName = RouteCalculationResult.toString(turnType, app, true);
+				}
 				String streetName = ri != null ? RoutingHelperUtils.formatStreetName(ri.getStreetName(), ri.getRef(),
 						ri.getDestinationName(), app.getString(R.string.towards)) : "";
-				String distance = canBeSeen() && ri != null
+				String distance = canBeSeen() && turnType != null
 						? OsmAndFormatter.getFormattedDistance(nextTurnDistance, app, OsmAndFormatterParams.USE_LOWER_BOUNDS) : null;
 				if (turnType == null) {
 					notificationTitle = app.getString(R.string.shared_string_navigation);
