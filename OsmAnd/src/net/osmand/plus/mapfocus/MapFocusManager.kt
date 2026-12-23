@@ -76,13 +76,13 @@ class MapFocusManager(private val app: OsmandApplication) {
 	}
 
 	fun showOnlyTrackFolder(dir: File) =
-		showOnly(MapFocus(createId(), "", trackFolders = listOf(dir.relativeTo(getTracksDir()).path), hideOtherFavorites = false))
+		showOnly(MapFocus(createId(), "", trackFolders = listOf(dir.relativeTo(getTracksDir()).path)))
 
 	fun showOnlySmartFolder(name: String) =
-		showOnly(MapFocus(createId(), "", smartFolders = listOf(name), hideOtherFavorites = false))
+		showOnly(MapFocus(createId(), "", smartFolders = listOf(name)))
 
 	fun showOnlyFavoriteGroup(path: String) =
-		showOnly(MapFocus(createId(), "", favoriteGroups = listOf(path), hideOtherTracks = false))
+		showOnly(MapFocus(createId(), "", favoriteGroups = listOf(path)))
 
 	private fun showOnly(focus: MapFocus) = activate(focus.copy(name = getDefaultName(focus)))
 
