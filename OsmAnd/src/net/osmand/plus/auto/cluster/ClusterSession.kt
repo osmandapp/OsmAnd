@@ -45,6 +45,16 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 		drawFrame()
 	}
 
+	private val refreshWidgets = object : Runnable {
+		override fun run() {
+			map?.let {
+				it.refreshWidgets()
+				requestFrame()
+				handler.postDelayed(this, WIDGETS_REFRESH_INTERVAL_MS)
+			}
+		}
+	}
+
 	private val surfaceCallback = object : SurfaceCallback {
 		override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
 			releaseMap()
@@ -102,12 +112,14 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 			return
 		}
 		this.map = map
+		handler.postDelayed(refreshWidgets, WIDGETS_REFRESH_INTERVAL_MS)
 	}
 
 	private fun releaseMap() {
 		val map = map ?: return
 		this.map = null
 		handler.removeCallbacks(drawFrame)
+		handler.removeCallbacks(refreshWidgets)
 		framePending.set(false)
 		map.release()
 	}
@@ -138,6 +150,7 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 		try {
 			canvas.drawColor(Color.BLACK)
 			canvas.drawBitmap(bitmap, 0f, 0f, null)
+			map?.drawWidgets(canvas)
 		} finally {
 			surface.unlockCanvasAndPost(canvas)
 		}
@@ -160,6 +173,7 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 	}
 
 	companion object {
+		private const val WIDGETS_REFRESH_INTERVAL_MS = 1000L
 		private val LOG = PlatformUtil.getLog(ClusterSession::class.java)
 	}
 }
