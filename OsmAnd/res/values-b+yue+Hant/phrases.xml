@@ -198,8 +198,8 @@
     <string name="poi_shop">商店</string>
     <string name="poi_shop_general">雜貨店</string>
     <string name="poi_shop_food">便利店及超級市場</string>
-    <string name="poi_emergency">緊急救助</string>
-    <string name="poi_emergency_infrastructure">緊急基本設施</string>
+    <string name="poi_emergency">緊急救援</string>
+    <string name="poi_emergency_infrastructure">緊急應變基礎設施</string>
     <string name="poi_transportation">交通</string>
     <string name="poi_road_obstacle">道路阻礙</string>
     <string name="poi_filling_station">加油站</string>
@@ -372,7 +372,7 @@
     <string name="poi_grit_bin">滅火沙</string>
     <string name="poi_ambulance_station">救護站;救護室</string>
     <string name="poi_disaster_response">災難應變站</string>
-    <string name="poi_emergency_access_point">森林緊急利用點</string>
+    <string name="poi_emergency_access_point">緊急救災出入口</string>
     <string name="poi_ford">低窪路段</string>
     <string name="poi_ford_stepping_stones">踏石橋</string>
     <string name="poi_mountain_pass">隘口</string>
@@ -1141,7 +1141,7 @@
     <string name="poi_notice">告示板，航路標識</string>
     <string name="poi_pile">樁</string>
     <string name="poi_radar_transponder">雷達應答器，航路標識</string>
-    <string name="poi_radio_station">無線電台，航路標識</string>
+    <string name="poi_radio_station">海岸電台，航路標識</string>
     <string name="poi_signal_station_traffic">信號站，海上交通管制</string>
     <string name="poi_signal_station_warning">信號站，警告</string>
     <string name="poi_small_craft_facility">小艇設施</string>
@@ -1514,7 +1514,7 @@
     <string name="poi_traffic_signals_sound_yes">電子行人過路發聲裝置：有</string>
     <string name="poi_traffic_signals_sound_no">電子行人過路發聲裝置：無</string>
     <string name="poi_traffic_signals_sound_walk">當有響號時允許過路</string>
-    <string name="poi_rescue_station">搜救站</string>
+    <string name="poi_rescue_station">救助站</string>
     <string name="poi_services">服務區</string>
     <string name="poi_mini_roundabout">迷你圓環</string>
     <string name="poi_railway_crossing">鐵路過路處</string>
@@ -2325,7 +2325,7 @@
     <string name="poi_step_condition_uneven">步行條件：不平坦</string>
     <string name="poi_step_condition_rough">步行條件：高低不平</string>
     <string name="poi_cairn">錐形石堆</string>
-    <string name="poi_defibrillator">AED</string>
+    <string name="poi_defibrillator">AED;自動心臟除顫器</string>
     <string name="poi_defibrillator_yes">電擊器：有</string>
     <string name="poi_tomb_war_grave">類型：戰爭墳墓</string>
     <string name="poi_tomb_tumulus">類型：古墳</string>
@@ -3736,7 +3736,7 @@
     <string name="poi_rtsa_scale_3b_asterisk">3B*</string>
     <string name="poi_flare">燃燒塔</string>
     <string name="poi_change_delete">已刪除的物件</string>
-    <string name="poi_rescue_box">救難包</string>
+    <string name="poi_rescue_box">求生包</string>
     <string name="poi_hazard_additional_erosion">危害：侵蝕</string>
     <string name="poi_hazard_additional_falling_rocks">危害：落石</string>
     <string name="poi_hazard_additional_nuclear">危害：核能</string>
@@ -4617,7 +4617,7 @@
     <string name="poi_surface_carpet">鋪面：地氈</string>
     <string name="poi_surface_plastic">鋪面：塑膠</string>
     <string name="poi_surface_rubber">鋪面：橡膠</string>
-    <string name="poi_assembly_point">集合點</string>
+    <string name="poi_assembly_point">集合點;緊急集合點</string>
     <string name="poi_not_pt_shelter_yes">遮蔽物（非供公共運輸專用）</string>
     <string name="poi_bicycle_designated">單車專用</string>
     <string name="poi_horse_designated">馬匹專用</string>
