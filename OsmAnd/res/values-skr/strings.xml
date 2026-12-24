@@ -236,4 +236,27 @@
     <string name="panoramax_no_internet_desc">Panoramax دیاں تصویراں صرف آن لائن ملدیاں ہن۔</string>
     <string name="quick_action_showhide_panoramax_descr">نقشے تے Panoramax دی تہہ ݙکھاوݨ یا لکاوݨ آلا بٹن۔</string>
     <string name="panoramax_menu_filter_description_new">حِصّہ گھنݨ آلے، تاریخ یا قسم دے حساب نال تصویراں چھانٹو۔</string>
+    <string name="plugin_panoramax_descr">Panoramax توں ڳلی دی سطح دیاں تصویراں ݙکھاؤ، جیہڑا ہک جُڑیا ہویا تے کھلے لائسنس آلا تصویراں نال نقشہ بݨاوݨ آلا پلیٹ فارم اے، نقشے تے تہہ دے طور تے۔</string>
+    <string name="astro_eclipse_column_below_horizon">افق توں تلوں</string>
+    <string name="quick_action_add_track">ٹریک شامل کرو</string>
+    <string name="quick_action_tracks_select_descr">ہک یا ودھ ٹریک شامل کرو تاں جو ہک چھوݨ نال اوہ نقشے تے ݙکھائے یا لکائے ونڄ سڳن۔</string>
+    <string name="quick_action_tracks_always_ask_descr">ایں عمل کوں چھوݨ نال ٹریکاں دی فہرست کھلدی اے، جتھاں تساں اوہناں وچوں ہک یا ودھ ݙکھا یا لکا سڳدے او۔</string>
+    <string name="quick_action_all_tracks">سارے ٹریک</string>
+    <string name="public_transport_route_out_of_memory">عوامی آمدورفت دا رستہ ایں ڈیوائس تے حساب کرݨ کیتے ٻہوں لمبا اے۔ نیڑے دی منزل چݨو۔</string>
+    <string name="route_calculation_out_of_memory">رستہ ایں ڈیوائس تے حساب کرݨ کیتے ٻہوں لمبا اے۔ وچکارلے نقطے شامل کرو یا نیڑے دی منزل چݨو۔</string>
+    <string name="java_memory">جاوا میموری</string>
+    <string name="ais_load_data_descr">ریکارڈ کیتی فائل توں AIS پیغام ول چلاؤ۔</string>
+    <string name="map_rendering">نقشہ بݨاوݨ</string>
+    <string name="simulate_ui">پہلی شروعات دی نقل کرو</string>
+    <string name="simulate_ui_descr">پہلی واری چلاوݨ، مفت ورژن دا بینر، رعایت آلی شیٹ۔</string>
+    <string name="heap_dump">ہیپ ڈمپ</string>
+    <string name="heap_dump_descr">جاوا ہیپ وچ شئیں ڳݨو۔</string>
+    <string name="heap_dump_collect">ہݨے کٹھیاں کرو تے جانچو</string>
+    <string name="heap_dump_collect_descr">کجھ سیکنڈ گھندے، نتیجہ ݙکھیندے۔</string>
+    <string name="heap_dump_share">رپورٹ سانجھی کرو</string>
+    <string name="heap_dump_share_descr">آخری رپورٹ سرور کوں بھیجیندے۔</string>
+    <string name="heap_dump_auto">ودھ ورتݨ تے کٹھیاں کرو</string>
+    <string name="heap_dump_auto_descr">جݙاں ہیپ لڳ بھڳ بھر ونڄے، ہر 30 منٹ وچ ہک واری۔</string>
+    <string name="visualizing_button_grid_descr">خانے، جاہیں، فریم تے لاگ۔</string>
+    <string name="crash_report_sent">رپورٹ بھیج ݙتی ڳئی۔ مہربانی!</string>
 </resources>
