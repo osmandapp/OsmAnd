@@ -1,6 +1,7 @@
 package net.osmand.plus.backup;
 
 import static net.osmand.plus.backup.BackupHelper.DEBUG;
+import static net.osmand.plus.backup.BackupHelper.INFO_EXT;
 
 import android.os.AsyncTask;
 import android.util.Pair;
@@ -35,6 +36,7 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 
 	private final Map<String, LocalFile> localFiles;
 	private final Map<String, RemoteFile> uniqueRemoteFiles;
+	private final Map<String, RemoteFile> uniqueInfoRemoteFiles;
 	private final Map<String, RemoteFile> deletedRemoteFiles;
 	private final OnGenerateBackupInfoListener listener;
 	private final boolean autoSync;
@@ -42,6 +44,7 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 	protected GenerateBackupInfoTask(@NonNull OsmandApplication app,
 			@NonNull Map<String, LocalFile> localFiles,
 			@NonNull Map<String, RemoteFile> uniqueRemoteFiles,
+			@NonNull Map<String, RemoteFile> uniqueInfoRemoteFiles,
 			@NonNull Map<String, RemoteFile> deletedRemoteFiles,
 			@NonNull boolean autoSync,
 			@Nullable OnGenerateBackupInfoListener listener) {
@@ -49,6 +52,7 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 		this.backupHelper = app.getBackupHelper();
 		this.localFiles = localFiles;
 		this.uniqueRemoteFiles = uniqueRemoteFiles;
+		this.uniqueInfoRemoteFiles = uniqueInfoRemoteFiles;
 		this.deletedRemoteFiles = deletedRemoteFiles;
 		this.listener = listener;
 		this.autoSync = autoSync;
@@ -85,8 +89,9 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 			}
 			LocalFile localFile = localFiles.get(remoteFile.getTypeNamePath());
 			if (localFile != null) {
-				boolean fileChangedLocally = localFile.localModifiedTime > localFile.uploadTime;
 				boolean fileChangedRemotely = remoteFile.getUpdatetimems() > localFile.uploadTime;
+				boolean fileChangedLocally = localFile.localModifiedTime > localFile.uploadTime
+						&& (fileChangedRemotely || !isUploadedVersion(localFile, remoteFile));
 				if (fileChangedRemotely && fileChangedLocally) {
 					if (isServerMapReference(localFile, remoteFile)) {
 						// Cloud stores only the map name, nothing to merge
@@ -172,6 +177,13 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 		}
 		operationLog.log("=== filesToMerge ===");
 		return info;
+	}
+
+	// The upload time is on the server clock, the modified times on the device clock: compare them with the device times sent with the upload
+	private boolean isUploadedVersion(@NonNull LocalFile localFile, @NonNull RemoteFile remoteFile) {
+		RemoteFile infoFile = uniqueInfoRemoteFiles.get(remoteFile.getTypeNamePath() + INFO_EXT);
+		long infoTime = infoFile != null ? infoFile.getClienttimems() : remoteFile.getClienttimems();
+		return localFile.fileModifiedTime == remoteFile.getClienttimems() && localFile.localModifiedTime == infoTime;
 	}
 
 	private boolean shouldSkip(@NonNull LocalFile localFile) {
