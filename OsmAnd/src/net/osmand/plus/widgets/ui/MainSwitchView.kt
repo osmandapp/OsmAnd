@@ -75,8 +75,8 @@ class MainSwitchView @JvmOverloads constructor(
 	}
 
 	/**
-	 * @param label the feature name. It is used as the visible label when the screen does not
-	 * name the feature above the switch, and as the content description otherwise.
+	 * @param label the feature name. It is always the content description, and also the visible
+	 * label when the screen does not name the feature above the switch.
 	 */
 	fun setLabel(label: CharSequence?, useStateLabel: Boolean) {
 		this.featureLabel = label
