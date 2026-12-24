@@ -88,6 +88,18 @@ class MapObjectMenuScreen(
 	}
 
 	private fun openDirections() {
+		val destination = app.targetPointsHelper.pointToNavigate
+		if (app.routingHelper.isFollowingMode && destination != null) {
+			val description = app.getString(R.string.new_destination_point_dialog) + " " + destination.onlyName
+			screenManager.push(
+				ConfirmScreen(carContext, app.getString(R.string.replace_destination_point), description, { showRoutePreview() })
+			)
+		} else {
+			showRoutePreview()
+		}
+	}
+
+	private fun showRoutePreview() {
 		val settingsAction = app.carNavigationSession?.settingsAction ?: return
 		val latLon = mapObject.latLon
 		val result = SearchResult()
