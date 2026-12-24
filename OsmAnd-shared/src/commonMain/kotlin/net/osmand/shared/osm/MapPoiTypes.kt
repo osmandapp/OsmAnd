@@ -1,5 +1,6 @@
 package net.osmand.shared.osm
 
+import net.osmand.shared.data.Amenity
 import net.osmand.shared.io.KFile
 import net.osmand.shared.util.KAlgorithms
 import net.osmand.shared.util.KCollator
@@ -45,6 +46,9 @@ class MapPoiTypes(private var resourceName: String?) {
 	/** Java holds this in a concurrent map; here a lock does the same job for the same reason. */
 	private val dynCacheByKey: MutableMap<String, AbstractPoiType> = HashMap()
 	private val dynCacheLock = KLock()
+
+	private var iconTagValues: Map<String, List<PoiType>>? = null
+	private val iconTagLock = KLock()
 
 	val topIndexPoiAdditional: MutableMap<String, PoiType> = LinkedHashMap()
 
@@ -711,6 +715,10 @@ class MapPoiTypes(private var resourceName: String?) {
 		}
 		tp.setNameOnly("true" == parser.getAttributeValue("", "name_only"))
 		tp.setNameTag(parser.getAttributeValue("", "name_tag"))
+		val iconTags = parser.getAttributeValue("", "icon_tag")
+		if (!KAlgorithms.isEmpty(iconTags)) {
+			tp.setIconTags(iconTags!!.split(","))
+		}
 		tp.setRelation("true" == parser.getAttributeValue("", "relation"))
 		tp.setNotEditableOsm("true" == parser.getAttributeValue("", "no_edit"))
 		tp.setTopVisible(parser.getAttributeValue("", "top").toBoolean())
@@ -730,6 +738,53 @@ class MapPoiTypes(private var resourceName: String?) {
 			lst.remove(getOtherMapCategory())
 		}
 		return lst
+	}
+
+	/** Icon by the first `icon_tag` with a single value, null if there is none. */
+	fun getIconTagIconName(amenity: Amenity, poiType: PoiType): String? {
+		for (tag in poiType.getIconTags()) {
+			val value = getIconTagValues()[tag]
+				?.filter { amenity.getAdditionalInfo(it.getKeyName()) != null }
+				?.singleOrNull()
+			if (value?.getOriginalIconName() != null) {
+				return value.getIconKeyName()
+			}
+		}
+		return null
+	}
+
+	// icon_tag -> its values (poi_additional), built once
+	private fun getIconTagValues(): Map<String, List<PoiType>> = synchronized(iconTagLock) {
+		iconTagValues ?: buildIconTagValues().also { iconTagValues = it }
+	}
+
+	private fun buildIconTagValues(): Map<String, List<PoiType>> {
+		val additionals = LinkedHashMap<String, PoiType>()
+		val iconTags = HashSet<String>()
+		for (category in categories) {
+			collectAdditionals(category, additionals)
+			category.getPoiFilters().forEach { collectAdditionals(it, additionals) }
+			for (type in category.getPoiTypes()) {
+				collectAdditionals(type, additionals)
+				iconTags.addAll(type.getIconTags())
+			}
+		}
+		val values = HashMap<String, MutableList<PoiType>>()
+		for (additional in additionals.values) {
+			val tag = additional.getOsmTag()
+			if (tag != null && tag in iconTags) {
+				values.getOrPut(tag) { ArrayList() }.add(additional)
+			}
+		}
+		return values
+	}
+
+	private fun collectAdditionals(type: AbstractPoiType, additionals: MutableMap<String, PoiType>) {
+		for (additional in type.getPoiAdditionals()) {
+			if (additional.getKeyName() !in additionals) {
+				additionals[additional.getKeyName()] = additional
+			}
+		}
 	}
 
 	private fun getPoiAdditionalByKey(p: AbstractPoiType, name: String): PoiType? =

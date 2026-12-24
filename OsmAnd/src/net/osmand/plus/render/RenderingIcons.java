@@ -14,6 +14,7 @@ import androidx.core.graphics.drawable.DrawableCompat;
 
 import net.osmand.PlatformUtil;
 import net.osmand.data.Amenity;
+import net.osmand.osm.MapPoiTypes;
 import net.osmand.osm.PoiType;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
@@ -133,17 +134,21 @@ public class RenderingIcons {
 
 	@Nullable
 	public static String getIconNameForAmenity(@NonNull Context ctx, @NonNull Amenity amenity) {
+		MapPoiTypes poiTypes = ((OsmandApplication) ctx).getPoiTypes();
+		PoiType poiType = null;
 		String osmandPoiKey = amenity.getOsmandPoiKey();
 		if (!Algorithms.isEmpty(osmandPoiKey)) {
-			PoiType poiType = ((OsmandApplication) ctx).getPoiTypes().getPoiTypeByKey(osmandPoiKey);
-			if (poiType != null) {
-				return getIconNameForPoiType(poiType);
-			}
+			poiType = poiTypes.getPoiTypeByKey(osmandPoiKey);
 		}
-		String subType = amenity.getSubType();
-		String[] subtypes = subType.split(";");//multivalued
-		PoiType poiType = amenity.getType().getPoiTypeByKeyName(subtypes[0]);
-		return poiType != null ? getIconNameForPoiType(poiType) : null;
+		if (poiType == null) {
+			String[] subtypes = amenity.getSubType().split(";");//multivalued
+			poiType = amenity.getType().getPoiTypeByKeyName(subtypes[0]);
+		}
+		if (poiType == null) {
+			return null;
+		}
+		String tagIconName = poiTypes.getIconTagIconName(amenity, poiType);
+		return containsSmallIcon(tagIconName) ? tagIconName : getIconNameForPoiType(poiType);
 	}
 
 	@Nullable
@@ -180,6 +185,10 @@ public class RenderingIcons {
 		}
 		if (poiType == null) {
 			return null;
+		}
+		String tagIconName = ((OsmandApplication) ctx).getPoiTypes().getIconTagIconName(amenity, poiType);
+		if (containsBigIcon(tagIconName)) {
+			return tagIconName;
 		} else if (containsBigIcon(poiType.getIconKeyName())) {
 			return poiType.getIconKeyName();
 		} else if (containsBigIcon(poiType.getOsmTag() + "_" + poiType.getOsmValue())) {

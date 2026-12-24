@@ -30,6 +30,7 @@ class PoiType(
 	private var filterOnly: Boolean = false
 
 	private var nameTag: String? = null
+	private var iconTags: List<String> = emptyList()
 	private var text: Boolean = false
 	private var nameOnly: Boolean = false
 	private var relation: Boolean = false
@@ -218,6 +219,13 @@ class PoiType(
 
 	fun setNameTag(nameTag: String?) {
 		this.nameTag = nameTag
+	}
+
+	/** Tags whose value picks the icon of the POI (`icon_tag` in poi_types.xml). */
+	fun getIconTags(): List<String> = referenceType?.getIconTags() ?: iconTags
+
+	fun setIconTags(iconTags: List<String>) {
+		this.iconTags = iconTags
 	}
 
 	fun isNameOnly(): Boolean = nameOnly

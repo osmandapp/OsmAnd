@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.text.Collator;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -68,6 +69,7 @@ public class MapPoiTypes {
 	Map<String, String> poiAdditionalCategoryIconNames = new LinkedHashMap<String, String>();
 	Map<String, Integer> poiCategoryIndex = new HashMap<>();
 	Map<String, AbstractPoiType> dynCacheByKey = new ConcurrentHashMap<>();
+	private volatile Map<String, List<PoiType>> iconTagValues;
 	public Map<String, PoiType> topIndexPoiAdditional = new LinkedHashMap<String, PoiType>();
 	
 
@@ -796,6 +798,10 @@ public class MapPoiTypes {
 		}
 		tp.setNameOnly("true".equals(parser.getAttributeValue("", "name_only")));
 		tp.setNameTag(parser.getAttributeValue("", "name_tag"));
+		String iconTags = parser.getAttributeValue("", "icon_tag");
+		if (!Algorithms.isEmpty(iconTags)) {
+			tp.setIconTags(Arrays.asList(iconTags.split(",")));
+		}
 		tp.setRelation("true".equals(parser.getAttributeValue("", "relation")));
 		tp.setNotEditableOsm("true".equals(parser.getAttributeValue("", "no_edit")));
 		tp.setTopVisible(Boolean.parseBoolean(parser.getAttributeValue("", "top")));
@@ -898,6 +904,57 @@ public class MapPoiTypes {
 			}
 		}
 		return null;
+	}
+
+	/** Icon by the first {@code icon_tag} with a single value, null if there is none. */
+	public String getIconTagIconName(Amenity amenity, PoiType poiType) {
+		for (String tag : poiType.getIconTags()) {
+			PoiType found = null;
+			for (PoiType value : getIconTagValues().getOrDefault(tag, Collections.emptyList())) {
+				if (amenity.getAdditionalInfo(value.getKeyName()) != null) {
+					if (found != null) {
+						found = null;
+						break;
+					}
+					found = value;
+				}
+			}
+			if (found != null && found.getOriginalIconName() != null) {
+				return found.getIconKeyName();
+			}
+		}
+		return null;
+	}
+
+	// icon_tag -> its values (poi_additional), built once
+	private Map<String, List<PoiType>> getIconTagValues() {
+		Map<String, List<PoiType>> iconTagValues = this.iconTagValues;
+		if (iconTagValues == null) {
+			Map<String, PoiType> additionals = new LinkedHashMap<>();
+			Set<String> iconTags = new HashSet<>();
+			for (PoiCategory category : categories) {
+				collectAdditionals(category, additionals);
+				category.getPoiFilters().forEach(filter -> collectAdditionals(filter, additionals));
+				for (PoiType type : category.getPoiTypes()) {
+					collectAdditionals(type, additionals);
+					iconTags.addAll(type.getIconTags());
+				}
+			}
+			iconTagValues = new HashMap<>();
+			for (PoiType additional : additionals.values()) {
+				if (iconTags.contains(additional.getOsmTag())) {
+					iconTagValues.computeIfAbsent(additional.getOsmTag(), t -> new ArrayList<>()).add(additional);
+				}
+			}
+			this.iconTagValues = iconTagValues;
+		}
+		return iconTagValues;
+	}
+
+	private void collectAdditionals(AbstractPoiType type, Map<String, PoiType> additionals) {
+		for (PoiType additional : type.getPoiAdditionals()) {
+			additionals.putIfAbsent(additional.getKeyName(), additional);
+		}
 	}
 
 	private static void print(String indent, PoiFilter f) {

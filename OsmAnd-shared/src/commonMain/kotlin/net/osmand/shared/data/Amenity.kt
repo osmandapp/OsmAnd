@@ -919,7 +919,8 @@ class Amenity : MapObject() {
 		val type = this.type ?: return null
 		val subType = this.subType ?: return null
 		val pt = type.getPoiTypeByKeyName(subType) ?: return null
-		var icon = pt.getOriginalIconName()
+		// icon_tag first, so the header has the same icon as the POI on the map
+		var icon = MapPoiTypes.getDefault().getIconTagIconName(this, pt) ?: pt.getOriginalIconName()
 		if (icon == null && pt.getPoiAdditionals().isNotEmpty()) {
 			for (ad in pt.getPoiAdditionals()) {
 				val headerIcon = ad.getOriginalIconName()

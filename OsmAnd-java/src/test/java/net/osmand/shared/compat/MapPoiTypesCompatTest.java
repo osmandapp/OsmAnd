@@ -244,6 +244,7 @@ public class MapPoiTypesCompatTest {
 		assertEquals(m + " filterOnly", j.isFilterOnly(), k.isFilterOnly());
 		assertEquals(m + " text", j.isText(), k.isText());
 		assertEquals(m + " nameTag", j.getNameTag(), k.getNameTag());
+		assertEquals(m + " iconTags", j.getIconTags(), k.getIconTags());
 		assertEquals(m + " nameOnly", j.isNameOnly(), k.isNameOnly());
 		assertEquals(m + " relation", j.isRelation(), k.isRelation());
 		assertEquals(m + " order", j.getOrder(), k.getOrder());

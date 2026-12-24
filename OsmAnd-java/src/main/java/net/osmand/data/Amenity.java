@@ -1197,7 +1197,11 @@ public class Amenity extends MapObject {
 		if (pt == null) {
 			return null;
 		}
-		String icon = pt.getOriginalIconName();
+		// icon_tag first, so the header has the same icon as the POI on the map
+		String icon = MapPoiTypes.getDefault().getIconTagIconName(this, pt);
+		if (icon == null) {
+			icon = pt.getOriginalIconName();
+		}
 		if (icon == null && !pt.getPoiAdditionals().isEmpty()) {
 			for (PoiType ad : pt.getPoiAdditionals()) {
 				String headerIcon = ad.getOriginalIconName();
