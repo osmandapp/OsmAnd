@@ -28,5 +28,6 @@
 		android:layout_gravity="center_vertical"
 		android:layout_marginStart="@dimen/content_padding"
 		android:clickable="false"
-		android:focusable="false" />
+		android:focusable="false"
+		android:importantForAccessibility="no" />
 </merge>

@@ -91,12 +91,8 @@ class BuildsArchiveFragment : BaseMaterialFragment(), BuildsManager.Listener {
 				.inflate(R.layout.item_ui_setting_row, parent, false))
 
 		override fun onBindViewHolder(holder: RowHolder, position: Int) {
-			val view = holder.row.view
-			// the rows of one group: shape by position, a small gap between them
-			SegmentedList.setPosition(view, position, builds.size)
-			val params = view.layoutParams as ViewGroup.MarginLayoutParams
-			params.topMargin = if (position == 0) 0 else view.resources.getDimensionPixelSize(R.dimen.ui_segment_gap)
-			view.layoutParams = params
+			// the rows of one group: shape and gap by position
+			SegmentedList.setPosition(holder.row.view, position, builds.size)
 			BuildsFragment.bindBuildRow(holder.row, builds[position], installedDate,
 				manager.deltaSizes[builds[position].path]) {
 				BuildDownloadDialog.show(parentFragmentManager, it)

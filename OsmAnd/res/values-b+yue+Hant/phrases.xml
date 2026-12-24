@@ -14,7 +14,7 @@
     <string name="poi_fire_hydrant_position">位置</string>
     <string name="poi_water_source">水源</string>
     <string name="poi_payment_toll_type">付款方式</string>
-    <string name="poi_traffic_signals_sound">聲音</string>
+    <string name="poi_traffic_signals_sound">電子行人過路發聲裝置</string>
     <string name="poi_highway_crossing_type">類型</string>
     <string name="poi_tactile_paving">導盲磚</string>
     <string name="poi_service_general">服務</string>
@@ -198,8 +198,8 @@
     <string name="poi_shop">商店</string>
     <string name="poi_shop_general">雜貨店</string>
     <string name="poi_shop_food">便利店及超級市場</string>
-    <string name="poi_emergency">緊急救助</string>
-    <string name="poi_emergency_infrastructure">緊急基本設施</string>
+    <string name="poi_emergency">緊急救援</string>
+    <string name="poi_emergency_infrastructure">緊急應變基礎設施</string>
     <string name="poi_transportation">交通</string>
     <string name="poi_road_obstacle">道路阻礙</string>
     <string name="poi_filling_station">加油站</string>
@@ -372,7 +372,7 @@
     <string name="poi_grit_bin">滅火沙</string>
     <string name="poi_ambulance_station">救護站;救護室</string>
     <string name="poi_disaster_response">災難應變站</string>
-    <string name="poi_emergency_access_point">森林緊急利用點</string>
+    <string name="poi_emergency_access_point">緊急救災出入口</string>
     <string name="poi_ford">低窪路段</string>
     <string name="poi_ford_stepping_stones">踏石橋</string>
     <string name="poi_mountain_pass">隘口</string>
@@ -482,7 +482,7 @@
     <string name="poi_rest_area">休息服務區</string>
     <string name="poi_escape_lane">緊急車道</string>
     <string name="poi_water_well">水井</string>
-    <string name="poi_standpipe">豎管</string>
+    <string name="poi_standpipe">街喉</string>
     <string name="poi_water_works">水務設施</string>
     <string name="poi_boatyard">船塢</string>
     <string name="poi_wastewater_plant">污水處理廠</string>
@@ -1141,7 +1141,7 @@
     <string name="poi_notice">告示板，航路標識</string>
     <string name="poi_pile">樁</string>
     <string name="poi_radar_transponder">雷達應答器，航路標識</string>
-    <string name="poi_radio_station">無線電台，航路標識</string>
+    <string name="poi_radio_station">海岸電台，航路標識</string>
     <string name="poi_signal_station_traffic">信號站，海上交通管制</string>
     <string name="poi_signal_station_warning">信號站，警告</string>
     <string name="poi_small_craft_facility">小艇設施</string>
@@ -1511,10 +1511,10 @@
     <string name="poi_toll_hgv_yes">大型貨車收費</string>
     <string name="poi_tactile_paving_yes">有導盲磚: 是</string>
     <string name="poi_tactile_paving_no">有導盲磚: 否</string>
-    <string name="poi_traffic_signals_sound_yes">有聲音: 是</string>
-    <string name="poi_traffic_signals_sound_no">聲音：無</string>
-    <string name="poi_traffic_signals_sound_walk">當有聲响時允許行走</string>
-    <string name="poi_rescue_station">搜救站</string>
+    <string name="poi_traffic_signals_sound_yes">電子行人過路發聲裝置：有</string>
+    <string name="poi_traffic_signals_sound_no">電子行人過路發聲裝置：無</string>
+    <string name="poi_traffic_signals_sound_walk">當有響號時允許過路</string>
+    <string name="poi_rescue_station">救助站</string>
     <string name="poi_services">服務區</string>
     <string name="poi_mini_roundabout">迷你圓環</string>
     <string name="poi_railway_crossing">鐵路過路處</string>
@@ -2325,7 +2325,7 @@
     <string name="poi_step_condition_uneven">步行條件：不平坦</string>
     <string name="poi_step_condition_rough">步行條件：高低不平</string>
     <string name="poi_cairn">錐形石堆</string>
-    <string name="poi_defibrillator">AED</string>
+    <string name="poi_defibrillator">AED;自動心臟除顫器</string>
     <string name="poi_defibrillator_yes">電擊器：有</string>
     <string name="poi_tomb_war_grave">類型：戰爭墳墓</string>
     <string name="poi_tomb_tumulus">類型：古墳</string>
@@ -3736,7 +3736,7 @@
     <string name="poi_rtsa_scale_3b_asterisk">3B*</string>
     <string name="poi_flare">燃燒塔</string>
     <string name="poi_change_delete">已刪除的物件</string>
-    <string name="poi_rescue_box">救難包</string>
+    <string name="poi_rescue_box">求生包</string>
     <string name="poi_hazard_additional_erosion">危害：侵蝕</string>
     <string name="poi_hazard_additional_falling_rocks">危害：落石</string>
     <string name="poi_hazard_additional_nuclear">危害：核能</string>
@@ -3937,7 +3937,7 @@
     <string name="poi_video_yes">視訊: 是</string>
     <string name="poi_video_no">視訊: 否</string>
     <string name="poi_internet_access_fee_customers">網際網路存取：顧客</string>
-    <string name="poi_traffic_signals_sound_locate">僅找到桿子</string>
+    <string name="poi_traffic_signals_sound_locate">只有視障人士輔助設施</string>
     <string name="poi_tactile_paving_contrasted">對比</string>
     <string name="poi_tactile_paving_primitive">粗糙</string>
     <string name="poi_tactile_paving_incorrect">不正確</string>
@@ -4289,8 +4289,8 @@
     <string name="poi_generator_type_redox_flow">發電機類型：液流電池</string>
     <string name="poi_generator_type_molten_salt">發電機類型：熔鹽電池</string>
     <string name="poi_service_fleurop_yes">Fleurop: 是</string>
-    <string name="poi_mattress_yes">床墊: 是</string>
-    <string name="poi_mattress_no">床墊: 否</string>
+    <string name="poi_mattress_yes">牀褥: 有</string>
+    <string name="poi_mattress_no">牀褥: 無</string>
     <string name="poi_furniture_used">二手;二手傢俬</string>
     <string name="poi_furniture_office">辦公室;辦公室傢俬</string>
     <string name="poi_furniture_living_room">客廳;客廳傢俬</string>
@@ -4299,7 +4299,7 @@
     <string name="poi_furniture_yes">傢俬: 是</string>
     <string name="poi_furniture_no">傢俬: 否</string>
     <string name="poi_furniture_bed">床;傢俬</string>
-    <string name="poi_furniture_sofa">沙發;傢俬</string>
+    <string name="poi_furniture_sofa">梳化;傢俬</string>
     <string name="poi_heating_yes">加熱: 是</string>
     <string name="poi_heating_no">加熱: 否</string>
     <string name="poi_heating_fireplace">壁爐</string>
@@ -4307,8 +4307,8 @@
     <string name="poi_heating_district_heating">區域加熱</string>
     <string name="poi_heating_gas">燃氣</string>
     <string name="poi_heating_radiator">散熱器</string>
-    <string name="poi_fridge_yes">冰箱: 是</string>
-    <string name="poi_fridge_no">冰箱: 否</string>
+    <string name="poi_fridge_yes">雪櫃: 有</string>
+    <string name="poi_fridge_no">雪櫃: 無</string>
     <string name="poi_fumarole">噴氣孔</string>
     <string name="poi_faculty_aerospace">航太</string>
     <string name="poi_faculty_architecture">建築</string>
@@ -4617,7 +4617,7 @@
     <string name="poi_surface_carpet">鋪面：地氈</string>
     <string name="poi_surface_plastic">鋪面：塑膠</string>
     <string name="poi_surface_rubber">鋪面：橡膠</string>
-    <string name="poi_assembly_point">集合點</string>
+    <string name="poi_assembly_point">集合點;緊急集合點</string>
     <string name="poi_not_pt_shelter_yes">遮蔽物（非供公共運輸專用）</string>
     <string name="poi_bicycle_designated">單車專用</string>
     <string name="poi_horse_designated">馬匹專用</string>

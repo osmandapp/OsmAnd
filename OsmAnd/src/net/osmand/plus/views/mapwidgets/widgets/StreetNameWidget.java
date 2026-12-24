@@ -261,6 +261,28 @@ public class StreetNameWidget extends MapWidget {
 			@NonNull MapActivity mapActivity,
 			@NonNull LinearLayout shieldImagesContainer, boolean nightMode) {
 		OsmandApplication app = mapActivity.getApp();
+		if (isSameShieldAdded(shield, addedShields)) {
+			return false;
+		}
+		Bitmap bitmap = createShieldBitmap(app, shield, nightMode);
+		if (bitmap == null) {
+			return false;
+		}
+		ImageView imageView = new ImageView(mapActivity);
+		int viewSize = AndroidUtils.dpToPx(app, SHIELD_HEIGHT_DP);
+		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(bitmap.getWidth(), viewSize);
+		int padding = AndroidUtils.dpToPx(app, 4f);
+		imageView.setPadding(0, 0, 0, padding);
+		imageView.setLayoutParams(params);
+		imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+		imageView.setImageBitmap(bitmap);
+		shieldImagesContainer.addView(imageView);
+		addedShields.add(shield);
+		return true;
+	}
+
+	@Nullable
+	public static Bitmap createShieldBitmap(@NonNull OsmandApplication app, @NonNull RoadShield shield, boolean nightMode) {
 		RouteDataObject object = shield.getRdo();
 		StringBuilder additional = shield.getAdditional();
 		String shieldValue = shield.getValue();
@@ -268,7 +290,7 @@ public class StreetNameWidget extends MapWidget {
 		int[] types = object.getTypes();
 		RenderingRulesStorage storage = app.getRendererRegistry().getCurrentSelectedRenderer();
 		if (storage == null) {
-			return false;
+			return null;
 		}
 		RenderingRuleSearchRequest rreq = app.getResourceManager().getRenderer()
 				.getSearchRequestWithAppliedCustomRules(storage, nightMode);
@@ -282,10 +304,6 @@ public class StreetNameWidget extends MapWidget {
 			} else {
 				additional.append(tag).append("=").append(value).append(";");
 			}
-		}
-
-		if (isSameShieldAdded(shield, addedShields)) {
-			return false;
 		}
 
 		rreq.setIntFilter(rreq.ALL.R_TEXT_LENGTH, shieldValue.length());
@@ -304,12 +322,12 @@ public class StreetNameWidget extends MapWidget {
 					"drawable", app.getPackageName());
 		}
 		if (shieldRes == 0) {
-			return false;
+			return null;
 		}
 
-		Drawable shieldDrawable = AppCompatResources.getDrawable(mapActivity, shieldRes);
+		Drawable shieldDrawable = AppCompatResources.getDrawable(app, shieldRes);
 		if (shieldDrawable == null) {
-			return false;
+			return null;
 		}
 
 		float xSize = shieldDrawable.getIntrinsicWidth();
@@ -333,18 +351,7 @@ public class StreetNameWidget extends MapWidget {
 		text.fillProperties(rc, rreq, centerX, centerY);
 		textRenderer.drawShieldIcon(rc, canvas, text, text.getShieldResIcon());
 		textRenderer.drawAutoDownScaleText(canvas, text);
-
-		ImageView imageView = new ImageView(mapActivity);
-		int viewSize = AndroidUtils.dpToPx(app, SHIELD_HEIGHT_DP);
-		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(viewWidthPx, viewSize);
-		int padding = AndroidUtils.dpToPx(app, 4f);
-		imageView.setPadding(0, 0, 0, padding);
-		imageView.setLayoutParams(params);
-		imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-		imageView.setImageBitmap(bitmap);
-		shieldImagesContainer.addView(imageView);
-		addedShields.add(shield);
-		return true;
+		return bitmap;
 	}
 
 	private static boolean isSameShieldAdded(RoadShield currentShield, List<RoadShield> previousShields) {

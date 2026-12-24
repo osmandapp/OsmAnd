@@ -156,7 +156,7 @@
     <string name="poi_traffic_calming_cushion">緩衝墊</string>
     <string name="poi_traffic_calming_chicane">減速彎道</string>
     <string name="poi_traffic_calming_rumble_strip">車道屏</string>
-    <string name="poi_traffic_calming_table">減速平台</string>
+    <string name="poi_traffic_calming_table">抬升式減速平台</string>
     <string name="poi_traffic_calming_choker">路面縮窄</string>
     <string name="poi_traffic_signals">交通號誌</string>
     <string name="poi_car_repair">汽車修理廠</string>
@@ -715,7 +715,7 @@
     <string name="poi_mooring">繫泊設備</string>
     <string name="poi_notice">公告牌，航路標識</string>
     <string name="poi_radar_transponder">雷達詢答機，航路標識</string>
-    <string name="poi_radio_station">無線電台，航路標識</string>
+    <string name="poi_radio_station">海岸電臺，航路標識</string>
     <string name="poi_signal_station_traffic">交通號誌台</string>
     <string name="poi_signal_station_warning">報險站</string>
     <string name="poi_small_craft_facility">小艇設施</string>
@@ -1200,8 +1200,8 @@
     <string name="poi_toll_yes">收費：是</string>
     <string name="poi_toll_no">收費：否</string>
     <string name="poi_toll_hgv_yes">大貨車費用：是</string>
-    <string name="poi_traffic_signals_sound_yes">有聲音: 是</string>
-    <string name="poi_traffic_signals_sound_no">聲音：無</string>
+    <string name="poi_traffic_signals_sound_yes">智慧有聲號誌：有</string>
+    <string name="poi_traffic_signals_sound_no">智慧有聲號誌：沒有</string>
     <string name="poi_traffic_signals_sound_walk">當有聲响時允許行走</string>
     <string name="poi_rescue_station">救難站</string>
     <string name="poi_services">服務區</string>
@@ -2209,7 +2209,7 @@
     <string name="poi_fire_hydrant_position">位置</string>
     <string name="poi_water_source">水源</string>
     <string name="poi_payment_toll_type">付款方式</string>
-    <string name="poi_traffic_signals_sound">聲音</string>
+    <string name="poi_traffic_signals_sound">智慧有聲號誌</string>
     <string name="poi_highway_crossing_type">類型</string>
     <string name="poi_tactile_paving">導盲磚</string>
     <string name="poi_service_general">服務</string>
@@ -2289,7 +2289,7 @@
     <string name="poi_vacuum_cleaner_filter">真空吸塵器</string>
     <string name="poi_free_flying_characteristic">特性</string>
     <string name="poi_cafeteria">自助餐廳</string>
-    <string name="poi_emergency_infrastructure">緊急基本設施</string>
+    <string name="poi_emergency_infrastructure">緊急應變基礎設施</string>
     <string name="poi_spices">香料店</string>
     <string name="poi_shop_craft">藝術和手工藝用品店</string>
     <string name="poi_religion">宗教物品</string>
