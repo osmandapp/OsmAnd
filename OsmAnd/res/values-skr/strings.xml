@@ -1,3 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="traffic_warning_tram">ٹرام دی لنگھݨ آلی جاہ</string>
+    <string name="shared_string_redo">ول کرو</string>
+    <string name="start_finish_icons">شروع تے مُکݨ آلے آئیکون</string>
+    <string name="sort_name_ascending">ناں: A – Z</string>
+    <string name="speak_street_names_by_local_voice">مقامی آواز وچ ڳلیاں دے ناں</string>
+    <string name="sort_name_descending">ناں: Z – A</string>
+    <string name="sort_last_modified">چھیکڑی تبدیلی</string>
+    <string name="speak_street_names_by_local_voice_descr">آواز آلیاں ہدایتاں نقشے دے علاقے دی ٻولی دی TTS آواز نال ڳلیاں دے ناں پڑھدیاں ہن۔ اے اوں ویلے کم کریندے جݙاں نقشے دی ٻولی \"مقامی ناں\" ہووے تے اوہ آواز لڳی ہوئی ہووے۔</string>
+    <string name="delete_cache">کیش مٹاؤ</string>
+    <string name="one_point_error">مہربانی کر کے گھٹ توں گھٹ ݙو نقطے شامل کرو۔</string>
+    <string name="open_saved_track">محفوظ ٹریک کھولو</string>
+    <string name="delete_weather_cache_warning">اے %1$s توں آف لائن موسم دیاں پیش گوئیاں وی مٹا ݙیسی۔</string>
+    <string name="media_export_to_gpx">GPX وچ برآمد کرو</string>
+    <string name="all_previous_segments_will_be_recalc">پچھلے سارے حصیاں دا حساب چُݨے ہوئے پروفائل نال ول کیتا ویسی۔</string>
+    <string name="media_locations_export_empty">چݨیاں ڳئیاں فائلاں وچوں کہیں دی وی جاہ کائنی۔</string>
+    <string name="copy_poi">POI نقل کرو</string>
+    <string name="all_next_segments_will_be_recalc">اڳلے سارے حصیاں دا حساب چُݨے ہوئے پروفائل نال ول کیتا ویسی۔</string>
+    <string name="paste_poi">POI چسپاں کرو</string>
+    <string name="only_selected_segment_recalc">صرف چُݨے ہوئے حصے دا حساب چُݨے ہوئے پروفائل نال ول کیتا ویسی۔</string>
+    <string name="all_previous_segments">پچھلے سارے حصے</string>
+    <string name="previous_segment">پچھلا حصہ</string>
+    <string name="poi_copied_paste_hint">POI نقل تھی ڳیا۔ نقشے تے ٻئی جاہ کوں دیر تائیں دٻاؤ تے \"POI چسپاں کرو\" چݨو۔</string>
+    <string name="all_next_segments">اڳلے سارے حصے</string>
+    <string name="plan_route_cut_from">ایں نقطے توں کٹو</string>
+    <string name="plan_route_cut">کٹو</string>
+    <string name="system_default_theme">سسٹم دا ڈیفالٹ</string>
+    <string name="plan_route_cut_hint">مٹاوݨ کیتے آخری نقطے کوں چھوؤ</string>
+    <string name="gpx_monitoring_start">سفر دی ریکارڈنگ ول شروع کرو</string>
+    <string name="gpx_monitoring_stop">سفر دی ریکارڈنگ روکو</string>
 </resources>
