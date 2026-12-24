@@ -1,8 +1,10 @@
 package net.osmand.router;
 
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -54,6 +56,7 @@ public class TransportRoutingConfiguration {
 	// Lines of these operators are never boarded (OsmAnd#27090). NO_OPERATOR stands for lines without operator tag.
 	public static final String NO_OPERATOR = "-";
 	private final Set<String> avoidOperators = new HashSet<>();
+	private final List<String> avoidOperatorNames = new ArrayList<>();
 
 	public boolean useSchedule;
 	// 10 seconds based
@@ -70,7 +73,13 @@ public class TransportRoutingConfiguration {
 		String key = normalizeOperator(operator);
 		if (!key.isEmpty()) {
 			avoidOperators.add(key);
+			avoidOperatorNames.add(operator);
 		}
+	}
+
+	// Used by native: names as they were added, because native normalizes them itself
+	public String[] getAvoidOperatorNames() {
+		return avoidOperatorNames.toArray(new String[0]);
 	}
 
 	public boolean hasAvoidOperators() {
