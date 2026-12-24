@@ -681,7 +681,7 @@ public class NavigationSession extends Session implements NavigationListener, Os
 		if (navigationScreen != null) {
 			ScreenManager screenManager = getScreenManager();
 			Screen top = screenManager.getTop();
-			if (top instanceof NavigationScreen) {
+			if (top instanceof NavigationScreen || isPlaceMenuOverNavigation(top)) {
 				return;
 			}
 		}
@@ -690,6 +690,7 @@ public class NavigationSession extends Session implements NavigationListener, Os
 			navigationCarSurface.setCallback(navigationScreen);
 		}
 		closeRoutePreviews();
+		closePlaceMenus();
 		getScreenManager().push(navigationScreen);
 		// navigation already started
 		if (routingHelper.isFollowingMode() && routingHelper.isRouteCalculated() && !carNavigationShouldBeActive) {
@@ -709,6 +710,25 @@ public class NavigationSession extends Session implements NavigationListener, Os
 				if (screen instanceof RoutePreviewScreen) {
 					screen.finish();
 				}
+			}
+		}
+	}
+
+	/**
+	 * A recalculation must not take an open place menu away from the driver: navigation is already under it.
+	 */
+	private boolean isPlaceMenuOverNavigation(@NonNull Screen top) {
+		boolean placeMenu = top instanceof BaseMapObjectScreen || top instanceof ConfirmScreen;
+		return placeMenu && getScreenManager().getScreenStack().contains(navigationScreen);
+	}
+
+	/**
+	 * A place menu left under navigation would come back after Stop.
+	 */
+	private void closePlaceMenus() {
+		for (Screen screen : new ArrayList<>(getScreenManager().getScreenStack())) {
+			if (screen instanceof BaseMapObjectScreen) {
+				screen.finish();
 			}
 		}
 	}

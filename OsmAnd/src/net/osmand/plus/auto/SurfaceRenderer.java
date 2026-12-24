@@ -18,6 +18,7 @@ import androidx.car.app.CarContext;
 import androidx.car.app.HostException;
 import androidx.car.app.SurfaceCallback;
 import androidx.car.app.SurfaceContainer;
+import androidx.car.app.annotations.RequiresCarApi;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
@@ -90,9 +91,18 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 		this.callback = callback;
 	}
 
+	public void removeCallback(@NonNull SurfaceRendererCallback callback) {
+		if (this.callback == callback) {
+			this.callback = null;
+		}
+	}
+
 	public interface SurfaceRendererCallback {
 		void onFrameRendered(@NonNull Canvas canvas, @NonNull Rect visibleArea, @NonNull Rect stableArea);
 		void onElevationChanging(float angle);
+
+		default void onMapClick(float x, float y) {
+		}
 	}
 
 	private void changeVisibleArea(@NonNull Rect visibleArea) {
@@ -183,6 +193,15 @@ public final class SurfaceRenderer implements DefaultLifecycleObserver, MapRende
 					getDisplayPositionManager().restoreMapRatio(mapRatioOwner);
 					mapView.setupRenderingView();
 				}
+			}
+		}
+
+		@Override
+		@RequiresCarApi(5)
+		public void onClick(float x, float y) {
+			SurfaceRendererCallback callback = SurfaceRenderer.this.callback;
+			if (callback != null) {
+				callback.onMapClick(x, y);
 			}
 		}
 
