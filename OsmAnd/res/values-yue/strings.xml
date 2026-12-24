@@ -3598,7 +3598,7 @@
     <string name="search_radius_proximity">範圍內</string>
     <string name="speed_limit_exceed">速度限制容許範圍</string>
     <string name="speed_limit_exceed_message">設定速度限制的容忍值，超過時將發出語音警告。</string>
-    <string name="fav_point_emoticons_message">收藏地點已重新命名為「%1$s」，以便將包含表情符號嘅字串儲存到檔案。</string>
+    <string name="fav_point_emoticons_message">收藏地點已重新命名為「%1$s」，以便將包含表情符號的字串儲存到檔案。</string>
     <string name="print_route">列印路線</string>
     <string name="fav_point_dublicate">指定的收藏名稱重覆</string>
     <string name="fav_point_dublicate_message">收藏已重新命名為 %1$s 以避免重覆。</string>
