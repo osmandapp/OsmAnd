@@ -59,14 +59,6 @@ public class TransportRoute extends MapObject {
 		return tags;
 	}
 
-	/**
-	 * @return true if the route has opening_hours=* and does not run at the given time.
-	 * Routes without opening_hours or with values that cannot be parsed are always open.
-	 */
-	public boolean isClosedByOpeningHours(Calendar time) {
-		return hasOpeningHours() && !openingHours.isOpenedForTime(time);
-	}
-
 	public boolean hasOpeningHours() {
 		if (!openingHoursParsed) {
 			openingHours = OpeningHoursParser.parseOpenedHours(getTags().get(OPENING_HOURS_KEY));
@@ -76,8 +68,9 @@ public class TransportRoute extends MapObject {
 	}
 
 	/**
-	 * Same as {@link #isClosedByOpeningHours(Calendar)} for a minute since epoch; the last answer is cached
-	 * because the router checks the same line many times at nearly the same time.
+	 * @return true if the route has opening_hours=* and does not run at the given minute since epoch.
+	 * Routes without opening_hours or with values that cannot be parsed are always open.
+	 * The last answer is cached because the router checks the same line many times at nearly the same time.
 	 * @param calendar reused to evaluate opening_hours
 	 */
 	public boolean isClosedByOpeningHours(long minute, Calendar calendar) {
