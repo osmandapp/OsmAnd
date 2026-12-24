@@ -128,7 +128,7 @@ class CollectLocalFilesTask extends AsyncTask<Void, LocalFile, List<LocalFile>> 
 		localFile.file = file;
 		localFile.item = item;
 		localFile.fileName = fileName;
-		localFile.localModifiedTime = lastModifiedTime;
+		localFile.fileModifiedTime = lastModifiedTime;
 
 		long infoModifiedTime = item.getInfoModifiedTime();
 		if (infoModifiedTime > 0) {

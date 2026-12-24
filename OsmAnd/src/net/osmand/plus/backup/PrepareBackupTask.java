@@ -191,7 +191,8 @@ public class PrepareBackupTask {
 			return;
 		}
 		backupHelper.generateBackupInfo(backup.getLocalFiles(), backup.getRemoteFiles(RemoteFilesType.UNIQUE),
-				backup.getRemoteFiles(RemoteFilesType.DELETED), autoSync, (backupInfo, error) -> {
+				backup.getRemoteFiles(RemoteFilesType.UNIQUE_INFO), backup.getRemoteFiles(RemoteFilesType.DELETED),
+				autoSync, (backupInfo, error) -> {
 					if (Algorithms.isEmpty(error)) {
 						backup.setBackupInfo(backupInfo);
 					} else {

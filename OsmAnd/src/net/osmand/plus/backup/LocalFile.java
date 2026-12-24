@@ -15,6 +15,7 @@ public class LocalFile {
 	public String fileName;
 	public long uploadTime;
 	public long localModifiedTime;
+	public long fileModifiedTime;
 
 	private String name;
 	private int sz = -1;
