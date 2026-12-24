@@ -2,7 +2,6 @@ package net.osmand.plus.widgets.ui
 
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import com.google.android.material.listitem.ListItemLayout
 import net.osmand.PlatformUtil
 import net.osmand.plus.R
@@ -27,20 +26,15 @@ object SegmentedList {
 				visible.add(child)
 			}
 		}
-		val gap = container.resources.getDimensionPixelSize(R.dimen.ui_segment_gap)
 		for ((index, child) in visible.withIndex()) {
 			setPosition(child, index, visible.size)
-			val params = child.layoutParams
-			if (params is LinearLayout.LayoutParams) {
-				params.topMargin = if (index == 0) 0 else gap
-				child.layoutParams = params
-			}
 		}
 	}
 
 	/**
-	 * Tells [row] that it is at [index] of [count] visible rows - for lists whose rows are not
-	 * direct children of one container, such as a RecyclerView.
+	 * Tells [row] that it is at [index] of [count] visible rows: the row takes the shape of that
+	 * position and the gap above it. For lists whose rows are not direct children of one
+	 * container, such as a RecyclerView.
 	 */
 	@JvmStatic
 	fun setPosition(row: View, index: Int, count: Int) {
@@ -49,6 +43,13 @@ object SegmentedList {
 		} else {
 			/* any other view keeps the gap but gets no fill and no corners */
 			LOG.warn("SegmentedList: " + row.javaClass.simpleName + " is not a ListItemLayout, the row gets no background")
+		}
+		val params = row.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+		val gap = if (index == 0) 0 else row.resources.getDimensionPixelSize(R.dimen.ui_segment_gap)
+		/* a recycled row is bound again and again: touch the layout only when the gap changes */
+		if (params.topMargin != gap) {
+			params.topMargin = gap
+			row.layoutParams = params
 		}
 	}
 }

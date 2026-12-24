@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?><!--
 	Connection row of the Vessel tracker (AIS) screen. The icon colour is a second channel for
 	the connection state, never the only one - the status line always states it in words.
+	The card is the click target, as in item_ui_setting_row; the button keeps its own action.
 -->
 <com.google.android.material.listitem.ListItemLayout xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -11,7 +12,9 @@
 	<com.google.android.material.listitem.ListItemCardView
 		android:id="@+id/row_card"
 		android:layout_width="match_parent"
-		android:layout_height="wrap_content">
+		android:layout_height="wrap_content"
+		android:clickable="true"
+		android:focusable="true">
 
 		<LinearLayout
 			android:id="@+id/row_content"
@@ -21,12 +24,8 @@
 			android:paddingBottom="@dimen/content_padding">
 
 			<LinearLayout
-				android:id="@+id/connection_content"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:background="?attr/selectableItemBackground"
-				android:clickable="true"
-				android:focusable="true"
 				android:gravity="center_vertical"
 				android:minHeight="@dimen/ui_row_min_height"
 				android:orientation="horizontal"
@@ -93,6 +92,7 @@
 				android:layout_height="wrap_content"
 				android:layout_marginStart="@dimen/content_padding"
 				android:layout_marginEnd="@dimen/content_padding"
+				android:nextFocusUp="@id/row_card"
 				tools:text="@string/external_device_details_connect" />
 
 			<com.google.android.material.button.MaterialButton
@@ -102,6 +102,7 @@
 				android:layout_height="wrap_content"
 				android:layout_marginStart="@dimen/content_padding"
 				android:layout_marginEnd="@dimen/content_padding"
+				android:nextFocusUp="@id/row_card"
 				android:visibility="gone"
 				tools:text="@string/external_device_details_disconnect" />
 		</LinearLayout>
