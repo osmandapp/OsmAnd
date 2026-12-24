@@ -49,8 +49,12 @@ public class CycleRoutesFragment extends MapRoutesFragment {
 	protected void createCards(@NonNull View view) {
 		super.createCards(view);
 
-		addCard(new CycleRouteTypesCard(getMapActivity()));
-		addRenderingClassCard(BICYCLE.getRenderingPropertyAttr());
+		addRenderingClassCards(BICYCLE.getRenderingPropertyAttr());
+	}
+
+	@Override
+	protected String getAttrName() {
+		return BICYCLE.getRenderingPropertyAttr();
 	}
 
 	@Override

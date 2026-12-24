@@ -1,6 +1,7 @@
 package net.osmand.plus.widgets.ctxmenu.data;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.ColorRes;
@@ -48,6 +49,7 @@ public class ContextMenuItem {
 	private int icon = INVALID_ID;
 	@DrawableRes
 	private int secondaryIcon = INVALID_ID;
+	private Drawable secondaryDrawable;
 
 	private Boolean selected;
 	private int progress = INVALID_ID;
@@ -149,6 +151,11 @@ public class ContextMenuItem {
 	@DrawableRes
 	public int getSecondaryIcon() {
 		return secondaryIcon;
+	}
+
+	@Nullable
+	public Drawable getSecondaryDrawable() {
+		return secondaryDrawable;
 	}
 
 	public Boolean getSelected() {
@@ -294,6 +301,12 @@ public class ContextMenuItem {
 	@NonNull
 	public ContextMenuItem setIcon(@DrawableRes int icon) {
 		this.icon = icon;
+		return this;
+	}
+
+	@NonNull
+	public ContextMenuItem setSecondaryDrawable(@Nullable Drawable secondaryDrawable) {
+		this.secondaryDrawable = secondaryDrawable;
 		return this;
 	}
 

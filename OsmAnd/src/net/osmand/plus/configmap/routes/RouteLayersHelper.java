@@ -8,9 +8,7 @@ import static net.osmand.osm.OsmRouteType.SKI_ROUTES;
 import static net.osmand.osm.RenderingPropertyAttr.SKI_SLOPES;
 import static net.osmand.plus.configmap.ConfigureMapMenu.ALPINE_HIKING_SCALE_SCHEME_ATTR;
 import static net.osmand.plus.configmap.routes.AlpineHikingCard.getDifficultyClassificationDescription;
-import static net.osmand.plus.configmap.routes.RouteUtils.CYCLE_NODE_NETWORK_ROUTES_ATTR;
 
-import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,21 +21,28 @@ import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.render.RenderingClass;
 import net.osmand.render.RenderingRuleProperty;
+import net.osmand.render.RenderingRulesStorage;
 import net.osmand.util.Algorithms;
 
-import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 
 public class RouteLayersHelper {
+
+	public static final String HIKING_MARKER_COLOR_VALUE = "walkingRoutesOSMC";
+	public static final String HIKING_NETWORK_COLOR_VALUE = "walkingRoutesScopeOSMC";
+	public static final String HIKING_NODE_NETWORKS_VALUE = "walkingRoutesOSMCNodes";
+	public static final String SAC_CLASS = ".road.alpinehiking.sac";
+	public static final String CAI_CLASS = ".road.alpinehiking.cai";
+	private static final String SAC_SCALE_SCHEME = "sacScale";
+	public static final String CAI_SCALE_SCHEME = "caiScale";
 
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
 
 	private final CommonPreference<Boolean> cycleRoutesPreference;
-	private final CommonPreference<Boolean> cycleRoutesNodeNetworkPreference;
-	private final CommonPreference<Boolean> cycleRoutesLastNodeNetworkState;
 
 	private final CommonPreference<Boolean> mtbRoutesPreference;
-	private final CommonPreference<String> mtbRoutesLastClassification;
 
 	private final CommonPreference<String> hikingRoutesPreference;
 	private final CommonPreference<String> hikingRoutesLastValue;
@@ -58,11 +63,8 @@ public class RouteLayersHelper {
 		settings = app.getSettings();
 
 		cycleRoutesPreference = settings.getCustomRenderBooleanProperty(BICYCLE.getRenderingPropertyAttr());
-		cycleRoutesNodeNetworkPreference = settings.getCustomRenderBooleanProperty(CYCLE_NODE_NETWORK_ROUTES_ATTR);
-		cycleRoutesLastNodeNetworkState = settings.LAST_CYCLE_ROUTES_NODE_NETWORK_STATE;
 
 		mtbRoutesPreference = settings.getCustomRenderBooleanProperty(MTB.getRenderingPropertyAttr());
-		mtbRoutesLastClassification = settings.LAST_MTB_ROUTES_CLASSIFICATION;
 
 		hikingRoutesPreference = settings.getCustomRenderProperty(HIKING.getRenderingPropertyAttr());
 		hikingRoutesLastValue = settings.LAST_HIKING_ROUTES_VALUE;
@@ -144,10 +146,8 @@ public class RouteLayersHelper {
 	@NonNull
 	public String getRoutesTypeDescription(@NonNull String attrName) {
 		boolean enabled = isRoutesTypeEnabled(attrName);
-		if (MTB.getRenderingPropertyAttr().equals(attrName)) {
-			return enabled ? getSelectedMtbClassificationName(app) : app.getString(R.string.shared_string_disabled);
-		} else if (ALPINE.getRenderingPropertyAttr().equals(attrName)) {
-			return getDifficultyClassificationDescription(app);
+		if (ALPINE.getRenderingPropertyAttr().equals(attrName)) {
+			return getPathDifficultyDescription();
 		} else {
 			return app.getString(enabled ? R.string.shared_string_enabled : R.string.shared_string_disabled);
 		}
@@ -160,27 +160,11 @@ public class RouteLayersHelper {
 	}
 
 	public void toggleCycleRoutes(boolean enabled) {
-		if (enabled) {
-			cycleRoutesPreference.set(true);
-			cycleRoutesNodeNetworkPreference.set(cycleRoutesLastNodeNetworkState.get());
-		} else {
-			cycleRoutesLastNodeNetworkState.set(cycleRoutesNodeNetworkPreference.get());
-			cycleRoutesPreference.set(false);
-			cycleRoutesNodeNetworkPreference.set(false);
-		}
-	}
-
-	public void toggleCycleRoutesNodeNetwork(boolean enabled) {
-		cycleRoutesNodeNetworkPreference.set(enabled);
-		cycleRoutesLastNodeNetworkState.set(enabled);
+		cycleRoutesPreference.set(enabled);
 	}
 
 	public boolean isCycleRoutesEnabled() {
 		return cycleRoutesPreference.get();
-	}
-
-	public boolean isCycleRoutesNodeNetworkEnabled() {
-		return cycleRoutesNodeNetworkPreference.get();
 	}
 
 
@@ -191,43 +175,10 @@ public class RouteLayersHelper {
 
 	public void toggleMtbRoutes(boolean enabled) {
 		mtbRoutesPreference.set(enabled);
-		updateSelectedMtbClassification(getSelectedMtbClassificationId());
 	}
 
 	public boolean isMtbRoutesEnabled() {
 		return mtbRoutesPreference.get();
-	}
-
-	public void updateSelectedMtbClassification(@Nullable String classificationId) {
-		if (classificationId != null) {
-			mtbRoutesLastClassification.set(classificationId);
-		}
-		for (MtbClassification classification : MtbClassification.values()) {
-			boolean selected = Objects.equals(classification.attrName, classificationId);
-			settings.getCustomRenderBooleanProperty(classification.attrName).set(selected);
-		}
-	}
-
-	@NonNull
-	public String getSelectedMtbClassificationName(@NonNull Context context) {
-		MtbClassification classification = getSelectedMtbClassification();
-		return classification != null ? context.getString(classification.nameId) : "";
-	}
-
-	@NonNull
-	public MtbClassification getSelectedMtbClassification() {
-		String selectedId = getSelectedMtbClassificationId();
-		for (MtbClassification classification : MtbClassification.values()) {
-			if (Objects.equals(classification.attrName, selectedId)) {
-				return classification;
-			}
-		}
-		return null;
-	}
-
-	@Nullable
-	public String getSelectedMtbClassificationId() {
-		return isMtbRoutesEnabled() ? mtbRoutesLastClassification.get() : null;
 	}
 
 
@@ -250,6 +201,20 @@ public class RouteLayersHelper {
 	public boolean isHikingRoutesEnabled() {
 		RenderingRuleProperty property = getHikingRenderingRuleProperty();
 		return property != null && property.containsValue(hikingRoutesPreference.get());
+	}
+
+	@NonNull
+	public List<String> getHikingColorValues() {
+		RenderingRuleProperty property = getHikingRenderingRuleProperty();
+		List<String> values = new ArrayList<>();
+		if (property != null) {
+			for (String value : property.getPossibleValues()) {
+				if (!HIKING_NODE_NETWORKS_VALUE.equals(value)) {
+					values.add(value);
+				}
+			}
+		}
+		return values;
 	}
 
 	@NonNull
@@ -306,5 +271,24 @@ public class RouteLayersHelper {
 	@NonNull
 	public String getSelectedAlpineHikingScaleScheme() {
 		return alpineHikingScaleScheme.get();
+	}
+
+	@NonNull
+	private String getPathDifficultyDescription() {
+		RenderingRulesStorage renderer = app.getRendererRegistry().getCurrentSelectedRenderer();
+		RenderingClass sacClass = renderer != null ? renderer.getRenderingClass(SAC_CLASS) : null;
+		if (sacClass == null || !isAlpineHikingRoutesEnabled()) {
+			return getDifficultyClassificationDescription(app);
+		}
+		List<String> values = new ArrayList<>();
+		values.add(app.getString(R.string.shared_string_on));
+		if (settings.getBooleanRenderClassProperty(sacClass).get()) {
+			values.add(AndroidUtils.getRenderingStringPropertyValue(app, SAC_SCALE_SCHEME));
+		}
+		RenderingClass caiClass = renderer.getRenderingClass(CAI_CLASS);
+		if (caiClass != null && settings.getBooleanRenderClassProperty(caiClass).get()) {
+			values.add(AndroidUtils.getRenderingStringPropertyValue(app, CAI_SCALE_SCHEME));
+		}
+		return String.join(", ", values);
 	}
 }

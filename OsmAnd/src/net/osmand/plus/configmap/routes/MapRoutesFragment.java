@@ -26,7 +26,6 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.configmap.ConfigureMapUtils;
 import net.osmand.plus.helpers.AndroidUiHelper;
-import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard.CardListener;
 import net.osmand.plus.utils.AndroidUtils;
@@ -91,6 +90,9 @@ public abstract class MapRoutesFragment extends BaseFullScreenFragment implement
 		preferenceContainer = view.findViewById(R.id.preference_container);
 		preferenceContainer.setOnClickListener(v -> {
 			toggleMainPreference(view);
+			if (isEnabled()) {
+				enableRenderingClass();
+			}
 			setupHeader(view);
 			setupContent(view);
 			refreshMap();
@@ -144,21 +146,42 @@ public abstract class MapRoutesFragment extends BaseFullScreenFragment implement
 		card.setListener(this);
 	}
 
-	protected void addRenderingClassCard(@NonNull String attrName) {
-		if (PluginsHelper.isDevelopment()) {
-			BaseCard card = createRenderingClassCard(attrName);
-			if (card != null) {
-				addCard(card);
+	protected void addRenderingClassCards(@NonNull String attrName) {
+		Pair<RenderingClass, List<RenderingClass>> pair = ConfigureMapUtils.getRenderingClassWithChildren(app, attrName);
+		if (pair == null) {
+			return;
+		}
+		List<RenderingClass> singleClasses = new ArrayList<>();
+		for (RenderingClass subclass : ConfigureMapUtils.getVisibleSubclasses(app, pair.first)) {
+			List<RenderingClass> children = ConfigureMapUtils.getVisibleSubclasses(app, subclass);
+			if (children.isEmpty()) {
+				singleClasses.add(subclass);
+			} else {
+				addSingleClassesCard(singleClasses);
+				addCard(new RenderingClassesCard(getMapActivity(), subclass, children));
 			}
+		}
+		addSingleClassesCard(singleClasses);
+	}
+
+	private void addSingleClassesCard(@NonNull List<RenderingClass> classes) {
+		if (!classes.isEmpty()) {
+			addCard(new RenderingClassesCard(getMapActivity(), null, new ArrayList<>(classes)));
+			classes.clear();
+		}
+	}
+
+	private void enableRenderingClass() {
+		String attrName = getAttrName();
+		Pair<RenderingClass, List<RenderingClass>> pair = attrName != null
+				? ConfigureMapUtils.getRenderingClassWithChildren(app, attrName) : null;
+		if (pair != null) {
+			settings.getBooleanRenderClassProperty(pair.first).set(true);
 		}
 	}
 
 	@Nullable
-	protected BaseCard createRenderingClassCard(@NonNull String attrName) {
-		Pair<RenderingClass, List<RenderingClass>> pair = ConfigureMapUtils.getRenderingClassWithChildren(app, attrName);
-		if (pair != null) {
-			return new RenderingClassesCard(getMapActivity(), pair.first, pair.second);
-		}
+	protected String getAttrName() {
 		return null;
 	}
 
@@ -195,7 +218,7 @@ public abstract class MapRoutesFragment extends BaseFullScreenFragment implement
 				HIKING.getRenderingPropertyAttr(), ALPINE.getRenderingPropertyAttr(), SKI_ROUTES.getRenderingPropertyAttr());
 
 		Pair<RenderingClass, List<RenderingClass>> pair = ConfigureMapUtils.getRenderingClassWithChildren(app, attrName);
-		return defaultScreens || pair != null;
+		return defaultScreens || pair != null && !ConfigureMapUtils.getVisibleSubclasses(app, pair.first).isEmpty();
 	}
 
 	@NonNull

@@ -11,11 +11,11 @@ import androidx.annotation.NonNull;
 import net.osmand.plus.R;
 import net.osmand.plus.utils.AndroidUtils;
 
+import kotlin.Unit;
+
 public class HikingRoutesFragment extends MapRoutesFragment {
 
 	public static final String TAG = HikingRoutesFragment.class.getSimpleName();
-
-	private HikingRoutesCard hikingRoutesCard;
 
 	@Override
 	protected boolean isEnabled() {
@@ -49,8 +49,17 @@ public class HikingRoutesFragment extends MapRoutesFragment {
 	protected void createCards(@NonNull View view) {
 		super.createCards(view);
 
-		addCard(new HikingRoutesCard(getMapActivity()));
-		addRenderingClassCard(HIKING.getRenderingPropertyAttr());
+		addRenderingClassCards(HIKING.getRenderingPropertyAttr());
+		addCard(new RenderingValueCard(getMapActivity(), HIKING.getRenderingPropertyAttr(),
+				routeLayersHelper.getHikingColorValues(), value -> {
+			routeLayersHelper.updateHikingRoutesValue(value);
+			return Unit.INSTANCE;
+		}));
+	}
+
+	@Override
+	protected String getAttrName() {
+		return HIKING.getRenderingPropertyAttr();
 	}
 
 	@Override

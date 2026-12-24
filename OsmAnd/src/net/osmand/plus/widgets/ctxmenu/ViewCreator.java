@@ -334,6 +334,9 @@ public class ViewCreator {
 				UiUtilities.rotateImageByLayoutDirection(secondaryIcon);
 			}
 			AndroidUiHelper.updateVisibility(secondaryIcon, true);
+		} else if (item.getSecondaryDrawable() != null) {
+			secondaryIcon.setImageDrawable(item.getSecondaryDrawable());
+			AndroidUiHelper.updateVisibility(secondaryIcon, true);
 		} else {
 			AndroidUiHelper.updateVisibility(secondaryIcon, false);
 		}

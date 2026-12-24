@@ -50,8 +50,15 @@ public class AlpineHikingScaleFragment extends MapRoutesFragment {
 	protected void createCards(@NonNull View view) {
 		super.createCards(view);
 
-		addCard(new AlpineHikingCard(getMapActivity()));
-		addRenderingClassCard(ALPINE.getRenderingPropertyAttr());
+		addRenderingClassCards(ALPINE.getRenderingPropertyAttr());
+		if (cards.isEmpty()) {
+			addCard(new AlpineHikingCard(getMapActivity()));
+		}
+	}
+
+	@Override
+	protected String getAttrName() {
+		return ALPINE.getRenderingPropertyAttr();
 	}
 
 	@Override

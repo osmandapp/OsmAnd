@@ -78,6 +78,10 @@ public class TextDrawInfo {
 		this.centerY = centerY;
 	}
 
+	public String getShieldRes() {
+		return shieldRes;
+	}
+
 	public String getShieldResIcon() {
 		return shieldResIcon;
 	}
