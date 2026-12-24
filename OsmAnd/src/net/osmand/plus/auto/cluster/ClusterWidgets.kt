@@ -62,7 +62,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 	}
 
 	fun getBottomInset(area: Rect): Int {
-		return if (info != null) ((2 * MARGIN + BOTTOM_HEIGHT) * getScale(area)).toInt() else 0
+		return if (info != null) (BOTTOM_HEIGHT * getScale(area)).toInt() else 0
 	}
 
 	fun draw(canvas: Canvas, area: Rect) {
@@ -122,7 +122,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		val padding = PADDING * scale
 		val width = min(area.width() - 2 * margin, MAX_CARD_WIDTH * scale)
 		val left = area.exactCenterX() - width / 2
-		val card = RectF(left, area.top + margin, left + width, area.top + margin + CARD_HEIGHT * scale)
+		val card = RectF(left, area.top.toFloat(), left + width, area.top + CARD_HEIGHT * scale)
 		drawBackground(canvas, card, scale)
 
 		val turnSize = (CARD_HEIGHT * scale - 2 * padding).toInt()
@@ -265,7 +265,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		val textWidth = values.sumOf { textPaint.measureText(it).toDouble() }.toFloat()
 		val separatorWidth = textPaint.measureText(SEPARATOR)
 		val width = textWidth + separatorWidth * (values.size - 1) + 2 * padding
-		val bottom = area.bottom - MARGIN * scale
+		val bottom = area.bottom.toFloat()
 		val card = RectF(area.exactCenterX() - width / 2, bottom - BOTTOM_HEIGHT * scale, area.exactCenterX() + width / 2, bottom)
 		drawBackground(canvas, card, scale)
 		var x = card.left + padding

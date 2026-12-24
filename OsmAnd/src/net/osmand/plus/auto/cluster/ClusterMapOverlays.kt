@@ -20,7 +20,6 @@ import net.osmand.plus.views.corenative.SecondaryMapOverlays
 import net.osmand.util.MapUtils
 import kotlin.math.log2
 import kotlin.math.max
-import kotlin.math.min
 
 /**
  * The map on the car's instrument cluster: it follows my location heading up, with the zoom by speed, the
@@ -225,10 +224,13 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 
 	private fun getMyLocationPixel(): PointI {
 		val area = map.visibleArea
-		val y = area.top + (area.height() * mapSettings.myLocationRatioY).toInt()
 		val inset = widgets.getBottomInset(area)
-		val maxY = if (inset > 0) area.bottom - inset - (MY_LOCATION_HALF_SIZE_DP * map.density).toInt() else y
-		return PointI(area.centerX(), min(y, maxY))
+		val y = if (inset > 0) {
+			area.bottom - inset - (MY_LOCATION_HALF_SIZE_DP * map.density).toInt()
+		} else {
+			area.top + (area.height() * mapSettings.myLocationRatioY).toInt()
+		}
+		return PointI(area.centerX(), y)
 	}
 
 	private fun isMoving(location: Location): Boolean {
@@ -241,7 +243,7 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 		 */
 		const val MAP_SCALE = 1.5f
 
-		private const val MY_LOCATION_HALF_SIZE_DP = 24
+		private const val MY_LOCATION_HALF_SIZE_DP = 16
 		private const val MIN_PREDICTION_TIME_MS = 100L
 	}
 }
