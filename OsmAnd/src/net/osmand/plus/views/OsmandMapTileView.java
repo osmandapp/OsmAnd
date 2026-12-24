@@ -239,6 +239,10 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	private boolean afterDoubleTap;
 	private boolean wasMapLinkedBeforeGesture;
 	private boolean blockTwoFingersTap;
+	private final PinchZoomInertia pinchZoomInertia = new PinchZoomInertia();
+	private long pinchStartTime;
+	@Nullable
+	private VelocityTracker pinchVelocityTracker;
 
 	private LatLon firstTouchPointLatLon;
 	private LatLon secondTouchPointLatLon;
@@ -419,6 +423,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	}
 
 	public void setMultiTouchSupport(@Nullable MultiTouchSupport support) {
+		cancelPinchZoomInertia();
 		multiTouchSupport = support;
 	}
 
@@ -2209,14 +2214,10 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 					targetChanged = false;
 					// Restore previous target screen position after map gesture
 					mapRenderer.resetMapTargetPixelCoordinates(new PointI(targetPixelX, targetPixelY));
-					setCurrentZoom(0.0);
-					PointI target31 = mapRenderer.getTarget();
-					currentViewport.setLatLonCenter(MapUtils.get31LatitudeY(target31.getY()),
-							MapUtils.get31LongitudeX(target31.getX()));
-					refreshMap();
-					notifyLocationListeners(getLatitude(), getLongitude());
+					syncViewportWithRenderer(mapRenderer);
 				}
 			}
+			handlePinchZoomInertia(event);
 		}
 		if (twoFingersTapDetector != null && twoFingersTapDetector.onTouchEvent(event)) {
 			ContextMenuLayer contextMenuLayer = getLayerByClass(ContextMenuLayer.class);
@@ -2236,6 +2237,12 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 		if (mapRenderer != null && multiTouchSupport != null) {
 			int actionCode = event.getActionMasked();
+			if (actionCode == MotionEvent.ACTION_MOVE && event.getPointerCount() == 2 && pinchZoomInertia.isTracking()) {
+				if (pinchVelocityTracker == null) {
+					pinchVelocityTracker = VelocityTracker.obtain();
+				}
+				pinchVelocityTracker.addMovement(event);
+			}
 			if (actionCode != MotionEvent.ACTION_DOWN
 					&& actionCode != MotionEvent.ACTION_UP
 					&& actionCode != MotionEvent.ACTION_CANCEL) {
@@ -2292,6 +2299,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	}
 
 	public void setMapRenderer(@Nullable MapRendererView mapRenderer, boolean disable) {
+		cancelPinchZoomInertia();
 		List<OsmandMapLayer> layers = getLayers();
 		for (OsmandMapLayer layer : layers) {
 			layer.onMapRendererChange(this.mapRenderer, mapRenderer);
@@ -2317,6 +2325,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 	public void detachMapRenderer() {
 		if (mapRenderer != null) {
+			cancelPinchZoomInertia();
 			mapRenderer.removeAllSymbolsProviders();
 			mapRenderer.resetElevationDataProvider();
 			mapRenderer = null;
@@ -2412,8 +2421,60 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		return false;
 	}
 
+	void syncViewportWithRenderer(@NonNull MapRendererView renderer) {
+		setCurrentZoom(0.0);
+		PointI target31 = renderer.getTarget();
+		currentViewport.setLatLonCenter(MapUtils.get31LatitudeY(target31.getY()), MapUtils.get31LongitudeX(target31.getX()));
+		refreshMap();
+		notifyLocationListeners(getLatitude(), getLongitude());
+	}
+
+	private void handlePinchZoomInertia(@NonNull MotionEvent event) {
+		int actionCode = event.getActionMasked();
+		if (actionCode == MotionEvent.ACTION_DOWN || actionCode == MotionEvent.ACTION_CANCEL
+				|| actionCode == MotionEvent.ACTION_POINTER_DOWN || event.getPointerCount() > 2) {
+			cancelPinchZoomInertia();
+			if (actionCode == MotionEvent.ACTION_POINTER_DOWN && event.getPointerCount() == 2) {
+				pinchStartTime = event.getEventTime();
+			}
+		} else if (actionCode == MotionEvent.ACTION_POINTER_UP && event.getPointerCount() == 2 && pinchVelocityTracker != null) {
+			int remaining = 1 - event.getActionIndex();
+			int pointerId = event.getPointerId(remaining);
+			pinchVelocityTracker.computeCurrentVelocity(1000);
+			pinchZoomInertia.onPointerUp(event.getEventTime(), event.getX(remaining), event.getY(remaining),
+					ViewConfiguration.get(ctx).getScaledTouchSlop(), settings.PINCH_ZOOM_INERTIA_DURATION_MS.get(),
+					pinchVelocityTracker.getXVelocity(pointerId), pinchVelocityTracker.getYVelocity(pointerId));
+			recyclePinchVelocityTracker();
+		} else if (actionCode == MotionEvent.ACTION_UP && pinchZoomInertia.isTracking()) {
+			// Both fingers are up and the renderer has restored the original target pixel.
+			PinchZoomInertia.Glide glide = pinchZoomInertia.pendingGlide(event.getEventTime(), event.getX(), event.getY());
+			if (glide != null && multiTouchSupport != null && !settings.ACCESSIBILITY_PINCH_ZOOM_MAGNIFICATION.get()) {
+				animatedDraggingThread.startPinchZoom(glide, multiTouchSupport.getCenterPoint());
+			}
+			cancelPinchZoomInertia();
+		}
+	}
+
+	private void recyclePinchVelocityTracker() {
+		if (pinchVelocityTracker != null) {
+			pinchVelocityTracker.recycle();
+			pinchVelocityTracker = null;
+		}
+	}
+
+	private void cancelPinchZoomInertia() {
+		recyclePinchVelocityTracker();
+		pinchZoomInertia.reset();
+	}
+
 	public void setPinchZoomMagnificationEnabled(boolean enabled) {
 		MapTileViewMultiTouchZoomListener.isPinchZoomMagnificationEnabled = enabled;
+		if (enabled) {
+			cancelPinchZoomInertia();
+			if (animatedDraggingThread.isAnimatingPinchZoom()) {
+				animatedDraggingThread.stopAnimating();
+			}
+		}
 	}
 
 	private class MapTileViewMultiTouchZoomListener implements MultiTouchZoomListener, DoubleTapZoomListener {
@@ -2616,12 +2677,14 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		}
 
 		@Override
-		public void onZoomingOrRotating(double relativeToStart, float relAngle) {
+		public void onZoomingOrRotating(double relativeToStart, float relAngle, long eventTime) {
 			double deltaZoom = calculateDeltaZoom(relativeToStart);
 			if (Math.abs(deltaZoom) <= ZONE_0_ZOOM_THRESHOLD && !startZooming) {
 				deltaZoom = 0; // keep only rotating
 			} else {
 				startZooming = true;
+				// A quick pinch, including magnification, must not trigger a two-finger tap on release.
+				blockTwoFingersTap = true;
 			}
 			if (mapGestureAllowed(MapGestureType.TWO_POINTERS_ROTATION) && isAngleOverThreshold(Math.abs(relAngle), Math.abs(deltaZoom))) {
 				startRotating = true;
@@ -2670,6 +2733,15 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 						mapRenderer.setViewportShift(0, 0, false);
 					}
 					changeZoomPosition((float) deltaZoom, relAngle);
+					if (mapRenderer != null && startZooming && !isPinchZoomMagnificationEnabled
+							&& !settings.DO_NOT_USE_ANIMATIONS.get() && settings.PINCH_ZOOM_INERTIA_DURATION_MS.get() > 0) {
+						// A quick pinch can produce just one zoom update after gesture recognition.
+						if (!pinchZoomInertia.isTracking()) {
+							pinchZoomInertia.addSample(pinchStartTime, (float) initialViewport.getFullZoom());
+						}
+						// OpenGL already includes the animated part in its surface zoom.
+						pinchZoomInertia.addSample(eventTime, getZoom() + getZoomFloatPart());
+					}
 				}
 			}
 		}
@@ -2753,9 +2825,6 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			// Keep zoom center fixed or flexible
 			if (mapRenderer != null) {
 				if (doubleTapScaleDetector == null || !doubleTapScaleDetector.isInZoomMode()) {
-					if (startZooming) {
-						blockTwoFingersTap = true;
-					}
 					zoomAndRotateToAnimate(startZooming, startRotating);
 				} else {
 					zoomToAnimate(initialViewport, deltaZoom, multiTouchCenterX, multiTouchCenterY);
@@ -2844,7 +2913,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 		@Override
 		public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
-			if (e1 != null) {
+			if (e1 != null && !animatedDraggingThread.isAnimatingPinchZoom()) {
 				animatedDraggingThread.startDragging(velocityX / 3, velocityY / 3,
 						e1.getX(), e1.getY(),
 						e2.getX(), e2.getY(), true);
@@ -2883,6 +2952,13 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		public boolean onScroll(MotionEvent e1, @NonNull MotionEvent e2, float distanceX, float distanceY) {
 			if (multiTouchSupport == null || (!multiTouchSupport.isInTiltMode() && !multiTouchSupport.isInZoomAndRotationMode())) {
 				MapRendererView mapRenderer = getMapRenderer();
+				if (mapRenderer != null && pinchZoomInertia.isTracking()) {
+					// GestureDetector can report a scroll for a single pixel of drift after a pointer lifts.
+					if (pinchZoomInertia.pendingGlide(e2.getEventTime(), e2.getX(), e2.getY()) != null) {
+						return true;
+					}
+					cancelPinchZoomInertia();
+				}
 				if (mapRenderer != null && e1 != null) {
 					if (rememberTargetPosition(mapRenderer)) {
 						findFirstTouchMapLocation(e1.getX(), e1.getY());
