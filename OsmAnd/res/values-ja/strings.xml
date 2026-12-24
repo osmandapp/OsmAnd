@@ -2313,7 +2313,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="map_during_navigation">ナビゲーション中のマップ表示</string>
     <string name="shared_string_other">その他</string>
     <string name="vehicle_parameters_descr">重量、高さ、長さ、速度</string>
-    <string name="vehicle_parameters">車両パラメーター</string>
+    <string name="vehicle_parameters">車体諸元</string>
     <string name="voice_announces_info">音声案内は、ナビゲーション中にのみ再生されます。</string>
     <string name="voice_announces_descr">ナビゲーション指示と音声案内</string>
     <string name="voice_announces">音声案内</string>
@@ -2741,7 +2741,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="quick_action_showhide_mapillary_descr">マップ上のMapillaryレイヤーの表示/非表示を切り替えます。</string>
     <string name="routing_attr_length_description">ルート検索時に指定した車両の長さを考慮します。</string>
     <string name="routing_attr_length_name">長さ</string>
-    <string name="shared_string_bearing">ベアリング</string>
+    <string name="shared_string_bearing">方位角</string>
     <string name="item_deleted">%1$sを削除しました</string>
     <string name="speed_cameras_restart_descr">アプリを再起動し、すべてのスピードカメラデータを削除します。</string>
     <string name="shared_string_uninstall_and_restart">アンインストールして再起動</string>
@@ -2988,8 +2988,8 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="trip_recording_show_start_dialog_setting">無効にすると、ウィジェットまたはメニュー項目をタップした直後に記録が開始され、確認ダイアログはスキップされます。</string>
     <string name="use_native_pt">ネイティブ公共交通機関モードの展開</string>
     <string name="shared_string_graph">グラフ</string>
-    <string name="customize_route_line">ルートラインのカスタマイズ</string>
-    <string name="shared_string_route_line">ルートライン</string>
+    <string name="customize_route_line">ルート線をカスタマイズする</string>
+    <string name="shared_string_route_line">ルート線</string>
     <string name="release_4_0_beta">• フィート単位の等高線データをダウンロードするオプションを追加
 \n
 \n• ルートランドスケープの計画:地点またはグラフを切り替えるためのタブが追加
@@ -3017,7 +3017,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="navigate_point_format_mgrs">MGRS(Military Grid Reference System)</string>
     <string name="shared_string_legend">凡例</string>
     <string name="n_items_of_z">%1$s／%2$s</string>
-    <string name="app_mode_wheelchair_forward">基本前進のみの車椅子</string>
+    <string name="app_mode_wheelchair_forward">車椅子（前輪駆動）</string>
     <string name="track_coloring_solid">通常色</string>
     <string name="in_case_of_reverse_direction">逆方向に移動した場合</string>
     <string name="no_purchases">購入済みのアイテムはありません</string>
@@ -4581,4 +4581,5 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="sorted_sufolders_toast">サブフォルダ\"%1$s\"は、条件\"%2$s\"でソートされます</string>
     <string name="shared_string_keywords">キーワード</string>
     <string name="custom_map_button_name_present">このボタンはすでに使用されています</string>
+    <string name="navigate_point_format_maidenhead">グリッド・ロケーター</string>
 </resources>

@@ -841,6 +841,14 @@
 	<string name="poi_rune_stone">Rune stone</string>
 	<string name="poi_wreck">Shipwreck;wreck</string>
 	<string name="poi_historic_aircraft">Historic aircraft</string>
+	<string name="poi_historic_railway_car">Historic railway car</string>
+	<string name="poi_historic_vehicle">Historic vehicle</string>
+	<string name="poi_historic_anchor">Historic anchor</string>
+	<string name="poi_historic_church">Historic church</string>
+	<string name="poi_historic_temple">Historic temple</string>
+	<string name="poi_historic_mosque">Historic mosque</string>
+	<string name="poi_historic_missile">Historic missile</string>
+	<string name="poi_historic_flood_mark">Historic flood mark</string>
 	<string name="poi_historic_cannon">Historic cannon</string>
 	<string name="poi_historic_tank">Historic tank</string>
 	<string name="poi_historic_ship">Historic ship</string>

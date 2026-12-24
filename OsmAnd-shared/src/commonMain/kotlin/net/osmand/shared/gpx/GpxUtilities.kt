@@ -43,6 +43,7 @@ import okio.IOException
 import okio.Sink
 import okio.Source
 import okio.buffer
+import kotlin.jvm.JvmField
 import kotlin.jvm.JvmOverloads
 import kotlin.math.round
 
@@ -60,6 +61,48 @@ object GpxUtilities {
 	const val HIDDEN_EXTENSION = "hidden"
 	const val PINNED_EXTENSION = "pinned"
 	const val POINT_TYPE_EXTENSION = "point_type"
+
+	const val SHOW_ARROWS_EXTENSION = "show_arrows"
+	const val LINE_STYLE_EXTENSION = "line_style"
+	const val SHOW_START_FINISH_EXTENSION = "show_start_finish"
+	const val SPLIT_TYPE_EXTENSION = "split_type"
+	const val SPLIT_INTERVAL_EXTENSION = "split_interval"
+	const val COLORING_TYPE_EXTENSION = "coloring_type"
+	const val COLOR_PALETTE_EXTENSION = "color_palette"
+	const val LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION = "line_3d_visualization_by_type"
+	const val LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION = "line_3d_visualization_wall_color_type"
+	const val LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION = "line_3d_visualization_position_type"
+	const val VERTICAL_EXAGGERATION_SCALE_EXTENSION = "vertical_exaggeration_scale"
+	const val ELEVATION_METERS_EXTENSION = "elevation_meters"
+	const val TIME_SPAN_EXTENSION = "time_span"
+	const val WPT_POINTS_EXTENSION = "wpt_points"
+	const val TOTAL_DISTANCE_EXTENSION = "total_distance"
+	const val GRADIENT_SCALE_TYPE_EXTENSION = "gradient_scale_type"
+	const val SMOOTHING_THRESHOLD_EXTENSION = "smoothing_threshold"
+	const val MIN_FILTER_SPEED_EXTENSION = "min_filter_speed"
+	const val MAX_FILTER_SPEED_EXTENSION = "max_filter_speed"
+	const val MIN_FILTER_ALTITUDE_EXTENSION = "min_filter_altitude"
+	const val MAX_FILTER_ALTITUDE_EXTENSION = "max_filter_altitude"
+	const val MAX_FILTER_HDOP_EXTENSION = "max_filter_hdop"
+	const val IS_JOIN_SEGMENTS_EXTENSION = "is_join_segments"
+
+	@JvmField
+	val GPX_APPEARANCE_EXTENSIONS: List<String> = listOf(
+		COLOR_NAME_EXTENSION,
+		LINE_WIDTH_EXTENSION,
+		SHOW_ARROWS_EXTENSION,
+		LINE_STYLE_EXTENSION,
+		SHOW_START_FINISH_EXTENSION,
+		SPLIT_TYPE_EXTENSION,
+		SPLIT_INTERVAL_EXTENSION,
+		COLORING_TYPE_EXTENSION,
+		COLOR_PALETTE_EXTENSION,
+		LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION,
+		LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION,
+		LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION,
+		VERTICAL_EXAGGERATION_SCALE_EXTENSION,
+		ELEVATION_METERS_EXTENSION
+	)
 
 	private const val GPXTPX_XML_PREFIX = "gpxtpx"
 	private const val OSMAND_XML_PREFIX = "osmand"

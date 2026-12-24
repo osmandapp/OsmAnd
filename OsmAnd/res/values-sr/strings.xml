@@ -5529,4 +5529,9 @@
     <string name="plan_route_cut_hint">Додирните последњу тачку да бисте уклонили</string>
     <string name="media_export_to_gpx">Извоз у GPX</string>
     <string name="media_locations_export_empty">Ниједна од изабраних датотека нема локацију.</string>
+    <string name="delete_cache">Обриши кеш</string>
+    <string name="delete_weather_cache_warning">Ово ће такође избрисати све ванмрежне прогнозе из %1$s.</string>
+    <string name="traffic_warning_tram">Трамвајски прелаз</string>
+    <string name="speak_street_names_by_local_voice">Имена улица на локалном гласу</string>
+    <string name="speak_street_names_by_local_voice_descr">Гласовне команде читају имена улица помоћу TTS гласа за језик региона мапе. Ради када је језик мапе „Локална имена“ и када је тај глас инсталиран.</string>
 </resources>

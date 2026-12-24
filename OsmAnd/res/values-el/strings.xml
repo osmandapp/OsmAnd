@@ -5368,4 +5368,9 @@
     <string name="plan_route_cut_hint">Πατήστε το τελευταίο σημείο για αφαίρεση</string>
     <string name="media_export_to_gpx">Εξαγωγή σε GPX</string>
     <string name="media_locations_export_empty">Κανένα από τα επιλεγμένα αρχεία δεν διαθέτει τοποθεσία.</string>
+    <string name="delete_cache">Διαγραφή κρυφής μνήμης</string>
+    <string name="delete_weather_cache_warning">Αυτό θα διαγράψει επίσης οποιεσδήποτε προγνώσεις εκτός σύνδεσης από %1$s.</string>
+    <string name="traffic_warning_tram">Διάβαση τραμ</string>
+    <string name="speak_street_names_by_local_voice">Ονόματα οδών στην τοπική φωνή</string>
+    <string name="speak_street_names_by_local_voice_descr">Οι φωνητικές οδηγίες εκφωνούν τα ονόματα οδών με φωνή TTS της γλώσσας της περιοχής του χάρτη. Δουλεύει όταν η γλώσσα του χάρτη είναι \"Τοπικά ονόματα\" και αυτή η φωνή είναι εγκατεστημένη.</string>
 </resources>

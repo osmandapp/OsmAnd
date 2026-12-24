@@ -1,9 +1,13 @@
 package net.osmand.plus.widgets.ui
 
 import android.content.Context
+import android.os.Build
 import android.util.AttributeSet
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
+import android.widget.Switch
+import androidx.core.content.ContextCompat
 import com.google.android.material.materialswitch.MaterialSwitch
 import net.osmand.plus.R
 import net.osmand.plus.widgets.TextViewEx
@@ -46,6 +50,7 @@ class MainSwitchView @JvmOverloads constructor(
 		setPaddingRelative(padding, 0, padding, 0)
 		isClickable = true
 		isFocusable = true
+		foreground = ContextCompat.getDrawable(context, R.drawable.ui_main_switch_focus_ring)
 
 		inflate(context, R.layout.ui_main_switch, this)
 		labelView = findViewById(R.id.label)
@@ -95,14 +100,25 @@ class MainSwitchView @JvmOverloads constructor(
 		}
 	}
 
+	/* for TalkBack the row is one switch, the MaterialSwitch inside is hidden from it */
+	override fun getAccessibilityClassName(): CharSequence = Switch::class.java.name
+
+	override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+		super.onInitializeAccessibilityNodeInfo(info)
+		info.isCheckable = true
+		info.isChecked = switchView.isChecked
+	}
+
 	private fun updateLabel() {
-		if (useStateLabel) {
-			labelView.setText(
-				if (switchView.isChecked) R.string.shared_string_on else R.string.shared_string_off)
-			contentDescription = featureLabel
-		} else {
-			labelView.text = featureLabel
-			contentDescription = null
+		val state = resources.getString(
+			if (switchView.isChecked) R.string.shared_string_on else R.string.shared_string_off)
+		/* below Android 11 TalkBack does not announce a changed state description, there it reads
+		 * the checked state of the row, the same as in SwitchCompat */
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			stateDescription = state
 		}
+		/* always set: without it TalkBack takes the name from the label and reads it last */
+		contentDescription = featureLabel
+		labelView.text = if (useStateLabel) state else featureLabel
 	}
 }

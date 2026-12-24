@@ -5452,4 +5452,9 @@
     <string name="plan_route_cut_hint">Koppintson az utolsó pontra az eltávolításhoz</string>
     <string name="media_export_to_gpx">Exportálás GPX-fájlba</string>
     <string name="media_locations_export_empty">A kiválasztott fájlok egyikének sincs helyszíne.</string>
+    <string name="delete_weather_cache_warning">Ezzel törlődik az összes offline előrejelzés is innen: %1$s.</string>
+    <string name="delete_cache">Gyorsítótár törlése</string>
+    <string name="traffic_warning_tram">Vasúti átjáró</string>
+    <string name="speak_street_names_by_local_voice">Utcanevek kimondása helyi nyelven</string>
+    <string name="speak_street_names_by_local_voice_descr">A „Hangutsítások” az utcaneveket a térkép régiójának nyelvén, a TTS-hang segítségével olvassa fel. Ez akkor működik, ha a térkép nyelve a „Helyi nevekre” van állítva, és az adott hang telepítve van.</string>
 </resources>

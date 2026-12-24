@@ -1500,6 +1500,7 @@ public class OsmandSettings {
 	public final OsmandPreference<Boolean> USE_MAGNETIC_FIELD_SENSOR_COMPASS = new BooleanPreference(this, "use_magnetic_field_sensor_compass", false).makeProfile().cache();
 	public final OsmandPreference<Boolean> USE_KALMAN_FILTER_FOR_COMPASS = new BooleanPreference(this, "use_kalman_filter_compass", true).makeProfile().cache();
 	public final OsmandPreference<Boolean> USE_VOLUME_BUTTONS_AS_ZOOM = new BooleanPreference(this, "use_volume_buttons_as_zoom", false).makeProfile().cache();
+	public final OsmandPreference<Integer> PINCH_ZOOM_INERTIA_DURATION_MS = new IntPreference(this, "pinch_zoom_inertia_duration_ms", 250).makeProfile().cache();
 
 	public final CommonPreference<Boolean> PRECISE_DISTANCE_NUMBERS = new BooleanPreference(this, "precise_distance_numbers", true).makeProfile().cache();
 
@@ -1613,19 +1614,26 @@ public class OsmandSettings {
 
 	public final OsmandPreference<String> BACKUP_USER_EMAIL = new StringPreference(this, "backup_user_email", "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_USER_ID = new StringPreference(this, "backup_user_id", "").makeGlobal();
-	public final OsmandPreference<String> BACKUP_DEVICE_ID = new StringPreference(this, "backup_device_id", "").makeGlobal();
+	public static final String BACKUP_DEVICE_ID_ID = "backup_device_id";
+	public final OsmandPreference<String> BACKUP_DEVICE_ID = new StringPreference(this, BACKUP_DEVICE_ID_ID, "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_NATIVE_DEVICE_ID = new StringPreference(this, "backup_native_device_id", "").makeGlobal();
-	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN = new StringPreference(this, "backup_access_token", "").makeGlobal();
+	public static final String BACKUP_ACCESS_TOKEN_ID = "backup_access_token";
+	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN = new StringPreference(this, BACKUP_ACCESS_TOKEN_ID, "").makeGlobal();
 	public final OsmandPreference<String> BACKUP_ACCESS_TOKEN_UPDATE_TIME = new StringPreference(this, "backup_access_token_update_time", "").makeGlobal();
 
-	public final OsmandPreference<String> BACKUP_PROMOCODE = new StringPreference(this, "backup_promocode", "").makeGlobal();
-	public final OsmandPreference<Boolean> BACKUP_PURCHASE_ACTIVE = new BooleanPreference(this, "backup_promocode_active", false).makeGlobal();
-	public final OsmandPreference<Long> BACKUP_FREE_ACCOUNT_TIME = new LongPreference(this, "backup_free_account_time", 0L).makeGlobal();
+	public static final String BACKUP_PROMOCODE_ID = "backup_promocode";
+	public final OsmandPreference<String> BACKUP_PROMOCODE = new StringPreference(this, BACKUP_PROMOCODE_ID, "").makeGlobal();
+	public static final String BACKUP_PURCHASE_ACTIVE_ID = "backup_promocode_active";
+	public final OsmandPreference<Boolean> BACKUP_PURCHASE_ACTIVE = new BooleanPreference(this, BACKUP_PURCHASE_ACTIVE_ID, false).makeGlobal();
+	public static final String BACKUP_FREE_ACCOUNT_TIME_ID = "backup_free_account_time";
+	public final OsmandPreference<Long> BACKUP_FREE_ACCOUNT_TIME = new LongPreference(this, BACKUP_FREE_ACCOUNT_TIME_ID, 0L).makeGlobal();
 	public final OsmandPreference<Long> BACKUP_PURCHASE_START_TIME = new LongPreference(this, "promo_website_start_time", 0L).makeGlobal();
 	public final OsmandPreference<Long> BACKUP_PURCHASE_EXPIRE_TIME = new LongPreference(this, "promo_website_expire_time", 0L).makeGlobal();
 	public final CommonPreference<SubscriptionState> BACKUP_PURCHASE_STATE = new EnumStringPreference<>(this, "promo_website_state", SubscriptionState.UNDEFINED, SubscriptionState.values()).makeGlobal();
-	public final CommonPreference<PurchaseOrigin> BACKUP_SUBSCRIPTION_ORIGIN = new EnumStringPreference<>(this, "backup_subscription_origin", PurchaseOrigin.UNDEFINED, PurchaseOrigin.values()).makeGlobal();
-	public final CommonPreference<String> BACKUP_SUBSCRIPTION_SKU = new StringPreference(this, "backup_subscription_sku", null).makeGlobal();
+	public static final String BACKUP_SUBSCRIPTION_ORIGIN_ID = "backup_subscription_origin";
+	public final CommonPreference<PurchaseOrigin> BACKUP_SUBSCRIPTION_ORIGIN = new EnumStringPreference<>(this, BACKUP_SUBSCRIPTION_ORIGIN_ID, PurchaseOrigin.UNDEFINED, PurchaseOrigin.values()).makeGlobal();
+	public static final String BACKUP_SUBSCRIPTION_SKU_ID = "backup_subscription_sku";
+	public final CommonPreference<String> BACKUP_SUBSCRIPTION_SKU = new StringPreference(this, BACKUP_SUBSCRIPTION_SKU_ID, null).makeGlobal();
 	public final OsmandPreference<Period.PeriodUnit> BACKUP_PURCHASE_PERIOD = new EnumStringPreference<>(this, "backup_purchase_period", null, PeriodUnit.values()).makeGlobal();
 
 	public final OsmandPreference<Long> FAVORITES_LAST_UPLOADED_TIME = new LongPreference(this, "favorites_last_uploaded_time", 0L).makeGlobal();
@@ -1709,8 +1717,10 @@ public class OsmandSettings {
 		return PROXY_HOST.get() != null && PROXY_PORT.get() > 0 && ENABLE_PROXY.get();
 	}
 
-	public final CommonPreference<String> USER_ANDROID_ID = new StringPreference(this, "user_android_id", "").makeGlobal();
-	public final CommonPreference<Long> USER_ANDROID_ID_EXPIRED_TIME = new LongPreference(this, "user_android_id_expired_time", 0).makeGlobal();
+	public static final String USER_ANDROID_ID_ID = "user_android_id";
+	public static final String USER_ANDROID_ID_EXPIRED_TIME_ID = "user_android_id_expired_time";
+	public final CommonPreference<String> USER_ANDROID_ID = new StringPreference(this, USER_ANDROID_ID_ID, "").makeGlobal();
+	public final CommonPreference<Long> USER_ANDROID_ID_EXPIRED_TIME = new LongPreference(this, USER_ANDROID_ID_EXPIRED_TIME_ID, 0).makeGlobal();
 
 
 	public final CommonPreference<Boolean> SAVE_GLOBAL_TRACK_TO_GPX = new BooleanPreference(this, "save_global_track_to_gpx", false).makeGlobal().cache();
@@ -2091,6 +2101,8 @@ public class OsmandSettings {
 		VOICE_PROMPT_DELAY[3] = new IntPreference(this, "voice_prompt_delay_3", 0).makeGlobal().makeShared().cache();    /*AudioManager.STREAM_MUSIC*/
 		VOICE_PROMPT_DELAY[5] = new IntPreference(this, "voice_prompt_delay_5", 0).makeGlobal().makeShared().cache();    /*AudioManager.STREAM_NOTIFICATION*/
 	}
+
+	public final OsmandPreference<Boolean> SPEAK_STREET_NAMES_BY_LOCAL_VOICE = new BooleanPreference(this, "speak_street_names_by_local_voice", false).makeGlobal().makeShared().cache();
 
 	public final OsmandPreference<Boolean> DISPLAY_TTS_UTTERANCE = new BooleanPreference(this, "display_tts_utterance", false).makeGlobal().makeShared();
 

@@ -673,7 +673,7 @@
     <string name="poi_beacon_lateral">灯標-左舷右舷標識</string>
     <string name="poi_beacon_safe_water">灯標-安全水域標識</string>
     <string name="poi_beacon_special_purpose">灯標-特殊標識</string>
-    <string name="poi_berth">係留場所</string>
+    <string name="poi_berth">係留施設</string>
     <string name="poi_seamark_bridge">水路と交わる橋・可動橋</string>
     <string name="poi_buoy_cardinal">浮標-方位標識</string>
     <string name="poi_buoy_installation">浮標-タンカー用</string>
@@ -686,9 +686,9 @@
     <string name="poi_dry_dock">乾ドック・船渠</string>
     <string name="poi_dyke">堤防</string>
     <string name="poi_floating_dock">桟橋</string>
-    <string name="poi_fog_signal">濃霧信号</string>
+    <string name="poi_fog_signal">霧信号所</string>
     <string name="poi_seamark_harbour">港</string>
-    <string name="poi_landmark">人工建造物</string>
+    <string name="poi_landmark">陸上顕著物</string>
     <string name="poi_mooring">係留設備</string>
     <string name="poi_military_landuse">軍用エリア</string>
     <string name="poi_military_airfield">軍用飛行場</string>
@@ -706,13 +706,13 @@
     <string name="poi_notice">警告</string>
     <string name="poi_pile">杭</string>
     <string name="poi_radar_transponder">レーダー中継機・トランスポンダ</string>
-    <string name="poi_radio_station">無線局</string>
+    <string name="poi_radio_station">海岸局</string>
     <string name="poi_signal_station_traffic">信号所、通航</string>
     <string name="poi_signal_station_warning">信号所、警告</string>
     <string name="poi_small_craft_facility">小型船舶用設備</string>
     <string name="poi_topmark">トップマーク</string>
     <string name="poi_seamark_rock">岩</string>
-    <string name="poi_seamark_wreck">難破船等</string>
+    <string name="poi_seamark_wreck">沈没船等</string>
     <string name="poi_seamark_building">建造物</string>
     <string name="poi_seamark_light">導灯</string>
     <string name="poi_observation_tower">観測塔</string>

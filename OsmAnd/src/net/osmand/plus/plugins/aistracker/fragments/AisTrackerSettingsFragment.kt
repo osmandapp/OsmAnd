@@ -236,8 +236,9 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 			action.requestFocus()
 		}
 		/* the bottom padding of the row belongs to the button */
-		connectionRow.setPaddingRelative(connectionRow.paddingStart, connectionRow.paddingTop,
-			connectionRow.paddingEnd, if (actionShown) dp(16) else 0)
+		val connectionContent: View = connectionRow.findViewById(R.id.row_content)
+		connectionContent.setPaddingRelative(connectionContent.paddingStart, connectionContent.paddingTop,
+			connectionContent.paddingEnd, if (actionShown) dp(16) else 0)
 
 		val connected = state == AisConnectionState.CONNECTED
 		connectionFooter.visibility = if (connected) View.VISIBLE else View.GONE
