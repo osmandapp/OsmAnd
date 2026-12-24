@@ -1,7 +1,9 @@
 package net.osmand.osm.edit;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,11 +19,19 @@ import net.osmand.data.TransportRoute;
 import net.osmand.data.TransportStop;
 import net.osmand.osm.MapPoiTypes;
 import net.osmand.osm.MapRenderingTypes;
+import net.osmand.osm.PoiType;
 import net.osmand.osm.edit.OSMSettings.OSMTagKey;
 import net.osmand.osm.edit.Relation.RelationMember;
 import net.osmand.util.Algorithms;
 
 public class EntityParser {
+
+	/**
+	 * Set by rendering_types.xml rules (POI only): poi_types.xml keys of one object, most specific first,
+	 * e.g. catholic_church;christian_church;place_of_worship. Types of one category make one POI record
+	 * whatever OSM tag they are defined with.
+	 */
+	public static final String OSMAND_POI_TYPES = "osmand_poi_types";
 
 	public static void parseMapObject(MapObject mo, Entity e, Map<String, String> tags) {
 		parseMapObject(mo, e, tags, true);
@@ -175,19 +185,27 @@ public class EntityParser {
 			for (Map.Entry<String, String> e : ts.entrySet()) {
 				String value = e.getValue();
 				String key = e.getKey();
-				if (value.indexOf(';') != -1) {
-					String[] vls = value.split(";");
+				if (OSMAND_POI_TYPES.equals(key) || value.indexOf(';') != -1) {
 					Map<String, Amenity> multiAmenitiesByType = new LinkedHashMap<>();
-					for(String v : vls) {
+					for (String v : value.split(";")) {
 						v = v.trim();
-						Amenity am = poiTypes.parseAmenity(key, v, purerelation, ts);
+						Amenity am;
+						if (OSMAND_POI_TYPES.equals(key)) {
+							PoiType pt = poiTypes.getPoiTypeByKey(v);
+							if (pt == null) {
+								pt = poiTypes.getPoiTypeByKey(v.replace('-', '_'));
+							}
+							am = pt == null ? null : poiTypes.parseAmenity(pt.getOsmTag(), pt.getOsmValue(), purerelation, ts);
+						} else {
+							am = poiTypes.parseAmenity(key, v, purerelation, ts);
+						}
 						if (am != null) {
 							String type = am.getType().getKeyName();
 							Amenity multiAmenity = multiAmenitiesByType.get(type);
-							if (multiAmenity != null) {
-								multiAmenity.setSubType(multiAmenity.getSubType() + ";" + am.getSubType());
-							} else {
+							if (multiAmenity == null) {
 								multiAmenitiesByType.put(type, am);
+							} else if (!Arrays.asList(multiAmenity.getSubType().split(";")).contains(am.getSubType())) {
+								multiAmenity.setSubType(multiAmenity.getSubType() + ";" + am.getSubType());
 							}
 						}
 					}
@@ -220,13 +238,32 @@ public class EntityParser {
 	}
 
 	private static boolean checkAmenitiesToAdd(Amenity a, List<Amenity> amenitiesList){
-		// check amenity for duplication
-		for(Amenity b : amenitiesList){
-			if(b.getType() == a.getType() && Algorithms.objectEquals(a.getSubType(), b.getSubType())){
+		if ("no".equals(a.getSubType())) {
+			return false;
+		}
+		// check amenity for duplication: building=synagogue next to osmand_poi_types=synagogue;place_of_worship
+		List<String> subtypes = a.getSubType() == null ? null : Arrays.asList(a.getSubType().split(";"));
+		Iterator<Amenity> it = amenitiesList.iterator();
+		while (it.hasNext()) {
+			Amenity b = it.next();
+			if (b.getType() != a.getType()) {
+				continue;
+			}
+			if (subtypes == null || b.getSubType() == null) {
+				if (Algorithms.objectEquals(a.getSubType(), b.getSubType())) {
+					return false;
+				}
+				continue;
+			}
+			List<String> other = Arrays.asList(b.getSubType().split(";"));
+			if (other.containsAll(subtypes)) {
 				return false;
 			}
+			if (subtypes.containsAll(other)) {
+				it.remove();
+			}
 		}
-		return !"no".equals(a.getSubType());
+		return true;
 	}
 
 	public static Building parseBuilding(Entity e){
