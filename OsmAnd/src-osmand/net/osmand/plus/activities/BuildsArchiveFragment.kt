@@ -93,7 +93,7 @@ class BuildsArchiveFragment : BaseMaterialFragment(), BuildsManager.Listener {
 		override fun onBindViewHolder(holder: RowHolder, position: Int) {
 			val view = holder.row.view
 			// the rows of one group: shape by position, a small gap between them
-			view.setBackgroundResource(SegmentedList.backgroundFor(position, builds.size))
+			SegmentedList.setPosition(view, position, builds.size)
 			val params = view.layoutParams as ViewGroup.MarginLayoutParams
 			params.topMargin = if (position == 0) 0 else view.resources.getDimensionPixelSize(R.dimen.ui_segment_gap)
 			view.layoutParams = params
