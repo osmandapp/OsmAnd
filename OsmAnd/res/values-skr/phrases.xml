@@ -1,3 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="poi_health_service_prevention_vaccination_yes">صحت آلی خدمت: حفاظتی ٹیکے: ہا</string>
+    <string name="poi_zoo_type">قسم</string>
+    <string name="poi_health_service_prevention_vaccination_no">صحت آلی خدمت: حفاظتی ٹیکے: کائنی</string>
+    <string name="poi_health_service_support_yes">صحت آلی خدمت: مدد: ہا</string>
+    <string name="poi_health_service_support_no">صحت آلی خدمت: مدد: کائنی</string>
+    <string name="poi_health_service_test_yes">صحت آلی خدمت: آزمائش: ہا</string>
+    <string name="poi_health_service_test_no">صحت آلی خدمت: آزمائش: کائنی</string>
+    <string name="poi_health_facility_type_office">طبی دفتر</string>
+    <string name="poi_health_facility_type_field_hospital">صحت آلی سہولت آلی قسم: میدانی ہسپتال</string>
+    <string name="poi_health_facility_type_counselling_centre">صحت آلی سہولت آلی قسم: صلاح آلا مرکز</string>
+    <string name="poi_health_facility_type_laboratory">صحت آلی سہولت آلی قسم: تجربہ گاہ</string>
+    <string name="poi_cafeteria">کیفے ٹیریا</string>
+    <string name="poi_motorcycle_services">خدمتاں</string>
+    <string name="poi_health_facility_type_therapy">صحت آلی سہولت آلی قسم: علاج</string>
+    <string name="poi_motorcycle_type">موٹر سائیکل دی قسم</string>
+    <string name="poi_health_facility_type_department">صحت آلی سہولت آلی قسم: شعبہ</string>
+    <string name="poi_animal_shelter_type">جانور قبول کیتے ویندن</string>
+    <string name="poi_animal_shelter_purpose">مقصد</string>
+    <string name="poi_health_facility_type_dispensary">صحت آلی سہولت آلی قسم: دواخانہ</string>
+    <string name="poi_boat_rental_type">کرائے دیاں ٻیڑیاں</string>
+    <string name="poi_operational_status">چلݨ دی حالت</string>
+    <string name="poi_health_facility_type_first_aid">صحت آلی سہولت آلی قسم: پہلی مدد</string>
+    <string name="poi_water_supply_type">پاݨی دی فراہمی دی قسم</string>
+    <string name="poi_water_purification">پاݨی دی صفائی</string>
+    <string name="poi_health_facility_type_nursing_home">صحت آلی سہولت آلی قسم: تیمارداری آلا گھر</string>
 </resources>
