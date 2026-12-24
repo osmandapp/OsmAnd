@@ -71,6 +71,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 	private double targetFloatZoom;
 
 	private boolean animatingMapZoom;
+	private volatile boolean animatingPinchZoom;
 	private boolean animatingMapMove;
 	private boolean animatingMapRotation;
 	private boolean animatingMapTilt;
@@ -695,7 +696,6 @@ public class AnimateDraggingMapThread implements TouchListener {
 			if (mapRenderer == null) {
 				break;
 			}
-			PointI target31 = mapRenderer.getTarget();
 			PointI flatTarget31 = mapRenderer.getState().getTarget31();
 			float azimuth = mapRenderer.getAzimuth();
 			float zoom = mapRenderer.getZoom();
@@ -716,6 +716,8 @@ public class AnimateDraggingMapThread implements TouchListener {
 			}
 
 			if (!stopped && animateTarget) {
+				// During a pinch the renderer target is the fixed point under the fingers.
+				PointI target31 = animatingPinchZoom ? flatTarget31 : mapRenderer.getTarget();
 				tb.setLatLonCenter(MapUtils.get31LatitudeY(target31.getY()),
 						MapUtils.get31LongitudeX(target31.getX()));
 			}
@@ -840,7 +842,11 @@ public class AnimateDraggingMapThread implements TouchListener {
 	}
 
 	public boolean isAnimatingMapZoom() {
-		return animatingMapZoom;
+		return animatingMapZoom || animatingPinchZoom;
+	}
+
+	boolean isAnimatingPinchZoom() {
+		return animatingPinchZoom;
 	}
 
 	public boolean isAnimatingMapMove() {
@@ -940,6 +946,52 @@ public class AnimateDraggingMapThread implements TouchListener {
 				animatingZoomInThread(tb.getZoom(), tb.getZoomFloatPart(), zoomEnd, zoomPart, animationTime, notifyListener);
 
 				pendingRotateAnimation();
+			}
+		});
+	}
+
+	void startPinchZoom(@NonNull PinchZoomInertia.Glide glide, @NonNull PointF center) {
+		MapRendererView renderer = getMapRenderer();
+		if (renderer == null || animationsDisabled || tileView.getSettings().DO_NOT_USE_ANIMATIONS.get()) {
+			return;
+		}
+		MapAnimator animator = getAnimator();
+		if (animator == null) {
+			return;
+		}
+
+		// The surface zoom depends on the terrain height at the new anchor.
+		PointI originalPixel = renderer.getTargetScreenPosition();
+		renderer.resetMapTargetPixelCoordinates(new PointI((int) center.x, (int) center.y));
+		float startZoom = renderer.getZoom();
+		float targetZoom = glide.targetZoom(startZoom, renderer.getMinZoomLevel(), renderer.getMaxZoomLevel());
+		if (targetZoom == startZoom) {
+			renderer.resetMapTargetPixelCoordinates(originalPixel);
+			return;
+		}
+
+		float durationMs = glide.durationForDistance(targetZoom - startZoom);
+		// Leave the endpoint unset so interruption preserves the current zoom.
+		clearTargetValues();
+		targetPixelX = originalPixel.getX();
+		targetPixelY = originalPixel.getY();
+		targetChanged = true;
+		animator.animateZoomTo(targetZoom, durationMs / 1000f,
+				TimingFunction.EaseOutQuadratic, userInteractionAnimationKey);
+		animatingPinchZoom = true;
+		startThreadAnimating(() -> {
+			try {
+				invalidateMapTarget();
+				animatingMapAnimator();
+			} finally {
+				animatingPinchZoom = false;
+				if (renderer == getMapRenderer()) {
+					if (stopped) {
+						animator.cancelCurrentAnimation(userInteractionAnimationKey, AnimatedValue.Zoom);
+					}
+					resetMapTarget();
+					tileView.syncViewportWithRenderer(renderer);
+				}
 			}
 		});
 	}
@@ -1244,7 +1296,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 	@Override
 	public void onTouchEvent(@NonNull MotionEvent event) {
 		if (event.getAction() == MotionEvent.ACTION_DOWN) {
-			if (app.getMapViewTrackingUtilities().isMovingToMyLocation()) {
+			if (animatingPinchZoom || app.getMapViewTrackingUtilities().isMovingToMyLocation()) {
 				stopAnimatingSync();
 			} else {
 				stopAnimating();

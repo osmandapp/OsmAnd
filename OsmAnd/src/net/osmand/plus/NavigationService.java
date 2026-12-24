@@ -21,7 +21,6 @@ import androidx.annotation.NonNull;
 import net.osmand.Location;
 import net.osmand.PlatformUtil;
 import net.osmand.StateChangedListener;
-import net.osmand.plus.auto.NavigationCarAppService;
 import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.helpers.LocationCallback;
 import net.osmand.plus.helpers.LocationServiceHelper;
@@ -266,9 +265,8 @@ public class NavigationService extends Service {
 				public void onLocationResult(@NonNull List<net.osmand.Location> locations) {
 					if (!locations.isEmpty()) {
 						Location location = locations.get(locations.size() - 1);
-						NavigationCarAppService navigationCarAppService = getApp().getNavigationCarAppService();
 						lastTimeGPSLocationFixed = System.currentTimeMillis();
-						if (!settings.MAP_ACTIVITY_ENABLED && navigationCarAppService == null) {
+						if (!settings.MAP_ACTIVITY_ENABLED && !getApp().getCarLocationUpdates().isActive()) {
 							locationProvider.setLocationFromService(location);
 						}
 					}
@@ -279,8 +277,7 @@ public class NavigationService extends Service {
 				locationServiceHelper.requestNetworkLocationUpdates(new LocationCallback() {
 					@Override
 					public void onLocationResult(@NonNull List<net.osmand.Location> locations) {
-						NavigationCarAppService navigationCarAppService = getApp().getNavigationCarAppService();
-						if (!settings.MAP_ACTIVITY_ENABLED && navigationCarAppService == null && !locations.isEmpty() && !useOnlyGPS()) {
+						if (!settings.MAP_ACTIVITY_ENABLED && !getApp().getCarLocationUpdates().isActive() && !locations.isEmpty() && !useOnlyGPS()) {
 							locationProvider.setLocationFromService(locations.get(locations.size() - 1));
 						}
 					}
