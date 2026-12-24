@@ -60,6 +60,9 @@ public class RouteResultPreparation {
 	
 	protected static final Log LOG = PlatformUtil.getLog(RouteResultPreparation.class);
 	public static final String UNMATCHED_HIGHWAY_TYPE = "unmatched";
+	// multi-via restriction way copies
+	private static final String VIA_COPY_TAG = "osmand_via_copy";
+	private static final long VIA_COPY_LEAD_ID_BIT = 1L << (39 + ObfConstants.SHIFT_ID);
 	
 	private static class CombineAreaRoutePoint {
 		int x31;
@@ -271,6 +274,7 @@ public class RouteResultPreparation {
 			TurnType turnType = getTurnInfo(result, i, ctx.leftSideNavigation);
 			result.get(i).setTurnType(turnType);
 		}
+		removeViaRestrictionTurns(ctx.leftSideNavigation, result);
 		
 		determineTurnsToMerge(ctx.leftSideNavigation, result);
 		ignorePrecedingStraightsOnSameIntersection(ctx.leftSideNavigation, result);
@@ -278,6 +282,22 @@ public class RouteResultPreparation {
 		avoidKeepForThroughMoving(result);
 		muteAndRemoveTurns(result, ctx);
 		addTurnInfoDescriptions(result);
+	}
+
+	// F - lead - copy: lead is a 1-2 m side shift, so only the turn F - copy is real
+	private void removeViaRestrictionTurns(boolean leftSide, List<RouteSegmentResult> result) {
+		for (int i = 1; i < result.size(); i++) {
+			RouteDataObject road = result.get(i).getObject();
+			if (!"yes".equals(road.getValue(VIA_COPY_TAG))) {
+				continue;
+			}
+			TurnType turnType = null;
+			boolean lead = (road.getId() & VIA_COPY_LEAD_ID_BIT) != 0;
+			if (lead && i < result.size() - 1) {
+				turnType = getTurnInfo(Arrays.asList(result.get(i - 1), result.get(i + 1)), 1, leftSide);
+			}
+			result.get(i).setTurnType(turnType);
+		}
 	}
 
 	protected void ignorePrecedingStraightsOnSameIntersection(boolean leftside, List<RouteSegmentResult> result) {
