@@ -3574,7 +3574,7 @@
     <string name="data_storage_space_description">剩余 %1$s GB （共 %2$s GB）</string>
     <string name="change_osmand_data_folder_question">更改 OsmAnd 数据文件夹？</string>
     <string name="rendering_attr_piste_type_sled_name">雪橇</string>
-    <string name="screen_alerts_descr">导航期间显示左下角的警报。</string>
+    <string name="screen_alerts_descr">导航期间左下角显示的报警。</string>
     <string name="routing_attr_max_num_changes_name">换乘次数</string>
     <string name="press_again_to_change_the_map_orientation">再次点击可更改地图方向</string>
     <string name="snowmobile_render_descr">适用于有专用道路和轨道的雪地摩托驾驶。</string>
@@ -5140,7 +5140,7 @@
     <string name="gallery_sort_oldest_first">最早在前</string>
     <string name="gallery_sort_duration_long_short">最长时长在前</string>
     <string name="gallery_sort_duration_short_long">最短时长在前</string>
-    <string name="navigate_point_format_maidenhead">梅登海德</string>
+    <string name="navigate_point_format_maidenhead">梅登黑德定位系统</string>
     <string name="choose_from_gallery">从相册中选择</string>
     <string name="choose_from_files">从文件中选择</string>
     <string name="shared_string_media">媒体</string>
