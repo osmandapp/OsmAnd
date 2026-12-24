@@ -192,9 +192,9 @@
     <string name="nearest_cities">Kota terdekat</string>
     <string name="select_postcode">Pencarian kode pos</string>
     <string name="quick_action_auto_zoom">Perbesaran peta otomatis</string>
-    <string name="quick_action_auto_zoom_desc">Tombol untuk menyalakan atau mematikan pembesaran yang diatur oleh kecepatan.</string>
-    <string name="quick_action_auto_zoom_on">Aktifkan pembesaran otomatis</string>
-    <string name="quick_action_auto_zoom_off">Nonaktifkan pembesaran otomatis</string>
+    <string name="quick_action_auto_zoom_desc">Tombol untuk mengaktifkan atau menonaktifkan zoom otomatis yang dikendalikan oleh kecepatan.</string>
+    <string name="quick_action_auto_zoom_on">Aktifkan zoom otomatis</string>
+    <string name="quick_action_auto_zoom_off">Nonaktifkan zoom otomatis</string>
     <string name="quick_action_add_destination_desc">Sebuah tombol untuk membuat layar di tengah tujuan rute, sebuah tujuan yang dipilih sebelumnya akan menjadi tujuan perantara terakhir.</string>
     <string name="quick_action_replace_destination_desc">Sebuah tombol untuk membuat layar di tengah tujuan rute baru, menggantikan tujuan yang sebelumnya dipilih (jika ada).</string>
     <string name="quick_action_add_first_intermediate_desc">Sebuah tombol untuk membuat layar di tengah tujuan perantara pertama.</string>
@@ -202,7 +202,7 @@
     <string name="no_underlay">Tidak ada dasaran</string>
     <string name="subscribe_email_error">Kesalahan</string>
     <string name="subscribe_email_desc">Berlangganan ke daftar email kami tentang diskon aplikasi dan dapatkan 3 unduhan peta lainnya!</string>
-    <string name="depth_contour_descr">Garis kontur kedalaman laut dan tanda laut.</string>
+    <string name="depth_contour_descr">Garis kontur batimetri laut dan tanda laut.</string>
     <string name="sea_depth_thanks">Terima kasih telah membeli \'Garis kontur kedalaman laut\'</string>
     <string name="index_item_depth_contours_osmand_ext">Garis kontur kedalaman laut</string>
     <string name="index_item_depth_points_southern_hemisphere">Titik kedalaman laut belahan bumi selatan</string>
@@ -213,7 +213,7 @@
     <string name="shared_string_visible">Terlihat</string>
     <string name="restore_purchases">Pulihkan pembelian</string>
     <string name="fonts_header">Font peta</string>
-    <string name="right_side_navigation">Lalu lintas sebelah kanan</string>
+    <string name="right_side_navigation">Lalu lintas sisi kanan</string>
     <string name="shared_string_automatic">Otomatis</string>
     <string name="do_not_show_startup_messages">Jangan tampilkan pesan startup</string>
     <string name="parking_options">Pilihan parkir</string>
@@ -1116,7 +1116,7 @@
     <string name="recording_error">Rekaman gagal</string>
     <string name="av_def_action_audio">Merekam audio</string>
     <string name="av_def_action_video">Merekam video</string>
-    <string name="intermediate_points_change_order">Mengubah urutan</string>
+    <string name="intermediate_points_change_order">Ubah urutan</string>
     <string name="cancel_navigation">Hentikan navigasi</string>
     <string name="install_paid">Versi lengkap</string>
     <string name="gpx_file_name">Nama berkas GPX</string>
@@ -1876,7 +1876,7 @@
     <string name="apply_only_to_new_points">Terapkan ke titk baru saja</string>
     <string name="page_number">Laman %1$s</string>
     <string name="shared_string_collapse">Tutup</string>
-    <string name="osmand_parking_overdue">kelebihan</string>
+    <string name="osmand_parking_overdue">habis</string>
     <string name="save_track_to_gpx_descrp">Mulai perekaman trek secara otomatis saat menavigasi dan simpan secara otomatis setelahnya.</string>
     <string name="rendering_attr_seabedDetail_description">Info teks tambahan tentang surface_qualification dasar laut, jenis permukaan gabungan, kategori dan takson gulma atau lamun</string>
     <string name="rendering_value_omit_name">Hilangkan</string>
@@ -1893,7 +1893,7 @@
     <string name="auto_zoom_none">Tidak ada perbesaran otomatis</string>
     <string name="waypoint_appearance">Tampilan titik jalan</string>
     <string name="track_file_description">Mengetuk tindakan ini menampilkan trek yang tersedia.</string>
-    <string name="turn_arrows_descr">Pilih jika panah arahan ditampilkan pada garis rute.</string>
+    <string name="turn_arrows_descr">Pilih apakah panah belokan ditampilkan pada garis rute.</string>
     <string name="gps_filter_speed_altitude_desc">Hanya titik trek yang cocok dengan interval set akan ditampilkan pada grafik dan peta, yang lain akan disembunyikan.</string>
     <string name="gps_filter_actions_description">OsmAnd akan menerapkan perubahan pada trek tanpa memperbarui berkas. Anda dapat menyimpan perubahan secara manual.</string>
     <string name="storage_migration_wrong_folder_warning">Tidak ada data OsmAnd yang ditemukan di folder yang dipilih. Mohon coba lagi.</string>
@@ -2381,7 +2381,7 @@
     <string name="osm_edit_comment_note">Komentar Catatan OSM</string>
     <string name="markers_history">Riwayat penanda</string>
     <string name="track_has_no_speed">Trek ini tidak berisi data kecepatan.</string>
-    <string name="route_line_use_map_style_width">Gunakan lebar bawaan gaya peta (%1$s).</string>
+    <string name="route_line_use_map_style_width">Gunakan ketebalan garis default untuk gaya peta (%1$s).</string>
     <string name="osm_edit_logout_success">Telah keluar</string>
     <string name="routeInfo_roadClass_description">Warnai rute atau jalur lintasan berdasarkan klasifikasi jalan.</string>
     <string name="routeInfo_surface_description">Berikan info permukaan fisik jalan/trotoar.</string>
@@ -2810,7 +2810,7 @@
     <string name="safe_mode">Mode aman</string>
     <string name="close_changeset">Tutup set perubahan</string>
     <string name="show_traffic_warnings">Peringatan lalu lintas</string>
-    <string name="left_side_navigation">Lalu lintas kiri</string>
+    <string name="left_side_navigation">Lalu lintas sisi kiri</string>
     <string name="amenity_type_user_defined">Ditetapkan oleh pengguna</string>
     <string name="confirm_every_run">Selalu tanya</string>
     <string name="voice_provider">Panduan suara</string>
@@ -3343,7 +3343,7 @@
     <string name="compass_always_visible">Selalu terlihat</string>
     <string name="compass_click_desc">Ketuk tombol kompas dua kali untuk mengubah mode orientasi peta.</string>
     <string name="compass_desc">Menampilkan arah ke utara.</string>
-    <string name="rendering_attr_depthContourColorScheme_description">Skema warna garis kontur</string>
+    <string name="rendering_attr_depthContourColorScheme_description">Skema warna garis kontur batimetri</string>
     <string name="show_polygons">Tampilkan poligon</string>
     <string name="true_bearing_wdiget_desc">Sudut antara utara sebenarnya dan titik sasaran yang diobservasi dari lokasi Anda.</string>
     <string name="relative_bearing_widget_desc">Menampilkan sudut antara arah gerakan depan Anda dan titik sasaran.</string>
@@ -3351,7 +3351,7 @@
     <string name="first_marker_widget_desc">Anda dapat mengatur widget untuk menampilkan jarak atau Perkiraan waktu tiba ke penanda peta pertama.</string>
     <string name="time_to_destination_widget_desc">Widget menampilkan \"Waktu tiba\" atau \"Waktu tersisa untuk bepergian\" ke titik tujuan terakhir. Waktu selalu diperbarui saat navigasi dan sama dengan waktu rute dari lokasi saat ini.</string>
     <string name="time_to_intermediate_widget_desc">Widget menampilkan \"Waktu tiba\" atau \"Waktu tersisa untuk bepergian\" ke titik tujuan terakhir. Waktu selalu diperbarui saat navigasi, ketika titik perantara dilewati, waktunya akan diperbarui ke titik perantara berikut.</string>
-    <string name="rendering_attr_depthContourWidth_description">Lebar garis kontur</string>
+    <string name="rendering_attr_depthContourWidth_description">Ketebalan garis kontur batimetri</string>
     <string name="download_complete">Unduhan selesai</string>
     <string name="osn_close_dialog_error">Tidak dapat menutup catatan.</string>
     <string name="copied_to_clipboard">Disalin ke papan klip</string>
@@ -3431,7 +3431,7 @@
     <string name="shared_string_large">Besar</string>
     <string name="test_voice_prompts">Uji coba perintah suara</string>
     <string name="favorite_delete_group">Hapus Grup</string>
-    <string name="display_position">Tampilkan posisi</string>
+    <string name="display_position">Posisi tampilan</string>
     <string name="gpx_selection_track">%1$s 
 \nTrek %2$s</string>
     <string name="gpx_file_is_empty">File GPX kosong</string>
@@ -3530,7 +3530,7 @@
     <string name="coordinates_widget_current_location">Koordinat: lokasi saat ini</string>
     <string name="map_widget_ant_bicycle_speed_desc">Menampilkan kecepatan bepergian</string>
     <string name="routing_attr_avoid_shuttle_train_name">Tidak ada kereta antar jemput</string>
-    <string name="osmand_parking_plugin_description">Tandai di mana mobil Anda diparkir, dan beri tahu kalender Anda ketika meteran parkir akan kedaluwarsa. Untuk menaruh penanda, pilih sebuah tempat di peta, pergi ke \"Tindakan\", dan ketuk \"Tambahkan parkir\".</string>
+    <string name="osmand_parking_plugin_description">Tandai lokasi parkir mobil Anda dan tambahkan pengingat ke kalender saat waktu parkir habis. Untuk menempatkan penanda, pilih lokasi di peta, buka “Tindakan”, lalu ketuk “Tandai sebagai lokasi parkir”.</string>
     <string name="depth_contours">Garis kontur batimetri</string>
     <string name="plugin_nautical_descr">Memperkaya peta Anda dengan informasi tentang rute pelayaran, lampu navigasi, zona bahaya laut, zona dengan batasan pelayaran atau perkaitan, dll. Untuk menggunakan, unduh peta laut masing-masing dan aktifkan gaya \"Peta laut\" dalam \"Konfigurasi peta\". \n \nBaca lebih lanjut di %1$s.</string>
     <string name="audionotes_plugin_description">Ambil catatan audio/foto/video selama perjalanan, menggunakan menu tombol peta atau konteks lokasi.</string>
@@ -3554,7 +3554,7 @@
     <string name="local_index_items_backuped">%1$d dari %2$d item dinonaktifkan.</string>
     <string name="local_index_items_deleted">%1$d dari %2$d item dihapus.</string>
     <string name="gpx_option_from_start_point">Lewati dengan seluruh trek</string>
-    <string name="context_menu_item_add_parking_point">Tandai sebagai tempat parkir</string>
+    <string name="context_menu_item_add_parking_point">Tandai sebagai lokasi parkir</string>
     <string name="route_kr">Tetap kanan dan jalan</string>
     <string name="live_monitoring_interval_descr">Tetapkan interval pelacakan daring.</string>
     <string name="live_monitoring_url">Alamat web pelacakan daring</string>
@@ -3572,7 +3572,7 @@
     <string name="si_nm_h">Mil laut per jam (knot)</string>
     <string name="proxy_pref_descr">Atur server proksi.</string>
     <string name="index_name_tts_voice">Perintah suara (teks ke suara, disarankan)</string>
-    <string name="poi_search_desc">Pencarian POI (Titik</string>
+    <string name="poi_search_desc">Pencarian lokasi penting (POI)</string>
     <string name="local_index_items_restored">%1$d dari %2$d item diaktifkan.</string>
     <string name="rotate_map_manual_opt">Diputar secara manual</string>
     <string name="map_online_data">Peta daring dan ubin</string>
@@ -3847,11 +3847,11 @@
     <string name="dismiss_changes_descr">Semua perubahan akan dibatalkan.</string>
     <string name="restart_now">Mulai ulang sekarang</string>
     <string name="rendering_attr_depthContourColorScheme_name">Skema warna garis</string>
-    <string name="rendering_attr_depthContourWidth_name">Lebar garis</string>
+    <string name="rendering_attr_depthContourWidth_name">Ketebalan garis</string>
     <string name="shared_string_next_sunset">Matahari terbenam berikutnya</string>
     <string name="shared_string_sunset">Matahari terbenam</string>
     <string name="weather_online_cache">Tembolok daring</string>
-    <string name="depth_contour_lines">Kedalaman garis kontur</string>
+    <string name="depth_contour_lines">Garis kontur batimetri</string>
     <string name="map_widget_group_sunrise_sunset_desc">Widget ini menampilkan informasi tentang matahari terbit dan matahari terbenam berikutnya.</string>
     <string name="turn_on_nautical_depth_description">Aktifkan untuk melihat data batimetri bahari di peta.</string>
     <string name="shared_string_layers">Lapisan</string>
@@ -3964,7 +3964,7 @@
     <string name="value_downloaded_of_mb">Mengunduh %1$.1f/%2$.1f MB</string>
     <string name="determine_location">Perbolehkan kami untuk mengetahui lokasi Anda</string>
     <string name="last_synchronized">Disinkronkan terakhir</string>
-    <string name="display_position_automatic_descr">Tergantung pada orientasi Peta: bagian bawah untuk arah pergerakan, bagian tengah untuk yang lainnya.</string>
+    <string name="display_position_automatic_descr">Bergantung pada orientasi peta: posisi ditampilkan di bagian bawah saat peta mengikuti arah gerak, dan di tengah untuk orientasi lainnya.</string>
     <string name="shared_string_apply_changes">Terapkan perubahan</string>
     <string name="no_visible_tracks_description">Pilih trek untuk ditampilkan di peta.</string>
     <string name="no_visible_tracks">Tidak ada trek di peta</string>
@@ -4087,7 +4087,7 @@
     <string name="bluetooth_not_supported">Bluetooth tidak didukung</string>
     <string name="ble_search_again">Cari lagi</string>
     <string name="ant_plus_nothing_found_text">Tidak dapat mencari sensor</string>
-    <string name="ant_plus_bluetooth_off_description">Nyalakan Bluetooth cari dan sandingkan sensor.</string>
+    <string name="ant_plus_bluetooth_off_description">Aktifkan Bluetooth untuk mencari dan memasangkan sensor.</string>
     <string name="ant_plus_searching_text">Mencari sensor</string>
     <string name="ant_plus_help_title">Saya tidak tahu jenis sensor apa yang saya punya</string>
     <string name="ant_plus_searching">Mencari</string>
@@ -4681,7 +4681,7 @@
     <string name="quick_action_remove_next_destination">Titik-tujuan selanjutnya</string>
     <string name="quick_action_to_my_location">Ke Lokasi Saya</string>
     <string name="quick_action_new_route">Rute baru</string>
-    <string name="quick_action_display_position_in_center">Tampilan selalu diposisikan di tengah</string>
+    <string name="quick_action_display_position_in_center">Posisi tampilan selalu di tengah</string>
     <string name="quick_action_parking_place">Tempat pemarkiran</string>
     <string name="quick_action_verb_start_stop">Mulai / Berhenti</string>
     <string name="shared_string_all_icons">Semua ikon</string>
