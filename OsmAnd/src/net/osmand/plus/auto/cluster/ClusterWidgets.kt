@@ -16,6 +16,7 @@ import net.osmand.plus.routing.CurrentStreetName
 import net.osmand.plus.routing.NextDirectionInfo
 import net.osmand.plus.routing.RoadShield
 import net.osmand.plus.routing.data.AnnounceTimeDistances
+import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.plus.utils.OsmAndFormatterParams
 import net.osmand.plus.views.mapwidgets.LanesDrawable
@@ -62,7 +63,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 	}
 
 	fun getBottomInset(area: Rect): Int {
-		return if (info != null) ((2 * MARGIN + BOTTOM_HEIGHT) * getScale(area)).toInt() else 0
+		return if (info != null) (BOTTOM_HEIGHT * getScale(area)).toInt() else 0
 	}
 
 	fun draw(canvas: Canvas, area: Rect) {
@@ -122,7 +123,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		val padding = PADDING * scale
 		val width = min(area.width() - 2 * margin, MAX_CARD_WIDTH * scale)
 		val left = area.exactCenterX() - width / 2
-		val card = RectF(left, area.top + margin, left + width, area.top + margin + CARD_HEIGHT * scale)
+		val card = RectF(left, area.top.toFloat(), left + width, area.top + CARD_HEIGHT * scale)
 		drawBackground(canvas, card, scale)
 
 		val turnSize = (CARD_HEIGHT * scale - 2 * padding).toInt()
@@ -212,7 +213,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 			return
 		}
 		val padding = PADDING * scale
-		setText(LANES_TEXT_SIZE * scale, R.color.text_color_secondary_dark)
+		setText(LANES_TEXT_SIZE * scale, R.color.text_color_primary_dark)
 		val text = if (distance > 0) {
 			OsmAndFormatter.getFormattedDistance(distance.toFloat(), app, OsmAndFormatterParams.USE_LOWER_BOUNDS)
 		} else ""
@@ -265,7 +266,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		val textWidth = values.sumOf { textPaint.measureText(it).toDouble() }.toFloat()
 		val separatorWidth = textPaint.measureText(SEPARATOR)
 		val width = textWidth + separatorWidth * (values.size - 1) + 2 * padding
-		val bottom = area.bottom - MARGIN * scale
+		val bottom = area.bottom.toFloat()
 		val card = RectF(area.exactCenterX() - width / 2, bottom - BOTTOM_HEIGHT * scale, area.exactCenterX() + width / 2, bottom)
 		drawBackground(canvas, card, scale)
 		var x = card.left + padding
@@ -282,7 +283,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 	}
 
 	private fun drawBackground(canvas: Canvas, rect: RectF, scale: Float) {
-		backgroundPaint.color = app.getColor(R.color.list_background_color_dark)
+		backgroundPaint.color = ColorUtilities.getColorWithAlpha(app.getColor(R.color.list_background_color_dark), BACKGROUND_ALPHA)
 		canvas.drawRoundRect(rect, CORNER_RADIUS * scale, CORNER_RADIUS * scale, backgroundPaint)
 	}
 
@@ -304,6 +305,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		private const val MARGIN = 8f
 		private const val PADDING = 8f
 		private const val CORNER_RADIUS = 12f
+		private const val BACKGROUND_ALPHA = 0.5f
 		private const val DISTANCE_TEXT_SIZE = 28f
 		private const val STREET_TEXT_SIZE = 19f
 		private const val STREET_ICON_SIZE = 24f

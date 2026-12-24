@@ -38,6 +38,7 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 
 	private var surface: Surface? = null
 	private var surfaceContainer: SurfaceContainer? = null
+	private var visibleArea: Rect? = null
 	private var map: SecondaryMap? = null
 
 	private val drawFrame = Runnable {
@@ -64,6 +65,7 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 		}
 
 		override fun onVisibleAreaChanged(visibleArea: Rect) {
+			this@ClusterSession.visibleArea = visibleArea
 			map?.setVisibleArea(visibleArea)
 		}
 
@@ -75,6 +77,7 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 			releaseMap()
 			surface = null
 			this@ClusterSession.surfaceContainer = null
+			visibleArea = null
 		}
 	}
 
@@ -112,6 +115,7 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 			return
 		}
 		this.map = map
+		visibleArea?.let { map.setVisibleArea(it) }
 		handler.postDelayed(refreshWidgets, WIDGETS_REFRESH_INTERVAL_MS)
 	}
 
