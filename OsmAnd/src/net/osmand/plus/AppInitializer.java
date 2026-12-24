@@ -7,6 +7,8 @@ import static net.osmand.plus.liveupdates.LiveUpdatesHelper.*;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ActivityManager.RunningAppProcessInfo;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.app.ProgressDialog;
@@ -678,8 +680,14 @@ public class AppInitializer implements IProgress {
 					settings.OPENGL_RENDER_AUTO_DISABLED.set(true);
 				}
 			} else {
+				// only an init the user waits for counts: the system kills background starts at any time
+				RunningAppProcessInfo state = new RunningAppProcessInfo();
+				ActivityManager.getMyMemoryState(state);
+				boolean foreground = state.importance < RunningAppProcessInfo.IMPORTANCE_SERVICE;
 				try {
-					settings.OPENGL_RENDER_FAILED.set(settings.OPENGL_RENDER_FAILED.get() + 1);
+					if (foreground) {
+						settings.OPENGL_RENDER_FAILED.set(settings.OPENGL_RENDER_FAILED.get() + 1);
+					}
 					NativeCoreContext.init(app);
 					settings.setOpenGlRendererDefault(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && NativeCore.is64Bit());
 					settings.OPENGL_RENDER_FAILED.set(0);
