@@ -3947,4 +3947,5 @@
     <string name="poi_seamark_clearance_height_closed">淨空高度(閉合)</string>
     <string name="poi_seamark_clearance_height_open">淨空高度(開口)</string>
     <string name="poi_seamark_clearance_width">淨空寬度</string>
+    <string name="poi_radio_station">海岸电台</string>
 </resources>
