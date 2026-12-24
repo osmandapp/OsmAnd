@@ -6,6 +6,7 @@ import androidx.car.app.Screen
 import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.CarIcon
+import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -42,6 +43,12 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		private set
 	var session = app.carNavigationSession
 
+	protected val pages = ListPages()
+
+	// the car host keeps the scroll position of a refreshed list, a short loading state resets it
+	protected var pageLoading = false
+		private set
+
 	private fun initContentLimit() {
 		val manager = carContext.getCarService(
 			ConstraintManager::class.java
@@ -58,11 +65,27 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 
 	final override fun onGetTemplate(): Template {
 		if(firstTimeGetTemplate) {
-			onFirstGetTemplate()
 			firstTimeGetTemplate = false
+			onFirstGetTemplate()
 		}
 		return getTemplate()
 	}
+
+	private fun showNextPage() {
+		pages.showNext()
+		onPageChanged()
+	}
+
+	protected open fun onPageChanged() {
+		pageLoading = true
+		invalidate()
+		app.runInUIThread({
+			pageLoading = false
+			invalidate()
+		}, ListPages.LOADING_TIME_MS)
+	}
+
+	protected fun createNextPageRow(): Row = pages.createNextRow(app) { showNextPage() }
 
 	abstract fun getTemplate(): Template
 
@@ -100,7 +123,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 	protected open fun onSearchResultSelected(result: SearchResult) {
 	}
 
-	private fun startNavigation() {
+	protected fun startNavigation() {
 		app.osmandMap.mapActions.startNavigation()
 		val session = app.carNavigationSession
 		session?.startNavigationScreen()

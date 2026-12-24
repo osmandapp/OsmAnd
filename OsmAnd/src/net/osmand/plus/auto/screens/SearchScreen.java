@@ -48,6 +48,7 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 		AppInitializeListener, SearchHelperListener {
 
 	private static final Log LOG = PlatformUtil.getLog(SearchScreen.class);
+	private static final long TYPING_PAUSE_MS = 1000;
 	private static final int MAP_MARKERS_LIMIT = 3;
 
 	@NonNull
@@ -60,6 +61,9 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 	private boolean destroyed;
 	private List<SearchResult> recentResults;
 	private boolean showResult;
+	// the loading state closes the car keyboard, so it is not shown while typing
+	private boolean typing;
+	private int textChangeId;
 
 	public SearchScreen(@NonNull CarContext carContext, @NonNull Action settingsAction) {
 		super(carContext);
@@ -96,18 +100,32 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 		SearchTemplate.Builder builder = new SearchTemplate.Builder(new SearchCallback() {
 			@Override
 			public void onSearchTextChanged(@NonNull String searchText) {
+				if (searchText.equals(SearchScreen.this.searchText)) {
+					return;
+				}
 				SearchScreen.this.searchText = searchText;
-				getSearchHelper().resetSearchRadius();
-				doSearch(searchText);
+				int changeId = ++textChangeId;
+				if (searchText.isEmpty()) {
+					startSearch(searchText, true);
+				} else {
+					getApp().runInUIThread(() -> {
+						if (changeId == textChangeId && !destroyed) {
+							startSearch(searchText, true);
+						}
+					}, TYPING_PAUSE_MS);
+				}
 			}
 
 			@Override
 			public void onSearchSubmitted(@NonNull String searchTerm) {
-				// When the user presses the search key use the top item in the list
-				// as the result and simulate as if the user had pressed that.
-				List<SearchResult> searchResults = getSearchHelper().getSearchResults();
-				if (!Algorithms.isEmpty(searchResults)) {
-					onClickSearchResult(searchResults.get(0));
+				textChangeId++;
+				SearchScreen.this.searchText = searchTerm;
+				SearchHelper helper = getSearchHelper();
+				if (searchTerm.equals(helper.getSearchQuery()) && (helper.isSearching() || helper.getSearchResults() != null)) {
+					typing = false;
+					invalidate();
+				} else {
+					startSearch(searchTerm, false);
 				}
 			}
 		});
@@ -118,7 +136,7 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 		if (!Algorithms.isEmpty(searchHint)) {
 			builder.setSearchHint(searchHint);
 		}
-		if (loading || getSearchHelper().isSearching()) {
+		if (loading || (getSearchHelper().isSearching() && !typing)) {
 			builder.setLoading(true);
 		} else {
 			builder.setLoading(false);
@@ -130,9 +148,16 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 		return builder.build();
 	}
 
+	private void startSearch(@NonNull String searchText, boolean typing) {
+		this.typing = typing;
+		getSearchHelper().resetSearchRadius();
+		doSearch(searchText);
+	}
+
 	private void doSearch(String searchText) {
 		if (!getApp().isApplicationInitializing()) {
 			if (searchText.isEmpty()) {
+				getSearchHelper().clearResults();
 				showRecents();
 			} else {
 				getSearchHelper().runSearch(searchText);
@@ -158,6 +183,8 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 			if (sr.objectType == ObjectType.CITY || sr.objectType == ObjectType.VILLAGE || sr.objectType == ObjectType.STREET) {
 				showResult = true;
 			}
+			typing = false;
+			textChangeId++;
 			getSearchHelper().completeQueryWithObject(sr);
 			if (sr.object instanceof AbstractPoiType || sr.object instanceof PoiUIFilter) {
 				reloadHistory();
@@ -173,6 +200,7 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 
 	@Override
 	public void onClickSearchMore() {
+		typing = false;
 		invalidate();
 	}
 

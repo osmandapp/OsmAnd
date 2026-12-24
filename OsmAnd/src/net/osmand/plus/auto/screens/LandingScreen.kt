@@ -3,6 +3,7 @@ package net.osmand.plus.auto.screens
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.car.app.CarContext
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarIcon
@@ -15,9 +16,13 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import net.osmand.Location
+import net.osmand.data.FavouritePoint
+import net.osmand.data.SpecialPointType
 import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.R
+import net.osmand.plus.auto.HomeWorkPoints
 import net.osmand.plus.auto.NavigationSession
+import net.osmand.plus.myplaces.favorites.FavoritesListener
 
 class LandingScreen(
     carContext: CarContext,
@@ -29,6 +34,18 @@ class LandingScreen(
     private var movingSinceTime = 0L
     private var autoFreeRideStarted = false
 
+    private val homeWorkPoints = HomeWorkPoints(app)
+    private val favoritesListener = object : FavoritesListener {
+        override fun onFavoritesLoaded() {
+            app.runInUIThread {
+                invalidate()
+                openPendingDestination()
+            }
+        }
+    }
+
+    private var pendingDestination: SpecialPointType? = null
+
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onResume(owner: LifecycleOwner) {
@@ -36,10 +53,13 @@ class LandingScreen(
                 movingSinceTime = 0
                 autoFreeRideStarted = false
                 app.locationProvider.addLocationListener(this@LandingScreen)
+                app.favoritesHelper.addListener(favoritesListener)
             }
 
             override fun onPause(owner: LifecycleOwner) {
                 app.locationProvider.removeLocationListener(this@LandingScreen)
+                app.favoritesHelper.removeListener(favoritesListener)
+                pendingDestination = null
                 movingSinceTime = 0
             }
         })
@@ -72,11 +92,42 @@ class LandingScreen(
         }
     }
 
+    override fun getConstraintLimitType(): Int = ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST
+
+    private fun getCategories(maxCount: Int): List<PlaceCategory> {
+        val showMarkers = PlaceCategory.entries.size <= maxCount
+        return PlaceCategory.entries.filter { it != PlaceCategory.MAP_MARKERS || showMarkers }
+    }
+
+    private fun openPendingDestination() {
+        val type = pendingDestination ?: return
+        if (app.favoritesHelper.isFavoritesLoaded && lifecycle.currentState == Lifecycle.State.RESUMED) {
+            pendingDestination = null
+            app.favoritesHelper.getSpecialPoint(type)?.let { openDestination(it) }
+        }
+    }
+
+    private fun openDestination(point: FavouritePoint) {
+        screenManager.pushForResult(
+            RoutePreviewScreen(
+                carContext, settingsAction, homeWorkPoints.createSearchResult(point), true,
+                RoutePreviewScreen.CARD_COUNTDOWN_MS)
+        ) { result ->
+            if (result != null) {
+                screenManager.popToRoot()
+                startNavigation()
+            }
+        }
+    }
+
     @Suppress("DEPRECATION") // PlaceListNavigationTemplate, needs migration to MapWithContentTemplate
     override fun getTemplate(): Template {
         val listBuilder = ItemList.Builder()
         val app = app
-        for (category in PlaceCategory.entries) {
+        val routeCalculated = app.routingHelper.isRouteCalculated
+        val expectedType = if (routeCalculated) null else homeWorkPoints.getExpectedType()
+        val destination = if (routeCalculated || expectedType != null) null else homeWorkPoints.getDestination()
+        for (category in getCategories(contentLimit - if (destination != null || expectedType != null) 1 else 0)) {
             if (category == PlaceCategory.FREE_MODE) {
                 if (app.routingHelper.isRouteCalculated) {
                     listBuilder.addItem(createContinueNavigationItem())
@@ -92,6 +143,16 @@ class LandingScreen(
                     .setBrowsable(true)
 	                .setOnClickListener { app.runInUIThread { onCategoryClick(category) } }
                     .build())
+            if (category == PlaceCategory.FREE_MODE) {
+                if (destination != null) {
+                    listBuilder.addItem(homeWorkPoints.createRow(destination) { openDestination(destination) })
+                } else if (expectedType != null) {
+                    listBuilder.addItem(homeWorkPoints.createExpectedRow(expectedType) {
+                        pendingDestination = expectedType
+                        openPendingDestination()
+                    })
+                }
+            }
         }
         val actionStripBuilder = ActionStrip.Builder()
         updateCompass()
