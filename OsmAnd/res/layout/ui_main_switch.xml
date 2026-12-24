@@ -21,6 +21,8 @@
 		app:typefaceWeight="medium"
 		tools:text="@string/shared_string_on" />
 
+	<!-- not saved: the switches of the setting rows have the same id and would restore this state;
+		the screens always set the switch from the setting -->
 	<com.google.android.material.materialswitch.MaterialSwitch
 		android:id="@+id/switch_widget"
 		android:layout_width="wrap_content"
@@ -29,5 +31,6 @@
 		android:layout_marginStart="@dimen/content_padding"
 		android:clickable="false"
 		android:focusable="false"
-		android:importantForAccessibility="no" />
+		android:importantForAccessibility="no"
+		android:saveEnabled="false" />
 </merge>
