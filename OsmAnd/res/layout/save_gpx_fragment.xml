@@ -15,20 +15,20 @@
 		android:textSize="@dimen/default_list_text_size"
 		app:typefaceWeight="medium" />
 
-	<net.osmand.plus.widgets.OsmandTextFieldBoxes
+	<com.google.android.material.textfield.TextInputLayout
+		style="@style/Widget.App.TextInputLayout.FilledBox"
 		android:id="@+id/name_text_box"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:paddingStart="@dimen/content_padding"
-		android:paddingLeft="@dimen/content_padding"
-		android:paddingEnd="@dimen/content_padding"
-		android:paddingRight="@dimen/content_padding"
-		android:paddingBottom="@dimen/content_padding_small"
-		app:hasClearButton="true"
-		app:secondaryColor="?android:textColorSecondary"
-		app:labelText="@string/gpx_file_name">
+		android:layout_marginStart="@dimen/content_padding"
+		android:layout_marginEnd="@dimen/content_padding"
+		android:layout_marginBottom="@dimen/content_padding_small"
+		android:hint="@string/gpx_file_name"
+		app:endIconContentDescription="@string/shared_string_clear"
+		app:endIconDrawable="@drawable/ic_action_clear_field"
+		app:endIconMode="custom">
 
-		<studio.carbonylgroup.textfieldboxes.ExtendedEditText
+		<com.google.android.material.textfield.TextInputEditText
 			android:id="@+id/name_edit_text"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
@@ -36,7 +36,7 @@
 			android:inputType="text"
 			android:maxLines="1" />
 
-	</net.osmand.plus.widgets.OsmandTextFieldBoxes>
+	</com.google.android.material.textfield.TextInputLayout>
 
 	<LinearLayout
 		android:layout_width="match_parent"

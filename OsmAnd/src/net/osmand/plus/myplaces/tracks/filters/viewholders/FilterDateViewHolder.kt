@@ -16,9 +16,7 @@ import net.osmand.plus.R
 import net.osmand.plus.helpers.AndroidUiHelper
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.shared.gpx.filters.DateTrackFilter
-import net.osmand.plus.widgets.OsmandTextFieldBoxes
 import net.osmand.plus.widgets.TextViewEx
-import studio.carbonylgroup.textfieldboxes.ExtendedEditText
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -35,10 +33,8 @@ class FilterDateViewHolder(itemView: View, nightMode: Boolean) :
 	private val rangeInputContainer: View
 	private val explicitIndicator: ImageView
 	private var filter: DateTrackFilter? = null
-	private val valueFromInput: ExtendedEditText
+	private val valueFromInput: EditText
 	private val valueToInput: EditText
-	private val valueFromInputContainer: OsmandTextFieldBoxes
-	private val valueToInputContainer: OsmandTextFieldBoxes
 	private val DATE_FORMAT = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
 	companion object {
@@ -61,9 +57,6 @@ class FilterDateViewHolder(itemView: View, nightMode: Boolean) :
 		rangeInputContainer = itemView.findViewById(R.id.range_input_container)
 		valueFromInput = itemView.findViewById(R.id.value_from_et)
 		valueToInput = itemView.findViewById(R.id.value_to_et)
-
-		valueFromInputContainer = itemView.findViewById(R.id.value_from)
-		valueToInputContainer = itemView.findViewById(R.id.value_to)
 	}
 
 	fun bindView(filter: DateTrackFilter, fragmentManager: FragmentManager) {
@@ -71,10 +64,6 @@ class FilterDateViewHolder(itemView: View, nightMode: Boolean) :
 		title.text = filter.trackFilterType.getName()
 		updateExpandState()
 		updateValues()
-		valueFromInputContainer.setOnClickListener {
-			dateFromClickListener(fragmentManager)
-		}
-		valueToInputContainer.setOnClickListener { dateToClickListener(fragmentManager) }
 		valueFromInput.setOnClickListener {
 			dateFromClickListener(fragmentManager)
 		}

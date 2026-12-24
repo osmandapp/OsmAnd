@@ -42,29 +42,29 @@
 				android:layout_height="wrap_content"
 				app:layout_scrollFlags="scroll|enterAlwaysCollapsed|snap">
 
-				<net.osmand.plus.widgets.OsmandTextFieldBoxes
+				<com.google.android.material.textfield.TextInputLayout
+					style="@style/Widget.Design.TextInputLayout"
 					android:layout_width="match_parent"
 					android:layout_height="wrap_content"
 					android:layout_marginStart="@dimen/divider_color_light_margin_start"
 					android:layout_marginEnd="@dimen/content_padding"
 					android:importantForAutofill="noExcludeDescendants"
-					app:colorControlHighlight="@color/color_transparent"
-					app:labelText="@string/shared_string_name"
-					app:panelBackgroundColor="@color/color_transparent"
-					app:primaryColor="@color/card_and_list_background_light"
-					app:secondaryColor="@color/white_50_transparent"
-					app:useDenseSpacing="true">
+					android:hint="@string/shared_string_name"
+					android:textColorHint="@color/white_50_transparent"
+					app:cursorColor="@color/card_and_list_background_light"
+					app:hintTextColor="@color/white_50_transparent">
 
-					<studio.carbonylgroup.textfieldboxes.ExtendedEditText
+					<com.google.android.material.textfield.TextInputEditText
 						android:id="@+id/poiNameEditText"
 						android:layout_width="match_parent"
 						android:layout_height="wrap_content"
-						android:background="@color/color_transparent"
 						android:imeOptions="actionNext"
 						android:importantForAutofill="noExcludeDescendants"
-						android:inputType="textCapSentences" />
+						android:inputType="textCapSentences"
+						android:textColor="@color/card_and_list_background_light"
+						app:backgroundTint="@color/white_50_transparent" />
 
-				</net.osmand.plus.widgets.OsmandTextFieldBoxes>
+				</com.google.android.material.textfield.TextInputLayout>
 			</LinearLayout>
 
 			<LinearLayout
@@ -83,31 +83,35 @@
 					android:contentDescription="@string/poi_dialog_poi_type"
 					app:srcCompat="@drawable/ic_action_label" />
 
-				<net.osmand.plus.widgets.OsmandTextFieldBoxes
+				<com.google.android.material.textfield.TextInputLayout
+					style="@style/Widget.Design.TextInputLayout"
 					android:id="@+id/poiTypeTextInputLayout"
 					android:layout_width="0dp"
 					android:layout_height="wrap_content"
 					android:layout_marginStart="24dp"
 					android:layout_weight="1"
 					android:importantForAutofill="noExcludeDescendants"
-					app:endIcon="@drawable/ic_action_arrow_drop_down"
-					app:labelText="@string/poi_dialog_poi_type"
-					app:panelBackgroundColor="@color/color_transparent"
-					app:primaryColor="@color/card_and_list_background_light"
-					app:secondaryColor="@color/white_50_transparent">
+					android:hint="@string/poi_dialog_poi_type"
+					android:textColorHint="@color/white_50_transparent"
+					app:cursorColor="@color/card_and_list_background_light"
+					app:hintTextColor="@color/white_50_transparent"
+					app:endIconContentDescription="@string/poi_dialog_poi_type"
+					app:endIconDrawable="@drawable/ic_action_arrow_drop_down"
+					app:endIconMode="custom"
+					app:endIconTint="@color/white_50_transparent">
 
-					<studio.carbonylgroup.textfieldboxes.ExtendedEditText
+					<com.google.android.material.textfield.MaterialAutoCompleteTextView
 						android:id="@+id/poiTypeEditText"
 						android:layout_width="match_parent"
 						android:layout_height="wrap_content"
 						android:completionThreshold="1"
-						android:gravity="bottom|start"
 						android:imeOptions="actionSend"
 						android:importantForAutofill="noExcludeDescendants"
 						android:inputType="text"
-						android:paddingBottom="@dimen/text_margin_small" />
+						android:textColor="@color/card_and_list_background_light"
+						app:backgroundTint="@color/white_50_transparent" />
 
-				</net.osmand.plus.widgets.OsmandTextFieldBoxes>
+				</com.google.android.material.textfield.TextInputLayout>
 
 				<ImageButton
 					android:id="@+id/onlineDocumentationButton"
