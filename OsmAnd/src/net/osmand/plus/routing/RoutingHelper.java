@@ -570,6 +570,10 @@ public class RoutingHelper {
 			routeRecalculationHelper.stopCalculationIfParamsNotChanged();
 		}
 
+		if (isFollowingMode) {
+			app.getNotificationHelper().refreshNotification(NotificationType.NAVIGATION);
+		}
+
 		double projectDist = mode != null && mode.hasFastSpeed() ? posTolerance : posTolerance / 2;
 		if (returnUpdatedLocation && locationProjection != null && currentLocation.distanceTo(locationProjection) < projectDist) {
 			return locationProjection;
@@ -762,7 +766,6 @@ public class RoutingHelper {
 				currentRoute = newCurrentRoute + 1;
 				if (updateAndNotify) {
 					route.updateCurrentRoute(newCurrentRoute + 1);
-					app.getNotificationHelper().refreshNotification(NotificationType.NAVIGATION);
 					fireRoutingDataUpdateEvent();
 				}
 			} else {
