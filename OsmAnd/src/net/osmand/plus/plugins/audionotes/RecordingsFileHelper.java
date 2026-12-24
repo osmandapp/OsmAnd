@@ -48,7 +48,7 @@ public class RecordingsFileHelper {
 	public final CommonPreference<Integer> AV_RS_STORAGE_SIZE;
 
 	private final DataTileManager<Recording> recordings = new DataTileManager<>(14);
-	private Map<String, Recording> recordingByFileName = new LinkedHashMap<>();
+	private volatile Map<String, Recording> recordingByFileName = new LinkedHashMap<>();
 
 	public RecordingsFileHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -108,16 +108,21 @@ public class RecordingsFileHelper {
 			float rot = heading != null ? heading : 0;
 			MediaMetadataUtils.updatePhotoInformation(file, recording.getLatitude(), recording.getLongitude(), loc, rot == 0 ? Double.NaN : rot);
 		}
-		recordings.registerObject(recording.getLatitude(), recording.getLongitude(), recording);
+		// files are indexed on the main thread and in ReloadIndexesTask at the same time
+		synchronized (this) {
+			if (recordingByFileName.containsKey(file.getName())) {
+				return false;
+			}
+			recordings.registerObject(recording.getLatitude(), recording.getLongitude(), recording);
 
-		Map<String, Recording> newMap = new LinkedHashMap<>(recordingByFileName);
-		newMap.put(file.getName(), recording);
-		recordingByFileName = newMap;
-
+			Map<String, Recording> newMap = new LinkedHashMap<>(recordingByFileName);
+			newMap.put(file.getName(), recording);
+			recordingByFileName = newMap;
+		}
 		return true;
 	}
 
-	public void deleteRecording(@NonNull Recording recording) {
+	public synchronized void deleteRecording(@NonNull Recording recording) {
 		recordings.unregisterObject(recording.getLatitude(), recording.getLongitude(), recording);
 		Map<String, Recording> newMap = new LinkedHashMap<>(recordingByFileName);
 		newMap.remove(recording.getFile().getName());
@@ -125,7 +130,7 @@ public class RecordingsFileHelper {
 		Algorithms.removeAllFiles(recording.getFile());
 	}
 
-	public void updateRecordingFileName(@NonNull String oldFileName, @NonNull Recording recording) {
+	public synchronized void updateRecordingFileName(@NonNull String oldFileName, @NonNull Recording recording) {
 		Map<String, Recording> newMap = new LinkedHashMap<>(recordingByFileName);
 		newMap.remove(oldFileName);
 		newMap.put(recording.getFile().getName(), recording);
