@@ -53,7 +53,7 @@
     <string name="map_widget_next_turn_small">下個轉彎(小)</string>
     <string name="map_widget_next_next_turn">第二個轉彎</string>
     <string name="show_cameras">測速照相</string>
-    <string name="show_traffic_warnings">交通狀況警示</string>
+    <string name="show_traffic_warnings">道路交通路況之警告、指示</string>
     <string name="avoid_toll_roads">避開收費道路</string>
     <string name="continue_follow_previous_route_auto">是否繼續先前未完成的導航？（%1$s 秒）</string>
     <string name="osmand_parking_hours">小時</string>
@@ -73,7 +73,7 @@
     <string name="osmand_parking_no_lim_text">無限時</string>
     <string name="osmand_parking_add_event">新增通知到行事曆應用程式</string>
     <string name="osmand_parking_time_limit">限時停車場</string>
-    <string name="osmand_parking_position_description">您停放車輛的位置。%1$s</string>
+    <string name="osmand_parking_position_description">您的車輛停放位置。%1$s</string>
     <string name="osmand_parking_position_description_add">取車時間：</string>
     <string name="osmand_parking_pm">PM</string>
     <string name="osmand_parking_am">AM</string>
@@ -207,7 +207,7 @@
     <string name="init_native_library">正在初始化原生函式庫…</string>
     <string name="choose_auto_follow_route">地圖視角自動置中</string>
     <string name="auto_follow_route_navigation">只有導航時自動置中</string>
-    <string name="auto_follow_location_enabled">已開啟地圖自動置中。</string>
+    <string name="auto_follow_location_enabled">已啟用地圖自動置中。</string>
     <string name="pref_overlay">圖層疊加</string>
     <string name="delete_confirmation_msg">是否刪除 %1$s？</string>
     <string name="city_type_suburb">市郊</string>
@@ -712,7 +712,7 @@
     <string name="route_descr_destination">目的地</string>
     <string name="no_index_file_to_download">下載未找到，請檢查您連線的網路。</string>
     <string name="rendering_attr_hideBuildings_name">建築物</string>
-    <string name="rendering_attr_hideNonVehicleHighways_name">非車輛的公路</string>
+    <string name="rendering_attr_hideNonVehicleHighways_name">非機動車道</string>
     <string name="rendering_attr_hideText_name">文字</string>
     <string name="rendering_attr_hideWoodScrubs_name">樹木和灌樹叢</string>
     <string name="rendering_attr_buildings15zoom_name">15 級縮放時顯示建築物</string>
@@ -757,7 +757,7 @@
     <string name="rendering_value_bicycle_name">自行車</string>
     <string name="rendering_value_pedestrian_name">步行</string>
     <string name="shared_string_waypoints">航點</string>
-    <string name="way_alarms">交通狀況提醒</string>
+    <string name="way_alarms">道路交通提示</string>
     <string name="speak_favorites">我的最愛附近</string>
     <string name="speak_poi">附近的 POI</string>
     <string name="shared_string_all">所有</string>
@@ -920,7 +920,7 @@
     <string name="simulate_your_location">模擬您的位置</string>
     <string name="short_location_on_map">緯度 %1$s
 \n經度 %2$s</string>
-    <string name="routing_settings_2">導航設定</string>
+    <string name="routing_settings_2">路線引導設定</string>
     <string name="general_settings_2">一般設定</string>
     <string name="waypoint_visit_after">在此之後拜訪</string>
     <string name="waypoint_visit_before">先造訪</string>
@@ -1049,8 +1049,8 @@
     <string name="shared_string_undo">復原</string>
     <string name="shared_string_skip">跳過</string>
     <string name="app_name_osmand">OsmAnd</string>
-    <string name="routing_attr_avoid_shuttle_train_name">避開車輛託運</string>
-    <string name="routing_attr_avoid_shuttle_train_description">避開車輛託運</string>
+    <string name="routing_attr_avoid_shuttle_train_name">避開汽車擺渡列車</string>
+    <string name="routing_attr_avoid_shuttle_train_description">避免汽車擺渡列車</string>
     <string name="plugin_settings">外掛元件</string>
     <string name="tab_title_basic">基本</string>
     <string name="tab_title_advanced">展開</string>
@@ -1268,7 +1268,7 @@
     <string name="report">報告</string>
     <string name="storage_permission_restart_is_required">現在應用程式已被允許寫入外部記憶體，但需要重新啟動。</string>
     <string name="rendering_value_medium_name">中等</string>
-    <string name="rendering_value_bold_name">粗的</string>
+    <string name="rendering_value_bold_name">粗</string>
     <string name="rendering_value_thin_name">細</string>
     <string name="map_mode">地圖模式</string>
     <string name="access_hint_enter_name">輸入名稱</string>
@@ -2139,7 +2139,7 @@
     <string name="start_up_message_pref">啟動訊息</string>
     <string name="analytics_pref_title">分析</string>
     <string name="turn_screen_on_info">導航時在鎖定畫面上顯示地圖。</string>
-    <string name="route_parameters_info">在選定的設定檔「%1$s」的路徑設定。</string>
+    <string name="route_parameters_info">設定檔「%1$s」中的路線引導設定。</string>
     <string name="wake_time">喚醒後的逾時</string>
     <string name="units_and_formats">單位與格式</string>
     <string name="map_look_descr">地圖外觀</string>
@@ -2158,12 +2158,12 @@
     <string name="map_during_navigation">導航時的地圖</string>
     <string name="shared_string_other">其他</string>
     <string name="vehicle_parameters_descr">重量、高度、長度、速度</string>
-    <string name="vehicle_parameters">車輛參數</string>
+    <string name="vehicle_parameters">車身參數</string>
     <string name="voice_announces_info">僅在導航時播放語音通知。</string>
     <string name="voice_announces_descr">導航指示與通知</string>
     <string name="voice_announces">語音提示</string>
     <string name="screen_alerts">畫面警告</string>
-    <string name="route_parameters_descr">設定路徑參數</string>
+    <string name="route_parameters_descr">配置路線引導參數</string>
     <string name="route_parameters">路徑參數</string>
     <string name="application_profile_changed">應用程式設定檔變更為「%s」</string>
     <string name="logcat_buffer">Logcat 緩衝</string>
@@ -2514,9 +2514,9 @@
     <string name="delete_all_actions_message_q">刪除 %d 快速動作？</string>
     <string name="screen_timeout">螢幕逾時</string>
     <string name="width_limit_description">請提供車身寬度，因為某些路徑的限制可能適用於超寬車輛。</string>
-    <string name="height_limit_description">請提供你的車輛高度，因為某些路徑的限制可能適用於超高車輛。</string>
-    <string name="weight_limit_description">請提供你的車輛重量，因為某些路徑的限制可能適用於重型車輛。</string>
-    <string name="shared_string_tones">色調</string>
+    <string name="height_limit_description">請提供車身高度，因為某些路徑的限制可能適用於超高車輛。</string>
+    <string name="weight_limit_description">請提供車身重量，因為某些路徑的限制可能適用於重型車輛。</string>
+    <string name="shared_string_tones">噸</string>
     <string name="shared_string_meters">公尺</string>
     <string name="details_dialog_decr">顯示或隱藏額外的地圖詳細資訊</string>
     <string name="shared_string_night_map">夜間地圖</string>
@@ -2545,14 +2545,14 @@
     <string name="app_mode_inline_skates">直排輪鞋</string>
     <string name="use_volume_buttons_as_zoom_descr">以使用裝置音量按鈕控制地圖縮放比例。</string>
     <string name="use_volume_buttons_as_zoom">音量按鈕縮放</string>
-    <string name="lenght_limit_description">請提供你的車輛長度，某些路徑限制可能適用於較長的車輛。</string>
+    <string name="lenght_limit_description">請提供車身長度，某些路徑限制可能適用於較長的車輛。</string>
     <string name="please_provide_point_name_error">請提供點的名稱</string>
     <string name="quick_action_remove_next_destination_descr">刪除您路徑上的下一個目的地。如果其為您最後的目的地，導航將會中止。</string>
     <string name="search_download_wikipedia_maps">下載維基百科地圖</string>
     <string name="app_mode_enduro_motorcycle">越野機車</string>
     <string name="app_mode_motor_scooter">小型機車</string>
     <string name="app_mode_wheelchair">輪椅</string>
-    <string name="app_mode_wheelchair_forward">輪椅（前輪）</string>
+    <string name="app_mode_wheelchair_forward">輪椅（前輪驅動）</string>
     <string name="app_mode_go_cart">卡丁車</string>
     <string name="osm_edit_closed_note">已關閉的 OSM 註記</string>
     <string name="set_working_days_to_continue">設定工作天以繼續</string>
@@ -2817,8 +2817,8 @@
     <string name="lost_data_warning">所有未儲存的資料都將會丟失。</string>
     <string name="show_start_dialog">顯示開始對話框</string>
     <string name="trip_recording_show_start_dialog_setting">若停用，則在點擊小工具或選單項目後將跳過確認對話框，立刻開始。</string>
-    <string name="customize_route_line">自訂路徑</string>
-    <string name="shared_string_route_line">路線</string>
+    <string name="customize_route_line">自訂導航引導線</string>
+    <string name="shared_string_route_line">導航引導線</string>
     <string name="release_4_0_beta">• 新增以英呎為單位下載等高線 \n \n • 規劃路徑樣式：新增切換點與圖形的分頁 \n \n • OsmAnd Live 更新移動至「下載 &gt; 更新」 \n \n • 現在可以使用海拔、速度或坡度來為軌跡著色了。 \n \n • 新增變更路徑外觀的選項。 \n \n • 更新「旅程錄製」對話框</string>
     <string name="no_purchases">您尚未進行任何購買</string>
     <string name="new_device_account">新裝置／新帳戶</string>
@@ -3368,7 +3368,7 @@
     <string name="marker_1st">第一個標記</string>
     <string name="goods_delivery_desc_3">僅適用於不超過 3.5 噸的送貨卡車。</string>
     <string name="reset_all_settings_desc">將所有設定重設為預設值？</string>
-    <string name="goods_delivery_desc">某些道路可能會限制送貨車輛。</string>
+    <string name="goods_delivery_desc">某些道路可能會限制貨運車輛。</string>
     <string name="routing_attr_goods_restrictions_name">貨運</string>
     <string name="download_complete">下載完成</string>
     <string name="av_notes_photo_widget_desc">輕觸即可拍照。</string>
@@ -4087,7 +4087,7 @@
     <string name="custom_map_button_name_present">如此按鈕已存在</string>
     <string name="add_button">加入按鈕</string>
     <string name="default_buttons">預設按鈕</string>
-    <string name="speed_limit_warning">速限警告</string>
+    <string name="speed_limit_warning">超速警示</string>
     <string name="when_exceeded">當超過時</string>
     <string name="speedometer_description">顯示目前速度（GPS）</string>
     <string name="shared_string_speedometer">車速錶</string>
