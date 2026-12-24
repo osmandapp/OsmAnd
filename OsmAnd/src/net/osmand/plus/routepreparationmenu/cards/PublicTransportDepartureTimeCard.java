@@ -35,6 +35,7 @@ public class PublicTransportDepartureTimeCard extends MapBaseCard {
 
 	private static final String DATE_PICKER_TAG = "pt_departure_date_picker";
 	private static final String TIME_PICKER_TAG = "pt_departure_time_picker";
+	private static final String DEPARTURE_DAY_KEY = "pt_departure_day";
 
 	public PublicTransportDepartureTimeCard(@NonNull MapActivity mapActivity) {
 		super(mapActivity);
@@ -55,6 +56,7 @@ public class PublicTransportDepartureTimeCard extends MapBaseCard {
 		View button = view.findViewById(R.id.button);
 		AndroidUtils.setBackground(app, button, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
 		button.setOnClickListener(this::showMenu);
+		restorePickers();
 	}
 
 	@NonNull
@@ -126,8 +128,7 @@ public class PublicTransportDepartureTimeCard extends MapBaseCard {
 						: R.style.ThemeOverlay_App_Material_DatePicker_Light)
 				.setSelection(day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
 				.build();
-		picker.addOnPositiveButtonClickListener(selection ->
-				showTimePicker(Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate()));
+		setDateListener(picker);
 		picker.show(manager, DATE_PICKER_TAG);
 	}
 
@@ -144,11 +145,37 @@ public class PublicTransportDepartureTimeCard extends MapBaseCard {
 				.setMinute(initial.getMinute())
 				.setTitleText(R.string.pt_departure_time)
 				.build();
+		picker.requireArguments().putLong(DEPARTURE_DAY_KEY, day.toEpochDay());
+		setTimeListener(picker);
+		picker.show(manager, TIME_PICKER_TAG);
+	}
+
+	// after a screen rotation the open picker is recreated without its listeners
+	@SuppressWarnings("unchecked")
+	private void restorePickers() {
+		FragmentManager manager = mapActivity.getSupportFragmentManager();
+		if (manager.findFragmentByTag(DATE_PICKER_TAG) instanceof MaterialDatePicker<?> picker) {
+			setDateListener((MaterialDatePicker<Long>) picker);
+		}
+		if (manager.findFragmentByTag(TIME_PICKER_TAG) instanceof MaterialTimePicker picker) {
+			setTimeListener(picker);
+		}
+	}
+
+	// the card is created many times while a picker is open, so the previous listener is replaced
+	private void setDateListener(@NonNull MaterialDatePicker<Long> picker) {
+		picker.clearOnPositiveButtonClickListeners();
+		picker.addOnPositiveButtonClickListener(selection ->
+				showTimePicker(Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate()));
+	}
+
+	private void setTimeListener(@NonNull MaterialTimePicker picker) {
+		picker.clearOnPositiveButtonClickListeners();
 		picker.addOnPositiveButtonClickListener(v -> {
+			LocalDate day = LocalDate.ofEpochDay(picker.requireArguments().getLong(DEPARTURE_DAY_KEY));
 			LocalDateTime dateTime = day.atTime(picker.getHour(), picker.getMinute());
 			long time = dateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
 			app.getTransportRoutingHelper().setDepartureTime(DepartureTimeMode.AT_TIME, time);
 		});
-		picker.show(manager, TIME_PICKER_TAG);
 	}
 }

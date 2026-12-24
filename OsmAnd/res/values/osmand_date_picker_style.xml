@@ -59,6 +59,8 @@
 
 	<!-- full Material3 themes: the app theme does not define the attributes MaterialTimePicker needs -->
 	<style name="App.Material.TimePicker.Light" parent="Theme.Material3.Light.Dialog">
+		<!-- gives the AM/PM buttons the height that the landscape layout of the picker does not set -->
+		<item name="materialButtonOutlinedStyle">@style/Widget.Material3.MaterialTimePicker.Button</item>
 		<item name="colorPrimary">@color/primary_light</item>
 		<item name="colorOnPrimary">@color/on_primary_light</item>
 		<item name="colorSurface">@color/surface_light</item>
@@ -70,6 +72,7 @@
 	</style>
 
 	<style name="App.Material.TimePicker.Dark" parent="Theme.Material3.Dark.Dialog">
+		<item name="materialButtonOutlinedStyle">@style/Widget.Material3.MaterialTimePicker.Button</item>
 		<item name="colorPrimary">@color/primary_dark</item>
 		<item name="colorOnPrimary">@color/on_primary_dark</item>
 		<item name="colorSurface">@color/surface_dark</item>
