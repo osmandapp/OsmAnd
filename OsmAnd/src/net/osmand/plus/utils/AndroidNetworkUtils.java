@@ -62,6 +62,7 @@ public class AndroidNetworkUtils {
 	private static final Log LOG = PlatformUtil.getLog(AndroidNetworkUtils.class);
 
 	public static final String CANCELLED_MSG = "cancelled";
+	public static final long FILE_NOT_FOUND = -2;
 
 	public interface OnRequestResultListener {
 		void onResult(@Nullable String result, @Nullable String error, @Nullable Integer resultCode);
@@ -647,11 +648,12 @@ public class AndroidNetworkUtils {
 				connection.setRequestProperty("Accept-Encoding", "deflate, gzip");
 			}
 			connection.connect();
-			if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+			int responseCode = connection.getResponseCode();
+			if (responseCode != HttpURLConnection.HTTP_OK) {
 				if (progress != null) {
 					progress.finishTask();
 				}
-				return result;
+				return responseCode == HttpURLConnection.HTTP_NOT_FOUND ? FILE_NOT_FOUND : result;
 			} else {
 				int bytesDivisor = 1024;
 				long lastModified = connection.getLastModified();
