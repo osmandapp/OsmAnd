@@ -174,7 +174,7 @@ public class TrackTagsInfoCard extends BaseMetadataCard {
 				}
 			}));
 		}
-		if (routeId != null && ObfConstants.getOsmIdFromPrefixedRouteId(routeId) > 0) {
+		if (!Algorithms.isEmpty(routeId)) {
 			OsmAndTaskManager.executeTask(new SearchByRouteIdTask(routeId, null, SearchType.PART_OF, app, amenities -> {
 				if (!amenities.isEmpty()) {
 					parentRoutes = amenities;

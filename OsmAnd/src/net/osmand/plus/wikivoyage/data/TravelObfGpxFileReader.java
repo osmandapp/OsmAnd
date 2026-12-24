@@ -347,7 +347,17 @@ public class TravelObfGpxFileReader extends BaseLoadAsyncTask<Void, Void, GpxFil
                                            @NonNull List<Amenity> pointList,
                                            @NonNull HeightDataLoader.Cancellable isCancelled) {
         String memberIds = superRoute.getAdditionalInfo(Amenity.ROUTE_MEMBERS_IDS);
-        Map<String, List<Amenity>> members = app.getResourceManager().getAmenitySearcher().searchRouteMembers(memberIds);
+        String routeId = Algorithms.emptyIfNull(superRoute.getRouteId());
+        Map<String, List<Amenity>> members = app.getResourceManager().getAmenitySearcher()
+                .searchRouteMembers((memberIds + " " + routeId).trim());
+        List<Amenity> ownAmenities = members.get(routeId);
+        if (ownAmenities != null) {
+            for (Amenity amenity : ownAmenities) {
+                if (ROUTE_TRACK_POINT.equals(amenity.getSubType())) {
+                    pointList.add(amenity);
+                }
+            }
+        }
         for (String memberId : memberIds.split(" ")) {
             List<Amenity> amenities = members.get(memberId);
             if (Algorithms.isEmpty(amenities) || !amenities.get(0).isRouteTrack()) {
