@@ -715,7 +715,7 @@
     <string name="poi_mooring">繫泊設備</string>
     <string name="poi_notice">公告牌，航路標識</string>
     <string name="poi_radar_transponder">雷達詢答機，航路標識</string>
-    <string name="poi_radio_station">無線電台，航路標識</string>
+    <string name="poi_radio_station">海岸電臺，航路標識</string>
     <string name="poi_signal_station_traffic">交通號誌台</string>
     <string name="poi_signal_station_warning">報險站</string>
     <string name="poi_small_craft_facility">小艇設施</string>
@@ -2289,7 +2289,7 @@
     <string name="poi_vacuum_cleaner_filter">真空吸塵器</string>
     <string name="poi_free_flying_characteristic">特性</string>
     <string name="poi_cafeteria">自助餐廳</string>
-    <string name="poi_emergency_infrastructure">緊急基本設施</string>
+    <string name="poi_emergency_infrastructure">緊急應變基礎設施</string>
     <string name="poi_spices">香料店</string>
     <string name="poi_shop_craft">藝術和手工藝用品店</string>
     <string name="poi_religion">宗教物品</string>

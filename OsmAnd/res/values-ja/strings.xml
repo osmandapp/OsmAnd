@@ -4581,4 +4581,5 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="sorted_sufolders_toast">サブフォルダ\"%1$s\"は、条件\"%2$s\"でソートされます</string>
     <string name="shared_string_keywords">キーワード</string>
     <string name="custom_map_button_name_present">このボタンはすでに使用されています</string>
+    <string name="navigate_point_format_maidenhead">グリッド・ロケーター</string>
 </resources>
