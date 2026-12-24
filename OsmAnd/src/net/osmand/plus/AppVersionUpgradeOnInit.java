@@ -188,11 +188,12 @@ public class AppVersionUpgradeOnInit {
 	public static final int VERSION_5_5_00 = 5500;
 	// 5501 - 5.5-01 (Keep a None chosen for external sensor track recording, see ExternalSensorsPlugin)
 	public static final int VERSION_5_5_01 = 5501;
-	// 5600 - 5.6-00 (Small Route info became the default in Browse map: keep the Medium height of a Route info
-	// turned on before, and do not add the default one where the user already has a Route info)
+	// 5600 - 5.6-00 (Keep the Medium height of a Route info turned on before Small became its default in Browse map)
 	public static final int VERSION_5_6_00 = 5600;
+	// 5601 - 5.6-01 (Do not add the default Route info in Browse map where the user already has a Route info)
+	public static final int VERSION_5_6_01 = 5601;
 
-	public static final int LAST_APP_VERSION = VERSION_5_6_00;
+	public static final int LAST_APP_VERSION = VERSION_5_6_01;
 
 	private static final String VERSION_INSTALLED = "VERSION_INSTALLED";
 
@@ -381,6 +382,8 @@ public class AppVersionUpgradeOnInit {
 				}
 				if (prevAppVersion < VERSION_5_6_00) {
 					keepRouteInfoHeightTurnedOnByUser();
+				}
+				if (prevAppVersion < VERSION_5_6_01) {
 					hideDefaultRouteInfoNextToCopy();
 				}
 				startPrefs.edit().putInt(VERSION_INSTALLED_NUMBER, lastVersion).commit();
