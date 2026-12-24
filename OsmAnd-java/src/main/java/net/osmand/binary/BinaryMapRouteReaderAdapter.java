@@ -522,6 +522,7 @@ public class BinaryMapRouteReaderAdapter {
 			rdo.id = o.id;
 			rdo.restrictions = o.restrictions;
 			rdo.restrictionsVia = o.restrictionsVia;
+			rdo.restrictionsTags = o.restrictionsTags;
 
 			if (o.types != null) {
 				rdo.types = new int[o.types.length];
@@ -892,6 +893,9 @@ public class BinaryMapRouteReaderAdapter {
 								via = idTables.get((int) val.viaWay);
 							}
 							fromr.setRestriction(k, idTables.get((int) val.toWay), val.type, via);
+							if (val.tags != null) {
+								fromr.setRestrictionTags(k, val.tags);
+							}
 						}
 						val = val.next;
 					}
@@ -973,6 +977,9 @@ public class BinaryMapRouteReaderAdapter {
 						break;
 					case RestrictionData.VIA_FIELD_NUMBER:
 						ri.viaWay = codedIS.readInt32();
+						break;
+					case RestrictionData.TAGS_FIELD_NUMBER:
+						ri.addTagString(codedIS.readString());
 						break;
 					default:
 						skipUnknownField(ts);

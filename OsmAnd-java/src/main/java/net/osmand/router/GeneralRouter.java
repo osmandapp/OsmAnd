@@ -39,6 +39,7 @@ public class GeneralRouter implements VehicleRouter {
 	public static final String AVOID_MOTORWAY = "avoid_motorway";
 	public static final String AVOID_UNPAVED = "avoid_unpaved";
 	public static final String PREFER_MOTORWAYS = "prefer_motorway";
+	public static final String EXCEPT_VEHICLES = "exceptVehicles";
 	public static final String ALLOW_PRIVATE = "allow_private";
 	public static final String ALLOW_PRIVATE_FOR_TRUCK = "allow_private_for_truck";
 	public static final String HAZMAT_CATEGORY = "hazmat_category";
@@ -79,6 +80,7 @@ public class GeneralRouter implements VehicleRouter {
 	
 	// cached values
 	private boolean restrictionsAware = true;
+	private String exceptVehicles;
 	private float sharpTurn, shortWaySharpTurn;
 	private float slightTurn, shortWaySlightTurn;
 	private float roundaboutTurn, shortWayRoundaboutTurn;
@@ -175,6 +177,12 @@ public class GeneralRouter implements VehicleRouter {
 			maxSpeed = parseSilentFloat(params.get(MAX_SPEED), maxSpeed);
 		}
 		maxVehicleSpeed = maxSpeed;
+		exceptVehicles = getAttribute(EXCEPT_VEHICLES);
+		for (String param : params.keySet()) {
+			if (param.startsWith("profile_") && containsAttribute(EXCEPT_VEHICLES + "_" + param.substring("profile_".length()))) {
+				exceptVehicles = getAttribute(EXCEPT_VEHICLES + "_" + param.substring("profile_".length()));
+			}
+		}
 		if (shortestRoute) {
 			if (profile == GeneralRouterProfile.BICYCLE) {
 				maxSpeed = Math.min(BICYCLE_SHORTEST_DEFAULT_SPEED, maxSpeed);
@@ -731,6 +739,10 @@ public class GeneralRouter implements VehicleRouter {
 		return attributes.get(attribute);
 	}
 	
+	public String getExceptVehicles() {
+		return exceptVehicles;
+	}
+
 	public float getFloatAttribute(String attribute, float v) {
 		return parseSilentFloat(getAttribute(attribute), v);
 	}

@@ -56,6 +56,7 @@ public final class JavaToShared {
 			k.types = copy(j.types);
 			k.restrictions = copy(j.restrictions);
 			k.restrictionsVia = copy(j.restrictionsVia);
+			k.restrictionsTags = j.restrictionsTags == null ? null : j.restrictionsTags.clone();
 			k.pointTypes = copy(j.pointTypes);
 			k.pointNameTypes = copy(j.pointNameTypes);
 			k.pointNames = copy(j.pointNames);

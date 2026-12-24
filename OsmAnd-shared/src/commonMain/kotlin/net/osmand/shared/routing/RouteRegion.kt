@@ -267,6 +267,7 @@ class RouteRegion : BinaryIndexPart() {
 		rdo.id = o.id
 		rdo.restrictions = o.restrictions
 		rdo.restrictionsVia = o.restrictionsVia
+		rdo.restrictionsTags = o.restrictionsTags
 
 		val types = o.types
 		if (types != null) {
