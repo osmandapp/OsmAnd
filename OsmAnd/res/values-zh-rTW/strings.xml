@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rendering_attr_roadColors_description">選擇道路的色彩調配：</string>
-    <string name="rendering_attr_roadColors_name">道路的色彩調配</string>
+    <string name="rendering_attr_roadColors_description">選擇道路的色彩搭配：</string>
+    <string name="rendering_attr_roadColors_name">道路的色彩搭配</string>
     <string name="enable_plugin_monitoring_services">啟用「旅程錄製」外掛元件，以使用位置日誌服務（GPX 記錄，線上追蹤）</string>
     <string name="gps_not_available">請在設定中啟用 GPS</string>
     <string name="delete_target_point">移除目的地</string>
@@ -13,7 +13,7 @@
     <string name="new_destination_point_dialog">您已經設定了一個目的地：</string>
     <string name="shared_string_target_points">目的地</string>
     <string name="intermediate_point_too_far">中途停靠點 %1$s 離最近的道路太遠。</string>
-    <string name="arrived_at_intermediate_point">已經抵達中途停靠點</string>
+    <string name="arrived_at_intermediate_point">已經到達中途停靠點</string>
     <string name="ending_point_too_far">結束標點離最近的道路太遠。</string>
     <string name="add_tag">新增標籤</string>
     <string name="poi_filter_parking">停車場</string>
@@ -78,7 +78,7 @@
     <string name="osmand_parking_pm">PM</string>
     <string name="osmand_parking_am">AM</string>
     <string name="osmand_parking_position_name">停車地點</string>
-    <string name="osmand_parking_plugin_description">標記您的汽車停放位置，並在停車計時器到期時通知您的日曆。要放置標記，請在地圖上選擇一個地點，點擊「動作」，然後選擇「新增停車位」。</string>
+    <string name="osmand_parking_plugin_description">標記您的汽車停放位置，並在停車計時器到期時通知行事曆。要放置標記，請在地圖上選擇一個地點，點擊「動作」，然後選擇「標記為停車位置」。</string>
     <string name="osmand_parking_plugin_name">停車地點</string>
     <string name="context_menu_item_add_parking_point">標記為停車位置</string>
     <string name="gpxup_public">公用的</string>
@@ -511,7 +511,7 @@
     <string name="recording_photo_description">照片 %1$s %2$s</string>
     <string name="av_def_action_picture">拍攝照片</string>
     <string name="recording_context_menu_precord">拍攝照片</string>
-    <string name="intermediate_points_change_order">變動排列</string>
+    <string name="intermediate_points_change_order">調整順序</string>
     <string name="av_def_action_video">錄取視訊</string>
     <string name="av_def_action_audio">錄取音訊</string>
     <string name="av_video_format">視訊輸出格式</string>
@@ -930,16 +930,16 @@
     <string name="osm_edits">OSM 編輯</string>
     <string name="osmand_parking_hour">小時</string>
     <string name="shared_string_minute_lowercase">分鐘</string>
-    <string name="osmand_parking_time_left">左</string>
+    <string name="osmand_parking_time_left">後超時</string>
     <string name="parking_place_limited">停車場時限到</string>
     <string name="your_edits">您的編輯</string>
     <string name="action_create">建立動作</string>
     <string name="action_modify">修改動作</string>
     <string name="action_delete">刪除動作</string>
-    <string name="osmand_parking_overdue">已過時</string>
+    <string name="osmand_parking_overdue">已超時</string>
     <string name="delay_to_start_navigation">延遲啟用導航…</string>
     <string name="shared_string_go">執行</string>
-    <string name="osm_changes_added_to_local_edits">OSM 的變更已加到本機更改設定</string>
+    <string name="osm_changes_added_to_local_edits">OSM 的變更已儲存到本機異動清單</string>
     <string name="current_route">目前的路徑</string>
     <string name="welmode_download_maps">下載地圖</string>
     <string name="welcome_header">歡迎</string>
@@ -1013,8 +1013,8 @@
     <string name="lang_os">奧塞提亞語</string>
     <string name="lang_eo">世界語</string>
     <string name="restart_is_required">需要重新啟動以套用變更。</string>
-    <string name="rendering_attr_currentTrackColor_name">GPX 的顏色</string>
-    <string name="rendering_attr_currentTrackWidth_name">GPX 的線寬</string>
+    <string name="rendering_attr_currentTrackColor_name">GPX 線條色彩</string>
+    <string name="rendering_attr_currentTrackWidth_name">GPX 線條粗細</string>
     <string name="rendering_value_red_name">紅</string>
     <string name="rendering_value_translucent_red_name">半透明的紅色</string>
     <string name="rendering_value_translucent_orange_name">半透明的橙色</string>
@@ -1157,8 +1157,8 @@
     <string name="osn_close_dialog_success">註解已關閉</string>
     <string name="osn_close_dialog_error">無法關閉註解。</string>
     <string name="shared_string_commit">提交</string>
-    <string name="rendering_attr_currentTrackColor_description">GPX 的顏色</string>
-    <string name="rendering_attr_currentTrackWidth_description">GPX 的線寬</string>
+    <string name="rendering_attr_currentTrackColor_description">GPX 線條色彩</string>
+    <string name="rendering_attr_currentTrackWidth_description">GPX 線條粗細</string>
     <string name="rendering_attr_roadStyle_description">道路樣式</string>
     <string name="poi_dialog_reopen">重新開啟</string>
     <string name="copied_to_clipboard">複製到剪貼簿</string>
@@ -1346,7 +1346,7 @@
     <string name="new_filter">新的篩選</string>
     <string name="new_filter_desc">請輸入新的篩選名稱，這將添加到您的「類別」分頁中。</string>
     <string name="search_hint">輸入城市、地址、POI 名稱</string>
-    <string name="rendering_attr_contourColorScheme_description">等高線的色彩配置</string>
+    <string name="rendering_attr_contourColorScheme_description">等高線的色彩搭配</string>
     <string name="save_track_min_speed">最低記錄速度</string>
     <string name="save_track_min_distance">最小位移距離</string>
     <string name="save_track_precision">最低定位精確度</string>
@@ -1354,7 +1354,7 @@
     <string name="christmas_desc_q">顯示聖誕節假期 POI？</string>
     <string name="rendering_value_light_brown_name">淺棕色</string>
     <string name="rendering_value_dark_brown_name">深棕色</string>
-    <string name="rendering_attr_contourColorScheme_name">等高線的顏色配置</string>
+    <string name="rendering_attr_contourColorScheme_name">等高線的色彩搭配</string>
     <string name="rendering_attr_surfaceIntegrity_name">路面狀況</string>
     <string name="shared_string_continue">繼續</string>
     <string name="shared_string_pause">暫停</string>
@@ -1529,7 +1529,7 @@
     <string name="save_poi_too_many_uppercase">名稱中包含過多大寫字母。是否要繼續？</string>
     <string name="route_is_too_long_v2">對於較長的距離：如果在10分鐘內未找到路徑，請加入中轉目的地。</string>
     <string name="display_zoom_level">顯示縮放比例：%1$s</string>
-    <string name="srtm_color_scheme">色調配置</string>
+    <string name="srtm_color_scheme">色彩搭配</string>
     <string name="show_from_zoom_level">從此縮放比例開始顯示</string>
     <string name="routing_attr_allow_private_name">允許私人進入</string>
     <string name="routing_attr_allow_private_description">允許進入私人通路區域。</string>
@@ -3397,7 +3397,7 @@
     <string name="distance_to_destination_widget_desc">即時顯示距離終點的剩餘路程。</string>
     <string name="second_next_turn_widget_desc">預先顯示下下個轉彎資訊，當轉彎臨近時啟動。</string>
     <string name="compass_visible_if_map_rotated">地圖旋轉時顯示指南針</string>
-    <string name="rendering_attr_depthContourColorScheme_description">等深線配色方案</string>
+    <string name="rendering_attr_depthContourColorScheme_description">等深線色彩搭配</string>
     <string name="compass_visible_if_map_rotated_desc">地圖朝北時將隱藏</string>
     <string name="compass_always_hidden">一律隱藏</string>
     <string name="next_turn_widget_desc">小工具顯示有關您即將進行的下一個轉彎的圖片以及距離資訊。</string>
@@ -3544,7 +3544,7 @@
     <string name="weather_temperature_celsius">攝氏</string>
     <string name="weather_temperature_fahrenheit">華氏</string>
     <string name="restart_now">立刻重新啟動</string>
-    <string name="rendering_attr_depthContourColorScheme_name">等深線配色方案</string>
+    <string name="rendering_attr_depthContourColorScheme_name">等深線色彩搭配</string>
     <string name="map_widget_sunset_desc">顯示下一次日落的時間或是距離日落的剩餘時間。</string>
     <string name="depth_contour_lines">等深線</string>
     <string name="turn_on_nautical_depth_description">開啟以檢視海圖深度資訊。</string>
@@ -4216,7 +4216,7 @@
     <string name="app_profile">應用程式設定檔</string>
     <string name="shared_string_replace">取代</string>
     <string name="quick_action_display_position_in_center">顯示位置一律置中</string>
-    <string name="quick_action_terrain_color_scheme">地形配色方案</string>
+    <string name="quick_action_terrain_color_scheme">地形色彩搭配</string>
     <string name="quick_action_directions_from">起點</string>
     <string name="quick_action_to_my_location">到我的位置</string>
     <string name="quick_action_new_route">新導航路線</string>
@@ -4383,7 +4383,7 @@
     <string name="new_trip_segment">新旅程區段</string>
     <string name="quick_action_start_pause_recording">開始、暫停或繼續 GPX 軌跡錄製的按鈕。</string>
     <string name="quick_action_verb_start_pause">開始 / 暫停</string>
-    <string name="help_article_personal_color_palette_schemes_name">顏色配置</string>
+    <string name="help_article_personal_color_palette_schemes_name">色彩搭配</string>
     <string name="movies_list">電影清單</string>
     <string name="third_links">第三個連結</string>
     <string name="track_does_not_contain_data_to_save">軌跡不包含可儲存的資料。</string>
@@ -4575,7 +4575,7 @@
     <string name="set_work">設定工作</string>
     <string name="set_home">設定家</string>
     <string name="battery">電池</string>
-    <string name="set_intermediate_point">設定中途:目的地</string>
+    <string name="set_intermediate_point">設定中途目的地</string>
     <string name="set_start_point">設定起點</string>
     <string name="shared_string_switch">開關</string>
     <string name="ski_route_switch_style_description">透過冬季與滑雪地圖樣式，探索滑雪路線、雪坡與纜車。</string>
@@ -4637,8 +4637,8 @@
     <string name="rendering_attr_hideSpots_description">隱藏檢視附近</string>
     <string name="rendering_attr_hideTidalFlats_name">潮間帶</string>
     <string name="rendering_attr_hideTidalFlats_description">隱藏潮間帶</string>
-    <string name="rendering_attr_depthColorScheme_name">深度顏色標準</string>
-    <string name="rendering_attr_depthColorScheme_description">等深線顏色尺度</string>
+    <string name="rendering_attr_depthColorScheme_name">深度色彩搭配</string>
+    <string name="rendering_attr_depthColorScheme_description">等深線色彩搭配</string>
     <string name="rendering_attr_depthContoursDashed_name">虛線等深線</string>
     <string name="rendering_attr_depthContoursDashed_description">虛線等深線</string>
     <string name="rendering_attr_fairwayStyle_name">航道顏色</string>

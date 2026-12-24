@@ -37,7 +37,7 @@
     <string name="recording_context_menu_show">显示</string>
     <string name="av_def_action_picture">拍摄照片</string>
     <string name="recording_context_menu_precord">拍摄照片</string>
-    <string name="intermediate_points_change_order">变更顺序</string>
+    <string name="intermediate_points_change_order">更改顺序</string>
     <string name="shared_string_control_start">开始</string>
     <string name="download_roads_only_item">仅道路</string>
     <string name="download_srtm_maps">等高线</string>
@@ -310,8 +310,8 @@
     <string name="rendering_attr_showRoadMaps_name">仅包含道路的地图</string>
     <string name="safe_mode_description">在（较慢的）安全模式下运行应用程序。</string>
     <string name="close_changeset">关闭修改集</string>
-    <string name="rendering_attr_roadColors_description">选择道路颜色主题：</string>
-    <string name="rendering_attr_roadColors_name">道路颜色主题</string>
+    <string name="rendering_attr_roadColors_description">选择道路颜色方案：</string>
+    <string name="rendering_attr_roadColors_name">道路颜色方案</string>
     <string name="replace_destination_point">替换目的地</string>
     <string name="new_destination_point_dialog">您已经设置了一个目的地：</string>
     <string name="ending_point_too_far">终点距离最近的道路过远。</string>
@@ -705,14 +705,14 @@
     <string name="welcome_header">欢迎</string>
     <string name="current_route">目前路线</string>
     <string name="shared_string_go">开始</string>
-    <string name="osmand_parking_overdue">已过时</string>
+    <string name="osmand_parking_overdue">已超时</string>
     <string name="action_create">创建操作</string>
     <string name="action_modify">修改操作</string>
     <string name="action_delete">删除操作</string>
     <string name="osm_edits">OSM 编辑</string>
     <string name="osmand_parking_hour">时</string>
     <string name="shared_string_minute_lowercase">分</string>
-    <string name="osmand_parking_time_left">左</string>
+    <string name="osmand_parking_time_left">後超時</string>
     <string name="your_edits">您的编辑</string>
     <string name="simulate_your_location">模拟您的位置</string>
     <string name="drawer">平面列表</string>
@@ -992,11 +992,11 @@
     <string name="shared_string_trip">旅行</string>
     <string name="shared_string_recorded">已录制</string>
     <string name="shared_string_record">记录</string>
-    <string name="rendering_attr_contourColorScheme_description">等高线的色彩调配</string>
+    <string name="rendering_attr_contourColorScheme_description">等高线的颜色方案</string>
     <string name="save_track_min_distance">最低位移记录阈值</string>
     <string name="save_track_precision">记录最小的精确度</string>
     <string name="christmas_desc">预计到圣诞节和新年假期，你可以选择显示相关的 POI，如圣诞树和市场等。</string>
-    <string name="rendering_attr_contourColorScheme_name">等高线的颜色调配</string>
+    <string name="rendering_attr_contourColorScheme_name">等高线的颜色方案</string>
     <string name="rendering_attr_surfaceIntegrity_name">道路表面完整性</string>
     <string name="new_filter_desc">请输入新筛选器的名称，该名称将添加到你的\"类别\"选项卡中。</string>
     <string name="get_it">获取</string>
@@ -1144,7 +1144,7 @@
     <string name="plugin_touringview_name">旅游地图视图</string>
     <string name="plugin_nautical_name">航海地图视图</string>
     <string name="audionotes_plugin_description">使用地图按钮或位置上下文菜单，在旅途中记录音频/照片/视频笔记。</string>
-    <string name="osmand_parking_plugin_description">标记您汽车的停放位置，并在停车计时将要到期时通知您的日历。为放置标记，请在地图上选择一个地点，进入 \"操作\"，然后点击 \"添加停车位置\"。</string>
+    <string name="osmand_parking_plugin_description">标记您汽车的停放位置，并在停车计时将要到期时发送日历通知。为放置标记，请在地图上选择一个地点，进入 \"操作\"，然后点击 \" 标记为停车位置\"。</string>
     <string name="osm_editing_plugin_description">向由全球社区所维护的综合性地图 OpenStreetMap 做出贡献，并为每个用户提供最新的开源数据。
 \n
 \n您可以在我们的网站上找到有关如何编辑地图的说明 %1$s。</string>
@@ -3290,7 +3290,7 @@
     <string name="av_notes_audio_widget_desc">点击小工具可让您留下一条音频注释。</string>
     <string name="trip_recording_duration_widget_desc">显示当前记录的行程时间。</string>
     <string name="true_bearing_wdiget_desc">从您所在位置观察到的真北与目标点之间的角度。</string>
-    <string name="rendering_attr_depthContourColorScheme_description">等深线配色方案</string>
+    <string name="rendering_attr_depthContourColorScheme_description">等深线颜色方案</string>
     <string name="rendering_attr_depthContourWidth_description">等深线宽度</string>
     <string name="compass_click_desc">双击指南针按钮以切换地图方向模式。</string>
     <string name="side_marker_eta">预计的到达时间</string>
@@ -3696,7 +3696,7 @@
     <string name="si_nm_ft">海里/英尺</string>
     <string name="share_link">分享链接</string>
     <string name="rendering_attr_depthContourWidth_name">线宽度</string>
-    <string name="rendering_attr_depthContourColorScheme_name">线条配色方案</string>
+    <string name="rendering_attr_depthContourColorScheme_name">线条颜色方案</string>
     <string name="selected_value">已选择的值</string>
     <string name="sort_date_descending">最早日期优先</string>
     <string name="sort_date_ascending">最新日期优先</string>
@@ -4248,7 +4248,7 @@
     <string name="rendering_value_dark_orange_name">深橘色</string>
     <string name="filter_tracks_count">筛选条件：%d</string>
     <string name="location_radius_description">显示代表您当前位置精度的圆形区域</string>
-    <string name="quick_action_terrain_color_scheme">地形配色方案</string>
+    <string name="quick_action_terrain_color_scheme">地形颜色方案</string>
     <string name="location_radius">定位半径</string>
     <string name="quick_action_routes_summary">在地图上显示或隐藏 %1$s 的切换按钮。</string>
     <string name="auto_25_chars_route_tr">右转</string>
@@ -4804,8 +4804,8 @@
     <string name="rendering_attr_hideSpots_description">隐藏离散水深</string>
     <string name="rendering_attr_hideTidalFlats_name">潮间带</string>
     <string name="rendering_attr_hideTidalFlats_description">隐藏潮间带</string>
-    <string name="rendering_attr_depthColorScheme_name">深度配色方案</string>
-    <string name="rendering_attr_depthColorScheme_description">深度配色方案</string>
+    <string name="rendering_attr_depthColorScheme_name">深度颜色方案</string>
+    <string name="rendering_attr_depthColorScheme_description">深度颜色方案</string>
     <string name="rendering_attr_depthContoursDashed_name">虚线等深线</string>
     <string name="rendering_attr_depthContoursDashed_description">虚线等深线</string>
     <string name="rendering_attr_fairwayStyle_name">航道颜色</string>
