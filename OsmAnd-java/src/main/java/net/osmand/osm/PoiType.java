@@ -254,10 +254,7 @@ public class PoiType extends AbstractPoiType {
 		this.nameTag = nameTag;
 	}
 
-	/**
-	 * Tags whose value picks the icon of the POI ({@code icon_tag} in poi_types.xml),
-	 * e.g. religion for place_of_worship: religion=christian gives religion_christian.
-	 */
+	/** Tags whose value picks the icon of the POI ({@code icon_tag} in poi_types.xml). */
 	public List<String> getIconTags() {
 		return isReference() ? referenceType.getIconTags() : iconTags;
 	}

@@ -740,11 +740,7 @@ class MapPoiTypes(private var resourceName: String?) {
 		return lst
 	}
 
-	/**
-	 * Icon of the POI by the value of its `icon_tag` (poi_types.xml), e.g. place_of_worship +
-	 * religion=christian gives religion_christian. With several values of one tag
-	 * (internet_access:type wired + wlan) the POI keeps the icon of its type.
-	 */
+	/** Icon by the first `icon_tag` with a single value, null if there is none. */
 	fun getIconTagIconName(amenity: Amenity, poiType: PoiType): String? {
 		for (tag in poiType.getIconTags()) {
 			val value = getIconTagValues()[tag]

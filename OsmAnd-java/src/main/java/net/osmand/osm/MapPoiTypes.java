@@ -906,11 +906,7 @@ public class MapPoiTypes {
 		return null;
 	}
 
-	/**
-	 * Icon of the POI by the value of its {@code icon_tag} (poi_types.xml), e.g. place_of_worship +
-	 * religion=christian gives religion_christian. With several values of one tag (internet_access:type
-	 * wired + wlan) the POI keeps the icon of its type.
-	 */
+	/** Icon by the first {@code icon_tag} with a single value, null if there is none. */
 	public String getIconTagIconName(Amenity amenity, PoiType poiType) {
 		for (String tag : poiType.getIconTags()) {
 			PoiType found = null;

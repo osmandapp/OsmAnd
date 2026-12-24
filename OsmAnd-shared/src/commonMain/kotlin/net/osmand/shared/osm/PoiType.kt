@@ -221,10 +221,7 @@ class PoiType(
 		this.nameTag = nameTag
 	}
 
-	/**
-	 * Tags whose value picks the icon of the POI (`icon_tag` in poi_types.xml),
-	 * e.g. religion for place_of_worship: religion=christian gives religion_christian.
-	 */
+	/** Tags whose value picks the icon of the POI (`icon_tag` in poi_types.xml). */
 	fun getIconTags(): List<String> = referenceType?.getIconTags() ?: iconTags
 
 	fun setIconTags(iconTags: List<String>) {
