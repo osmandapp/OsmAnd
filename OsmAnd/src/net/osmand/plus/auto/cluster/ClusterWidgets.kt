@@ -16,6 +16,7 @@ import net.osmand.plus.routing.CurrentStreetName
 import net.osmand.plus.routing.NextDirectionInfo
 import net.osmand.plus.routing.RoadShield
 import net.osmand.plus.routing.data.AnnounceTimeDistances
+import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.plus.utils.OsmAndFormatterParams
 import net.osmand.plus.views.mapwidgets.LanesDrawable
@@ -212,7 +213,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 			return
 		}
 		val padding = PADDING * scale
-		setText(LANES_TEXT_SIZE * scale, R.color.text_color_secondary_dark)
+		setText(LANES_TEXT_SIZE * scale, R.color.text_color_primary_dark)
 		val text = if (distance > 0) {
 			OsmAndFormatter.getFormattedDistance(distance.toFloat(), app, OsmAndFormatterParams.USE_LOWER_BOUNDS)
 		} else ""
@@ -282,7 +283,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 	}
 
 	private fun drawBackground(canvas: Canvas, rect: RectF, scale: Float) {
-		backgroundPaint.color = app.getColor(R.color.list_background_color_dark)
+		backgroundPaint.color = ColorUtilities.getColorWithAlpha(app.getColor(R.color.list_background_color_dark), BACKGROUND_ALPHA)
 		canvas.drawRoundRect(rect, CORNER_RADIUS * scale, CORNER_RADIUS * scale, backgroundPaint)
 	}
 
@@ -304,6 +305,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		private const val MARGIN = 8f
 		private const val PADDING = 8f
 		private const val CORNER_RADIUS = 12f
+		private const val BACKGROUND_ALPHA = 0.5f
 		private const val DISTANCE_TEXT_SIZE = 28f
 		private const val STREET_TEXT_SIZE = 19f
 		private const val STREET_ICON_SIZE = 24f
