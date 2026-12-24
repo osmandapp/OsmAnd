@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools">
 	
+    <!-- Not declared in the Google Play builds: Play allows it only for file managers and similar apps -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+
     <application
         android:icon="@mipmap/icon_nightly"
         tools:replace="android:icon">

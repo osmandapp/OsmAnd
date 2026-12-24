@@ -364,7 +364,9 @@ public class SharedStorageWarningFragment extends BaseFullScreenFragment impleme
 		OsmandSettings settings = app.getSettings();
 		return !settings.SHARED_STORAGE_MIGRATION_FINISHED.get()
 				&& dialogShowRequired(app.getUnavailableStorageDirectoryAtStartup(),
-						settings.getExternalStorageDirectory(), settings.getDefaultInternalStorage());
+						settings.getExternalStorageDirectory(), settings.getDefaultInternalStorage())
+				// The folder is not lost, StorageUnavailableBottomSheet offers the missing access
+				&& !new AllFilesAccess(app).isMissingFor(settings.getExternalStorageDirectory());
 	}
 
 	static boolean dialogShowRequired(@Nullable File unavailableAtStartup, @NonNull File dir, @NonNull File sharedStorage) {

@@ -214,6 +214,11 @@ public class DataStorageFragment extends BaseSettingsFragment implements FilesCo
 				if (pathChanged) {
 					tmpManuallySpecifiedPath = resultData.getString(NEW_PATH);
 					if (tmpManuallySpecifiedPath != null) {
+						if (!resultData.getBoolean(AllFilesAccessBottomSheet.TAG)
+								&& new AllFilesAccess(app).isMissingFor(new File(tmpManuallySpecifiedPath))) {
+							AllFilesAccessBottomSheet.showInstance(getParentFragmentManager(), this, tmpManuallySpecifiedPath);
+							return false;
+						}
 						StorageItem manuallySpecified = null;
 						try {
 							manuallySpecified = (StorageItem) dataStorageHelper.getManuallySpecified().clone();
