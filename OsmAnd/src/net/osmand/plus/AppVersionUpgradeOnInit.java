@@ -1,5 +1,16 @@
 package net.osmand.plus;
 
+import static net.osmand.osm.OsmRouteType.BICYCLE;
+import static net.osmand.osm.OsmRouteType.HIKING;
+import static net.osmand.plus.configmap.ConfigureMapMenu.ALPINE_HIKING_SCALE_SCHEME_ATTR;
+import static net.osmand.plus.configmap.routes.RouteUtils.CYCLE_NODE_NETWORK_ROUTES_ATTR;
+import static net.osmand.plus.configmap.routes.RouteUtils.SHOW_MTB_SCALE_IMBA_TRAILS;
+import static net.osmand.plus.configmap.routes.RouteLayersHelper.CAI_CLASS;
+import static net.osmand.plus.configmap.routes.RouteLayersHelper.CAI_SCALE_SCHEME;
+import static net.osmand.plus.configmap.routes.RouteLayersHelper.HIKING_MARKER_COLOR_VALUE;
+import static net.osmand.plus.configmap.routes.RouteLayersHelper.HIKING_NETWORK_COLOR_VALUE;
+import static net.osmand.plus.configmap.routes.RouteLayersHelper.HIKING_NODE_NETWORKS_VALUE;
+import static net.osmand.plus.configmap.routes.RouteLayersHelper.SAC_CLASS;
 import static net.osmand.plus.AppInitEvents.FAVORITES_INITIALIZED;
 import static net.osmand.plus.download.local.LocalItemType.MAP_DATA;
 import static net.osmand.plus.download.local.LocalItemType.ROAD_DATA;
@@ -191,7 +202,9 @@ public class AppVersionUpgradeOnInit {
 	// 5600 - 5.6-00 (Keep the Medium height of a Route info turned on before Small became its default in Browse map)
 	public static final int VERSION_5_6_00 = 5600;
 
-	public static final int LAST_APP_VERSION = VERSION_5_6_00;
+	public static final int VERSION_5_6_01 = 5601;
+
+	public static final int LAST_APP_VERSION = VERSION_5_6_01;
 
 	private static final String VERSION_INSTALLED = "VERSION_INSTALLED";
 
@@ -380,6 +393,9 @@ public class AppVersionUpgradeOnInit {
 				}
 				if (prevAppVersion < VERSION_5_6_00) {
 					keepRouteInfoHeightTurnedOnByUser();
+				}
+				if (prevAppVersion < VERSION_5_6_01) {
+					migrateRouteSettingsToRenderingClasses(settings);
 				}
 				startPrefs.edit().putInt(VERSION_INSTALLED_NUMBER, lastVersion).commit();
 				startPrefs.edit().putString(VERSION_INSTALLED, Version.getFullVersion(app)).commit();
@@ -1182,6 +1198,44 @@ public class AppVersionUpgradeOnInit {
 	/* Small became the default height of Route info in Browse map and in the profiles derived from it.
 	 * Route info was hidden there by default before, so where it is turned on, the user turned it on:
 	 * keep the Medium the user sees, unless the user chose a height. */
+	private void migrateRouteSettingsToRenderingClasses(@NonNull OsmandSettings settings) {
+		CommonPreference<Boolean> cycleRoutes = settings.getCustomRenderBooleanProperty(BICYCLE.getRenderingPropertyAttr());
+		CommonPreference<Boolean> cycleNodeNetworks = settings.getCustomRenderBooleanProperty(CYCLE_NODE_NETWORK_ROUTES_ATTR);
+		CommonPreference<String> hikingRoutes = settings.getCustomRenderProperty(HIKING.getRenderingPropertyAttr());
+		CommonPreference<String> alpineHikingScale = settings.getCustomRenderProperty(ALPINE_HIKING_SCALE_SCHEME_ATTR);
+
+		for (ApplicationMode mode : ApplicationMode.allPossibleValues()) {
+			CommonPreference<Boolean> cycleNodesPref = cycleRoutes.getModeValue(mode)
+					? cycleNodeNetworks : settings.LAST_CYCLE_ROUTES_NODE_NETWORK_STATE;
+			if (cycleNodesPref.getModeValue(mode)) {
+				settings.getBooleanRenderClassProperty(".route.bicycle.node_network_nodes", false).setModeValue(mode, true);
+				settings.getBooleanRenderClassProperty(".route.bicycle.node_network_segments", false).setModeValue(mode, true);
+			}
+			if (SHOW_MTB_SCALE_IMBA_TRAILS.equals(settings.LAST_MTB_ROUTES_CLASSIFICATION.getModeValue(mode))) {
+				settings.getBooleanRenderClassProperty(".route.mtb.mtb_scale_imba", false).setModeValue(mode, true);
+				settings.getBooleanRenderClassProperty(".route.mtb.mtb_scale", true).setModeValue(mode, false);
+			}
+			String hikingValue = hikingRoutes.getModeValue(mode);
+			boolean hikingEnabled = !Algorithms.isEmpty(hikingValue);
+			String lastHikingValue = hikingEnabled ? hikingValue : settings.LAST_HIKING_ROUTES_VALUE.getModeValue(mode);
+			if (HIKING_NODE_NETWORKS_VALUE.equals(lastHikingValue)) {
+				settings.getBooleanRenderClassProperty(".route.hiking.node_network_nodes", false).setModeValue(mode, true);
+				settings.getBooleanRenderClassProperty(".route.hiking.node_network_segments", false).setModeValue(mode, true);
+				settings.getBooleanRenderClassProperty(".route.hiking.routes", true).setModeValue(mode, false);
+				settings.LAST_HIKING_ROUTES_VALUE.setModeValue(mode, HIKING_MARKER_COLOR_VALUE);
+				if (hikingEnabled) {
+					hikingRoutes.setModeValue(mode, HIKING_MARKER_COLOR_VALUE);
+				}
+			} else if (HIKING_NETWORK_COLOR_VALUE.equals(lastHikingValue)) {
+				settings.getBooleanRenderClassProperty(".route.hiking.node_network_nodes", false).setModeValue(mode, true);
+			}
+			if (CAI_SCALE_SCHEME.equals(alpineHikingScale.getModeValue(mode))) {
+				settings.getBooleanRenderClassProperty(CAI_CLASS, false).setModeValue(mode, true);
+				settings.getBooleanRenderClassProperty(SAC_CLASS, true).setModeValue(mode, false);
+			}
+		}
+	}
+
 	private void keepRouteInfoHeightTurnedOnByUser() {
 		for (ApplicationMode mode : ApplicationMode.allPossibleValues()) {
 			for (String widgetId : getRouteInfoIdsTurnedOn(mode)) {

@@ -47,8 +47,12 @@ public class MtbRoutesFragment extends MapRoutesFragment {
 	protected void createCards(@NonNull View view) {
 		super.createCards(view);
 
-		addCard(new MtbRoutesCard(getMapActivity()));
-		addRenderingClassCard(MTB.getRenderingPropertyAttr());
+		addRenderingClassCards(MTB.getRenderingPropertyAttr());
+	}
+
+	@Override
+	protected String getAttrName() {
+		return MTB.getRenderingPropertyAttr();
 	}
 
 	@Override

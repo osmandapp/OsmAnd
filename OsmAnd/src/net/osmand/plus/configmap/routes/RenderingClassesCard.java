@@ -3,11 +3,13 @@ package net.osmand.plus.configmap.routes;
 import static net.osmand.plus.dashboard.DashboardType.RENDERING_CLASS;
 import static net.osmand.plus.widgets.ctxmenu.data.ContextMenuItem.INVALID_ID;
 
+import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.CompoundButton.OnCheckedChangeListener;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -16,8 +18,8 @@ import androidx.annotation.Nullable;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.configmap.ConfigureMapUtils;
+import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.cards.MapBaseCard;
-import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.FontCache;
 import net.osmand.plus.utils.UiUtilities;
@@ -33,6 +35,7 @@ public class RenderingClassesCard extends MapBaseCard {
 	private final RouteLayersHelper routeLayersHelper;
 	private final RenderingClass renderingClass;
 	private final List<RenderingClass> subclasses;
+	private final RenderingClassLegend legend;
 
 	private ViewCreator viewCreator;
 	private ViewGroup container;
@@ -50,6 +53,7 @@ public class RenderingClassesCard extends MapBaseCard {
 		this.subclasses = subclasses;
 
 		routeLayersHelper = app.getRouteLayersHelper();
+		legend = new RenderingClassLegend(app, nightMode);
 
 		viewCreator = new ViewCreator(activity, nightMode);
 		viewCreator.setDefaultLayoutId(R.layout.list_item_icon_and_menu);
@@ -64,7 +68,7 @@ public class RenderingClassesCard extends MapBaseCard {
 		boolean showRows = true;
 		if (renderingClass != null) {
 			container.addView(createHeaderRow(renderingClass));
-			showRows = settings.getBooleanRenderClassProperty(renderingClass).get();
+			showRows = isClassEnabled(renderingClass);
 		}
 
 		if (!Algorithms.isEmpty(subclasses) && showRows) {
@@ -92,8 +96,7 @@ public class RenderingClassesCard extends MapBaseCard {
 	@NonNull
 	private View createItemRow(@NonNull RenderingClass renderingClass, boolean showSubscreen,
 			boolean showDivider) {
-		CommonPreference<Boolean> pref = settings.getBooleanRenderClassProperty(renderingClass);
-		boolean enabled = pref.get();
+		boolean enabled = isClassEnabled(renderingClass);
 
 		ContextMenuItem item = new ContextMenuItem(renderingClass.getName())
 				.setSelected(enabled)
@@ -104,11 +107,13 @@ public class RenderingClassesCard extends MapBaseCard {
 
 		View view = viewCreator.getView(item, null);
 
+		setupLegendIcon(view, renderingClass, enabled);
+
 		CompoundButton compoundButton = view.findViewById(R.id.toggle_item);
 		compoundButton.setOnCheckedChangeListener(new OnCheckedChangeListener() {
 			@Override
 			public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-				pref.set(isChecked);
+				setClassEnabled(renderingClass, isChecked);
 				notifyCardPressed();
 			}
 		});
@@ -128,5 +133,29 @@ public class RenderingClassesCard extends MapBaseCard {
 		AndroidUtils.setBackground(view, UiUtilities.getColoredSelectableDrawable(app, profileColor, 0.3f));
 
 		return view;
+	}
+
+	private boolean isClassEnabled(@NonNull RenderingClass renderingClass) {
+		return settings.getBooleanRenderClassProperty(renderingClass).get();
+	}
+
+	private void setClassEnabled(@NonNull RenderingClass renderingClass, boolean enabled) {
+		settings.getBooleanRenderClassProperty(renderingClass).set(enabled);
+	}
+
+	private void setupLegendIcon(@NonNull View view, @NonNull RenderingClass renderingClass, boolean enabled) {
+		Drawable drawable = legend.createIcon(renderingClass);
+		if (drawable != null) {
+			ImageView icon = view.findViewById(R.id.icon);
+			icon.getLayoutParams().width = app.getResources().getDimensionPixelSize(R.dimen.rendering_class_legend_width);
+			icon.setImageDrawable(drawable);
+			icon.setAlpha(enabled ? 1f : 0.4f);
+			AndroidUiHelper.updateVisibility(icon, true);
+
+			int padding = app.getResources().getDimensionPixelSize(R.dimen.content_padding);
+			int legendWidth = icon.getLayoutParams().width;
+			View divider = view.findViewById(R.id.divider);
+			AndroidUtils.setMargins((ViewGroup.MarginLayoutParams) divider.getLayoutParams(), padding * 2 + legendWidth, 0, 0, 0);
+		}
 	}
 }

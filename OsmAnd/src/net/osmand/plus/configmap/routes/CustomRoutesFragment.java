@@ -69,7 +69,12 @@ public class CustomRoutesFragment extends MapRoutesFragment {
 	protected void createCards(@NonNull View view) {
 		super.createCards(view);
 
-		addRenderingClassCard(attrName);
+		addRenderingClassCards(attrName);
+	}
+
+	@Override
+	protected String getAttrName() {
+		return attrName;
 	}
 
 	@Override

@@ -1,5 +1,12 @@
 package net.osmand.plus.settings.backend;
 
+import static net.osmand.plus.configmap.routes.RouteUtils.CYCLE_NODE_NETWORK_ROUTES_ATTR;
+import static net.osmand.plus.configmap.routes.RouteUtils.HIKING_NODE_NETWORK_ROUTES_ATTR;
+import static net.osmand.plus.configmap.routes.RouteUtils.SHOW_MTB_SCALE;
+import static net.osmand.plus.configmap.routes.RouteUtils.SHOW_MTB_SCALE_IMBA_TRAILS;
+import static net.osmand.osm.OsmRouteType.BICYCLE;
+import static net.osmand.osm.OsmRouteType.HIKING;
+import static net.osmand.osm.OsmRouteType.MTB;
 import static net.osmand.IndexConstants.SQLITE_EXT;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.CONFIGURE_MAP_ITEM_ID_SCHEME;
 import static net.osmand.aidlapi.OsmAndCustomizationConstants.DRAWER_ITEM_ID_SCHEME;
@@ -73,7 +80,6 @@ import net.osmand.plus.avoidroads.AvoidRoadInfo;
 import net.osmand.plus.card.color.palette.solid.data.DefaultColors;
 import net.osmand.plus.charts.GPXDataSetAxisType;
 import net.osmand.plus.charts.GPXDataSetType;
-import net.osmand.plus.configmap.routes.MtbClassification;
 import net.osmand.plus.download.IndexItem;
 import net.osmand.plus.feedback.RateUsState;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -3356,6 +3362,12 @@ public class OsmandSettings {
 			return shouldHidePolygons(true);
 		} else if (attrName.equals(HIDE_WATER_POLYGONS_ATTR)) {
 			return shouldHidePolygons(false);
+		} else if (attrName.equals(CYCLE_NODE_NETWORK_ROUTES_ATTR)) {
+			return getCustomRenderBooleanProperty(BICYCLE.getRenderingPropertyAttr()).get();
+		} else if (attrName.equals(SHOW_MTB_SCALE) || attrName.equals(SHOW_MTB_SCALE_IMBA_TRAILS)) {
+			return getCustomRenderBooleanProperty(MTB.getRenderingPropertyAttr()).get();
+		} else if (attrName.equals(HIKING_NODE_NETWORK_ROUTES_ATTR)) {
+			return !Algorithms.isEmpty(getCustomRenderProperty(HIKING.getRenderingPropertyAttr()).get());
 		} else {
 			return getCustomRenderBooleanProperty(attrName).get();
 		}
@@ -3721,7 +3733,7 @@ public class OsmandSettings {
 			new BooleanPreference(this, "cycle_routes_last_node_network_state", false).makeProfile();
 
 	public final CommonPreference<String> LAST_MTB_ROUTES_CLASSIFICATION =
-			new StringPreference(this, "mtb_routes_last_classification", MtbClassification.SCALE.attrName).makeProfile();
+			new StringPreference(this, "mtb_routes_last_classification", SHOW_MTB_SCALE).makeProfile();
 
 	public final CommonPreference<String> LAST_HIKING_ROUTES_VALUE =
 			new StringPreference(this, "hiking_routes_last_selected_value", "").makeProfile();

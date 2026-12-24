@@ -504,7 +504,6 @@ public class RenderingRulesStorage {
 
 				String temp = "$class";
 				String path = parentClass.getName();
-				boolean enabled = parentClass.isEnabledByDefault();
 				String innerLegendObject = parentClass.getInnerLegendObject();
 				String innerTitle = parentClass.getInnerTitle();
 				String innerDescription = parentClass.getInnerDescription();
@@ -518,7 +517,7 @@ public class RenderingRulesStorage {
 
 					RenderingClass newClass = new RenderingClass(classTitle, classDescription,
 							classCategory, classLegendObject, "", "",
-							"", "", "", enabled,
+							"", "", "", true,
 							path.toString() + "." + className);
 					renderingClasses.put(newClass.getName(), newClass);
 				}

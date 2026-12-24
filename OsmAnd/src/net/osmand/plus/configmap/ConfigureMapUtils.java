@@ -20,6 +20,7 @@ import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.render.RenderingClass;
 import net.osmand.render.RenderingRuleProperty;
+import net.osmand.render.RenderingRuleStorageProperties;
 import net.osmand.render.RenderingRulesStorage;
 import net.osmand.util.Algorithms;
 
@@ -155,6 +156,20 @@ public class ConfigureMapUtils {
 					.collect(Collectors.toList());
 		}
 		return null;
+	}
+
+	@NonNull
+	public static List<RenderingClass> getVisibleSubclasses(@NonNull OsmandApplication app, @NonNull RenderingClass parentClass) {
+		List<RenderingClass> subclasses = new ArrayList<>();
+		List<RenderingClass> children = getChildrenRenderingClasses(app, parentClass);
+		if (children != null) {
+			for (RenderingClass child : children) {
+				if (!RenderingRuleStorageProperties.UI_CATEGORY_HIDDEN.equals(child.getCategory())) {
+					subclasses.add(child);
+				}
+			}
+		}
+		return subclasses;
 	}
 
 	protected static String getDescription(@NonNull OsmandSettings settings,

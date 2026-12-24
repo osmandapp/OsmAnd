@@ -6,6 +6,7 @@ import static net.osmand.osm.OsmRouteType.HIKING;
 import static net.osmand.osm.OsmRouteType.SKI_ROUTES;
 import static net.osmand.plus.configmap.ConfigureMapUtils.getPropertyForAttr;
 import static net.osmand.plus.configmap.routes.RouteUtils.CYCLE_NODE_NETWORK_ROUTES_ATTR;
+import static net.osmand.plus.configmap.routes.RouteUtils.HIKING_NODE_NETWORK_ROUTES_ATTR;
 import static net.osmand.plus.configmap.routes.RouteUtils.SHOW_MTB_SCALE;
 import static net.osmand.plus.configmap.routes.RouteUtils.SHOW_MTB_SCALE_IMBA_TRAILS;
 import static net.osmand.plus.configmap.routes.RouteUtils.SHOW_MTB_SCALE_UPHILL;
@@ -30,6 +31,8 @@ import static net.osmand.render.RenderingRuleStorageProperties.UI_CATEGORY_HIDDE
 import static net.osmand.render.RenderingRuleStorageProperties.UI_CATEGORY_HIDE;
 
 import android.view.View;
+import android.graphics.drawable.Drawable;
+import android.util.Pair;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -41,6 +44,7 @@ import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.configmap.routes.RenderingClassLegend;
 import net.osmand.plus.configmap.routes.RouteLayersHelper;
 import net.osmand.plus.configmap.routes.RouteUtils;
 import net.osmand.plus.configmap.routes.MapRoutesFragment;
@@ -64,6 +68,7 @@ import net.osmand.plus.widgets.ctxmenu.callback.ItemClickListener;
 import net.osmand.plus.widgets.ctxmenu.callback.OnDataChangeUiAdapter;
 import net.osmand.plus.widgets.ctxmenu.callback.OnRowItemClick;
 import net.osmand.plus.widgets.ctxmenu.data.ContextMenuItem;
+import net.osmand.render.RenderingClass;
 import net.osmand.render.RenderingRuleProperty;
 import net.osmand.util.Algorithms;
 import net.osmand.util.SunriseSunset;
@@ -534,6 +539,7 @@ public class ConfigureMapMenu {
 				|| CURRENT_TRACK_COLOR_ATTR.equals(attrName)
 				|| CURRENT_TRACK_WIDTH_ATTR.equals(attrName)
 				|| CYCLE_NODE_NETWORK_ROUTES_ATTR.equals(attrName)
+				|| HIKING_NODE_NETWORK_ROUTES_ATTR.equals(attrName)
 				|| SHOW_MTB_SCALE_IMBA_TRAILS.equals(attrName)
 				|| SHOW_MTB_SCALE.equals(attrName)
 				|| SHOW_MTB_SCALE_UPHILL.equals(attrName)
@@ -627,9 +633,13 @@ public class ConfigureMapMenu {
 				.setColor(pref.get() ? settings.getApplicationMode().getProfileColor(nightMode) : null)
 				.setDescription(app.getString(pref.get() ? R.string.shared_string_enabled : R.string.shared_string_disabled))
 				.setIcon(icon)
+				.setSecondaryDrawable(createRouteLegend(app, attrName, pref.get(), nightMode))
 				.setListener((uiAdapter, view, item, isChecked) -> {
 					if (property != null) {
 						pref.set(isChecked);
+						if (isChecked) {
+							enableRenderingClass(app, attrName);
+						}
 						activity.refreshMapComplete();
 						activity.updateLayers();
 					} else {
@@ -639,6 +649,7 @@ public class ConfigureMapMenu {
 						callback.onResult(isChecked);
 					}
 					item.setSelected(pref.get());
+					item.setSecondaryDrawable(createRouteLegend(app, attrName, pref.get(), nightMode));
 					item.setColor(activity, isChecked ? R.color.osmand_orange : INVALID_ID);
 					item.setDescription(app.getString(isChecked ? R.string.shared_string_enabled : R.string.shared_string_disabled));
 					if (uiAdapter != null) {
@@ -646,5 +657,21 @@ public class ConfigureMapMenu {
 					}
 					return false;
 				});
+	}
+
+	private static void enableRenderingClass(@NonNull OsmandApplication app, @NonNull String attrName) {
+		Pair<RenderingClass, List<RenderingClass>> pair = ConfigureMapUtils.getRenderingClassWithChildren(app, attrName);
+		if (pair != null) {
+			app.getSettings().getBooleanRenderClassProperty(pair.first).set(true);
+		}
+	}
+
+	@Nullable
+	private static Drawable createRouteLegend(@NonNull OsmandApplication app, @NonNull String attrName,
+			boolean enabled, boolean nightMode) {
+		Pair<RenderingClass, List<RenderingClass>> pair = enabled
+				? ConfigureMapUtils.getRenderingClassWithChildren(app, attrName) : null;
+		boolean hasLegend = pair != null && !Algorithms.isEmpty(pair.first.getLegendObject());
+		return hasLegend ? new RenderingClassLegend(app, nightMode).createIcon(pair.first) : null;
 	}
 }

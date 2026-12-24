@@ -24,6 +24,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 
+import androidx.annotation.NonNull;
+
 import net.osmand.NativeLibrary;
 import net.osmand.NativeLibrary.NativeSearchResult;
 import net.osmand.PlatformUtil;
@@ -961,35 +963,7 @@ public class OsmandRenderer {
 				}
 				drawPolylineShadow(canvas, rc, path, shadowColor, shadowRadius);
 			} else {
-				boolean update = false;
-				if (updatePaint(render, paint, -3, false, rc)) {
-					update = true;
-					canvas.drawPath(path, paint);
-				}
-				if (updatePaint(render, paint, -2, false, rc)) {
-					update = true;
-					canvas.drawPath(path, paint);
-				}
-				if (updatePaint(render, paint, -1, false, rc)) {
-					update = true;
-					canvas.drawPath(path, paint);
-				}
-				if(update) {
-					updatePaint(render, paint, 0, false, rc);
-				}
-				canvas.drawPath(path, paint);
-				if (updatePaint(render, paint, 1, false, rc)) {
-					canvas.drawPath(path, paint);
-				}
-				if (updatePaint(render, paint, 2, false, rc)) {
-					canvas.drawPath(path, paint);
-				}
-				if (updatePaint(render, paint, 3, false, rc)) {
-					canvas.drawPath(path, paint);
-				}
-				if (updatePaint(render, paint, 4, false, rc)) {
-					canvas.drawPath(path, paint);
-				}
+				drawLineLayers(canvas, path, render, rc);
 			}
 			
 			if(oneway != 0 && !drawOnlyShadow){
@@ -1005,6 +979,33 @@ public class OsmandRenderer {
 	}
 
 		
+	public void drawLineLayers(@NonNull Canvas canvas, @NonNull Path path,
+			@NonNull RenderingRuleSearchRequest render, @NonNull RenderingContext rc) {
+		if (updatePaint(render, paint, -3, false, rc)) {
+			canvas.drawPath(path, paint);
+		}
+		if (updatePaint(render, paint, -2, false, rc)) {
+			canvas.drawPath(path, paint);
+		}
+		if (updatePaint(render, paint, -1, false, rc)) {
+			canvas.drawPath(path, paint);
+		}
+		updatePaint(render, paint, 0, false, rc);
+		canvas.drawPath(path, paint);
+		if (updatePaint(render, paint, 1, false, rc)) {
+			canvas.drawPath(path, paint);
+		}
+		if (updatePaint(render, paint, 2, false, rc)) {
+			canvas.drawPath(path, paint);
+		}
+		if (updatePaint(render, paint, 3, false, rc)) {
+			canvas.drawPath(path, paint);
+		}
+		if (updatePaint(render, paint, 4, false, rc)) {
+			canvas.drawPath(path, paint);
+		}
+	}
+
 	private static Paint oneWayPaint(){
 		Paint oneWay = new Paint();
 		oneWay.setStyle(Style.STROKE);

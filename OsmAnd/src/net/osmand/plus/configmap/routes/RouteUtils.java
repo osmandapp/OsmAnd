@@ -29,6 +29,7 @@ import java.util.Set;
 public class RouteUtils {
 
 	public static final String CYCLE_NODE_NETWORK_ROUTES_ATTR = "showCycleNodeNetworkRoutes";
+	public static final String HIKING_NODE_NETWORK_ROUTES_ATTR = "showHikingNodeNetworkRoutes";
 	public static final String SHOW_MTB_SCALE_IMBA_TRAILS = "showMtbScaleIMBATrails";
 	public static final String SHOW_MTB_SCALE = "showMtbScale";
 	public static final String SHOW_MTB_SCALE_UPHILL = "showMtbScaleUphill";
@@ -68,6 +69,7 @@ public class RouteUtils {
 			String attrName = property.getAttrName();
 			if (Algorithms.stringsEqual(property.getCategory(), UI_CATEGORY_ROUTES)
 					&& !Algorithms.stringsEqual(attrName, CYCLE_NODE_NETWORK_ROUTES_ATTR)
+					&& !Algorithms.stringsEqual(attrName, HIKING_NODE_NETWORK_ROUTES_ATTR)
 					&& !Algorithms.stringsEqual(attrName, SHOW_MTB_SCALE)
 					&& !Algorithms.stringsEqual(attrName, SHOW_MTB_SCALE_UPHILL)
 					&& !Algorithms.stringsEqual(attrName, SHOW_MTB_SCALE_IMBA_TRAILS)) {
