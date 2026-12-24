@@ -694,8 +694,8 @@
     <string name="back_to_editing">Kembali menyunting</string>
     <string name="shared_string_add_profile">Tambahkan profil</string>
     <string name="unsupported_type_error">Jenis tidak didukung</string>
-    <string name="height_limit_description">Sediakan tinggi kendaraan Anda, beberapa pembatasan rute mungkin berlaku untuk kendaraan yang tinggi.</string>
-    <string name="weight_limit_description">Sediakan berat kendaraan Anda, beberapa pembatasan rute mungkin berlaku untuk kendaraan berat.</string>
+    <string name="height_limit_description">Masukkan tinggi kendaraan Anda. Pembatasan rute tertentu mungkin berlaku untuk kendaraan tinggi.</string>
+    <string name="weight_limit_description">Masukkan berat kendaraan Anda. Pembatasan rute tertentu mungkin berlaku untuk kendaraan berat.</string>
     <string name="shared_string_always">Selalu</string>
     <string name="screen_control">Kendali layar</string>
     <string name="turn_screen_on_navigation_instructions_descr">Setiap instruksi navigasi akan menyalakan layar.</string>
@@ -719,7 +719,7 @@
     <string name="app_mode_enduro_motorcycle">Sepeda motor enduro</string>
     <string name="app_mode_motor_scooter">Skuter motor</string>
     <string name="app_mode_wheelchair">Kursi Roda</string>
-    <string name="app_mode_wheelchair_forward">Kursi roda maju</string>
+    <string name="app_mode_wheelchair_forward">Kursi Roda (penggerak roda depan)</string>
     <string name="app_mode_go_cart">Go-kar</string>
     <string name="plan_a_route">Rencanakan rute</string>
     <string name="plan_route_create_new_route">Buat rute baru</string>
@@ -1367,7 +1367,7 @@
     <string name="days_5">Hari</string>
     <string name="days_2_4">Hari</string>
     <string name="day">Hari</string>
-    <string name="vehicle_parameters">Parameter kendaraan</string>
+    <string name="vehicle_parameters">Spesifikasi Kendaraan</string>
     <string name="vehicle_parameters_descr">Berat, tinggi, panjang, kecepatan</string>
     <string name="shared_string_other">Lainnya</string>
     <string name="map_during_navigation">Peta selama navigasi</string>
@@ -1698,7 +1698,7 @@
     <string name="add_as_last_destination_point">Sisipkan sebagai tujuan perantara terakhir</string>
     <string name="osmand_parking_time_limit">Parkir dengan batas waktu</string>
     <string name="osmand_parking_position_description_add">Akan mengambil kendaraan pada:</string>
-    <string name="accessibility_default">Berdasarkan pengaturan sistem Android</string>
+    <string name="accessibility_default">Mengikuti setelan sistem Android</string>
     <string name="follow">Mulai pemanduan</string>
     <string name="mark_final_location_first">Mohon tetapkan tujuan terlebih dahulu</string>
     <string name="empty_route_calculated">Rute yang dikalkulasikan kosong.</string>
@@ -1904,7 +1904,7 @@
     <string name="route_tsll">Belok sedikit ke kiri menuju</string>
     <string name="search_nearby">Cari di sekitar</string>
     <string name="route_tl">Belok kiri ke</string>
-    <string name="width_limit_description">Berikan lebar kendaraan Anda beberapa batasan rute mungkin berlaku untuk kendaraan lebar.</string>
+    <string name="width_limit_description">Masukkan lebar kendaraan Anda. Pembatasan rute tertentu mungkin berlaku untuk kendaraan lebar.</string>
     <string name="layer_osm_bugs">Catatan OSM (daring)</string>
     <string name="map_screen_orientation">Orientasi layar</string>
     <string name="display_groups_visibility_dialog_description">Anda dapat mengatur visibilitas grup pada peta. Jika trek tersembunyi, semua grup juga akan tersembunyi.</string>
@@ -2545,7 +2545,7 @@
     <string name="speed_cameras_alert">Peringatan kamera pengukur kecepatan di beberapa negara dilarang oleh undang-undang.</string>
     <string name="mercator_projection">Proyeksi Mercator</string>
     <string name="speed_cameras_restart_descr">Mulai ulang aplikasi untuk menghapus semua data kamera kecepatan.</string>
-    <string name="shared_string_bearing">Bantalan</string>
+    <string name="shared_string_bearing">Azimut</string>
     <string name="routing_attr_length_name">Panjang</string>
     <string name="vessel_height_limit_description">Atur ketinggian kapal untuk menghindari jembatan rendah. Perlu diingat, jika jembatan itu dapat dipindah, kita akan menggunakan ketinggiannya dalam keadaan terbuka.</string>
     <string name="release_4_2">• Desain baru widget: Tampilan &amp; Nuansa baru, kelompokkan berdasarkan Laman, ubah urutan, dan gabungkan sesuai keinginan.
@@ -2754,7 +2754,7 @@
     <string name="gpx_parse_error">Masalah ditemukan dengan sebuah berkas GPX.
 \n
 \nAnda dapat menghubungi dukungan OsmAnd untuk menyelidiki.</string>
-    <string name="lenght_limit_description">Sediakan panjang kendaraan Anda, beberapa pembatasan rute mungkin diterapkan untuk kendaraan panjang.</string>
+    <string name="lenght_limit_description">Masukkan panjang kendaraan Anda. Pembatasan rute tertentu mungkin berlaku untuk kendaraan yang panjang.</string>
     <string name="select_wikipedia_article_langs">Pilih bahasa untuk artikel Wikipedia pada peta. Beralih ke bahasa apa pun yang tersedia saat membaca artikel.</string>
     <string name="shared_string_language">Bahasa</string>
     <string name="lang_tt">Tatar</string>
@@ -2996,7 +2996,7 @@
     <string name="routeInfo_piste_difficulty_name">Kesulitan piste</string>
     <string name="download_detailed_map">Unduh peta %s terperinci untuk melihat area ini.</string>
     <string name="navigate_point_format_swiss_grid">Kisi Swiss (CH1903)</string>
-    <string name="route_parameters_info">Pengaturan untuk perutean di profil \"%1$s\" yang dipilih.</string>
+    <string name="route_parameters_info">Pengaturan perutean untuk profil \"%1$s\".</string>
     <string name="screen_alerts_descr">Peringatan yang ditampilkan di kiri bawah selama navigasi.</string>
     <string name="reset_to_default">Atur ulang ke default</string>
     <string name="voice_announces_descr">Instruksi dan pengumuman navigasi</string>
@@ -3263,7 +3263,7 @@
     <string name="download_using_mobile_internet">Tidak terhubung ke Wi-Fi. Gunakan koneksi ke Internet saat ini untuk mengunduh\?</string>
     <string name="wait_current_task_finished">Harap tunggu sampai tugas saat ini selesai</string>
     <string name="save_global_track_interval">Interval pencatatan umum</string>
-    <string name="auto_follow_location_enabled">Tampilan peta tengah otomatis sedang digunakan.</string>
+    <string name="auto_follow_location_enabled">Pemusatan peta otomatis sedang aktif.</string>
     <string name="animate_routing_route_not_calculated">Harap hitung rute terlebih dahulu</string>
     <string name="rendering_attr_showMtbScaleIMBATrails_name">Tampilkan jalur MTB IMBA</string>
     <string name="auto_25_chars_route_tu_kr">Putar balik dan tetap kanan</string>
@@ -3465,18 +3465,18 @@
     <string name="live_monitoring_interval">Interval pelacakan daring</string>
     <string name="init_native_library">Memulai pustaka natif…</string>
     <string name="choose_auto_follow_route">Tengahkan tampilan peta secara otomatis</string>
-    <string name="auto_follow_route_navigation">Tengahkan navigasi saja</string>
+    <string name="auto_follow_route_navigation">Tengahkan peta otomatis hanya saat navigasi</string>
     <string name="keep_informing">Ulangi petunjuk navigasi</string>
     <string name="rendering_attr_hideWoodScrubs_name">Kayu dan semak</string>
     <string name="routing_attr_avoid_unpaved_name">Tidak ada jalan yang diaspal</string>
     <string name="backToMenu">Kembali ke menu</string>
-    <string name="direction_style_clockwise">Arah jarum jam (12 sektor)</string>
+    <string name="direction_style_clockwise">Searah jarum jam (12 sektor)</string>
     <string name="av_video_format">Format keluaran video</string>
     <string name="gpx_option_reverse_route">Balik arah trek</string>
     <string name="edit_tilesource_elliptic_tile">Proyeksi Elliptic Mercator</string>
     <string name="back_to_location">Kembali ke posisi</string>
     <string name="show_current_gpx_title">Tampilkan trek saat ini</string>
-    <string name="profile_settings">Pengaturan Spesifik Profil</string>
+    <string name="profile_settings">Pengaturan khusus profil</string>
     <string name="pref_overlay">Lapisan / lapisan bawah</string>
     <string name="ant_missing_dependency">Ketergantungan Tidak Ditemukan</string>
     <string name="share_route_subject">Rute dibagikan via OsmAnd</string>
@@ -3667,7 +3667,7 @@
     <string name="osmand_parking_position_description">Lokasi kendaraan Anda yang diparkir. %1$s</string>
     <string name="share_route_as_gpx">Bagikan rute sebagai file GPX</string>
     <string name="rendering_attr_noPolygons_description">Jadikan semua fitur lahan areal di peta transparan.</string>
-    <string name="accessibility_mode_descr">Mengaktifkan fitur untuk pengguna yang mengalami gangguan.</string>
+    <string name="accessibility_mode_descr">Mengaktifkan fitur untuk pengguna dengan disabilitas.</string>
     <string name="validate_gpx_upload_name_pwd">Harap tentukan nama pengguna dan kata sandi OSM Anda untuk mengunggah file GPX.</string>
     <string name="live_monitoring_max_interval_to_send_desrc">Tentukan buffer waktu untuk menyimpan lokasi yang akan dikirim tanpa koneksi</string>
     <string name="enable_plugin_monitoring_services">Aktifkan plugin \"Trip recording\" untuk menggunakan layanan pencatatan posisi (pencatatan GPX, pelacakan daring)</string>
