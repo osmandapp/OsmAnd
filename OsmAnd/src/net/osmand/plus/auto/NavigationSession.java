@@ -3,8 +3,6 @@ package net.osmand.plus.auto;
 import static androidx.car.app.CarContext.ACTION_NAVIGATE;
 import static net.osmand.plus.AppInitEvents.ROUTING_CONFIG_INITIALIZED;
 import static net.osmand.plus.NavigationService.DEEP_LINK_ACTION_OPEN_ROOT_SCREEN;
-import static net.osmand.plus.OsmAndLocationProvider.NOT_SWITCH_TO_NETWORK_WHEN_GPS_LOST_MS;
-import static net.osmand.plus.OsmAndLocationProvider.isRunningOnEmulator;
 
 import android.Manifest;
 import android.content.ComponentName;
@@ -54,8 +52,6 @@ import net.osmand.plus.R;
 import net.osmand.plus.auto.screens.*;
 import net.osmand.plus.auto.screens.RequestPermissionScreen.LocationPermissionCheckCallback;
 import net.osmand.plus.helpers.GeoActionHelper;
-import net.osmand.plus.helpers.LocationCallback;
-import net.osmand.plus.helpers.LocationServiceHelper;
 import net.osmand.plus.helpers.RestoreNavigationHelper;
 import net.osmand.plus.routing.RouteCalculationProgressListener;
 import net.osmand.plus.search.QuickSearchHelper.SearchHistoryAPI;
@@ -68,7 +64,6 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.HistorySource;
-import net.osmand.plus.settings.enums.LocationSource;
 import net.osmand.plus.simulation.OsmAndLocationSimulation;
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.utils.AndroidUtils;
@@ -136,11 +131,6 @@ public class NavigationSession extends Session implements NavigationListener, Os
 	private OsmandMapTileView mapView;
 	private ApplicationMode originalAppMode;
 
-	private OsmAndLocationProvider locationProvider;
-	private LocationServiceHelper locationServiceHelper;
-	private StateChangedListener<LocationSource> locationSourceListener;
-	private long lastTimeGPSLocationFixed;
-
 	private CarContext carContext;
 	private NavigationManager navigationManager;
 	private boolean carNavigationShouldBeActive; // it could set true before init navigationManager
@@ -205,7 +195,7 @@ public class NavigationSession extends Session implements NavigationListener, Os
 	}
 
 	private final LocationPermissionCheckCallback locationPermissionGrantedCallback = () -> {
-		requestLocationUpdates();
+		getApp().getCarLocationUpdates().restart();
 		updateSuggestions();
 		processPendingSuggestionIntent();
 	};
@@ -237,8 +227,6 @@ public class NavigationSession extends Session implements NavigationListener, Os
 		OsmandApplication app = getApp();
 		settings = app.getSettings();
 		routingHelper = app.getRoutingHelper();
-		locationProvider = app.getLocationProvider();
-		locationServiceHelper = app.createLocationServiceHelper();
 		suggestionsHelper = new CarSuggestionsHelper(app);
 		app.getSearchHistoryHelper().addListener(historyListener);
 		settings.NAVIGATION_HISTORY.addListener(navigationHistoryListener);
@@ -247,8 +235,6 @@ public class NavigationSession extends Session implements NavigationListener, Os
 		app.setCarNavigationSession(this);
 		app.getLocationProvider().addLocationListener(this);
 		setCarContext(getCarContext());
-		requestLocationUpdates();
-		addLocationSourceListener();
 	}
 
 	@Override
@@ -271,7 +257,7 @@ public class NavigationSession extends Session implements NavigationListener, Os
 
 		app.onCarNavigationSessionStart(this);
 		// A location that arrived before the session started must not be lost:
-		// OsmAndLocationProvider.setLocationFromService() stores one only while the session has started
+		// OsmAndLocationProvider.setLocationFromService() stores one only while a car screen shows the map
 		app.getLocationProvider().ensureLatestLocation();
 		app.getOsmandMap().getMapView().setupRenderingView();
 
@@ -327,8 +313,6 @@ public class NavigationSession extends Session implements NavigationListener, Os
 	public void onDestroy(@NonNull LifecycleOwner owner) {
 		logDiag("onDestroy session=" + System.identityHashCode(this));
 		OsmandApplication app = getApp();
-		removeLocationUpdates();
-		removeLocationSourceListener();
 		app.getSearchHistoryHelper().removeListener(historyListener);
 		settings.NAVIGATION_HISTORY.removeListener(navigationHistoryListener);
 		routingHelper.removeListener(suggestionsRouteListener);
@@ -681,7 +665,7 @@ public class NavigationSession extends Session implements NavigationListener, Os
 		if (navigationScreen != null) {
 			ScreenManager screenManager = getScreenManager();
 			Screen top = screenManager.getTop();
-			if (top instanceof NavigationScreen) {
+			if (top instanceof NavigationScreen || isPlaceMenuOverNavigation(top)) {
 				return;
 			}
 		}
@@ -690,6 +674,7 @@ public class NavigationSession extends Session implements NavigationListener, Os
 			navigationCarSurface.setCallback(navigationScreen);
 		}
 		closeRoutePreviews();
+		closePlaceMenus();
 		getScreenManager().push(navigationScreen);
 		// navigation already started
 		if (routingHelper.isFollowingMode() && routingHelper.isRouteCalculated() && !carNavigationShouldBeActive) {
@@ -709,6 +694,25 @@ public class NavigationSession extends Session implements NavigationListener, Os
 				if (screen instanceof RoutePreviewScreen) {
 					screen.finish();
 				}
+			}
+		}
+	}
+
+	/**
+	 * A recalculation must not take an open place menu away from the driver: navigation is already under it.
+	 */
+	private boolean isPlaceMenuOverNavigation(@NonNull Screen top) {
+		boolean placeMenu = top instanceof BaseMapObjectScreen || top instanceof ConfirmScreen;
+		return placeMenu && getScreenManager().getScreenStack().contains(navigationScreen);
+	}
+
+	/**
+	 * A place menu left under navigation would come back after Stop.
+	 */
+	private void closePlaceMenus() {
+		for (Screen screen : new ArrayList<>(getScreenManager().getScreenStack())) {
+			if (screen instanceof BaseMapObjectScreen) {
+				screen.finish();
 			}
 		}
 	}
@@ -853,74 +857,6 @@ public class NavigationSession extends Session implements NavigationListener, Os
 			screenManager.popToRoot();
 			screenManager.pushForResult(new RoutePreviewScreen(context, settingsAction, result, false), this::onRoutePreviewResult);
 		}
-	}
-
-	private void addLocationSourceListener() {
-		OsmandApplication app = getApp();
-		locationSourceListener = change -> {
-			removeLocationUpdates();
-			locationServiceHelper = app.createLocationServiceHelper();
-			requestLocationUpdates();
-		};
-		settings.LOCATION_SOURCE.addListener(locationSourceListener);
-	}
-
-	private void removeLocationSourceListener() {
-		settings.LOCATION_SOURCE.removeListener(locationSourceListener);
-	}
-
-	private void requestLocationUpdates() {
-		try {
-			locationServiceHelper.requestLocationUpdates(new LocationCallback() {
-				@Override
-				public void onLocationResult(@NonNull List<Location> locations) {
-					if (!locations.isEmpty()) {
-						Location location = locations.get(locations.size() - 1);
-						lastTimeGPSLocationFixed = System.currentTimeMillis();
-						if (!settings.MAP_ACTIVITY_ENABLED) {
-							locationProvider.setLocationFromService(location);
-						}
-					}
-				}
-			});
-			// try to always ask for network provide : it is faster way to find location
-			if (locationServiceHelper.isNetworkLocationUpdatesSupported()) {
-				locationServiceHelper.requestNetworkLocationUpdates(new LocationCallback() {
-					@Override
-					public void onLocationResult(@NonNull List<net.osmand.Location> locations) {
-						if (!settings.MAP_ACTIVITY_ENABLED && !locations.isEmpty() && !useOnlyGPS()) {
-							locationProvider.setLocationFromService(locations.get(locations.size() - 1));
-						}
-					}
-				});
-			}
-		} catch (SecurityException e) {
-			getApp().showToastMessage(R.string.no_location_permission);
-		} catch (IllegalArgumentException e) {
-			getApp().showToastMessage(R.string.gps_not_available);
-		}
-	}
-
-	private void removeLocationUpdates() {
-		if (locationServiceHelper != null) {
-			try {
-				locationServiceHelper.removeLocationUpdates();
-			} catch (SecurityException e) {
-				// Location service permission not granted
-			} finally {
-				lastTimeGPSLocationFixed = 0;
-			}
-		}
-	}
-
-	private boolean useOnlyGPS() {
-		if (routingHelper.isFollowingMode()) {
-			return true;
-		}
-		if (lastTimeGPSLocationFixed > 0 && (System.currentTimeMillis() - lastTimeGPSLocationFixed) < NOT_SWITCH_TO_NETWORK_WHEN_GPS_LOST_MS) {
-			return true;
-		}
-		return isRunningOnEmulator();
 	}
 
 	/**

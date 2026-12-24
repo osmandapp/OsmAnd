@@ -111,6 +111,7 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 	public void onPrepareBufferImage(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
 		super.onPrepareBufferImage(canvas, tileBox, settings);
 		requestMediaPoints(tileBox);
+		mediaPoints.refreshIfModified();
 
 		OsmandApplication app = getApplication();
 		MapRendererView mapRenderer = getMapRenderer();

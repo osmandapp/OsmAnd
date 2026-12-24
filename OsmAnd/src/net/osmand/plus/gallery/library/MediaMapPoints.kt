@@ -24,10 +24,13 @@ class MediaMapPoints(private val app: OsmandApplication) {
 	var isStarted = false
 		private set
 	private val listener: (List<MediaLibraryEntry>) -> Unit = ::update
+	@Volatile
+	private var trackPointsModifiedTime = 0L
 
 	fun start() {
 		if (!isStarted) {
 			isStarted = true
+			trackPointsModifiedTime = getShownTrackPointsModifiedTime()
 			app.galleryHelper.mediaLibraryRepository.subscribe(listener)
 		}
 	}
@@ -39,6 +42,20 @@ class MediaMapPoints(private val app: OsmandApplication) {
 			replacePoints(emptyList())
 		}
 	}
+
+	fun refreshIfModified() {
+		if (!isStarted) {
+			return
+		}
+		val modifiedTime = getShownTrackPointsModifiedTime()
+		if (modifiedTime > trackPointsModifiedTime) {
+			trackPointsModifiedTime = modifiedTime
+			app.galleryHelper.mediaLibraryRepository.refresh()
+		}
+	}
+
+	private fun getShownTrackPointsModifiedTime(): Long =
+		app.selectedGpxHelper.selectedGPXFiles.maxOfOrNull { it.gpxFile.pointsModifiedTime } ?: 0L
 
 	fun getOrderedIds(): List<String> = points.map { it.entry.id }
 

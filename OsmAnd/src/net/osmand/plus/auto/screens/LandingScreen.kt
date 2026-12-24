@@ -1,5 +1,7 @@
 package net.osmand.plus.auto.screens
 
+import android.graphics.Canvas
+import android.graphics.Rect
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.car.app.CarContext
@@ -18,10 +20,11 @@ import net.osmand.Location
 import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.R
 import net.osmand.plus.auto.NavigationSession
+import net.osmand.plus.auto.SurfaceRenderer.SurfaceRendererCallback
 
 class LandingScreen(
     carContext: CarContext,
-    private val settingsAction: Action) : BaseAndroidAutoScreen(carContext), OsmAndLocationListener {
+    private val settingsAction: Action) : BaseAndroidAutoScreen(carContext), OsmAndLocationListener, SurfaceRendererCallback {
     @DrawableRes
     private var compassResId = R.drawable.ic_compass_niu
 
@@ -36,10 +39,12 @@ class LandingScreen(
                 movingSinceTime = 0
                 autoFreeRideStarted = false
                 app.locationProvider.addLocationListener(this@LandingScreen)
+                app.carNavigationSession?.navigationCarSurface?.setCallback(this@LandingScreen)
             }
 
             override fun onPause(owner: LifecycleOwner) {
                 app.locationProvider.removeLocationListener(this@LandingScreen)
+                app.carNavigationSession?.navigationCarSurface?.removeCallback(this@LandingScreen)
                 movingSinceTime = 0
             }
         })
@@ -62,6 +67,16 @@ class LandingScreen(
             movingSinceTime = 0
             app.runInUIThread { startFreeRide() }
         }
+    }
+
+    override fun onFrameRendered(canvas: Canvas, visibleArea: Rect, stableArea: Rect) {
+    }
+
+    override fun onElevationChanging(angle: Float) {
+    }
+
+    override fun onMapClick(x: Float, y: Float) {
+        openMapObjects(x, y)
     }
 
     private fun startFreeRide() {
