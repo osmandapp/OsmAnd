@@ -1814,13 +1814,13 @@
     <string name="activity_type_winter_name">冬季</string>
     <string name="activity_type_water_name">水上</string>
     <string name="toast_select_edits_for_upload">選擇要上傳的檔案</string>
-    <string name="select_segments_description">%1$s 包含了多於一段，您必須指定導航的部份。</string>
+    <string name="select_segments_description">%1$s 多於一個路段，您必須指定導航的路段。</string>
     <string name="select_segments">選擇線段</string>
     <string name="copy_to_map_favorites">複製到收藏</string>
     <string name="delete_waypoints">刪除航點</string>
     <string name="context_menu_edit_descr">編輯描述</string>
     <string name="context_menu_read_full">讀取全部</string>
-    <string name="delete_online_routing_engine">移除此線上路線引擎？</string>
+    <string name="delete_online_routing_engine">移除此線上路線規劃引擎？</string>
     <string name="message_name_is_already_exists">名稱已存在</string>
     <string name="message_server_error">伺服器錯誤：%1$s</string>
     <string name="routing_engine_vehicle_type_mtb">登山車</string>
@@ -2429,7 +2429,7 @@
     <string name="list_of_installed_plugins">已安裝的外掛程式</string>
     <string name="configure_navigation">設定導航</string>
     <string name="general_settings_profile_descr">應用程式佈景主題、單位、地區設定</string>
-    <string name="screen_alerts_descr">導航時，警示會顯示在螢幕左下角。</string>
+    <string name="screen_alerts_descr">導航時，在螢幕左下角顯示警示。</string>
     <string name="reset_to_default">還原預設值</string>
     <string name="osmand_settings_descr">適用於整個應用程式</string>
     <string name="osmand_settings">OsmAnd 設定</string>
@@ -2439,13 +2439,13 @@
     <string name="map_during_navigation">導航時的地圖</string>
     <string name="shared_string_other">其他</string>
     <string name="vehicle_parameters_descr">重量、高度、長度、速度</string>
-    <string name="vehicle_parameters">車身參數</string>
+    <string name="vehicle_parameters">車身規格</string>
     <string name="voice_announces_info">僅在導航時播放語音通知。</string>
     <string name="voice_announces_descr">導航指示與通知</string>
     <string name="voice_announces">語音提示</string>
     <string name="screen_alerts">畫面警告</string>
     <string name="route_parameters_descr">設置引導路線參數</string>
-    <string name="route_parameters">路徑參數</string>
+    <string name="route_parameters">引導路線參數</string>
     <string name="day">天</string>
     <string name="days_2_4">天</string>
     <string name="days_5">天</string>
@@ -3932,7 +3932,7 @@
     <string name="poi_filter_car_aid">汽車維修</string>
     <string name="poi_filter_food_shop">糧食雜貨店</string>
     <string name="poi_filter_for_tourists">旅遊景點</string>
-    <string name="poi_filter_fuel">加油站</string>
+    <string name="poi_filter_fuel">燃料</string>
     <string name="avoid_motorway">避開高速公路</string>
     <string name="auto_zoom_map_descr">根據您的速度，自動調整縮放範圍（當地圖與目前位置同步時）。</string>
     <string name="auto_zoom_map">自動調整地圖</string>
@@ -4677,4 +4677,5 @@
     <string name="backup_deleting_all_data">正在刪除所有資料……</string>
     <string name="file_name_containes_illegal_char">檔案名稱不可包含：%1$s</string>
     <string name="bicycle_width_limit_description">提供您的單車車身寬度，以避免狹窄的單車徑。</string>
+    <string name="navigate_point_format_maidenhead">Maidenhead 網格定位</string>
 </resources>

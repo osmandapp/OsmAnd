@@ -1970,7 +1970,7 @@
     <string name="poi_buoy_safe_water">Pelampung air aman</string>
     <string name="poi_seamark_light_vessel">Lampu kapal, tanda laut</string>
     <string name="poi_radar_transponder">Pemancar-penanggap radar, tanda laut</string>
-    <string name="poi_radio_station">Stasiun radio, tanda laut</string>
+    <string name="poi_radio_station">Stasiun radio pantai, tanda laut</string>
     <string name="poi_signal_station_warning">Stasiun sinyal, peringatan</string>
     <string name="poi_seamark_clearance_height_closed">Tinggi bebas (tertutup)</string>
     <string name="poi_wiki_lang_ml">Wiki bahasa Malayalam</string>

@@ -5245,4 +5245,12 @@
     <string name="poi_zone">Зона</string>
     <string name="poi_check_date">Пријемни датум</string>
     <string name="poi_whatsapp">Воцап</string>
+    <string name="poi_historic_railway_car">Историјски железнички вагон</string>
+    <string name="poi_historic_vehicle">Историјско возило</string>
+    <string name="poi_historic_anchor">Историјско сидро</string>
+    <string name="poi_historic_church">Историјска црква</string>
+    <string name="poi_historic_temple">Историјски храм</string>
+    <string name="poi_historic_mosque">Историјска џамија</string>
+    <string name="poi_historic_missile">Историјски пројектил</string>
+    <string name="poi_historic_flood_mark">Историјско обележје поплаве</string>
 </resources>
