@@ -135,6 +135,7 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 		} else {
 			holder.speed.setText("");
 		}
+		holder.itemView.setBackgroundColor(ColorUtilities.getActivityBgColor(mapActivity, nightMode));
 		if (cutStartPosition != -1) {
 			boolean selected = cutFromPosition != -1;
 			if (selected && pos >= cutFromPosition && pos <= cutToPosition) {
@@ -142,12 +143,9 @@ public class MeasurementToolAdapter extends RecyclerView.Adapter<MeasurementTool
 				holder.itemView.setBackgroundColor(ColorUtils.setAlphaComponent(cutColor, 0x33));
 			} else if (pos == cutStartPosition || selected && (pos == cutFromPosition - 1 || pos == cutToPosition + 1)) {
 				holder.itemView.setBackground(getCutBoundaryBackground());
-			} else {
-				holder.itemView.setBackground(null);
 			}
 			holder.deleteBtn.setVisibility(View.INVISIBLE);
 		} else {
-			holder.itemView.setBackground(null);
 			holder.deleteBtn.setVisibility(View.VISIBLE);
 			holder.deleteBtn.setImageDrawable(iconsCache.getIcon(R.drawable.ic_action_remove_dark,
 					ColorUtilities.getDefaultIconColorId(nightMode)));
