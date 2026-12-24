@@ -104,6 +104,57 @@ class ImportGpxJvmTest {
 		assertEquals("Group A/Subgroup B", point.category)
 	}
 
+	@Test
+	fun testMultiGeometryKeepsAllLinesOfPlacemark() {
+		val gpxFile = importKml(
+			"<Placemark><name>Trail</name><MultiGeometry>" +
+					"<LineString><coordinates>10.0,50.0 10.1,50.0 10.2,50.0</coordinates></LineString>" +
+					"<LineString><coordinates>10.3,50.0 10.4,50.0</coordinates></LineString>" +
+					"</MultiGeometry></Placemark>"
+		)
+
+		assertNull(gpxFile.error)
+		assertTrue(gpxFile.isPointsEmpty())
+		val track = gpxFile.tracks.single { !it.generalTrack }
+		assertEquals("Trail", track.name)
+		assertEquals(
+			listOf(listOf(10.0, 10.1, 10.2), listOf(10.3, 10.4)),
+			track.segments.map { segment -> segment.points.map { it.lon } }
+		)
+	}
+
+	@Test
+	fun testMultiGeometryKeepsLineAndPointsOfPlacemark() {
+		val gpxFile = importKml(
+			"<Placemark><name>Route</name><MultiGeometry>" +
+					"<Point><coordinates>10.0,50.0</coordinates></Point>" +
+					"<LineString><coordinates>10.0,50.0 10.1,50.0</coordinates></LineString>" +
+					"<Point><coordinates>10.1,50.0</coordinates></Point>" +
+					"</MultiGeometry></Placemark>"
+		)
+
+		assertNull(gpxFile.error)
+		assertEquals(listOf(10.0, 10.1), singleTrackPoints(gpxFile, "Route").map { it.lon })
+		assertEquals(listOf("Route" to 10.0, "Route" to 10.1), gpxFile.getPointsList().map { it.name to it.lon })
+	}
+
+	@Test
+	fun testPolygonWithHoleKeepsOuterBoundary() {
+		val gpxFile = importKml(
+			"<Placemark><name>Park</name><Polygon>" +
+					"<outerBoundaryIs><LinearRing><coordinates>0,0 9,0 9,9 0,0</coordinates></LinearRing></outerBoundaryIs>" +
+					"<innerBoundaryIs><LinearRing><coordinates>4,1 5,1 5,2 4,1</coordinates></LinearRing></innerBoundaryIs>" +
+					"</Polygon></Placemark>"
+		)
+
+		assertNull(gpxFile.error)
+		val track = gpxFile.tracks.single { !it.generalTrack }
+		assertEquals(
+			listOf(listOf(0.0, 9.0, 9.0, 0.0), listOf(4.0, 5.0, 5.0, 4.0)),
+			track.segments.map { segment -> segment.points.map { it.lon } }
+		)
+	}
+
 	private fun importKml(body: String): GpxFile =
 		ImportGpx.loadGPXFileFromKml(
 			Buffer().writeUtf8(

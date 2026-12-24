@@ -107,7 +107,7 @@ object ImportGpx {
 		var documentName: String? = null
 		var currentPlacemarkName: String? = null
 		var currentPlacemarkDesc: String? = null
-		var currentCoordinates: String? = null
+		val currentCoordinates = mutableListOf<String>()
 		var isGxTrack = false
 		val gxCoords = mutableListOf<String>()
 		val gxWhens = mutableListOf<String>()
@@ -127,7 +127,7 @@ object ImportGpx {
 					TAG_PLACEMARK -> {
 						currentPlacemarkName = null
 						currentPlacemarkDesc = null
-						currentCoordinates = null
+						currentCoordinates.clear()
 						isFolderName = false
 						isDocumentName = false
 					}
@@ -149,7 +149,7 @@ object ImportGpx {
 						}
 					}
 					TAG_DESC -> currentPlacemarkDesc = parser.nextText()
-					TAG_COORDS -> currentCoordinates = parser.nextText()
+					TAG_COORDS -> currentCoordinates.add(parser.nextText())
 					TAG_GX_COORD -> if (isGxTrack) gxCoords.add(parser.nextText())
 					TAG_WHEN -> if (isGxTrack) gxWhens.add(parser.nextText())
 				}
@@ -160,7 +160,7 @@ object ImportGpx {
 						isFolderName = false
 					}
 					TAG_PLACEMARK -> {
-						if (currentCoordinates != null) {
+						if (currentCoordinates.isNotEmpty()) {
 							writePlacemarkAsGpx(
 								serializer,
 								currentPlacemarkName,
@@ -227,14 +227,14 @@ object ImportGpx {
 		serializer: XmlSerializer,
 		name: String?,
 		desc: String?,
-		coords: String,
+		geometries: List<String>,
 		parentName: String?
 	) {
-		val points = parseCoordinates(coords)
-		if (points.isEmpty()) return
+		val (points, lines) = geometries.map { parseCoordinates(it) }
+			.filter { it.isNotEmpty() }
+			.partition { it.size == 1 }
 
-		if (points.size == 1) {
-			val point = points.first()
+		points.forEach { (point) ->
 			serializer.startTag(null, "wpt")
 				.attribute(null, "lat", point.lat)
 				.attribute(null, "lon", point.lon)
@@ -243,18 +243,21 @@ object ImportGpx {
 			desc?.let { serializer.startTag(null, "desc").text(it).endTag(null, "desc") }
 			parentName?.let { serializer.startTag(null, "type").text(it).endTag(null, "type") }
 			serializer.endTag(null, "wpt")
-		} else {
+		}
+		if (lines.isNotEmpty()) {
 			serializer.startTag(null, "trk")
 			name?.let { serializer.startTag(null, "name").text(it).endTag(null, "name") }
-			serializer.startTag(null, "trkseg")
-			points.forEach { pt ->
-				serializer.startTag(null, "trkpt")
-					.attribute(null, "lat", pt.lat)
-					.attribute(null, "lon", pt.lon)
-				pt.ele?.let { serializer.startTag(null, "ele").text(it).endTag(null, "ele") }
-				serializer.endTag(null, "trkpt")
+			lines.forEach { line ->
+				serializer.startTag(null, "trkseg")
+				line.forEach { pt ->
+					serializer.startTag(null, "trkpt")
+						.attribute(null, "lat", pt.lat)
+						.attribute(null, "lon", pt.lon)
+					pt.ele?.let { serializer.startTag(null, "ele").text(it).endTag(null, "ele") }
+					serializer.endTag(null, "trkpt")
+				}
+				serializer.endTag(null, "trkseg")
 			}
-			serializer.endTag(null, "trkseg")
 			serializer.endTag(null, "trk")
 		}
 	}
