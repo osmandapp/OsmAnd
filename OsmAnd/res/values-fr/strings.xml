@@ -435,7 +435,7 @@
     <string name="osmand_parking_warning_text">Un rappel pour récupérer votre véhicule a été ajouté à votre agenda. Vous pouvez modifier ou supprimer ce rappel.</string>
     <string name="osmand_parking_time_limit_title">Indiquer la durée de stationnement autorisée</string>
     <string name="osmand_parking_delete_confirm">Supprimer l\'emplacement de stationnement ?</string>
-    <string name="osmand_parking_delete">Suppression de l\'emplacement de stationnement</string>
+    <string name="osmand_parking_delete">Supprimer l\'emplacement de stationnement</string>
     <string name="osmand_parking_no_lim_text">Sans limite de temps</string>
     <string name="osmand_parking_add_event">Ajouter un rappel à l\'agenda</string>
     <string name="osmand_parking_time_limit">Avec limite de temps</string>
