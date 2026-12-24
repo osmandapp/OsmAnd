@@ -707,8 +707,10 @@ public class GpxUiHelper {
 			String path = gpxFile.getPath();
 			if (!Algorithms.isEmpty(path)) {
 				KFile file = new KFile(path);
-				GpxDataItem dataItem = app.getGpxDbHelper().getItem(file,
-						item -> saveAndShareGpxWithAppearance(app, activity, gpxFile, item));
+				// a cached item is shared right away, so its re-analysis must not share it a second time
+				GpxDataItemCallback callback = app.getGpxDbHelper().hasGpxDataItem(file) ? null
+						: item -> saveAndShareGpxWithAppearance(app, activity, gpxFile, item);
+				GpxDataItem dataItem = app.getGpxDbHelper().getItem(file, callback);
 				if (dataItem != null) {
 					saveAndShareGpxWithAppearance(app, activity, gpxFile, dataItem);
 				} else if (!app.getGpxDbHelper().isReading(file)) {
