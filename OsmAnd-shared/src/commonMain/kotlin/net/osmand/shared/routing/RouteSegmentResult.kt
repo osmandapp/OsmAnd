@@ -674,11 +674,11 @@ class RouteSegmentResult : StringExternalizable<RouteDataBundle> {
 			// try to get street name from following segments
 			var distanceFromTurn = getDistance()
 			var n = routeInd + 1
-			while (n + 1 < list.size && distanceFromTurn < DIST_TO_SEEK_STREET_NAME && list[n].getTurnType() == null) {
+			while (n < list.size && distanceFromTurn < DIST_TO_SEEK_STREET_NAME && list[n].getTurnType() == null) {
 				val name = list[n].getObject().getName(lang, transliterate)
 				if (!KAlgorithms.isEmpty(name) && name != nameBeforeTurn) {
 					// a short named piece (square, bridge) inside the same road is not the road we turn onto
-					val nameAfter = list[n + 1].getObject().getName(lang, transliterate)
+					val nameAfter = if (n + 1 < list.size) list[n + 1].getObject().getName(lang, transliterate) else null
 					if (nameBeforeTurn != null && nameBeforeTurn == nameAfter) {
 						return streetName
 					}
