@@ -96,10 +96,9 @@ public final class NavigationCarAppService extends CarAppService implements Acti
 			@Override
 			public void onCreate(@NonNull LifecycleOwner owner) {
 				sessions++;
-				if (sessions == 1) {
-					startForegroundWithPermission();
-					getApp().getCarLocationUpdates().start();
-				}
+				// Every session tries again: the start may be refused while the app is in the background
+				startForegroundWithPermission();
+				getApp().getCarLocationUpdates().start();
 			}
 
 			@Override
@@ -132,6 +131,9 @@ public final class NavigationCarAppService extends CarAppService implements Acti
 				} catch (SecurityException e2) {
 					LOG.error("Can't startForegroundWithPermission");
 				}
+			} catch (IllegalStateException e) {
+				// ForegroundServiceStartNotAllowedException from the background, the next session tries again
+				LOG.error("Can't start the foreground service", e);
 			}
 		}
 	}
