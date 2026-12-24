@@ -101,6 +101,7 @@ import net.osmand.plus.routing.RouteCalculationProgressListener;
 import net.osmand.plus.routing.RouteService;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.TransportRoutingHelper.TransportRouteCalculationProgressCallback;
+import net.osmand.plus.search.QuickSearchHelper;
 import net.osmand.plus.search.ShowQuickSearchMode;
 import net.osmand.plus.search.dialogs.QuickSearchDialogFragment;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -1130,6 +1131,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		lockHelper.onStart();
 		app.getNotificationHelper().showNotifications();
 		extendedMapActivity.onStart(this);
+		QuickSearchHelper.restorePoiFilterToolbar(this);
 	}
 
 	@Override

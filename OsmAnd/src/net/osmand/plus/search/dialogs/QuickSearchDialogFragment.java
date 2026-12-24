@@ -94,6 +94,7 @@ import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.layers.POIMapLayer.SearchResultAmenity;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.CustomMapObjects;
 import net.osmand.plus.views.mapwidgets.TopToolbarController;
+import net.osmand.plus.views.mapwidgets.TopToolbarController.TopToolbarControllerType;
 import net.osmand.plus.widgets.tools.SimpleTextWatcher;
 import net.osmand.search.SearchUICore;
 import net.osmand.search.SearchUICore.SearchResultCollection;
@@ -841,7 +842,14 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	public void hideToolbar() {
 		clearSpatialSearchMapObjects();
 		toolbarVisible = false;
-		getMapActivity().hideTopToolbar(toolbarController);
+		MapActivity activity = getMapActivity();
+		activity.hideTopToolbar(toolbarController);
+		if (!isStateSaved()) {
+			// closed by the user, not by the activity recreation: no toolbar - no filter on the map
+			activity.hideTopToolbar(TopToolbarControllerType.QUICK_SEARCH);
+			activity.hideTopToolbar(TopToolbarControllerType.POI_FILTER);
+			app.getPoiFilters().restoreSelectedPoiFilters();
+		}
 	}
 
 	public QuickSearchType getSearchType() {
