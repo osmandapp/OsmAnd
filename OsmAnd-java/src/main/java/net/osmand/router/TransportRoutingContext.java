@@ -120,6 +120,9 @@ public class TransportRoutingContext {
 				continue;
 			}
 			for (TransportRoute route : s.getRoutes()) {
+				if (cfg.hasAvoidOperators() && cfg.isAvoidedOperator(route.getOperator())) {
+					continue;
+				}
 				int stopIndex = -1;
 				double dist = TransportRoute.SAME_STOP;
 				for (int k = 0; k < route.getForwardStops().size(); k++) {
