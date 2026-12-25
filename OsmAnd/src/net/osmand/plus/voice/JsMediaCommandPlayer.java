@@ -34,6 +34,8 @@ public class JsMediaCommandPlayer extends CommandPlayer implements OnCompletionL
 	private static final String DELAY_PREFIX = "delay_";
 
 	private MediaPlayer mediaPlayer;
+	// a file is being played, onCompletion() continues with the queue
+	private boolean playing;
 	// indicates that player is ready to play first file
 	private final List<String> filesToPlay = Collections.synchronizedList(new ArrayList<>());
 
@@ -64,8 +66,12 @@ public class JsMediaCommandPlayer extends CommandPlayer implements OnCompletionL
 	@Override
 	public void stop() {
 		filesToPlay.clear();
-		if (mediaPlayer != null) {
-			mediaPlayer.stop();
+		playing = false;
+		// The next prompt asks for the audio focus only if there is no media player
+		MediaPlayer player = mediaPlayer;
+		mediaPlayer = null;
+		if (player != null) {
+			player.release();
 		}
 		abandonAudioFocus();
 	}
@@ -78,6 +84,7 @@ public class JsMediaCommandPlayer extends CommandPlayer implements OnCompletionL
 			mediaPlayer.release();
 		}
 		mediaPlayer = null;
+		playing = false;
 	}
 
 	//  Called from the calculating route thread.
@@ -105,7 +112,10 @@ public class JsMediaCommandPlayer extends CommandPlayer implements OnCompletionL
 			}
 		}
 		if (AudioFocusHelperImpl.playbackAuthorized) {
-			playQueue();
+			// Calling playQueue() while a file is playing would cut it off
+			if (!playing || mediaPlayer == null) {
+				playQueue();
+			}
 			return lst;
 		} else {
 			return Collections.emptyList();
@@ -141,10 +151,12 @@ public class JsMediaCommandPlayer extends CommandPlayer implements OnCompletionL
 			playFile(file);
 			// Will continue with onCompletion()
 		} else {
+			playing = false;
 			// Release the media player only when we are done speaking.  
-			if (mediaPlayer != null) {
-				mediaPlayer.release();
-				mediaPlayer = null;
+			MediaPlayer player = mediaPlayer;
+			mediaPlayer = null;
+			if (player != null) {
+				player.release();
 				abandonAudioFocus();
 			}
 		}
@@ -203,6 +215,7 @@ public class JsMediaCommandPlayer extends CommandPlayer implements OnCompletionL
 			mediaPlayer.prepare();
 			mediaPlayer.setOnCompletionListener(this);
 			mediaPlayer.start();
+			playing = true;
 		} catch (Exception e) {
 			log.error("Error while playing voice command", e);
 			playQueue();
