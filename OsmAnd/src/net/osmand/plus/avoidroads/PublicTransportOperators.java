@@ -79,6 +79,20 @@ public class PublicTransportOperators {
 		return operatorName.trim().toLowerCase(Locale.ROOT);
 	}
 
+	@NonNull
+	public String getName(@NonNull String operatorName) {
+		return TransportRoutingConfiguration.NO_OPERATOR.equals(operatorName) ? app.getString(R.string.pt_no_operator) : operatorName;
+	}
+
+	@NonNull
+	public Map<String, String> getAvoided(@NonNull ApplicationMode mode) {
+		return filterUniqueOperators(Arrays.asList(app.getSettings().PT_AVOID_OPERATORS.getModeValue(mode).split("\n")));
+	}
+
+	public void setAvoided(@NonNull ApplicationMode mode, @NonNull Map<String, String> operators) {
+		app.getSettings().PT_AVOID_OPERATORS.setModeValue(mode, String.join("\n", operators.values()));
+	}
+
 	/** @return key -> operator name as it is written in the map */
 	@NonNull
 	public static Map<String, String> filterUniqueOperators(@NonNull List<String> operators) {
@@ -91,16 +105,6 @@ public class PublicTransportOperators {
 		return result;
 	}
 
-	@NonNull
-	public Map<String, String> getAvoided(@NonNull ApplicationMode mode) {
-		return filterUniqueOperators(Arrays.asList(app.getSettings().PT_AVOID_OPERATORS.getModeValue(mode).split("\n")));
-	}
-
-	@NonNull
-	public String getName(@NonNull String operatorName) {
-		return TransportRoutingConfiguration.NO_OPERATOR.equals(operatorName) ? app.getString(R.string.pt_no_operator) : operatorName;
-	}
-
 	/** "Metro de Madrid, Renfe" or null when nothing is avoided */
 	public String getAvoidedSummary(@NonNull ApplicationMode mode) {
 		List<String> names = new ArrayList<>();
@@ -110,8 +114,62 @@ public class PublicTransportOperators {
 		return names.isEmpty() ? null : String.join(", ", names);
 	}
 
-	public void setAvoided(@NonNull ApplicationMode mode, @NonNull Map<String, String> operators) {
-		app.getSettings().PT_AVOID_OPERATORS.setModeValue(mode, String.join("\n", operators.values()));
+	/** "Subway: L1, L5 · Bus: 1, 2, 3, …" - all lines, the view ellipsizes what does not fit */
+	@NonNull
+	public String getLinesDescription(@NonNull OperatorLines operator) {
+		StringBuilder sb = new StringBuilder();
+		for (Map.Entry<String, Set<String>> entry : operator.lines.entrySet()) {
+			if (sb.length() > 0) {
+				sb.append(" · ");
+			}
+			sb.append(getTypeName(entry.getKey())).append(": ").append(String.join(", ", entry.getValue()));
+		}
+		return sb.toString();
+	}
+
+	/** Icon of the type with the most lines of the operator */
+	@DrawableRes
+	public int getIconId(@NonNull OperatorLines operator) {
+		String mainType = null;
+		int max = 0;
+		for (Map.Entry<String, Set<String>> entry : operator.lines.entrySet()) {
+			if (entry.getValue().size() > max) {
+				max = entry.getValue().size();
+				mainType = entry.getKey();
+			}
+		}
+		if (mainType == null) {
+			return R.drawable.ic_action_bus_dark;
+		}
+		switch (mainType) {
+			case "subway":
+			case "light_rail":
+			case "monorail":
+				return R.drawable.ic_action_subway;
+			case "train":
+				return R.drawable.ic_action_train;
+			case "tram":
+				return R.drawable.ic_action_transport_tram;
+			case "trolleybus":
+				return R.drawable.ic_action_transport_trolleybus;
+			case "ferry":
+				return R.drawable.ic_action_sail_boat_dark;
+			case "share_taxi":
+				return R.drawable.ic_action_taxi;
+			default:
+				return R.drawable.ic_action_bus_dark;
+		}
+	}
+
+	@NonNull
+	private String getTypeName(@NonNull String type) {
+		String name = AndroidUtils.getStringByProperty(app, "poi_route_" + type + "_ref");
+		return !Algorithms.isEmpty(name) ? name : Algorithms.capitalizeFirstLetter(type);
+	}
+
+	private static int typeOrder(String type) {
+		int index = TYPE_ORDER.indexOf(type);
+		return index >= 0 ? index : TYPE_ORDER.size();
 	}
 
 	/**
@@ -179,64 +237,6 @@ public class PublicTransportOperators {
 			result.add(noOperator);
 		}
 		return result;
-	}
-
-	/** "Subway: L1, L5 · Bus: 1, 2, 3, …" - all lines, the view ellipsizes what does not fit */
-	@NonNull
-	public String getLinesDescription(@NonNull OperatorLines operator) {
-		StringBuilder sb = new StringBuilder();
-		for (Map.Entry<String, Set<String>> entry : operator.lines.entrySet()) {
-			if (sb.length() > 0) {
-				sb.append(" · ");
-			}
-			sb.append(getTypeName(entry.getKey())).append(": ").append(String.join(", ", entry.getValue()));
-		}
-		return sb.toString();
-	}
-
-	/** Icon of the type with the most lines of the operator */
-	@DrawableRes
-	public int getIconId(@NonNull OperatorLines operator) {
-		String mainType = null;
-		int max = 0;
-		for (Map.Entry<String, Set<String>> entry : operator.lines.entrySet()) {
-			if (entry.getValue().size() > max) {
-				max = entry.getValue().size();
-				mainType = entry.getKey();
-			}
-		}
-		if (mainType == null) {
-			return R.drawable.ic_action_bus_dark;
-		}
-		switch (mainType) {
-			case "subway":
-			case "light_rail":
-			case "monorail":
-				return R.drawable.ic_action_subway;
-			case "train":
-				return R.drawable.ic_action_train;
-			case "tram":
-				return R.drawable.ic_action_transport_tram;
-			case "trolleybus":
-				return R.drawable.ic_action_transport_trolleybus;
-			case "ferry":
-				return R.drawable.ic_action_sail_boat_dark;
-			case "share_taxi":
-				return R.drawable.ic_action_taxi;
-			default:
-				return R.drawable.ic_action_bus_dark;
-		}
-	}
-
-	@NonNull
-	private String getTypeName(@NonNull String type) {
-		String name = AndroidUtils.getStringByProperty(app, "poi_route_" + type + "_ref");
-		return !Algorithms.isEmpty(name) ? name : Algorithms.capitalizeFirstLetter(type);
-	}
-
-	private static int typeOrder(String type) {
-		int index = TYPE_ORDER.indexOf(type);
-		return index >= 0 ? index : TYPE_ORDER.size();
 	}
 
 	// 2 < 10 < 10A < N1 < N26
