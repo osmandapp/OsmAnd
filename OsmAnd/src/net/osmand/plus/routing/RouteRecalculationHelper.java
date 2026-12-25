@@ -429,7 +429,7 @@ class RouteRecalculationHelper {
 				for (WorldRegion region : maps) {
 					names.add(region.getLocaleName());
 				}
-				app.showToastMessage(R.string.route_calculation_fast_mixed_maps_warning, TextUtils.join(", ", names));
+				app.showToastMessage(R.string.route_calculation_fast_mixed_maps_update, TextUtils.join(", ", names));
 			}
 		}
 

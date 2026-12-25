@@ -5368,7 +5368,6 @@
     <string name="tiles_failed">Zlyhalo</string>
     <string name="download_complete_with_errors">Sťahovanie dokončené s chybami</string>
     <string name="tiles_server_not_responding">Server neodpovedá, opakujem…</string>
-    <string name="route_calculation_fast_mixed_maps_warning">Mapy majú rozdielne dátumy: %1$s. Rýchla trasa nemusí byť kompletná, preto aktualizujte mapy.</string>
     <string name="shadows_hillshade_description">Generované tiene sú vypnuté keď terén zobrazuje tieňované svahy: tieňované svahy už obsahujú tieňovanie reliéfu.</string>
     <string name="sun_light_manual">Manuálne</string>
     <string name="fullscreen_mode_also_hide">Tiež skryť</string>

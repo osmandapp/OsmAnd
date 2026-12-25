@@ -11,7 +11,6 @@
     <string name="tiles_failed">Bajarib bölmadi</string>
     <string name="download_complete_with_errors">Yuklab oliş xatolar bilan yakunlandi</string>
     <string name="tiles_server_not_responding">Server javob bermayapti, qayta urinilmoqda…</string>
-    <string name="route_calculation_fast_mixed_maps_warning">Xaritalarning sanalari farq qiladi: %1$s. Tezkor usulda hisoblangan yönaliş töliq bölmasligi mumkin. Xaritalarni yangilang.</string>
     <string name="shadows_hillshade_description">Relyef qatlamida qiyaliklar soyasi körsatilganda soyalar öçiriladi, çunki relyef allaqaçon soyalangan.</string>
     <string name="sun_light_manual">Qölda</string>
     <string name="fullscreen_mode_also_hide">Bularni ham yaşiriş</string>

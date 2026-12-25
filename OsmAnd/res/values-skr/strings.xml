@@ -46,7 +46,6 @@
     <string name="tiles_failed">ناکام</string>
     <string name="download_complete_with_errors">ڈاؤن لوڈ غلطیاں نال مکمل</string>
     <string name="tiles_server_not_responding">سرور جواب کائنی ݙیندا، ول کوشش تھیندی پئی اے…</string>
-    <string name="route_calculation_fast_mixed_maps_warning">نقشیاں دیاں تاریخاں وکھ وکھ ہن: %1$s۔ تیز رستہ ادھورا تھی سڳدے، نقشے تازہ کرو۔</string>
     <string name="shadows_hillshade_description">پرچھاویں بند ہن جݙاں زمین Hillshade ݙکھیندی اے: Hillshade پہلے ای اُچاݨ کوں چھاں ݙیندا اے۔</string>
     <string name="sun_light_manual">دستی</string>
     <string name="fullscreen_mode_also_hide">اے وی لکاؤ</string>
