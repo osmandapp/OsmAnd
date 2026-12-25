@@ -84,13 +84,11 @@ public class RoundaboutTurn {
 		int exit = 1;
 		RouteSegmentResult last = current;
 		RouteSegmentResult firstRoundabout = current;
-		RouteSegmentResult lastRoundabout = current;
 		List<Float> turnAngles = new ArrayList<>();
 		for (int j = iteration; j < routeSegmentResults.size(); j++) {
 			RouteSegmentResult rnext = routeSegmentResults.get(j);
 			last = rnext;
 			if (rnext.getObject().roundabout()) {
-				lastRoundabout = rnext;
 				boolean plus = rnext.getStartPointIndex() < rnext.getEndPointIndex();
 				int k = rnext.getStartPointIndex();
 				if (j == iteration) {
@@ -102,7 +100,7 @@ public class RoundaboutTurn {
 					if (attachedRoads > 0) {
 						exit++;
 //						rnext.getAttachedRoutes(k).
-						float turnAngle = calculateRoundaboutTurnAngle(rnext, firstRoundabout, rnext, k);
+						float turnAngle = calculateRoundaboutTurnAngle(rnext, firstRoundabout, k);
 						turnAngles.add(turnAngle);
 					}
 					k = plus ? k + 1 : k - 1;
@@ -113,9 +111,7 @@ public class RoundaboutTurn {
 		}
 		// combine all roundabouts
 		TurnType t = TurnType.getExitTurn(exit, 0, isClockwise(leftSide));
-		float turnAngle;
-		turnAngle = calculateRoundaboutTurnAngle(last, firstRoundabout, lastRoundabout, -1);
-		t.setTurnAngle(turnAngle);
+		t.setTurnAngle(calculatePassedTurnAngle(last, t.isLeftSide()));
 		t.setOtherTurnAngles(turnAngles);
 		return t;
 	}
@@ -163,12 +159,36 @@ public class RoundaboutTurn {
 		return turnSum > 0;
 	}
 
-	private float calculateRoundaboutTurnAngle(RouteSegmentResult last, RouteSegmentResult firstRoundabout,
-			RouteSegmentResult lastRoundabout, int ind) {
+	private float calculatePassedTurnAngle(RouteSegmentResult last, boolean clockwise) {
+		double sum = 0;
+		double bearing = prev.getBearingEnd();
+		for (int j = iteration; j < routeSegmentResults.size(); j++) {
+			RouteSegmentResult s = routeSegmentResults.get(j);
+			if (!s.getObject().roundabout()) {
+				break;
+			}
+			int step = s.getStartPointIndex() < s.getEndPointIndex() ? 1 : -1;
+			for (int k = s.getStartPointIndex(); k != s.getEndPointIndex(); k += step) {
+				double dx = s.getObject().getPoint31XTile(k + step) - s.getObject().getPoint31XTile(k);
+				double dy = s.getObject().getPoint31YTile(k + step) - s.getObject().getPoint31YTile(k);
+				if (dx != 0 || dy != 0) {
+					double next = Math.toDegrees(Math.atan2(dx, -dy));
+					sum += MapUtils.degreesDiff(next, bearing);
+					bearing = next;
+				}
+			}
+		}
+		if (!last.getObject().roundabout()) {
+			sum += MapUtils.degreesDiff(last.getBearingBegin(), bearing);
+		}
+		return (float) (clockwise ? Math.max(-179, Math.min(180, sum)) : Math.max(-180, Math.min(179, sum)));
+	}
+
+	private float calculateRoundaboutTurnAngle(RouteSegmentResult segment, RouteSegmentResult firstRoundabout, int ind) {
 		float turnAngle;
 		// usually covers more than expected
 		float turnAngleBasedOnOutRoads = (float) MapUtils.degreesDiff(
-				ind < 0 ? last.getBearingBegin() : last.getBearingBegin(ind, RouteSegmentResult.DIST_BEARING_DETECT), prev.getBearingEnd());
+				segment.getBearingBegin(ind, RouteSegmentResult.DIST_BEARING_DETECT), prev.getBearingEnd());
 		// Angle based on circle method tries
 		// 1. to calculate antinormal to roundabout circle on roundabout entrance and
 		// 2. normal to roundabout circle on roundabout exit
@@ -176,7 +196,7 @@ public class RoundaboutTurn {
 		// This method doesn't work if you go from S to N touching only 1 point of roundabout,
 		// but it is very important to identify very sharp or very large angle to understand did you pass whole roundabout or small entrance
 		float turnAngleBasedOnCircle = (float) -MapUtils.degreesDiff(firstRoundabout.getBearingBegin(), 
-				ind < 0 ? last.getBearingEnd() : lastRoundabout.getBearingEnd(ind, RouteSegmentResult.DIST_BEARING_DETECT) + 180);
+				segment.getBearingEnd(ind, RouteSegmentResult.DIST_BEARING_DETECT) + 180);
 		if (Math.abs(turnAngleBasedOnOutRoads) > 120) {
 			// correctly identify if angle is +- 180, so we approach from left or right side
 			turnAngle = turnAngleBasedOnCircle;

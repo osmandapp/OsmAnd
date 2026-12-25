@@ -86,13 +86,11 @@ class RoundaboutTurn(
 		var exit = 1
 		var last: RouteSegmentResult = current!!
 		val firstRoundabout: RouteSegmentResult = current
-		var lastRoundabout: RouteSegmentResult = current
 		val turnAngles = ArrayList<Float>()
 		for (j in iteration until routeSegmentResults.size) {
 			val rnext = routeSegmentResults[j]
 			last = rnext
 			if (rnext.getObject().roundabout()) {
-				lastRoundabout = rnext
 				val plus = rnext.getStartPointIndex() < rnext.getEndPointIndex()
 				var k = rnext.getStartPointIndex()
 				// first exit could be immediately after roundabout enter, so k is not advanced here
@@ -100,7 +98,7 @@ class RoundaboutTurn(
 					val attachedRoads = rnext.getAttachedRoutes(k).size
 					if (attachedRoads > 0) {
 						exit++
-						turnAngles.add(calculateRoundaboutTurnAngle(rnext, firstRoundabout, rnext, k))
+						turnAngles.add(calculateRoundaboutTurnAngle(rnext, firstRoundabout, k))
 					}
 					k = if (plus) k + 1 else k - 1
 				}
@@ -110,7 +108,7 @@ class RoundaboutTurn(
 		}
 		// combine all roundabouts
 		val t = TurnType.getExitTurn(exit, 0f, isClockwise(leftSide))
-		t.turnAngle = calculateRoundaboutTurnAngle(last, firstRoundabout, lastRoundabout, -1)
+		t.turnAngle = calculatePassedTurnAngle(last, t.isLeftSide())
 		t.otherTurnAngles = turnAngles
 		return t
 	}
@@ -164,15 +162,41 @@ class RoundaboutTurn(
 		return turnSum > 0
 	}
 
+	private fun calculatePassedTurnAngle(last: RouteSegmentResult, clockwise: Boolean): Float {
+		var sum = 0.0
+		var bearing = prev!!.getBearingEnd().toDouble()
+		for (j in iteration until routeSegmentResults.size) {
+			val s = routeSegmentResults[j]
+			if (!s.getObject().roundabout()) {
+				break
+			}
+			val step = if (s.getStartPointIndex() < s.getEndPointIndex()) 1 else -1
+			var k = s.getStartPointIndex()
+			while (k != s.getEndPointIndex()) {
+				val dx = (s.getObject().getPoint31XTile(k + step) - s.getObject().getPoint31XTile(k)).toDouble()
+				val dy = (s.getObject().getPoint31YTile(k + step) - s.getObject().getPoint31YTile(k)).toDouble()
+				if (dx != 0.0 || dy != 0.0) {
+					val next = atan2(dx, -dy) * 180 / PI
+					sum += KMapUtils.degreesDiff(next, bearing)
+					bearing = next
+				}
+				k += step
+			}
+		}
+		if (!last.getObject().roundabout()) {
+			sum += KMapUtils.degreesDiff(last.getBearingBegin().toDouble(), bearing)
+		}
+		return (if (clockwise) sum.coerceIn(-179.0, 180.0) else sum.coerceIn(-180.0, 179.0)).toFloat()
+	}
+
 	private fun calculateRoundaboutTurnAngle(
-		last: RouteSegmentResult,
+		segment: RouteSegmentResult,
 		firstRoundabout: RouteSegmentResult,
-		lastRoundabout: RouteSegmentResult,
 		ind: Int
 	): Float {
 		// usually covers more than expected
 		val turnAngleBasedOnOutRoads = KMapUtils.degreesDiff(
-			(if (ind < 0) last.getBearingBegin() else last.getBearingBegin(ind, RouteSegmentResult.DIST_BEARING_DETECT)).toDouble(),
+			segment.getBearingBegin(ind, RouteSegmentResult.DIST_BEARING_DETECT).toDouble(),
 			prev!!.getBearingEnd().toDouble()
 		).toFloat()
 		// Angle based on circle method tries
@@ -184,7 +208,7 @@ class RoundaboutTurn(
 		// pass whole roundabout or small entrance
 		val turnAngleBasedOnCircle = (-KMapUtils.degreesDiff(
 			firstRoundabout.getBearingBegin().toDouble(),
-			(if (ind < 0) last.getBearingEnd() else lastRoundabout.getBearingEnd(ind, RouteSegmentResult.DIST_BEARING_DETECT) + 180).toDouble()
+			(segment.getBearingEnd(ind, RouteSegmentResult.DIST_BEARING_DETECT) + 180).toDouble()
 		)).toFloat()
 		return if (abs(turnAngleBasedOnOutRoads) > 120) {
 			// correctly identify if angle is +- 180, so we approach from left or right side
