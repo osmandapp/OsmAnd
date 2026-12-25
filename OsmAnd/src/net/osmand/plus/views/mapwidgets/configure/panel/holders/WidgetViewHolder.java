@@ -39,6 +39,7 @@ public class WidgetViewHolder extends RecyclerView.ViewHolder {
 		title = itemView.findViewById(R.id.title);
 		icon = itemView.findViewById(R.id.icon);
 		deleteButton = itemView.findViewById(R.id.delete_widget_button);
+		deleteButton.setContentDescription(itemView.getContext().getString(R.string.shared_string_delete));
 		moveIcon = itemView.findViewById(R.id.move_icon);
 		bottomDivider = itemView.findViewById(R.id.bottom_divider);
 		selectableBackground = itemView.findViewById(R.id.selectable_widget_background);
