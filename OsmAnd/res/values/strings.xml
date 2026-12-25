@@ -16,6 +16,21 @@
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
 	<string name="delete_cache">Delete cache</string>
 	<string name="delete_weather_cache_warning">This will also delete any offline forecasts from %1$s.</string>
+	<string name="pt_avoid_operators">Avoid transport companies</string>
+	<string name="pt_avoid_operators_descr">Avoid transport companies that operate near the start and the destination.</string>
+	<string name="pt_no_operator">Unknown company</string>
+	<string name="pt_operator_not_nearby">No lines near the start and the destination</string>
+	<plurals name="pt_lines_count">
+		<item quantity="one">%1$d line</item>
+		<item quantity="other">%1$d lines</item>
+	</plurals>
+	<string name="pt_operators_searching">Searching lines near the route…</string>
+	<string name="pt_departure_time">Departure</string>
+	<string name="pt_departure_any_time">Any time</string>
+	<string name="pt_departure_any_time_descr">All lines, whatever their opening hours</string>
+	<string name="pt_departure_now">Now</string>
+	<string name="pt_departure_now_descr">Only lines that run now</string>
+	<string name="pt_departure_choose_time">Choose date and time…</string>
 	<string name="media_export_to_gpx">Export to GPX</string>
 	<string name="media_locations_export_empty">None of the selected files has a location.</string>
 	<string name="copy_poi">Copy POI</string>

@@ -11,6 +11,7 @@ import net.osmand.util.MapUtils;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +38,8 @@ public class TransportRoutingContext {
 
 	// stats
 	public long startCalcTime;
+	// reused to check opening_hours of routes at the boarding time
+	public final Calendar boardingTime = Calendar.getInstance();
 	public int visitedRoutesCount;
 	public int visitedStops;
 	public int wrongLoadedWays;
@@ -117,6 +120,9 @@ public class TransportRoutingContext {
 				continue;
 			}
 			for (TransportRoute route : s.getRoutes()) {
+				if (cfg.hasAvoidOperators() && cfg.isAvoidedOperator(route.getOperator())) {
+					continue;
+				}
 				int stopIndex = -1;
 				double dist = TransportRoute.SAME_STOP;
 				for (int k = 0; k < route.getForwardStops().size(); k++) {

@@ -43,6 +43,9 @@ import net.osmand.plus.base.bottomsheetmenu.simpleitems.DividerStartItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.TitleItem;
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.measurementtool.MeasurementToolFragment;
+import net.osmand.plus.avoidroads.AvoidPTOperatorsBottomSheet;
+import net.osmand.plus.avoidroads.PublicTransportOperators;
+import net.osmand.plus.routepreparationmenu.data.parameters.AvoidPTOperatorsRoutingParameter;
 import net.osmand.plus.routepreparationmenu.data.parameters.AvoidPTTypesRoutingParameter;
 import net.osmand.plus.routepreparationmenu.data.parameters.AvoidRoadsRoutingParameter;
 import net.osmand.plus.routepreparationmenu.data.parameters.CalculateAltitudeItem;
@@ -99,6 +102,7 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 	@ColorInt
 	private int selectedModeColor;
 	private boolean currentMuteState;
+	private BottomSheetItemWithDescription avoidPTOperatorsItem;
 	private boolean currentUseHeightState;
 	private MapActivity mapActivity;
 	private CommonPreference<Boolean> useHeightPref;
@@ -189,6 +193,8 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 				items.add(createRouteSimulationItem());
 			} else if (optionsItem instanceof AvoidPTTypesRoutingParameter) {
 				items.add(createAvoidPTTypesItem(optionsItem));
+			} else if (optionsItem instanceof AvoidPTOperatorsRoutingParameter) {
+				items.add(createAvoidPTOperatorsItem(optionsItem));
 			} else if (optionsItem instanceof AvoidRoadsRoutingParameter) {
 				items.add(createAvoidRoadsItem(optionsItem));
 			} else if (optionsItem instanceof GpxLocalRoutingParameter) {
@@ -247,6 +253,9 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 		if (requestCode == AvoidRoadsBottomSheetDialogFragment.REQUEST_CODE
 				&& resultCode == AvoidRoadsBottomSheetDialogFragment.OPEN_AVOID_ROADS_DIALOG_REQUEST_CODE) {
 			dismiss();
+		}
+		if (requestCode == AvoidPTOperatorsBottomSheet.REQUEST_CODE && avoidPTOperatorsItem != null) {
+			avoidPTOperatorsItem.setDescription(getAvoidPTOperatorsDescription());
 		}
 		if (requestCode == ShowAlongTheRouteBottomSheet.REQUEST_CODE
 				&& resultCode == ShowAlongTheRouteBottomSheet.SHOW_CONTENT_ITEM_REQUEST_CODE) {
@@ -453,6 +462,28 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 		return new BaseBottomSheetItem.Builder()
 				.setCustomView(itemView)
 				.create();
+	}
+
+	@NonNull
+	private BaseBottomSheetItem createAvoidPTOperatorsItem(@NonNull LocalRoutingParameter optionsItem) {
+		avoidPTOperatorsItem = (BottomSheetItemWithDescription) new BottomSheetItemWithDescription.Builder()
+				.setDescription(getAvoidPTOperatorsDescription())
+				.setDescriptionMaxLines(1)
+				.setIcon(getContentIcon(optionsItem.getActiveIconId()))
+				.setTitle(getString(R.string.pt_avoid_operators))
+				.setLayoutId(R.layout.bottom_sheet_item_with_descr_56dp)
+				.setOnClickListener(view -> {
+					routingOptionsHelper.addNewRouteMenuParameter(applicationMode, optionsItem);
+					AvoidPTOperatorsBottomSheet.showInstance(mapActivity, RouteOptionsBottomSheet.this);
+				})
+				.create();
+		return avoidPTOperatorsItem;
+	}
+
+	@NonNull
+	private String getAvoidPTOperatorsDescription() {
+		String summary = new PublicTransportOperators(app).getAvoidedSummary(applicationMode);
+		return summary != null ? summary : getString(R.string.shared_string_none);
 	}
 
 	@NonNull
@@ -794,6 +825,7 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 		PUBLIC_TRANSPORT(MuteSoundRoutingParameter.KEY,
 				DividerItem.KEY,
 				AvoidPTTypesRoutingParameter.KEY,
+				AvoidPTOperatorsRoutingParameter.KEY,
 				// ShowAlongTheRouteItem.KEY,
 				// DividerItem.KEY,
 				TimeConditionalRoutingItem.KEY,

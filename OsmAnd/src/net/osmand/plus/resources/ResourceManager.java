@@ -865,7 +865,12 @@ public class ResourceManager {
 		BinaryMapIndexReader.SearchRequest<TransportStop> req = BinaryMapIndexReader.buildSearchTransportRequest(MapUtils.get31TileNumberX(leftLon),
 				MapUtils.get31TileNumberX(rightLon), MapUtils.get31TileNumberY(topLat),
 				MapUtils.get31TileNumberY(bottomLat), -1, stops);
-		for (TransportStop s : readers.readMergedTransportStops(req)) {
+		Collection<TransportStop> mergedStops;
+		// all callers share the same TRANSPORT readers, and a reader can't be used by two threads at once
+		synchronized (transportRepositories) {
+			mergedStops = readers.readMergedTransportStops(req);
+		}
+		for (TransportStop s : mergedStops) {
 			if (!s.isDeleted() && !s.isMissingStop()) {
 				stops.add(s);
 			}
