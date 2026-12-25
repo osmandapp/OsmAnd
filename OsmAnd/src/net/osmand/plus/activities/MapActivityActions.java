@@ -216,8 +216,7 @@ public class MapActivityActions extends MapActions {
 			adapter.addItem(addGpxItem);
 		} else if (wptPt != null && gpxHelper.getSelectedGPXFile(wptPt) != null) {
 			adapter.addItem(editGpxItem);
-		} else if (!gpxHelper.getSelectedGPXFiles().isEmpty()
-				|| (PluginsHelper.isActive(OsmandMonitoringPlugin.class))) {
+		} else {
 			adapter.addItem(addGpxItem);
 		}
 
