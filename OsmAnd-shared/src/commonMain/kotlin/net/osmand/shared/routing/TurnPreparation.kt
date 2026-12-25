@@ -1,5 +1,6 @@
 package net.osmand.shared.routing
 
+import net.osmand.shared.binary.ObfConstants
 import net.osmand.shared.util.KMapUtils
 import kotlin.jvm.JvmStatic
 import kotlin.math.abs
@@ -35,6 +36,13 @@ object TurnPreparation {
 
 	private const val TRAFFIC_SIGNALS_INTERSECTION_SIZE = 60.0
 
+	// copies of the via ways of a multi-via restriction: F - lead - copy instead of F - V1
+	private const val VIA_COPY_TAG = "osmand_via_copy"
+	private const val VIA_COPY_LEAD_ID_BIT = 1L shl (39 + ObfConstants.SHIFT_ID)
+
+	// a copy is shifted 1-2 m aside, so the direction of a shorter one says nothing
+	private const val VIA_COPY_MIN_DIST = 3f
+
 	private class CumulativeIntersectionDistance {
 		var currentDistance = 0.0
 		var lastIntersectionDistance = -1.0
@@ -49,7 +57,12 @@ object TurnPreparation {
 	 * nothing dropped.
 	 */
 	@JvmStatic
-	fun prepareTurnResults(request: RoutingRequest, result: MutableList<RouteSegmentResult>) {
+	fun prepareTurnResults(request: RoutingRequest, route: MutableList<RouteSegmentResult>) {
+		// the side shift onto a copy is not a turn: F is followed by the copy itself
+		val result = route.filterNotTo(mutableListOf()) {
+			isViaCopyLead(it.getObject())
+				|| isViaCopy(it.getObject()) && it.getDistance() < VIA_COPY_MIN_DIST
+		}
 		for (i in result.indices) {
 			val turnType = getTurnInfo(result, i, request.leftSideNavigation)
 			result[i].setTurnType(turnType)
@@ -61,6 +74,11 @@ object TurnPreparation {
 		avoidKeepForThroughMoving(result)
 		muteAndRemoveTurns(result, request)
 	}
+
+	internal fun isViaCopy(road: RouteDataObject): Boolean = "yes" == road.getValue(VIA_COPY_TAG)
+
+	internal fun isViaCopyLead(road: RouteDataObject): Boolean =
+		isViaCopy(road) && road.getId() and VIA_COPY_LEAD_ID_BIT != 0L
 
 	/** The manoeuvre for arriving on segment [i], from the angle, the tags and the lanes. */
 	private fun getTurnInfo(result: List<RouteSegmentResult>, i: Int, leftSide: Boolean): TurnType? {
