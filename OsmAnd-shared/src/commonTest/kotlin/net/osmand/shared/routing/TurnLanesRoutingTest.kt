@@ -50,7 +50,7 @@ class TurnLanesRoutingTest {
 	private fun routeAndCheck(entry: RoutingTestFixtures.Entry, readers: List<BinaryMapIndexReader>) {
 		val params = LinkedHashMap(entry.params)
 		params["car"] = "true"
-		val config = RoutingTestFixtures.defaultBuilder().build("car", RoutingTestFixtures.memoryLimits(), params)
+		val config = RoutingTestFixtures.defaultBuilder().build(params["vehicle"] ?: "car", RoutingTestFixtures.memoryLimits(), params)
 		val fe = RoutePlannerFrontEnd()
 		val ctx = fe.buildRoutingContext(config, readers, RouteCalculationMode.NORMAL)
 		ctx.leftSideNavigation = false
@@ -129,7 +129,10 @@ class TurnLanesRoutingTest {
 	}
 
 	private fun lanesString(segment: RouteSegmentResult): String? {
-		val lns = segment.getTurnType()!!.lanes ?: return null
+		val lns = segment.getTurnType()!!.lanes
+		if (lns == null || lns.isEmpty()) {
+			return null
+		}
 		return TurnType.lanesToString(lns)
 	}
 }
