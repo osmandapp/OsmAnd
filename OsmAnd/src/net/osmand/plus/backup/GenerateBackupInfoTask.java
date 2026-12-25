@@ -8,11 +8,13 @@ import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.IndexConstants;
 import net.osmand.OperationLog;
 import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.backup.BackupListeners.OnGenerateBackupInfoListener;
 import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
 import net.osmand.plus.settings.backend.backup.items.CollectionSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
@@ -21,6 +23,7 @@ import org.apache.commons.logging.Log;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
@@ -83,7 +86,11 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 			if (exportType == null || !exportType.isAvailable() || remoteFile.isRecordedVoiceFile()) {
 				continue;
 			}
-			LocalFile localFile = localFiles.get(remoteFile.getTypeNamePath());
+			String typeNamePath = remoteFile.getTypeNamePath();
+			if (isLegacyTrackDuplicate(typeNamePath)) {
+				continue;
+			}
+			LocalFile localFile = localFiles.get(typeNamePath);
 			if (localFile != null) {
 				boolean fileChangedLocally = localFile.localModifiedTime > localFile.uploadTime;
 				boolean fileChangedRemotely = remoteFile.getUpdatetimems() > localFile.uploadTime;
@@ -172,6 +179,21 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 		}
 		operationLog.log("=== filesToMerge ===");
 		return info;
+	}
+
+	/**
+	 * Older Android versions uploaded A.GPX as FILE/tracks/A.GPX. When planning sync, skip this
+	 * legacy entry if GPX/A.GPX exists locally, exists in the cloud, or was deleted in the cloud.
+	 * This prevents overwriting local changes or bringing back a deleted track.
+	 * If the legacy entry is the only copy, keep it available for restore.
+	 */
+	private boolean isLegacyTrackDuplicate(@NonNull String path) {
+		String prefix = SettingsItemType.FILE.name() + "/" + IndexConstants.GPX_INDEX_DIR;
+		if (!path.startsWith(prefix) || !path.toLowerCase(Locale.ROOT).endsWith(IndexConstants.GPX_FILE_EXT)) {
+			return false; // the path is not FILE/tracks/*.GPX
+		}
+		String key = SettingsItemType.GPX.name() + "/" + path.substring(prefix.length()); // GPX/...
+		return localFiles.containsKey(key) || uniqueRemoteFiles.containsKey(key) || deletedRemoteFiles.containsKey(key);
 	}
 
 	private boolean shouldSkip(@NonNull LocalFile localFile) {
