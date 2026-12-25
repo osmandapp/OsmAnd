@@ -15,6 +15,7 @@ import net.osmand.data.Amenity;
 import net.osmand.data.BaseDetailsObject;
 import net.osmand.data.LatLon;
 import net.osmand.data.PointDescription;
+import net.osmand.map.WorldRegion;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.MenuBottomSheetDialogFragment;
@@ -99,36 +100,38 @@ public class WikipediaArticleWikiLinkFragment extends MenuBottomSheetDialogFragm
 		items.add(wikiLinkitem);
 
 		if (InAppPurchaseUtils.isPaidVersion(app)) {
-			Drawable osmandLiveIcon = getContentIcon(R.drawable.ic_action_wikipedia);
-			Drawable downloadIcon = getActiveIcon(R.drawable.ic_action_download);
+			if (!isWikipediaDownloaded()) {
+				Drawable osmandLiveIcon = getContentIcon(R.drawable.ic_action_wikipedia);
+				Drawable downloadIcon = getActiveIcon(R.drawable.ic_action_download);
 
-			boolean showProgress = false;
-			if (downloadThread.shouldDownloadIndexes()) {
-				showProgress = true;
-				downloadThread.runReloadIndexFiles();
-			}
+				boolean showProgress = false;
+				if (downloadThread.shouldDownloadIndexes()) {
+					showProgress = true;
+					downloadThread.runReloadIndexFiles();
+				}
 
-			BottomSheetItemWithDescriptionTwoIcons.Builder builder = (BottomSheetItemWithDescriptionTwoIcons.Builder) new BottomSheetItemWithDescriptionTwoIcons.Builder()
-					.setRightIcon(downloadIcon)
-					.setIcon(osmandLiveIcon)
-					.setTitle(getString(R.string.download_wikipedia_label))
-					.setLayoutId(R.layout.bottom_sheet_item_with_descr_icons_left_right)
-					.setOnClickListener(v -> {
-						MapActivity mapActivity = getMapActivity();
-						if (wikiLocationIndexItem != null && mapActivity != null) {
-							if (downloadThread.isDownloading(wikiLocationIndexItem)) {
-								downloadThread.cancelDownload(wikiLocationIndexItem);
-								updateIndexFiles();
-							} else {
-								new DownloadValidationManager(app).startDownload(mapActivity, wikiLocationIndexItem);
-								downloadWikiItem.setIsDownloading(true);
+				BottomSheetItemWithDescriptionTwoIcons.Builder builder = (BottomSheetItemWithDescriptionTwoIcons.Builder) new BottomSheetItemWithDescriptionTwoIcons.Builder()
+						.setRightIcon(downloadIcon)
+						.setIcon(osmandLiveIcon)
+						.setTitle(getString(R.string.download_wikipedia_label))
+						.setLayoutId(R.layout.bottom_sheet_item_with_descr_icons_left_right)
+						.setOnClickListener(v -> {
+							MapActivity mapActivity = getMapActivity();
+							if (wikiLocationIndexItem != null && mapActivity != null) {
+								if (downloadThread.isDownloading(wikiLocationIndexItem)) {
+									downloadThread.cancelDownload(wikiLocationIndexItem);
+									updateIndexFiles();
+								} else {
+									new DownloadValidationManager(app).startDownload(mapActivity, wikiLocationIndexItem);
+									downloadWikiItem.setIsDownloading(true);
+								}
 							}
-						}
-					});
-			downloadWikiItem = builder.create();
-			downloadWikiItem.setIsDownloading(showProgress);
-			updateIndexFiles();
-			items.add(downloadWikiItem);
+						});
+				downloadWikiItem = builder.create();
+				downloadWikiItem.setIsDownloading(showProgress);
+				updateIndexFiles();
+				items.add(downloadWikiItem);
+			}
 		} else {
 			int iconRes;
 			if (nightMode) {
@@ -166,6 +169,19 @@ public class WikipediaArticleWikiLinkFragment extends MenuBottomSheetDialogFragm
 				})
 				.create();
 		items.add(wikiArticleOnlineItem);
+	}
+
+	private boolean isWikipediaDownloaded() {
+		if (locations.isEmpty()) {
+			return false;
+		}
+		try {
+			List<WorldRegion> regions = app.getRegions().getWorldRegionsAt(locations.get(0));
+			return !app.getResourceManager().getWikiRepositories(regions).isEmpty();
+		} catch (IOException e) {
+			log.error(e.getMessage(), e);
+			return false;
+		}
 	}
 
 	@Override

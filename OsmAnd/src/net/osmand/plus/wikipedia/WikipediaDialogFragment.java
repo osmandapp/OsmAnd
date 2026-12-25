@@ -269,7 +269,10 @@ public class WikipediaDialogFragment extends WikiArticleBaseDialogFragment {
 	public static void showInstance(@NonNull FragmentActivity activity,
 	                                @NonNull Amenity amenity, @Nullable String lang) {
 		FragmentManager fragmentManager = activity.getSupportFragmentManager();
-		if (AndroidUtils.isFragmentCanBeAdded(fragmentManager, TAG, true)) {
+		// A link inside an article opens another article on top of it, only the same one isn't shown twice
+		boolean alreadyShown = fragmentManager.findFragmentByTag(TAG) instanceof WikipediaDialogFragment shown
+				&& amenity.equals(shown.amenity);
+		if (!alreadyShown && AndroidUtils.isFragmentCanBeAdded(fragmentManager, TAG)) {
 			WikipediaPlugin plugin = PluginsHelper.getPlugin(WikipediaPlugin.class);
 			if (lang == null && plugin != null) {
 				OsmandApplication app = (OsmandApplication) activity.getApplication();
