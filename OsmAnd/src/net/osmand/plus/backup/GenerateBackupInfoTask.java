@@ -181,8 +181,13 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 		return info;
 	}
 
+	/**
+	 * Older Android versions uploaded A.GPX as FILE/tracks/A.GPX. When planning sync, skip this
+	 * legacy entry if GPX/A.GPX exists locally, exists in the cloud, or was deleted in the cloud.
+	 * This prevents overwriting local changes or bringing back a deleted track.
+	 * If the legacy entry is the only copy, keep it available for restore.
+	 */
 	private boolean isLegacyTrackDuplicate(@NonNull String path) {
-		// Older Android versions uploaded .GPX as FILE/tracks/... instead of GPX/...
 		String prefix = SettingsItemType.FILE.name() + "/" + IndexConstants.GPX_INDEX_DIR;
 		if (!path.startsWith(prefix) || !path.toLowerCase(Locale.ROOT).endsWith(IndexConstants.GPX_FILE_EXT)) {
 			return false; // the path is not FILE/tracks/*.GPX
