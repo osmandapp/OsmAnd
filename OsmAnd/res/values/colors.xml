@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+	<color name="inclinometer_level_safe">#5BAF3F</color>
+	<color name="inclinometer_level_warning">#D96A00</color>
+	<color name="inclinometer_level_warning_night">#FF9A3D</color>
+	<color name="inclinometer_level_critical">#EE3232</color>
+	<color name="inclinometer_level_critical_night">#FF5A5A</color>
+	<color name="inclinometer_icon_outline_day">#373737</color>
+	<color name="inclinometer_icon_outline_night">#6B7482</color>
 	<color name="lunar_eclipse_visibility">#7E57C2</color>
 	<color name="lunar_eclipse_marker">#ECEFF1</color>
 	<color name="lunar_eclipse_marker_outline">#4527A0</color>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:id="@+id/root"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="?attr/colorSurface"
+	android:clickable="true"
+	android:focusable="true"
+	android:orientation="vertical">
+
+	<include layout="@layout/ui_material_app_bar" />
+
+	<LinearLayout
+		android:id="@+id/columns"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:baselineAligned="false"
+		android:orientation="horizontal">
+
+		<LinearLayout
+			android:layout_width="0dp"
+			android:layout_height="match_parent"
+			android:layout_marginVertical="@dimen/content_padding_half"
+			android:layout_weight="1"
+			android:background="@drawable/bg_ui_segment_single"
+			android:gravity="center"
+			android:orientation="vertical"
+			android:padding="@dimen/content_padding">
+
+			<net.osmand.plus.views.mapwidgets.configure.settings.InclinometerLevelView
+				android:id="@+id/level_view"
+				android:layout_width="match_parent"
+				android:layout_height="0dp"
+				android:layout_marginBottom="@dimen/content_padding_small"
+				android:layout_weight="1" />
+
+			<include layout="@layout/inclinometer_level_values" />
+		</LinearLayout>
+
+		<ScrollView
+			android:id="@+id/scroll_view"
+			android:layout_width="0dp"
+			android:layout_height="match_parent"
+			android:layout_weight="1"
+			android:fillViewport="true">
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
+				android:orientation="vertical">
+
+				<net.osmand.plus.widgets.ui.GroupFooterView
+					android:id="@+id/calibration_description"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					app:groupFooterText="@string/inclinometer_calibration_desc" />
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/calibrate_button"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginHorizontal="@dimen/content_padding"
+					android:text="@string/inclinometer_calibrate" />
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/reset_calibration_button"
+					style="?attr/materialButtonTonalStyle"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginHorizontal="@dimen/content_padding"
+					android:text="@string/inclinometer_reset_calibration" />
+			</LinearLayout>
+		</ScrollView>
+	</LinearLayout>
+</LinearLayout>
