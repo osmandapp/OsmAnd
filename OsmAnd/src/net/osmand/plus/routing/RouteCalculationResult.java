@@ -117,6 +117,10 @@ public class RouteCalculationResult {
 			this.locationPoints.addAll(waypoints);
 		}
 		if (addMissingTurns) {
+			// GPX directions have no distances yet, they are needed to merge the average speeds
+			int[] distances = new int[locations.size()];
+			updateListDistanceTime(distances, locations);
+			updateDirectionsTime(localDirections, distances);
 			removeUnnecessaryGoAhead(localDirections);
 			addMissingTurnsToRoute(locations, localDirections, params.mode, params.ctx, params.leftSide,
 					params.gpxRoute != null && params.gpxRoute.calculatedRouteTimeSpeed);
@@ -817,8 +821,10 @@ public class RouteCalculationResult {
 				RouteDirectionInfo r = directions.get(i);
 				if (r.getTurnType().getValue() == TurnType.C) {
 					RouteDirectionInfo prev = directions.get(i - 1);
-					prev.setAverageSpeed((prev.distance + r.distance)
-							/ (prev.distance / prev.getAverageSpeed() + r.distance / r.getAverageSpeed()));
+					if (prev.distance + r.distance > 0) {
+						prev.setAverageSpeed((prev.distance + r.distance)
+								/ (prev.distance / prev.getAverageSpeed() + r.distance / r.getAverageSpeed()));
+					}
 					prev.setDistance(prev.distance + r.distance);
 					directions.remove(i);
 				} else {
