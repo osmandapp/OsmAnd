@@ -3,6 +3,7 @@ package net.osmand.plus.views.controls.maphudbuttons;
 import static android.graphics.Region.Op.DIFFERENCE;
 import static android.graphics.drawable.GradientDrawable.RECTANGLE;
 import static android.widget.ImageView.ScaleType.CENTER;
+import static android.widget.ImageView.ScaleType.FIT_CENTER;
 import static net.osmand.plus.quickaction.ButtonAppearanceParams.BIG_SIZE_DP;
 import static net.osmand.plus.quickaction.ButtonAppearanceParams.ORIGINAL_VALUE;
 import static net.osmand.plus.quickaction.ButtonAppearanceParams.ROUND_RADIUS_DP;
@@ -58,6 +59,8 @@ import net.osmand.util.Algorithms;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class MapButton extends FrameLayoutEx implements OnAttachStateChangeListener, ViewChangeProvider {
+
+	private static final int DEFAULT_ICON_SIZE_DP = 24;
 
 	protected final OsmandApplication app;
 	protected final OsmandSettings settings;
@@ -337,7 +340,9 @@ public abstract class MapButton extends FrameLayoutEx implements OnAttachStateCh
 			} else {
 				drawable = iconColor != 0 ? uiUtilities.getPaintedIcon(iconId, iconColor) : uiUtilities.getIcon(iconId);
 			}
-			OsmandMapLayer.setMapButtonIcon(imageView, drawable, CENTER);
+			int iconSize = getIconSize();
+			OsmandMapLayer.setMapButtonIcon(imageView, drawable, AndroidUtils.dpToPx(getContext(), iconSize),
+					iconSize > DEFAULT_ICON_SIZE_DP ? FIT_CENTER : CENTER);
 		}
 	}
 
@@ -478,6 +483,10 @@ public abstract class MapButton extends FrameLayoutEx implements OnAttachStateCh
 		}
 		ButtonAppearanceParams params = appearanceParams != null ? appearanceParams : getAppearanceParams();
 		return params.getSize();
+	}
+
+	protected int getIconSize() {
+		return Math.max(DEFAULT_ICON_SIZE_DP, getSize() / 8 * 4);
 	}
 
 	public float getOpacity() {
