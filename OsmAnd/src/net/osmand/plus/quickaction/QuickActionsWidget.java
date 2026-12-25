@@ -16,6 +16,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewAnimationUtils;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -25,6 +26,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.ContextThemeWrapper;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.gridlayout.widget.GridLayout;
@@ -52,6 +54,7 @@ import java.util.List;
 public class QuickActionsWidget extends LinearLayout {
 
 	public static final int ACTIONS_PER_PAGE = 6;
+	private static final long ACCESSIBILITY_FOCUS_DELAY_MS = 500;
 
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
@@ -111,6 +114,8 @@ public class QuickActionsWidget extends LinearLayout {
 		boolean light = !app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP);
 
 		inflate(new ContextThemeWrapper(context, light ? R.style.OsmandLightTheme : R.style.OsmandDarkTheme), R.layout.quick_action_widget, this);
+
+		ViewCompat.setAccessibilityPaneTitle(this, app.getString(R.string.configure_screen_quick_action));
 
 		View container = findViewById(R.id.container);
 		container.setBackgroundResource(light ? R.drawable.bg_card_light : R.drawable.bg_card_dark);
@@ -202,6 +207,7 @@ public class QuickActionsWidget extends LinearLayout {
 		LayoutInflater inflater = UiUtilities.getInflater(context, !light);
 
 		View page = inflater.inflate(R.layout.quick_action_widget_page, container, false);
+		page.setTag(position);
 		GridLayout gridLayout = page.findViewById(R.id.grid);
 
 		QuickActionButtonState buttonState = selectedButton.getButtonState();
@@ -297,8 +303,13 @@ public class QuickActionsWidget extends LinearLayout {
 
 	public void updateVisibility(boolean visible, @Nullable Runnable visibilityApplied) {
 		if (settings.DO_NOT_USE_ANIMATIONS.get() || !isAttachedToWindow() || selectedButton == null) {
-			if (AndroidUiHelper.updateVisibility(this, visible) && visibilityApplied != null) {
-				visibilityApplied.run();
+			if (AndroidUiHelper.updateVisibility(this, visible)) {
+				if (visibilityApplied != null) {
+					visibilityApplied.run();
+				}
+				if (visible) {
+					moveAccessibilityFocusToFirstAction();
+				}
 			}
 		} else {
 			int targetVisibility = visible ? View.VISIBLE : View.GONE;
@@ -348,7 +359,9 @@ public class QuickActionsWidget extends LinearLayout {
 			@Override
 			public void onAnimationEnd(Animator animation) {
 				super.onAnimationEnd(animation);
-				if (!show) {
+				if (show) {
+					moveAccessibilityFocusToFirstAction();
+				} else {
 					setVisibility(View.GONE);
 					setTranslationX(0);
 					setTranslationY(0);
@@ -361,5 +374,23 @@ public class QuickActionsWidget extends LinearLayout {
 			}
 		});
 		set.start();
+	}
+
+	/**
+	 * With a screen reader, the panel opens far from the button that opened it and nothing tells
+	 * the user it is there: move the accessibility focus to its first action.
+	 */
+	private void moveAccessibilityFocusToFirstAction() {
+		if (!app.systemAccessibilityEnabled() || viewPager == null) {
+			return;
+		}
+		// Delayed so that the screen reader has finished handling the click on the button.
+		postDelayed(() -> {
+			View page = viewPager.findViewWithTag(viewPager.getCurrentItem());
+			GridLayout grid = page != null ? page.findViewById(R.id.grid) : null;
+			if (getVisibility() == VISIBLE && grid != null && grid.getChildCount() > 0) {
+				grid.getChildAt(0).performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+			}
+		}, ACCESSIBILITY_FOCUS_DELAY_MS);
 	}
 }
