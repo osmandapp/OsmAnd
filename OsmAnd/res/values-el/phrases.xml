@@ -192,7 +192,7 @@
     <string name="poi_fabric">Κατάστημα υφασμάτων</string>
     <string name="poi_dive">Καταδυτικός εξοπλισμός</string>
     <string name="poi_doityourself">Ανακαίνιση</string>
-    <string name="poi_doors">Θύρες</string>
+    <string name="poi_doors">Πόρτες;θύρες</string>
     <string name="poi_fishing">Εξοπλισμός ψαρέματος;Κατάστημα ψαρέματος</string>
     <string name="poi_florist">Ανθοπωλείο</string>
     <string name="poi_frame">Κατάστημα κορνιζών</string>
