@@ -232,7 +232,8 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 			}
 
 			boolean pointSelected = showPointsMinZoom && selectPoint(point.x, point.y, true);
-			boolean profileIconSelected = !pointSelected && selectPointForAppModeChange(point, tileBox);
+			boolean profileIconSelected = !pointSelected && !editingCtx.isInCutMode()
+					&& selectPointForAppModeChange(point, tileBox);
 			if (!pointSelected && !profileIconSelected) {
 				pressedPointLatLon = NativeUtilities.getLatLonFromElevatedPixel(getMapRenderer(), tileBox, point);
 				if (singleTapListener != null) {
@@ -288,7 +289,8 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 		if (inMeasurementMode && !tapsDisabled) {
 			if (showPointsMinZoom
 					&& editingCtx.getSelectedPointPosition() == -1
-					&& editingCtx.getPointsCount() > 0) {
+					&& editingCtx.getPointsCount() > 0
+					&& !editingCtx.isInCutMode()) {
 				selectPoint(point.x, point.y, false);
 				if (editingCtx.getSelectedPointPosition() != -1) {
 					enterMovingPointMode();

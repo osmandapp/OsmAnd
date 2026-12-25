@@ -510,7 +510,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 			@Override
 			public void onSelectProfileIcon(int startPointPos) {
-				if (startPointPos != -1 && !isInCutMode()) {
+				if (startPointPos != -1) {
 					onChangeRouteTypeAfter();
 				}
 			}
@@ -1359,7 +1359,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	private boolean isInCutMode() {
-		return cutStartPosition != -1;
+		return editingCtx.isInCutMode();
 	}
 
 	int getCutFromPosition() {
@@ -1453,6 +1453,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	private void switchCutMode(boolean enable) {
+		editingCtx.setInCutMode(enable);
 		if (!enable) {
 			cutStartPosition = -1;
 			cutEndPosition = -1;
