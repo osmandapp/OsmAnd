@@ -25,7 +25,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -73,33 +73,45 @@ public class PublicTransportOperators {
 		this.app = app;
 	}
 
+	/** Letter case is ignored as in the planner: the same operator can have different spellings in different areas. "abc", "Abc", "ABC" */
 	@NonNull
-	public Set<String> getAvoided(@NonNull ApplicationMode mode) {
-		Set<String> result = new LinkedHashSet<>();
-		for (String operator : app.getSettings().PT_AVOID_OPERATORS.getModeValue(mode).split("\n")) {
-			if (!Algorithms.isEmpty(operator.trim())) {
-				result.add(operator.trim());
+	private static String getKey(@NonNull String operatorName) {
+		return operatorName.trim().toLowerCase(Locale.ROOT);
+	}
+
+	/** @return key -> operator name as it is written in the map */
+	@NonNull
+	public static Map<String, String> filterUniqueOperators(@NonNull List<String> operators) {
+		Map<String, String> result = new LinkedHashMap<>();
+		for (String operatorName : operators) {
+			if (!Algorithms.isEmpty(operatorName.trim())) {
+				result.putIfAbsent(getKey(operatorName), operatorName.trim());
 			}
 		}
 		return result;
 	}
 
 	@NonNull
-	public String getName(@NonNull String key) {
-		return TransportRoutingConfiguration.NO_OPERATOR.equals(key) ? app.getString(R.string.pt_no_operator) : key;
+	public Map<String, String> getAvoided(@NonNull ApplicationMode mode) {
+		return filterUniqueOperators(Arrays.asList(app.getSettings().PT_AVOID_OPERATORS.getModeValue(mode).split("\n")));
+	}
+
+	@NonNull
+	public String getName(@NonNull String operatorName) {
+		return TransportRoutingConfiguration.NO_OPERATOR.equals(operatorName) ? app.getString(R.string.pt_no_operator) : operatorName;
 	}
 
 	/** "Metro de Madrid, Renfe" or null when nothing is avoided */
 	public String getAvoidedSummary(@NonNull ApplicationMode mode) {
 		List<String> names = new ArrayList<>();
-		for (String key : getAvoided(mode)) {
-			names.add(getName(key));
+		for (String operatorName : getAvoided(mode).values()) {
+			names.add(getName(operatorName));
 		}
 		return names.isEmpty() ? null : String.join(", ", names);
 	}
 
-	public void setAvoided(@NonNull ApplicationMode mode, @NonNull Set<String> operators) {
-		app.getSettings().PT_AVOID_OPERATORS.setModeValue(mode, String.join("\n", operators));
+	public void setAvoided(@NonNull ApplicationMode mode, @NonNull Map<String, String> operators) {
+		app.getSettings().PT_AVOID_OPERATORS.setModeValue(mode, String.join("\n", operators.values()));
 	}
 
 	/**
@@ -139,14 +151,14 @@ public class PublicTransportOperators {
 			OperatorLines item;
 			if (operator.isEmpty()) {
 				if (noOperator == null) {
-					noOperator = new OperatorLines(TransportRoutingConfiguration.NO_OPERATOR, app.getString(R.string.pt_no_operator));
+					noOperator = new OperatorLines(TransportRoutingConfiguration.NO_OPERATOR, TransportRoutingConfiguration.NO_OPERATOR);
 				}
 				item = noOperator;
 			} else {
-				String key = operator.toLowerCase(Locale.ROOT);
+				String key = getKey(operator);
 				item = operators.get(key);
 				if (item == null) {
-					item = new OperatorLines(operator, operator);
+					item = new OperatorLines(key, operator);
 					operators.put(key, item);
 				}
 			}

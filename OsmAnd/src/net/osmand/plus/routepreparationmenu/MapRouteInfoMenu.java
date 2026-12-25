@@ -1402,22 +1402,22 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	                                          RouteMenuAppModes mode, LinearLayout optionsContainer) {
 		OsmandApplication app = mapActivity.getApp();
 		PublicTransportOperators ptOperators = new PublicTransportOperators(app);
-		Set<String> operators = ptOperators.getAvoided(app.getRoutingHelper().getAppMode());
+		Map<String, String> operators = ptOperators.getAvoided(app.getRoutingHelper().getAppMode());
 		LinearLayout item = createToolbarOptionView(false, null, -1, -1, null);
 		if (item == null || operators.isEmpty()) {
 			return;
 		}
 		item.findViewById(R.id.route_option_container).setVisibility(View.GONE);
-		Iterator<String> iterator = new ArrayList<>(operators).iterator();
+		Iterator<String> iterator = new ArrayList<>(operators.keySet()).iterator();
 		while (iterator.hasNext()) {
-			String operator = iterator.next();
-			View container = createToolbarSubOptionView(false, ptOperators.getName(operator),
+			String key = iterator.next();
+			View container = createToolbarSubOptionView(false, ptOperators.getName(operators.get(key)),
 					R.drawable.ic_action_remove_dark, !iterator.hasNext(), v -> {
 						OsmandApplication application = getApp();
 						if (application == null) {
 							return;
 						}
-						operators.remove(operator);
+						operators.remove(key);
 						ptOperators.setAvoided(application.getRoutingHelper().getAppMode(), operators);
 						application.getRoutingHelper().onSettingsChanged(true);
 						if (operators.isEmpty()) {

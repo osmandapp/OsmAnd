@@ -27,6 +27,7 @@ import net.osmand.util.Algorithms;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -40,7 +41,7 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 	private static final String AVOIDED_KEY = "avoided_operators";
 
 	private PublicTransportOperators ptOperators;
-	private Set<String> avoided;
+	private Map<String, String> avoided; // key -> operator name
 	private List<OperatorLines> nearby;
 	private boolean loading;
 	private final List<BottomSheetItemWithCompoundButton> operatorItems = new ArrayList<>();
@@ -53,7 +54,7 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 		operatorItems.clear();
 		if (avoided == null) {
 			ArrayList<String> saved = savedInstanceState != null ? savedInstanceState.getStringArrayList(AVOIDED_KEY) : null;
-			avoided = saved != null ? new LinkedHashSet<>(saved) : ptOperators.getAvoided(getTargetAppMode());
+			avoided = saved != null ? PublicTransportOperators.filterUniqueOperators(saved) : ptOperators.getAvoided(getTargetAppMode());
 		}
 		int color = getTargetAppMode().getProfileColor(nightMode);
 
@@ -90,9 +91,9 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 			String description = Algorithms.isEmpty(lines) ? count : getString(R.string.ltr_or_rtl_combine_via_bold_point, count, lines);
 			addItem(operator.key, operator.name, description, ptOperators.getIconId(operator), color);
 		}
-		for (String key : avoided) {
-			if (!shown.contains(key)) {
-				addItem(key, ptOperators.getName(key), getString(R.string.pt_operator_not_nearby), R.drawable.ic_action_bus_dark, color);
+		for (Map.Entry<String, String> operator : avoided.entrySet()) {
+			if (!shown.contains(operator.getKey())) {
+				addItem(operator.getKey(), operator.getValue(), getString(R.string.pt_operator_not_nearby), R.drawable.ic_action_bus_dark, color);
 			}
 		}
 	}
@@ -101,17 +102,17 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 		BottomSheetItemWithCompoundButton[] item = new BottomSheetItemWithCompoundButton[1];
 		item[0] = (BottomSheetItemWithCompoundButton) new BottomSheetItemWithCompoundButton.Builder()
 				.setCompoundButtonColor(color)
-				.setChecked(avoided.contains(key))
+				.setChecked(avoided.containsKey(key))
 				.setDescription(description)
 				.setDescriptionMaxLines(1)
-				.setTitle(name)
+				.setTitle(ptOperators.getName(name))
 				.setIcon(getContentIcon(iconId))
 				.setLayoutId(R.layout.bottom_sheet_item_with_descr_and_switch_56dp)
 				.setOnClickListener(v -> {
 					boolean checked = !item[0].isChecked();
 					item[0].setChecked(checked);
 					if (checked) {
-						avoided.add(key);
+						avoided.put(key, name);
 					} else {
 						avoided.remove(key);
 					}
@@ -195,7 +196,7 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 	public void onSaveInstanceState(@NonNull Bundle outState) {
 		super.onSaveInstanceState(outState);
 		if (avoided != null) {
-			outState.putStringArrayList(AVOIDED_KEY, new ArrayList<>(avoided));
+			outState.putStringArrayList(AVOIDED_KEY, new ArrayList<>(avoided.values()));
 		}
 	}
 
