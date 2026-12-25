@@ -73,7 +73,7 @@ public class PublicTransportOperators {
 		this.app = app;
 	}
 
-	/** Letter case is ignored as in the planner: the same operator can have different spellings in different areas. "abc", "Abc", "ABC" */
+	/** Letter case is ignored as in the planner: "abc", "Abc" and "ABC" are the same operator */
 	@NonNull
 	private static String getKey(@NonNull String operatorName) {
 		return operatorName.trim().toLowerCase(Locale.ROOT);
@@ -86,7 +86,7 @@ public class PublicTransportOperators {
 
 	@NonNull
 	public Map<String, String> getAvoided(@NonNull ApplicationMode mode) {
-		return filterUniqueOperators(Arrays.asList(app.getSettings().PT_AVOID_OPERATORS.getModeValue(mode).split("\n")));
+		return getUniqueOperators(Arrays.asList(app.getSettings().PT_AVOID_OPERATORS.getModeValue(mode).split("\n")));
 	}
 
 	public void setAvoided(@NonNull ApplicationMode mode, @NonNull Map<String, String> operators) {
@@ -95,7 +95,7 @@ public class PublicTransportOperators {
 
 	/** @return key -> operator name as it is written in the map */
 	@NonNull
-	public static Map<String, String> filterUniqueOperators(@NonNull List<String> operators) {
+	public static Map<String, String> getUniqueOperators(@NonNull List<String> operators) {
 		Map<String, String> result = new LinkedHashMap<>();
 		for (String operatorName : operators) {
 			if (!Algorithms.isEmpty(operatorName.trim())) {
@@ -205,18 +205,18 @@ public class PublicTransportOperators {
 		Map<String, OperatorLines> operators = new TreeMap<>();
 		OperatorLines noOperator = null;
 		for (TransportRoute route : routes.values()) {
-			String operator = route.getOperator() == null ? "" : route.getOperator().trim();
+			String operatorName = route.getOperator() == null ? "" : route.getOperator().trim();
 			OperatorLines item;
-			if (operator.isEmpty()) {
+			if (operatorName.isEmpty()) {
 				if (noOperator == null) {
 					noOperator = new OperatorLines(TransportRoutingConfiguration.NO_OPERATOR, TransportRoutingConfiguration.NO_OPERATOR);
 				}
 				item = noOperator;
 			} else {
-				String key = getKey(operator);
+				String key = getKey(operatorName);
 				item = operators.get(key);
 				if (item == null) {
-					item = new OperatorLines(key, operator);
+					item = new OperatorLines(key, operatorName);
 					operators.put(key, item);
 				}
 			}

@@ -54,7 +54,7 @@ public class AvoidPTOperatorsBottomSheet extends MenuBottomSheetDialogFragment {
 		operatorItems.clear();
 		if (avoided == null) {
 			ArrayList<String> saved = savedInstanceState != null ? savedInstanceState.getStringArrayList(AVOIDED_KEY) : null;
-			avoided = saved != null ? PublicTransportOperators.filterUniqueOperators(saved) : ptOperators.getAvoided(getTargetAppMode());
+			avoided = saved != null ? PublicTransportOperators.getUniqueOperators(saved) : ptOperators.getAvoided(getTargetAppMode());
 		}
 		int color = getTargetAppMode().getProfileColor(nightMode);
 
