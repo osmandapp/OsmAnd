@@ -86,6 +86,8 @@ public class RoundaboutTurn {
 		RouteSegmentResult firstRoundabout = current;
 		RouteSegmentResult lastRoundabout = current;
 		List<Float> turnAngles = new ArrayList<>();
+		boolean clockwise = isClockwise(leftSide);
+		boolean exitInside = isExitInside(clockwise);
 		for (int j = iteration; j < routeSegmentResults.size(); j++) {
 			RouteSegmentResult rnext = routeSegmentResults.get(j);
 			last = rnext;
@@ -98,7 +100,7 @@ public class RoundaboutTurn {
 //					k = plus ? k + 1 : k - 1;
 				}
 				while (k != rnext.getEndPointIndex()) {
-					int attachedRoads = rnext.getAttachedRoutes(k).size();
+					int attachedRoads = countExits(rnext, k, clockwise, exitInside);
 					if (attachedRoads > 0) {
 						exit++;
 //						rnext.getAttachedRoutes(k).
@@ -112,7 +114,7 @@ public class RoundaboutTurn {
 			}
 		}
 		// combine all roundabouts
-		TurnType t = TurnType.getExitTurn(exit, 0, isClockwise(leftSide));
+		TurnType t = TurnType.getExitTurn(exit, 0, clockwise);
 		float turnAngle;
 		turnAngle = calculateRoundaboutTurnAngle(last, firstRoundabout, lastRoundabout, -1);
 		t.setTurnAngle(turnAngle);
@@ -123,7 +125,7 @@ public class RoundaboutTurn {
 	/**
 	 * Direction the route goes round, taken from the geometry of the roundabout ways it passes:
 	 * junction=circular may be two-way (#13497), so the driving side alone is not enough.
-	 * Returns defaultValue when the passed part turns too little to tell.
+	 * When the passed part turns too little to tell, returns defaultValue, inverted against the oneway.
 	 */
 	private boolean isClockwise(boolean defaultValue) {
 		double turnSum = 0;
@@ -157,10 +159,44 @@ public class RoundaboutTurn {
 			}
 		}
 		if (Math.abs(turnSum) < MIN_ROUNDABOUT_TURN_SUM) {
-			return defaultValue;
+			int oneway = current.getObject().getOneway();
+			boolean plus = current.getStartPointIndex() < current.getEndPointIndex();
+			return oneway != 0 && (oneway > 0) != plus ? !defaultValue : defaultValue;
 		}
 		// y31 grows to the south, so a positive turn is clockwise on the map
 		return turnSum > 0;
+	}
+
+	private boolean isExitInside(boolean clockwise) {
+		for (int j = iteration + 1; j < routeSegmentResults.size(); j++) {
+			RouteSegmentResult s = routeSegmentResults.get(j);
+			if (!s.getObject().roundabout()) {
+				RouteSegmentResult ring = routeSegmentResults.get(j - 1);
+				return isInside(ring, ring.getEndPointIndex(), s, clockwise);
+			}
+		}
+		return false;
+	}
+
+	private int countExits(RouteSegmentResult ring, int point, boolean clockwise, boolean countInside) {
+		int count = 0;
+		for (RouteSegmentResult attached : ring.getAttachedRoutes(point)) {
+			if (countInside || !isInside(ring, point, attached, clockwise)) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	private boolean isInside(RouteSegmentResult ring, int point, RouteSegmentResult road, boolean clockwise) {
+		boolean plus = ring.getStartPointIndex() < ring.getEndPointIndex();
+		int first = plus ? 0 : ring.getObject().getPointsLength() - 1;
+		int last = plus ? ring.getObject().getPointsLength() - 1 : 0;
+		float from = point == first ? ring.getBearingBegin(point, 1) : ring.getBearingEnd(point, 1);
+		float to = point == last ? ring.getBearingEnd(point, 1) : ring.getBearingBegin(point, 1);
+		float backAngle = MapUtils.normalizeDegrees360(from + 180 - to);
+		float roadAngle = MapUtils.normalizeDegrees360(road.getBearingBegin() - to);
+		return clockwise ? roadAngle < backAngle : roadAngle > backAngle;
 	}
 
 	private float calculateRoundaboutTurnAngle(RouteSegmentResult last, RouteSegmentResult firstRoundabout,
