@@ -28,6 +28,7 @@ public class RouteDataObject {
 	public int[] pointsY;
 	public long[] restrictions;
 	public long[] restrictionsVia;
+	public LaneConnectivity[] laneConnectivity;
 	public int[][] pointTypes;
 	public String[][] pointNames;
 	public int[][] pointNameTypes;
@@ -66,6 +67,7 @@ public class RouteDataObject {
 		this.nameIds = copy.nameIds;
 		this.restrictions = copy.restrictions;
 		this.restrictionsVia = copy.restrictionsVia;
+		this.laneConnectivity = copy.laneConnectivity;
 		this.pointTypes = copy.pointTypes;
 		this.pointNames = copy.pointNames;
 		this.pointNameTypes = copy.pointNameTypes;
@@ -986,6 +988,17 @@ public class RouteDataObject {
 			}
 		}
 		return false;
+	}
+
+	public LaneConnectivity getLaneConnectivity(long toWay) {
+		if (laneConnectivity != null) {
+			for (LaneConnectivity c : laneConnectivity) {
+				if (c.toWay == toWay) {
+					return c;
+				}
+			}
+		}
+		return null;
 	}
 
 	public static class RestrictionInfo {

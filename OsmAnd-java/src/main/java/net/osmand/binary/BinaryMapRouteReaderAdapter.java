@@ -522,6 +522,7 @@ public class BinaryMapRouteReaderAdapter {
 			rdo.id = o.id;
 			rdo.restrictions = o.restrictions;
 			rdo.restrictionsVia = o.restrictionsVia;
+			rdo.laneConnectivity = o.laneConnectivity;
 
 			if (o.types != null) {
 				rdo.types = new int[o.types.length];
@@ -990,6 +991,7 @@ public class BinaryMapRouteReaderAdapter {
 				}
 				codedIS.popLimit(oldLimit);
 				break;
+			// TODO read LaneConnectivity (from, to, lanes) into RouteDataObject.laneConnectivity
 			case RouteDataBlock.STRINGTABLE_FIELD_NUMBER:
 				length = codedIS.readRawVarint32();
 				oldLimit = codedIS.pushLimitLong((long) length);
