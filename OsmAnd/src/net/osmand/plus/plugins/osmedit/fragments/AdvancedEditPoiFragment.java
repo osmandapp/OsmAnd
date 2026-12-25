@@ -47,8 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class AdvancedEditPoiFragment extends BaseFullScreenFragment implements EditPoiDialogFragment.OnFragmentActivatedListener,
-		EditPoiDialogFragment.OnSaveButtonClickListener {
+public class AdvancedEditPoiFragment extends BaseFullScreenFragment {
 
 	private EditPoiData.TagsChangedListener mTagsChangedListener;
 
@@ -209,7 +208,7 @@ public class AdvancedEditPoiFragment extends BaseFullScreenFragment implements E
 		tagAdapter.notifyDataSetChanged();
 	}
 
-	private void updateViews() {
+	public void updateViews() {
 		if (contentAdapter != null) {
 			contentAdapter.setItems(getContentList());
 		}
@@ -272,9 +271,7 @@ public class AdvancedEditPoiFragment extends BaseFullScreenFragment implements E
 	public void onPause() {
 		super.onPause();
 		getData().deleteListener(mTagsChangedListener);
-		if (contentAdapter != null) {
-			contentAdapter.clearFocus();
-		}
+		applyPendingInput();
 	}
 
 	private EditPoiDialogFragment getEditPoiFragment() {
@@ -283,11 +280,6 @@ public class AdvancedEditPoiFragment extends BaseFullScreenFragment implements E
 
 	private EditPoiData getData() {
 		return getEditPoiFragment().getEditPoiData();
-	}
-
-	@Override
-	public void onFragmentActivated() {
-		updateViews();
 	}
 
 	private void updateName() {
@@ -307,8 +299,7 @@ public class AdvancedEditPoiFragment extends BaseFullScreenFragment implements E
 		}
 	}
 
-	@Override
-	public void onSaveButtonClick() {
+	public void applyPendingInput() {
 		if (contentAdapter != null) {
 			contentAdapter.clearFocus();
 		}

@@ -64,6 +64,8 @@ import net.osmand.plus.plugins.osmedit.data.EditPoiData;
 import net.osmand.plus.plugins.osmedit.data.OpenstreetmapPoint;
 import net.osmand.plus.plugins.osmedit.data.OsmPoint;
 import net.osmand.plus.plugins.osmedit.data.OsmPoint.Action;
+import net.osmand.plus.plugins.osmedit.fragments.AdvancedEditPoiFragment;
+import net.osmand.plus.plugins.osmedit.fragments.BasicEditPoiFragment;
 import net.osmand.plus.plugins.osmedit.helpers.OpenstreetmapLocalUtil;
 import net.osmand.plus.plugins.osmedit.helpers.OpenstreetmapRemoteUtil;
 import net.osmand.plus.plugins.osmedit.helpers.OpenstreetmapUtil;
@@ -110,11 +112,10 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	private final OsmEditingPlugin plugin = PluginsHelper.requirePlugin(OsmEditingPlugin.class);
 	private OpenstreetmapUtil openstreetmapUtil;
 
-	private EditPoiData editPoiData;
+	private EditPoiController controller;
 	private ViewPager2 viewPager;
 	private ExtendedEditText poiTypeEditText;
 
-	private OnSaveButtonClickListener onSaveButtonClickListener;
 	private OsmandTextFieldBoxes poiTypeTextInputLayout;
 	private View view;
 
@@ -129,7 +130,13 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		}
 
 		Entity entity = AndroidUtils.getSerializable(getArguments(), KEY_AMENITY_ENTITY, Entity.class);
-		editPoiData = new EditPoiData(entity, app);
+		controller = EditPoiController.obtain(app, entity, savedInstanceState);
+	}
+
+	@Override
+	public void onDestroy() {
+		controller.finishProcessIfNeeded(getActivity());
+		super.onDestroy();
 	}
 
 	@Override
@@ -137,12 +144,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 			@Nullable Bundle savedInstanceState) {
 		updateNightMode();
 		view = inflate(R.layout.fragment_edit_poi, container, false);
-		if (savedInstanceState != null) {
-			Map<String, String> map = (Map<String, String>) AndroidUtils.getSerializable(savedInstanceState, TAGS_LIST, LinkedHashMap.class);
-			if (!Algorithms.isEmpty(map)) {
-				editPoiData.updateTags(map);
-			}
-		}
+		EditPoiData editPoiData = getEditPoiData();
 
 		boolean isAddingPoi = getArguments().getBoolean(IS_ADDING_POI);
 
@@ -161,25 +163,20 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		viewPager.setAdapter(pagerAdapter);
 		viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
 			@Override
-			public void onPageScrolled(int position, float positionOffset,
-					int positionOffsetPixels) {
-				super.onPageScrolled(position, positionOffset, positionOffsetPixels);
-			}
-
-			@Override
 			public void onPageSelected(int position) {
-				Fragment pageFragment = pagerAdapter.createFragment(position);
-				((OnFragmentActivatedListener) pageFragment).onFragmentActivated();
-				if (pageFragment instanceof OnSaveButtonClickListener) {
-					onSaveButtonClickListener = (OnSaveButtonClickListener) pageFragment;
+				if (position == ADVANCED_TAB) {
+					controller.cancelLookup();
+					AdvancedEditPoiFragment advanced = findPage(AdvancedEditPoiFragment.class);
+					if (advanced != null) {
+						advanced.updateViews();
+					}
 				} else {
-					onSaveButtonClickListener = null;
+					applyPendingInput();
+					BasicEditPoiFragment basic = findPage(BasicEditPoiFragment.class);
+					if (basic != null) {
+						basic.refreshFromData();
+					}
 				}
-			}
-
-			@Override
-			public void onPageScrollStateChanged(int state) {
-				super.onPageScrollStateChanged(state);
 			}
 		});
 
@@ -222,6 +219,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 
 		ExtendedEditText poiNameEditText = view.findViewById(R.id.poiNameEditText);
 		AndroidUtils.setTextHorizontalGravity(poiNameEditText, Gravity.START);
+		poiNameEditText.setText(editPoiData.getTag(OSMTagKey.NAME.getValue()));
 		poiNameEditText.addTextChangedListener(new SimpleTextWatcher() {
 			@Override
 			public void afterTextChanged(Editable s) {
@@ -235,7 +233,6 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 				}
 			}
 		});
-		poiNameEditText.setText(editPoiData.getTag(OSMTagKey.NAME.getValue()));
 		poiNameEditText.requestFocus();
 		AndroidUtils.showSoftKeyboard(getActivity(), poiNameEditText);
 		poiTypeTextInputLayout = view.findViewById(R.id.poiTypeTextInputLayout);
@@ -245,8 +242,8 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		poiTypeEditText.addTextChangedListener(new SimpleTextWatcher() {
 			@Override
 			public void afterTextChanged(Editable s) {
-				if (!getEditPoiData().isInEdit()) {
-					getEditPoiData().updateTypeTag(s.toString(), true);
+				if (!editPoiData.isInEdit() && !TextUtils.equals(editPoiData.getPoiTypeString(), s)) {
+					editPoiData.updateTypeTag(s.toString(), true);
 					if (!app.isApplicationInitializing()) {
 						PoiCategory category = editPoiData.getPoiCategory();
 						if (category != null) {
@@ -289,7 +286,6 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		if (editPoiData.hasEmptyValue()) {
 			viewPager.setCurrentItem(ADVANCED_TAB);
 		}
-		editPoiData.setupInitPoint();
 
 		AppBarLayout appBarLayout = view.findViewById(R.id.app_bar);
 		appBarLayout.addOnOffsetChangedListener((layout, verticalOffset) -> {
@@ -336,7 +332,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 
 	@Override
 	public void onSaveInstanceState(@NonNull Bundle outState) {
-		outState.putSerializable(TAGS_LIST, (Serializable) new LinkedHashMap<>(editPoiData.getTagValues()));
+		controller.saveState(outState);
 		super.onSaveInstanceState(outState);
 	}
 
@@ -353,7 +349,9 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	public void trySave() {
+		controller.cancelLookup();
 		applyPendingInput();
+		EditPoiData editPoiData = getEditPoiData();
 		String tagWithExceedingValue = isTextLengthInRange();
 		boolean poiTypeChanged = editPoiData.isPoiTypeChanged()
 				&& !Algorithms.stringsEqual(editPoiData.getPoiTypeString(), editPoiData.getTag(POI_TYPE_TAG));
@@ -380,7 +378,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	private String isTextLengthInRange() {
-		for (Entry<String, String> s : editPoiData.getTagValues().entrySet()) {
+		for (Entry<String, String> s : getEditPoiData().getTagValues().entrySet()) {
 			if (!Algorithms.isEmpty(s.getValue()) && s.getValue().length() > AMENITY_TEXT_LENGTH) {
 				return s.getKey();
 			}
@@ -411,6 +409,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	public void save() {
+		EditPoiData editPoiData = getEditPoiData();
 		Entity original = editPoiData.getEntity();
 		boolean offlineEdit = openstreetmapUtil instanceof OpenstreetmapLocalUtil;
 		Entity entity;
@@ -486,15 +485,28 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 				}, getActivity(), openstreetmapUtil, action == Action.MODIFY ? editPoiData.getChangedTags() : null);
 	}
 
+	// ViewPager2 can restore pages without calling the adapter's createFragment().
+	@Nullable
+	private <T extends Fragment> T findPage(@NonNull Class<T> type) {
+		for (Fragment page : getChildFragmentManager().getFragments()) {
+			if (type.isInstance(page) && page.getView() != null) {
+				return type.cast(page);
+			}
+		}
+		return null;
+	}
+
 	private void applyPendingInput() {
-		if (onSaveButtonClickListener != null) {
-			onSaveButtonClickListener.onSaveButtonClick();
+		AdvancedEditPoiFragment advanced = findPage(AdvancedEditPoiFragment.class);
+		if (advanced != null) {
+			advanced.applyPendingInput();
 		}
 	}
 
 	private void dismissCheckForChanges() {
+		controller.cancelLookup();
 		applyPendingInput();
-		if (editPoiData.hasChanges()) {
+		if (getEditPoiData().hasChanges()) {
 			FragmentManager fragmentManager = getFragmentManager();
 			if (fragmentManager != null) {
 				AreYouSureBottomSheetDialogFragment.showInstance(fragmentManager, this);
@@ -504,8 +516,13 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		}
 	}
 
+	@NonNull
+	public EditPoiController getController() {
+		return controller;
+	}
+
 	public EditPoiData getEditPoiData() {
-		return editPoiData;
+		return controller.getData();
 	}
 
 	public void setSubCategory(String subCategory) {
@@ -531,12 +548,14 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 	}
 
 	public void setPoiCategory(PoiCategory type) {
+		EditPoiData editPoiData = getEditPoiData();
 		editPoiData.updateType(type);
 		poiTypeEditText.setText(editPoiData.getPoiTypeString());
 		setAdapterForPoiTypeEditText();
 	}
 
 	private void setAdapterForPoiTypeEditText() {
+		EditPoiData editPoiData = getEditPoiData();
 		Map<String, PoiType> subCategories = new LinkedHashMap<>();
 		PoiCategory ct = editPoiData.getPoiCategory();
 		if (ct != null) {
@@ -638,14 +657,6 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		}
 		return handled;
 	};
-
-	public interface OnFragmentActivatedListener {
-		void onFragmentActivated();
-	}
-
-	public interface OnSaveButtonClickListener {
-		void onSaveButtonClick();
-	}
 
 	@Override
 	public String getAnalyticsScreen() {
