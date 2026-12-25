@@ -786,6 +786,10 @@ class OpeningHoursParserTest {
 		testInfo("16.07.2025 19:30", hours, "Will close at 21:00")
 		testInfo("16.07.2025 04:30", hours, "Open from 07:00")
 		testInfo("15.01.2025 06:00", hours, "Will open at 07:00")
+		// the end of the "off" range is also the closing time, so it is no reopening (#27731)
+		testInfo("15.01.2025 19:30", hours, "Will open tomorrow at 07:00")
+		testInfo("15.01.2025 21:00", hours, "Will open tomorrow at 07:00")
+		testInfo("18.01.2025 19:30", hours, "Will open on 07:00 Mon.")
 	}
 
 	private fun testHolidayWithWeekday() {
@@ -931,6 +935,40 @@ class OpeningHoursParserTest {
 		testInfo("07.10.2025 00:30", hours, "Will open at 01:00")
 		testOpened("07.10.2025 01:30", hours, true)
 		testInfo("07.10.2025 01:30", hours, "Will close at 02:00")
+
+		// lunch break: closed days keep the regular opening time also at noon (#27731)
+		hours = OpeningHoursParser.parseOpenedHours("Mo-Fr 08:00-18:00; Mo-Fr 12:00-13:00 off")
+		println(hours)
+		testInfo("05.10.2025 12:30", hours, "Will open tomorrow at 08:00")
+		testInfo("04.10.2025 12:30", hours, "Will open on 08:00 Mon.")
+		testInfo("06.10.2025 12:30", hours, "Will open at 13:00")
+
+		// morning "off" range: opening moves to its end, today and on the next days (#27731)
+		hours = OpeningHoursParser.parseOpenedHours("Mo-Sa 07:00-21:00; Nov-Feb 07:00-09:00 off")
+		println(hours)
+		testInfo("15.01.2025 05:00", hours, "Open from 09:00")
+		testInfo("15.01.2025 07:30", hours, "Will open at 09:00")
+		testInfo("15.01.2025 21:30", hours, "Will open tomorrow at 09:00")
+		testInfo("18.01.2025 21:30", hours, "Will open on 09:00 Mon.")
+		testInfo("16.07.2025 21:30", hours, "Will open tomorrow at 07:00")
+
+		// the whole evening range is "off": no opening at its start or end (#27731)
+		hours = OpeningHoursParser.parseOpenedHours("Mo-Sa 07:00-12:00,19:00-21:00; Nov-Feb 19:00-21:00 off")
+		println(hours)
+		testInfo("15.01.2025 13:00", hours, "Will open tomorrow at 07:00")
+		testInfo("15.01.2025 18:00", hours, "Will open tomorrow at 07:00")
+		testInfo("15.01.2025 20:00", hours, "Will open tomorrow at 07:00")
+		testInfo("16.07.2025 18:00", hours, "Will open at 19:00")
+
+		// several "off" rules after each other (#27731)
+		hours = OpeningHoursParser.parseOpenedHours("Mo-Fr 08:00-20:00; Mo-Fr 10:00-10:30 off; Mo-Fr 15:00-15:30 off")
+		println(hours)
+		testInfo("06.10.2025 10:15", hours, "Will open at 10:30")
+		testInfo("06.10.2025 15:15", hours, "Will open at 15:30")
+		hours = OpeningHoursParser.parseOpenedHours("Fr-Su 17:00-23:30; Sa-Su 16:30-20:30 off; Su 11:30-13:00 off")
+		println(hours)
+		testInfo("05.10.2025 11:45", hours, "Open from 20:30")
+		testInfo("04.10.2025 23:45", hours, "Will open tomorrow at 20:30")
 
 		// whole-day "off" rules by year/day-month ranges must discard the opening time of that day (#21780)
 		hours = OpeningHoursParser.parseOpenedHours("Mo-Fr 09:00-20:00; Sa 09:00-18:00; 2025 Jan 07 - 2025 Feb 26 closed")
