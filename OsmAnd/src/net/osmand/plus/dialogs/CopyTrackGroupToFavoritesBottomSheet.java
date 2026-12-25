@@ -11,6 +11,7 @@ import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
 import net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem;
 import net.osmand.plus.base.bottomsheetmenu.BottomSheetItemWithDescription;
+import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
 import net.osmand.plus.track.helpers.GpxDisplayGroup;
 import net.osmand.plus.utils.AndroidUtils;
@@ -41,7 +42,7 @@ public class CopyTrackGroupToFavoritesBottomSheet extends EditTrackGroupBottomSh
 
 	private void copyToFavorites() {
 		FavouritesHelper favouritesHelper = app.getFavoritesHelper();
-		favouritesHelper.copyToFavorites(group, groupName);
+		favouritesHelper.copyToFavorites(group, ImportHelper.getNfcName(groupName));
 		Fragment fragment = getTargetFragment();
 		if (fragment instanceof OnTrackGroupChangeListener listener) {
 			listener.onTrackGroupChanged();

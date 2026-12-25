@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
+import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.importfiles.ui.ImportTrackItem;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.shared.gpx.GpxFile;
@@ -97,7 +98,7 @@ public class CollectTracksTask extends AsyncTask<Void, Void, List<ImportTrackIte
 				if (Algorithms.isEmpty(trackName)) {
 					trackName = app.getString(R.string.ltr_or_rtl_combine_via_dash, name, String.valueOf(i));
 				}
-				items.add(new ImportTrackItem(selectedGpxFile, trackName, i));
+				items.add(new ImportTrackItem(selectedGpxFile, ImportHelper.getNfcName(trackName), i));
 			}
 		}
 		for (WptPt point : gpxFile.getPointsList()) {

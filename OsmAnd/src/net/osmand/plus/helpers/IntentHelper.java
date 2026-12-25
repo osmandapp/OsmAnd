@@ -54,6 +54,7 @@ import net.osmand.plus.chooseplan.OsmAndFeature;
 import net.osmand.plus.configmap.tracks.PreselectedTabParams;
 import net.osmand.plus.configmap.tracks.TracksTabsFragment;
 import net.osmand.plus.dashboard.DashboardType;
+import net.osmand.plus.importfiles.ImportHelper;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.mapmarkers.MapMarkersDialogFragment;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
@@ -775,7 +776,7 @@ public class IntentHelper {
 					if ("file".equals(scheme)) {
 						String path = data.getPath();
 						if (path != null) {
-							mapActivity.getImportHelper().handleFileImport(data, new File(path).getName(), intent.getExtras(), true);
+							mapActivity.getImportHelper().handleFileImport(data, ImportHelper.getNfcFileName(path), intent.getExtras(), true);
 						}
 						clearIntent(intent);
 					} else if ("content".equals(scheme)) {
