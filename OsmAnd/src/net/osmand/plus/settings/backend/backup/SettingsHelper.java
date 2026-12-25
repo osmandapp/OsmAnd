@@ -5,7 +5,6 @@ import static net.osmand.plus.settings.backend.backup.SettingsItemType.QUICK_ACT
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import net.osmand.IndexConstants;
 import net.osmand.IProgress;
 import net.osmand.PlatformUtil;
 import net.osmand.ProgressOutputStream;
@@ -29,6 +28,7 @@ import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
 import net.osmand.plus.settings.backend.backup.items.*;
 import net.osmand.plus.settings.enums.HistorySource;
 import net.osmand.plus.settings.fragments.SettingsCategoryItems;
+import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.views.mapwidgets.configure.buttons.ButtonStateBean;
 import net.osmand.shared.gpx.GpxDirItem;
 import net.osmand.util.Algorithms;
@@ -221,7 +221,7 @@ public abstract class SettingsHelper {
 			} else if (object instanceof File) {
 				try {
 					File file = (File) object;
-					if (file.getName().endsWith(IndexConstants.GPX_FILE_EXT)) {
+					if (GpxUiHelper.isGpxFile(file)) {
 						result.add(new GpxSettingsItem(app, file));
 					} else {
 						result.add(new FileSettingsItem(app, file));
