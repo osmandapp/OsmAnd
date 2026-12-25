@@ -107,6 +107,11 @@ public class StorageMigrationAsyncTask extends AsyncTask<Void, Object, Map<Strin
 				if (!destFile.exists()) {
 					String error = copyFile(uri, fileName, fileCopyListener);
 					if (error == null) {
+						// cloud backup takes a newer time for a local change
+						long lastModified = file.lastModified();
+						if (lastModified > 0) {
+							destFile.setLastModified(lastModified);
+						}
 						file.delete();
 					} else {
 						errors.put(fileName, new Pair<>(error, fileLength));
