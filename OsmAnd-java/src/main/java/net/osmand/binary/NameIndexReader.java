@@ -123,6 +123,11 @@ public class NameIndexReader {
 			return matchAlignedKey(alignedKey);
 		}
 
+		/** A child key can match even when its parent key does not. */
+		public boolean readUnmatchedSubtable(String key) {
+			return false;
+		}
+
 		protected boolean matchAlignedKey(String alignedKey) {
 			// 1. simple match
 			boolean match = CollatorStringMatcher.cmatches(collator, queryAligned, alignedKey, StringMatcherMode.CHECK_ONLY_STARTS_WITH);
@@ -319,6 +324,10 @@ public class NameIndexReader {
 			return true;
 		}
 		return query.matchKey(key);
+	}
+
+	boolean readUnmatchedSubtable(String key) {
+		return query != null && key != null && query.matcher.readUnmatchedSubtable(key);
 	}
 	
 	public void putKey(String key, int val, String prefix) {

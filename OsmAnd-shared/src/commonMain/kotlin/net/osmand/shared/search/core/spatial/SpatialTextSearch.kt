@@ -739,9 +739,13 @@ class SpatialTextSearch(searchRulesDir: String) {
 		val words = KSearchAlgorithms.splitAndNormalize(input, owords, false)
 		val tokens = ArrayList<SpatialSearchToken>()
 		for (ind in words.indices) {
-			val w = words[ind]
+			var w = words[ind]
 			if (w == SpatialSearchToken.DOT_INCOMPLETE_STRING) {
 				continue
+			}
+			// Han names are indexed without word breaks. Keep the final Han prefix when the query is submitted.
+			if (ind == words.lastIndex && KSearchAlgorithms.isHanSearchPrefix(w)) {
+				w += SpatialSearchToken.DOT_INCOMPLETE_STRING
 			}
 			val token = SpatialSearchToken(
 				cache.searchRules, ctx.settings.MIN_CHARACTERS_INCOMPLETE, w,
