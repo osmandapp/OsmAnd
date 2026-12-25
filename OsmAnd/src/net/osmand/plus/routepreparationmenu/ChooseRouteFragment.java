@@ -490,7 +490,7 @@ public class ChooseRouteFragment extends BaseFullScreenFragment implements Conte
 					}
 				}
 				if (Algorithms.isEmpty(fileName)) {
-					String suggestedName = new SimpleDateFormat("EEE dd MMM yyyy", Locale.US).format(new Date());
+					String suggestedName = new SimpleDateFormat("yyyy-MM-dd EEE", Locale.US).format(new Date());
 					fileName = FileUtils.createUniqueFileName(app, suggestedName, IndexConstants.GPX_INDEX_DIR, GPX_FILE_EXT);
 				}
 				FragmentManager manager = mapActivity.getSupportFragmentManager();
