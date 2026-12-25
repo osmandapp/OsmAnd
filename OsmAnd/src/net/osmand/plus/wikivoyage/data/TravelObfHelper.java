@@ -28,6 +28,7 @@ import net.osmand.binary.BinaryMapPoiReaderAdapter;
 import net.osmand.binary.ObfConstants;
 import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
+import net.osmand.data.PointDescription;
 import net.osmand.data.QuadRect;
 import net.osmand.osm.OsmRouteType;
 import net.osmand.osm.PoiCategory;
@@ -838,7 +839,12 @@ public class TravelObfHelper implements TravelHelper {
 
 			@Override
 			public void onGpxFileRead(@Nullable GpxFile gpxFile) {
-				if (gpxFile != null) {
+				if (gpxFile != null && article instanceof TravelGpx travelGpx && travelGpx.isSuperRoute
+						&& Algorithms.isEmpty(gpxFile.getTracks())) {
+					Amenity amenity = travelGpx.getAmenity();
+					PointDescription description = mapActivity.getMapLayers().getPoiMapLayer().getObjectName(amenity);
+					mapActivity.getContextMenu().show(latLon, description, amenity);
+				} else if (gpxFile != null) {
 					WptPt wptPt = new WptPt();
 					wptPt.setLat(latLon.getLatitude());
 					wptPt.setLon(latLon.getLongitude());
