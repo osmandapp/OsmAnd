@@ -47,7 +47,8 @@ public class JsMediaCommandPlayer extends CommandPlayer implements OnCompletionL
 	@NonNull
 	@Override
 	public File getTtsFileFromDir(@NonNull File voiceProviderDir) {
-		String fileName = language + "_" + TTSVOICE_INDEX_EXT_JS;
+		// Not "language": it drops "-formal" etc., but the script is named like the folder
+		String fileName = voiceProviderDir.getName() + "_" + TTSVOICE_INDEX_EXT_JS;
 		return new File(voiceProviderDir, fileName);
 	}
 
