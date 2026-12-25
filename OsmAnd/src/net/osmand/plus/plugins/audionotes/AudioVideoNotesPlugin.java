@@ -494,23 +494,29 @@ public class AudioVideoNotesPlugin extends OsmandPlugin {
 	@Override
 	public void mapActivityPause(@NonNull MapActivity activity) {
 		if (isRecording()) {
-			if (currentRecording.getType() == AVActionType.REC_PHOTO) {
-				finishPhotoRecording(false);
-			} else {
-				activity.getContextMenu().close();
-
-				if (currentRecording.getType() == AVActionType.REC_VIDEO
-						&& !currentRecording.isAttachedMediaRecording() && recordingsFileHelper.AV_RECORDER_SPLIT.get()) {
-					runAction = AV_DEFAULT_ACTION_VIDEO;
-					LatLon latLon = getNextRecordingLocation();
-					actionLat = latLon.getLatitude();
-					actionLon = latLon.getLongitude();
-				}
-				stopAndSaveRecording(activity);
+			if (currentRecording.getType() == AVActionType.REC_VIDEO
+					&& !currentRecording.isAttachedMediaRecording() && recordingsFileHelper.AV_RECORDER_SPLIT.get()) {
+				runAction = AV_DEFAULT_ACTION_VIDEO;
+				LatLon latLon = getNextRecordingLocation();
+				actionLat = latLon.getLatitude();
+				actionLon = latLon.getLongitude();
 			}
-			finishRecording();
+			finishCurrentRecording(activity);
 		}
 		this.mapActivity = null;
+	}
+
+	public void finishCurrentRecording(@NonNull MapActivity activity) {
+		if (!isRecording()) {
+			return;
+		}
+		if (currentRecording.getType() == AVActionType.REC_PHOTO) {
+			finishPhotoRecording(false);
+		} else {
+			activity.getContextMenu().close();
+			stopAndSaveRecording(activity);
+		}
+		finishRecording();
 	}
 
 	@Nullable

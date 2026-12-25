@@ -32,7 +32,6 @@ import net.osmand.plus.dashboard.DashboardType;
 import net.osmand.plus.dialogs.SpeedCamerasBottomSheet;
 import net.osmand.plus.download.IndexItem;
 import net.osmand.plus.help.HelpActivity;
-import net.osmand.plus.helpers.AppExitHelper;
 import net.osmand.plus.helpers.DiscountHelper;
 import net.osmand.plus.helpers.TargetPointsHelper;
 import net.osmand.plus.liveupdates.LiveUpdatesFragment;
@@ -614,7 +613,7 @@ public class MapActivityActions extends MapActions {
 				.setIcon(R.drawable.ic_action_logout)
 				.setListener((uiAdapter, view, item, isChecked) -> {
 					app.logEvent("drawer_exit");
-					AppExitHelper.exit(activity, nightMode);
+					new AppExit(app).request(activity, nightMode);
 					return true;
 				}));
 

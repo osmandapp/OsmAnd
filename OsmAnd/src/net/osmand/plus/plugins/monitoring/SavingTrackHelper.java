@@ -55,6 +55,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -241,9 +242,18 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	public SaveGpxResult saveDataToGpx(@NonNull File dir) {
 		savesInProgress.incrementAndGet();
 		try {
+			waitForQueuedPoints();
 			return saveRecordedData(dir);
 		} finally {
 			savesInProgress.decrementAndGet();
+		}
+	}
+
+	private void waitForQueuedPoints() {
+		try {
+			trackWriter.submit(() -> {}).get();
+		} catch (InterruptedException | ExecutionException e) {
+			log.error(e.getMessage(), e);
 		}
 	}
 

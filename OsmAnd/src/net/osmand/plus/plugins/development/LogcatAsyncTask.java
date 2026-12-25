@@ -21,7 +21,7 @@ public class LogcatAsyncTask extends AsyncTask<Void, String, Void> {
 
 	private LogcatMessageListener mListener;
 	private final String mFilterLevel;
-	private Process mLogcat;
+	private volatile Process mLogcat;
 
 	public LogcatAsyncTask(@NonNull LogcatMessageListener listener, @NonNull String filterLevel) {
 		mListener = listener;
@@ -34,6 +34,10 @@ public class LogcatAsyncTask extends AsyncTask<Void, String, Void> {
 			String pid = String.valueOf(android.os.Process.myPid());
 			String[] command = {"logcat", mFilterLevel, "--pid=" + pid, "-T", String.valueOf(MAX_BUFFER_LOG)};
 			mLogcat = Runtime.getRuntime().exec(command);
+			if (isCancelled()) {
+				stopLogging();
+				return null;
+			}
 			BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(mLogcat.getInputStream()));
 
 			String line;

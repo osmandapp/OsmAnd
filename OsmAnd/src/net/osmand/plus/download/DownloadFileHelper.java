@@ -40,7 +40,7 @@ public class DownloadFileHelper {
 	protected static final long TIMEOUT_BETWEEN_DOWNLOADS = 8000;
 
 	private final OsmandApplication ctx;
-	private boolean interruptDownloading;
+	private volatile boolean interruptDownloading;
 	private volatile int lastResponseCode;
 	private volatile String lastConnectError;
 	private volatile String failureReason;
@@ -104,7 +104,7 @@ public class DownloadFileHelper {
 			private InputStream is;
 			
 			private void reconnect() throws IOException {
-				while (triesDownload > 0) {
+				while (triesDownload > 0 && !interruptDownloading) {
 					try {
 						if (!first) {
 							log.info("Reconnecting"); //$NON-NLS-1$
@@ -146,6 +146,9 @@ public class DownloadFileHelper {
 						lastConnectError = e.getClass().getSimpleName();
 						triesDownload--;
 					}
+				}
+				if (interruptDownloading) {
+					throw new IOException("Interrupted");
 				}
 				if(notFound) {
 					throw new IOException("File not found "); //$NON-NLS-1$

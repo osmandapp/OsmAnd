@@ -748,7 +748,7 @@ public class AisTrackerPlugin extends OsmandPlugin {
 		updateAisBackgroundService();
 	}
 
-	private void stopAisListener() {
+	public void stopAisListener() {
 		if (aisListener != null) {
 			aisListener.stopListener();
 			aisListener = null;

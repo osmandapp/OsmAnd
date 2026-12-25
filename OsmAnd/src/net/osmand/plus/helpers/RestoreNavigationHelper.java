@@ -80,6 +80,10 @@ public class RestoreNavigationHelper {
 
 			@Override
 			protected void onPostExecute(@Nullable GpxFile gpxFile) {
+				if (!settings.FOLLOW_THE_ROUTE.get()) {
+					LOG.info("Navigation was stopped while the route was being restored");
+					return;
+				}
 				if (pointToNavigate == null) {
 					notRestoreRoutingMode();
 				} else {

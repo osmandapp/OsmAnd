@@ -333,6 +333,14 @@ public class DownloadIndexesThread {
 		}
 	}
 
+	public void cancelAllDownloads() {
+		IndexItem item;
+		while ((item = indexItemDownloading.poll()) != null) {
+			clearPendingFilesToDelete(item);
+		}
+		downloadFileHelper.setInterruptDownloading(true);
+	}
+
 	public boolean isCurrentDownloading(@NonNull DownloadItem downloadItem) {
 		return downloadItem.equals(getCurrentDownloadingItem());
 	}
@@ -537,6 +545,7 @@ public class DownloadIndexesThread {
 				boolean firstFileReindexed = false;
 				try {
 					while (!indexItemDownloading.isEmpty()) {
+						downloadFileHelper.setInterruptDownloading(false);
 						IndexItem item = indexItemDownloading.poll();
 						currentDownloadingItem = item;
 						resetDownloadProgress();
@@ -678,7 +687,6 @@ public class DownloadIndexesThread {
 
 		public boolean downloadFile(IndexItem item, List<File> filesToReindex, boolean forceWifi)
 				throws InterruptedException {
-			downloadFileHelper.setInterruptDownloading(false);
 			DownloadEntry de = item.createDownloadEntry(app);
 			boolean result = false;
 			if (de == null) {

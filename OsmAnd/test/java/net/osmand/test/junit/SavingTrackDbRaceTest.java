@@ -15,7 +15,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import net.osmand.Location;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.plugins.monitoring.OsmandMonitoringPlugin;
 import net.osmand.plus.plugins.monitoring.SaveGpxResult;
 import net.osmand.plus.plugins.monitoring.SavingTrackHelper;
 import net.osmand.plus.shared.SharedUtil;
@@ -52,6 +55,7 @@ public class SavingTrackDbRaceTest {
 	private static final String TAG = "Race1496";
 	private static final int POINTS = 10_000;
 	private static final int ITERATIONS = 20;
+	private static final int QUEUED_ROWS = 200;
 	private static final long BASE_TIME = 1764583200000L; // 2025-12-01 10:00 UTC
 	private static final long TIMEOUT_MS = 60_000;
 
@@ -110,6 +114,40 @@ public class SavingTrackDbRaceTest {
 		Log.i(TAG, "iterations " + ITERATIONS + ", failed " + failedIterations
 				+ ", collect calls " + collectCalls.get());
 		assertEquals("iterations that did not save every recorded point", 0, failedIterations);
+	}
+
+	@Test
+	public void saveIncludesQueuedPoints() throws Exception {
+		OsmandApplication app = (OsmandApplication) InstrumentationRegistry.getInstrumentation()
+				.getTargetContext().getApplicationContext();
+		waitUntil("application initialization", () -> !app.isApplicationInitializing());
+		SavingTrackHelper helper = app.getSavingTrackHelper();
+		assumeFalse("a trip is being recorded or not saved yet",
+				helper.getIsRecording() || helper.hasDataToSave());
+		OsmandMonitoringPlugin plugin = PluginsHelper.getPlugin(OsmandMonitoringPlugin.class);
+		boolean pluginActive = plugin.isActive();
+		File dir = new File(app.getCacheDir(), "race1496/rec");
+		dir.mkdirs();
+		try {
+			PluginsHelper.enablePluginIfNeeded(null, app, plugin, true);
+			plugin.setRecordingTrack(true);
+			for (int i = 0; i < QUEUED_ROWS; i++) {
+				helper.startNewSegment();
+			}
+			Location location = new Location("test", 52.5163, 13.3777);
+			location.setTime(System.currentTimeMillis());
+			location.setAccuracy(1);
+			location.setSpeed(10);
+			helper.updateLocation(location, null);
+			plugin.setRecordingTrack(false);
+			helper.saveDataToGpx(dir);
+			assertEquals("queued point in the saved file", 1, countTrkpt(dir));
+		} finally {
+			plugin.setRecordingTrack(false);
+			PluginsHelper.enablePluginIfNeeded(null, app, plugin, pluginActive);
+			removeSavedTracks(app, dir.getParentFile());
+			resetDb(helper, 0);
+		}
 	}
 
 	private static void waitUntil(@NonNull String what, @NonNull BooleanSupplier condition)
