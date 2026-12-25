@@ -234,6 +234,11 @@ class Amenity : MapObject() {
 		copyAdditionalInfo(amenity.getInternalAdditionalInfoMap(), overwrite)
 	}
 
+	/** Copy a stored tag under its normalized key without decoding a compressed value. */
+	fun copyAdditionalInfo(amenity: Amenity, sourceTag: String, targetTag: String) {
+		amenity.additionalInfo?.get(sourceTag)?.let { setAdditionalInfo(targetTag, it) }
+	}
+
 	fun copyAdditionalInfo(map: Map<String, String>, overwrite: Boolean) {
 		val additionalInfo = this.additionalInfo
 		if (overwrite || additionalInfo == null) {
