@@ -425,12 +425,11 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 				var houseName = bldName
 				var bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, houseName, matchExtraWord)
 				val nameWithoutUnit = getNameWithoutUnit(bldTokens, bldRefObj.locale)
-				if (nameWithoutUnit.isNotEmpty() && nameWithoutUnit != bldName) {
+				val houseFound = bldres != null && !bldres.isInterpolation()
+				if (!houseFound && nameWithoutUnit.isNotEmpty() && nameWithoutUnit != bldName) {
+					houseName = nameWithoutUnit
 					matchExtraWord[0] = 0
-					if (bldres == null || bldres.isInterpolation()) {
-						houseName = nameWithoutUnit
-						bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, houseName, matchExtraWord)
-					}
+					bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, houseName, matchExtraWord)
 				}
 				loc = null
 				if (bldres != null) {
@@ -464,7 +463,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 
 	/** "450 ste 800" -> "450": without the unit word and the number after it */
 	private fun getNameWithoutUnit(bldTokens: List<SpatialSearchToken>, locale: String): String {
-		val unitWords = bldTokens.filter { it.isUnitWord(locale) }.map { it.originalOrder }.toSet()
+		val unitWords = bldTokens.filter { it.isBuildingWord(locale) }.map { it.originalOrder }.toSet()
 		return bldTokens
 			.filter { it.originalOrder !in unitWords && it.originalOrder - 1 !in unitWords }
 			.joinToString(" ") { it.word }

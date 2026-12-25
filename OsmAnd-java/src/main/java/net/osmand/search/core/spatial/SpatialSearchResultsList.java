@@ -451,12 +451,11 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 				String houseName = bldName;
 				Building bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, houseName, matchExtraWord);
 				String nameWithoutUnit = getNameWithoutUnit(bldTokens, bldRefObj.locale);
-				if (!nameWithoutUnit.isEmpty() && !nameWithoutUnit.equals(bldName)) {
+				boolean houseFound = bldres != null && !bldres.isInterpolation();
+				if (!houseFound && !nameWithoutUnit.isEmpty() && !nameWithoutUnit.equals(bldName)) {
+					houseName = nameWithoutUnit;
 					matchExtraWord[0] = 0;
-					if (bldres == null || bldres.isInterpolation()) {
-						houseName = nameWithoutUnit;
-						bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, houseName, matchExtraWord);
-					}
+					bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, houseName, matchExtraWord);
 				}
 				loc = null;
 				if (bldres != null) {
@@ -496,7 +495,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 	private String getNameWithoutUnit(List<SpatialSearchToken> bldTokens, String locale) {
 		Set<Integer> unitWords = new HashSet<>();
 		for (SpatialSearchToken token : bldTokens) {
-			if (token.isUnitWord(locale)) {
+			if (token.isBuildingWord(locale)) {
 				unitWords.add(token.originalOrder);
 			}
 		}

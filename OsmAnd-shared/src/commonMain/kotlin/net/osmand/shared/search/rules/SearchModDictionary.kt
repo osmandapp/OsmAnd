@@ -18,7 +18,6 @@ class SearchModDictionary internal constructor(private val locale: String, rules
 	// query word -> its forms and reverse forms, in the order of the rules
 	private val forms = HashMap<String, List<QueryForm>>()
 	private val buildingWords: Set<String>
-	private val unitWords: Set<String>
 	// aligned word of a name -> owners whose names it does not penalize (<skipPenalty>, ignorable words)
 	private val penaltyFree: Map<String, Set<SearchModRuleOwner>>
 
@@ -54,7 +53,6 @@ class SearchModDictionary internal constructor(private val locale: String, rules
 			penaltyFree[word] = wordOwners
 		}
 		this.buildingWords = rules.buildings()
-		this.unitWords = rules.units()
 		this.penaltyFree = penaltyFree
 	}
 
@@ -82,7 +80,7 @@ class SearchModDictionary internal constructor(private val locale: String, rules
 	fun getQueryForms(word: String): List<QueryForm> =
 		forms[KSearchAlgorithms.alignChars(word.lowercase())] ?: emptyList()
 
-	fun isUnitWord(word: String): Boolean = unitWords.contains(word)
+	fun isBuildingWord(word: String): Boolean = buildingWords.contains(word)
 
 	/** @return true when a query word ("12", "2b", "apt", "bis" of the locale) is a part of a house number */
 	fun likelyPartOfBuilding(word: String, wordSplit: Set<String>?): Boolean {
