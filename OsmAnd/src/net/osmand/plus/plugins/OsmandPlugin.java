@@ -350,6 +350,10 @@ public abstract class OsmandPlugin {
 	public void updateLayers(@NonNull Context context, @Nullable MapActivity mapActivity) {
 	}
 
+	// called after the plugin was turned on or off while the map screen exists
+	public void onEnabledStateChanged(@NonNull MapActivity mapActivity) {
+	}
+
 	public void registerLayers(@NonNull Context context, @Nullable MapActivity mapActivity) {
 	}
 

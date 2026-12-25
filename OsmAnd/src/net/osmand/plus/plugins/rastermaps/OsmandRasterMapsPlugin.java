@@ -152,6 +152,14 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 	}
 
 	@Override
+	public void onEnabledStateChanged(@NonNull MapActivity mapActivity) {
+		// an underlay hides the polygons only while this plugin is on
+		if (settings.MAP_UNDERLAY.get() != null) {
+			mapActivity.refreshMapComplete();
+		}
+	}
+
+	@Override
 	public void updateLayers(@NonNull Context context, @Nullable MapActivity mapActivity) {
 		updateMapLayers(context, mapActivity, null);
 	}

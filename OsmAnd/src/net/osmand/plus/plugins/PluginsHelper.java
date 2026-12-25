@@ -305,6 +305,7 @@ public class PluginsHelper {
 			if (activity instanceof MapActivity) {
 				MapActivity mapActivity = (MapActivity) activity;
 				plugin.updateLayers(mapActivity, mapActivity);
+				plugin.onEnabledStateChanged(mapActivity);
 				MapLayers mapLayers = app.getOsmandMap().getMapLayers();
 				mapLayers.getMapInfoLayer().recreateAllControls(mapActivity);
 				mapActivity.getDashboard().refreshDashboardFragments();
