@@ -1840,7 +1840,7 @@
     <string name="poi_counselling_type_marriage_yes">Poradenstvo (manželské): áno</string>
     <string name="poi_counselling_type_marriage_no">Poradenstvo (manželské): nie</string>
     <string name="poi_counselling_type_nutrition_yes">Poradenstvo (výživové): áno</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Poradenstvo (výživové): nie</string>
+    <string name="poi_counselling_type_nutrition_no">Poradenstvo (výživové): nie</string>
     <string name="poi_counselling_type_rehabilitation_yes">Poradenstvo (rehabilitačné): áno</string>
     <string name="poi_counselling_type_rehabilitation_no">Poradenstvo (rehabilitačné): nie</string>
     <string name="poi_counselling_type_sexual_yes">Poradenstvo (sexuálne): áno</string>

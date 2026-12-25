@@ -2858,7 +2858,7 @@
     <string name="poi_counselling_type_marriage_yes">Maslahat (nikoh): ha</string>
     <string name="poi_counselling_type_marriage_no">Maslahat (nikoh): yöq</string>
     <string name="poi_counselling_type_nutrition_yes">Maslahat (ovqatlaniş): ha</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Maslahat (ovqatlaniş): yöq</string>
+    <string name="poi_counselling_type_nutrition_no">Maslahat (ovqatlaniş): yöq</string>
     <string name="poi_counselling_type_rehabilitation_yes">Maslahat (reabilitatsiya): ha</string>
     <string name="poi_counselling_type_rehabilitation_no">Maslahat (reabilitatsiya): yöq</string>
     <string name="poi_counselling_type_sexual_yes">Maslahat (jinsiy masalalar): ha</string>

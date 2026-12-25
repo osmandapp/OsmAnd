@@ -2625,7 +2625,7 @@
     <string name="poi_counselling_type_marriage_yes">Konsultācijas (laulības): ir</string>
     <string name="poi_counselling_type_marriage_no">Konsultācijas (laulības): nav</string>
     <string name="poi_counselling_type_nutrition_yes">Konsultācijas (uzturs): ir</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Konsultācijas (uzturs): nav</string>
+    <string name="poi_counselling_type_nutrition_no">Konsultācijas (uzturs): nav</string>
     <string name="poi_counselling_type_rehabilitation_yes">Konsultācijas (rehabilitācija): ir</string>
     <string name="poi_counselling_type_rehabilitation_no">Konsultācijas (rehabilitācija): nav</string>
     <string name="poi_counselling_type_sexual_yes">Konsultācijas ( dzimumdzīve): ir</string>

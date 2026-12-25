@@ -2918,7 +2918,7 @@
     <string name="poi_counselling_type_marriage_yes">カウンセリング(結婚問題):対応</string>
     <string name="poi_counselling_type_marriage_no">カウンセリング(結婚問題):対応できず</string>
     <string name="poi_counselling_type_nutrition_yes">カウンセリング(栄養相談):対応</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">カウンセリング(栄養相談):対応できず</string>
+    <string name="poi_counselling_type_nutrition_no">カウンセリング(栄養相談):対応できず</string>
     <string name="poi_counselling_type_rehabilitation_yes">カウンセリング(リハビリ相談):対応</string>
     <string name="poi_counselling_type_rehabilitation_no">カウンセリング(リハビリ相談):対応できず</string>
     <string name="poi_counselling_type_sexual_yes">カウンセリング(性問題):対応</string>

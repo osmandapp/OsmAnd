@@ -1676,7 +1676,7 @@
     <string name="poi_counselling_type_immigrant_yes">Cwnsela (mewnfudwr): oes</string>
     <string name="poi_counselling_type_immigrant_no">Cwnsela (mewnfudwr): na</string>
     <string name="poi_counselling_type_nutrition_yes">Cwnsela (maeth): oes</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Cwnsela (maeth): na</string>
+    <string name="poi_counselling_type_nutrition_no">Cwnsela (maeth): na</string>
     <string name="poi_counselling_type_rehabilitation_yes">Cwnsela (adsefydlu): oes</string>
     <string name="poi_counselling_type_rehabilitation_no">Cwnsela (adsefydlu): na</string>
     <string name="poi_counselling_type_sexual_yes">Cwnsela (rhywiol): oes</string>

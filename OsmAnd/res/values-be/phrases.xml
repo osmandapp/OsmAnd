@@ -3028,7 +3028,7 @@
     <string name="poi_railway_yard">Грузавая станцыя</string>
     <string name="poi_coworking_space">Каворкінг</string>
     <string name="poi_fire_hydrant_type_dry_barrel">Наземны сухі</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Кансультацыя па пытаннях харчавання: не</string>
+    <string name="poi_counselling_type_nutrition_no">Кансультацыя па пытаннях харчавання: не</string>
     <string name="poi_fire_hydrant_position_lane">Паласа руху</string>
     <string name="poi_fire_hydrant_style_wsh">Дызайн гідранта: wsh</string>
     <string name="poi_cuisine_buschenschank">Buschenschank (вытанчаныя аўстрыйскія віны)</string>

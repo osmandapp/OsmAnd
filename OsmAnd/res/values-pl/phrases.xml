@@ -2631,7 +2631,7 @@
     <string name="poi_counselling_type_marriage_yes">Doradztwo (małżeńskie): tak</string>
     <string name="poi_counselling_type_marriage_no">Doradztwo (małżeńskie): nie</string>
     <string name="poi_counselling_type_nutrition_yes">Doradztwo (żywieniowe): tak</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Doradztwo (żywieniowe): nie</string>
+    <string name="poi_counselling_type_nutrition_no">Doradztwo (żywieniowe): nie</string>
     <string name="poi_counselling_type_rehabilitation_yes">Doradztwo (rehabilitacja): tak</string>
     <string name="poi_counselling_type_rehabilitation_no">Doradztwo (rehabilitacja): nie</string>
     <string name="poi_counselling_type_sexual_yes">Doradztwo (seksualne): tak</string>
