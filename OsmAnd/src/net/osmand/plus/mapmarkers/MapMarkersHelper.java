@@ -67,6 +67,7 @@ public class MapMarkersHelper {
 	private long favoriteMarkersModifiedTime;
 	private long trackMarkersModifiedTime;
 	private volatile int markersVersion;
+	private volatile boolean groupsLoaded;
 
 	public List<MapMarker> getMapMarkers() {
 		return mapMarkers;
@@ -131,8 +132,18 @@ public class MapMarkersHelper {
 
 	public void syncAllGroups() {
 		Pair<Map<String, MapMarkersGroup>, Map<String, MapMarker>> pair = dataHelper.loadGroupsAndOrder();
+		// Markers and groups added while the app is starting, before the first load, are not in the file yet
+		List<MapMarker> addedMarkers = groupsLoaded ? Collections.emptyList() : mapMarkers;
+		List<MapMarkersGroup> addedGroups = groupsLoaded ? Collections.emptyList() : mapMarkersGroups;
 		mapMarkers = new ArrayList<>(pair.second.values());
 		mapMarkersGroups = new ArrayList<>(pair.first.values());
+		groupsLoaded = true;
+		for (MapMarkersGroup group : addedGroups) {
+			if (getMapMarkerGroupById(group.getId(), group.getType()) == null) {
+				group.setMarkers(new ArrayList<>());
+				addToGroupsList(group);
+			}
+		}
 
 		boolean hasFavoriteGroup = false;
 		boolean hasTrackGroup = false;
@@ -145,6 +156,7 @@ public class MapMarkersHelper {
 				hasTrackGroup = true;
 			}
 		}
+		moveAddedMarkersToTop(addedMarkers);
 		sortMarkersHistory();
 		sortGroups();
 		saveGroups(false);
@@ -154,6 +166,31 @@ public class MapMarkersHelper {
 		}
 		if (hasTrackGroup) {
 			updateTrackMarkersModifiedTime();
+		}
+		ctx.runInUIThread(() -> {
+			for (OnGroupSyncedListener listener : syncListeners) {
+				listener.onSyncDone();
+			}
+		});
+	}
+
+	private void moveAddedMarkersToTop(@NonNull List<MapMarker> addedMarkers) {
+		List<MapMarker> markers = new ArrayList<>();
+		Set<String> ids = new HashSet<>();
+		for (MapMarker added : addedMarkers) {
+			MapMarker marker = getMapMarker(added.id);
+			if (marker != null && !marker.history && marker.getType() == ItineraryType.MARKERS) {
+				markers.add(marker);
+				ids.add(marker.id);
+			}
+		}
+		if (!ids.isEmpty()) {
+			for (MapMarker marker : mapMarkers) {
+				if (!ids.contains(marker.id)) {
+					markers.add(marker);
+				}
+			}
+			mapMarkers = markers;
 		}
 	}
 
@@ -188,7 +225,10 @@ public class MapMarkersHelper {
 				markersGroups.add(group);
 			}
 		}
-		dataHelper.saveGroups(markersGroups, mapMarkers);
+		// Before the first load the file holds groups and order that are not in memory: syncAllGroups() saves them
+		if (groupsLoaded) {
+			dataHelper.saveGroups(markersGroups, mapMarkers);
+		}
 		markersVersion++;
 		if (notify) {
 			notifyMarkersChanged();
