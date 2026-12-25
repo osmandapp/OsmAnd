@@ -392,9 +392,9 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		View view = getView();
 		TurnType turnType = getTurnType();
 		if (turnType != null) {
-			view.setContentDescription(distance + " " + RouteCalculationResult.toString(turnType, app, true));
+			view.setContentDescription(buildContentDescription(distance, RouteCalculationResult.toString(turnType, app, true)));
 		} else {
-			view.setContentDescription(distance);
+			view.setContentDescription(buildContentDescription(distance, null));
 		}
 	}
 

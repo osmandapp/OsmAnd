@@ -218,7 +218,7 @@ public class ItemViewHolder {
 			public void onInitializeAccessibilityNodeInfo(@NonNull View host,
 			                                              @NonNull AccessibilityNodeInfoCompat info) {
 				super.onInitializeAccessibilityNodeInfo(host, info);
-				info.setContentDescription(context.getString(R.string.shared_string_download) + tvName.getText());
+				info.setContentDescription(context.getString(R.string.ltr_or_rtl_combine_via_space, context.getString(R.string.shared_string_download), tvName.getText()));
 				info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(
 						AccessibilityNodeInfo.ACTION_CLICK, context.getString(R.string.shared_string_download)
 				));

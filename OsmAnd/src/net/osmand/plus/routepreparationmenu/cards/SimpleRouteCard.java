@@ -89,8 +89,12 @@ public class SimpleRouteCard extends MapBaseCard {
 			TextView uphill = view.findViewById(R.id.uphill);
 			TextView downhill = view.findViewById(R.id.downhill);
 
-			uphill.setText(getFormattedAlt(analysis.getDiffElevationUp(), app));
-			downhill.setText(getFormattedAlt(analysis.getDiffElevationDown(), app));
+			String uphillText = getFormattedAlt(analysis.getDiffElevationUp(), app);
+			String downhillText = getFormattedAlt(analysis.getDiffElevationDown(), app);
+			uphill.setText(uphillText);
+			downhill.setText(downhillText);
+			uphill.setContentDescription(app.getString(R.string.ltr_or_rtl_combine_via_colon, app.getString(R.string.altitude_ascent), uphillText));
+			downhill.setContentDescription(app.getString(R.string.ltr_or_rtl_combine_via_colon, app.getString(R.string.altitude_descent), downhillText));
 		}
 		AndroidUiHelper.updateVisibility(view.findViewById(R.id.uphill_container), hasElevationData);
 		AndroidUiHelper.updateVisibility(view.findViewById(R.id.downhill_container), hasElevationData);
