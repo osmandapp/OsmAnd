@@ -249,6 +249,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 	private fun checkAmenityRef(missingTokens: List<SpatialSearchToken>, indx: Int) {
 		var queryRef: String? = null
 		var objectRef: Set<String>? = null
+		var poi: Amenity? = null
 		for (refInd in 0 until tCount) {
 			val refAtom = linearResults[indx * tCount + refInd]
 			if (refAtom.buildingOrRefInd >= 0 && refAtom.isPOI()) {
@@ -276,6 +277,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 					return
 				}
 				val asAmenity = poiAtom.`object` as Amenity
+				poi = asAmenity
 				var ref = asAmenity.getAdditionalInfo("ref")
 				if (ref == null) {
 					ref = asAmenity.getAdditionalInfo("ref_post")
@@ -312,6 +314,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 				}
 			}
 			if (match >= 0) {
+				match += countHouseWordsNotInPoi(indx, poi!!, objectRef!!)
 				extraNameMatch[indx] = queryRef
 				if (match > 0) {
 					surplusWords[indx] = -match
@@ -454,6 +457,24 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 				surplusWords[indx] = (surplusWords[indx] ?: 0) - poiHouseWords
 			}
 		}
+	}
+
+	private fun countHouseWordsNotInPoi(indx: Int, poi: Amenity, poiRef: Set<String>): Int {
+		val names = poi.getOtherNames() + poi.getName() + poi.getAltNamesMap().values +
+			listOfNotNull(poi.getAdditionalInfo("alt_name"))
+		val poiWords = HashSet(poiRef)
+		for (name in names) {
+			poiWords.addAll(KSearchAlgorithms.getBuildingCompareSet(name, null))
+		}
+		var count = 0
+		for (i in 0 until tCount) {
+			val atom = linearResults[indx * tCount + i]
+			if (atom.isPOI() && !atom.isPOIRef() && tokens[i].likelyPartOfBuilding()
+				&& !poiWords.containsAll(KSearchAlgorithms.getBuildingCompareSet(tokens[i].word, null))) {
+				count++
+			}
+		}
+		return count
 	}
 
 	private fun countPoiHouseWords(indx: Int): Int {

@@ -263,6 +263,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 		int refInd = 0;
 		String queryRef = null;
 		Set<String> objectRef = null;
+		Amenity poi = null;
 		for (refInd = 0; refInd < tCount; refInd++) {
 			NameIndexAtom refAtom = linearResults.get(indx * tCount + refInd);
 			if (refAtom.buildingOrRefInd >= 0 && refAtom.isPOI()) {
@@ -290,6 +291,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 					return;
 				}
 				Amenity as = (Amenity) poiAtom.object;
+				poi = as;
 				String ref = as.getAdditionalInfo("ref");
 				if (ref == null) {
 					ref = as.getAdditionalInfo("ref_post");
@@ -327,6 +329,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 				}
 			}
 			if (match >= 0) {
+				match += countHouseWordsNotInPoi(indx, poi, objectRef);
 				extraNameMatch.put(indx, queryRef);
 				if (match > 0) {
 					surplusWords.put(indx, -match);
@@ -483,6 +486,29 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 			}
 		}
 		
+	}
+
+	private int countHouseWordsNotInPoi(int indx, Amenity poi, Set<String> poiRef) {
+		List<String> names = new ArrayList<>(poi.getOtherNames());
+		names.add(poi.getName());
+		names.addAll(poi.getAltNamesMap().values());
+		String altName = poi.getAdditionalInfo("alt_name");
+		if (altName != null) {
+			names.add(altName);
+		}
+		Set<String> poiWords = new HashSet<>(poiRef);
+		for (String name : names) {
+			poiWords.addAll(SearchAlgorithms.getBuildingCompareSet(name, null));
+		}
+		int count = 0;
+		for (int i = 0; i < tCount; i++) {
+			NameIndexAtom atom = linearResults.get(indx * tCount + i);
+			if (atom.isPOI() && !atom.isPOIRef() && tokens[i].likelyPartOfBuilding()
+					&& !poiWords.containsAll(SearchAlgorithms.getBuildingCompareSet(tokens[i].word, null))) {
+				count++;
+			}
+		}
+		return count;
 	}
 
 	private int countPoiHouseWords(int indx) {
