@@ -33,6 +33,7 @@ import net.osmand.plus.mapmarkers.ItineraryType;
 import net.osmand.plus.mapmarkers.MapMarker;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
 import net.osmand.plus.mapmarkers.MapMarkersHelper;
+import net.osmand.plus.mapmarkers.MarkerDateGroups;
 import net.osmand.plus.mapmarkers.SelectWptCategoriesBottomSheetDialogFragment;
 import net.osmand.plus.mapmarkers.ShowHideHistoryButton;
 import net.osmand.plus.track.GpxSelectionParams;
@@ -58,6 +59,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TimeZone;
 
 public class MapMarkersGroupsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -117,82 +119,16 @@ public class MapMarkersGroupsAdapter extends RecyclerView.Adapter<RecyclerView.V
 		groups.addAll(helper.getGroupsForDisplayedGpx());
 		groups.addAll(helper.getGroupsForSavedArticlesTravelBook());
 
-		// evaluate time constants
-		SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-		long currentTimeMillis = System.currentTimeMillis();
-		Calendar currentDateCalendar = Calendar.getInstance();
-		currentDateCalendar.setTimeInMillis(currentTimeMillis);
-		// evaluate today, yesterday, last 7 days
-		String today = dateFormat.format(currentDateCalendar.getTime());
-		currentDateCalendar.add(Calendar.DAY_OF_YEAR, -1);
-		String yesterday = dateFormat.format(currentDateCalendar.getTime());
-		currentDateCalendar.set(Calendar.HOUR_OF_DAY, 0);
-		currentDateCalendar.set(Calendar.MINUTE, 0);
-		currentDateCalendar.add(Calendar.DAY_OF_YEAR, -6);
-		long last7Days = currentDateCalendar.getTimeInMillis();
-		// evaluate this year & last 3 months
-		currentDateCalendar.setTimeInMillis(currentTimeMillis);
-		String thisYear = dateFormat.format(currentDateCalendar.getTime()).substring(0, 5);
-		currentDateCalendar.add(Calendar.MONTH, -1);
-		String monthMinus1 = dateFormat.format(currentDateCalendar.getTime()).substring(0, 8);
-		currentDateCalendar.add(Calendar.MONTH, -1);
-		String monthMinus2 = dateFormat.format(currentDateCalendar.getTime()).substring(0, 8);
-		currentDateCalendar.add(Calendar.MONTH, -1);
-		String monthMinus3 = dateFormat.format(currentDateCalendar.getTime()).substring(0, 8);
-
-
-		Calendar markerCalendar = Calendar.getInstance();
+		MarkerDateGroups dateGroups = new MarkerDateGroups(System.currentTimeMillis(), TimeZone.getDefault());
 
 		for (int i = 0; i < groups.size(); i++) {
 			MapMarkersGroup group = groups.get(i);
 			String markerGroupName = group.getName();
 
 			if (markerGroupName == null) {
-				int previousGroupDateId = 0;
-				List<MapMarker> groupMarkers = group.getActiveMarkers();
-				for (int j = 0; j < groupMarkers.size(); j++) {
-					MapMarker marker = groupMarkers.get(j);
-					String markerDate = dateFormat.format(new Date(marker.creationDate));
-					int currentGroupDateId;
-					MarkerGroupItem currentGroupItem = null;
-					if (marker.creationDate >= currentTimeMillis || (today.equals(markerDate))) {
-						currentGroupDateId = -1;
-						currentGroupItem = MarkerGroupItem.TODAY_HEADER;
-					} else if (yesterday.equals(markerDate)) {
-						currentGroupDateId = -2;
-						currentGroupItem = MarkerGroupItem.YESTERDAY_HEADER;
-					} else if (marker.creationDate >= last7Days) {
-						currentGroupDateId = -3;
-						currentGroupItem = MarkerGroupItem.LAST_SEVEN_DAYS_HEADER;
-					} else if (markerDate.startsWith(monthMinus1)) {
-						currentGroupDateId = -5;
-					} else if (markerDate.startsWith(monthMinus2)) {
-						currentGroupDateId = -6;
-					} else if (markerDate.startsWith(monthMinus3)) {
-						currentGroupDateId = -7;
-					} else if (markerDate.startsWith(thisYear)) {
-						currentGroupItem = MarkerGroupItem.THIS_YEAR_HEADER;
-						currentGroupDateId = -4;
-					} else {
-						markerCalendar.setTimeInMillis(marker.creationDate);
-						currentGroupDateId = markerCalendar.get(Calendar.YEAR);
-					}
-					if (previousGroupDateId != currentGroupDateId) {
-						if (currentGroupItem != null) {
-							items.add(currentGroupItem);
-						} else if (currentGroupDateId < 0) {
-							SimpleDateFormat monthdateFormat = new SimpleDateFormat("LLLL", Locale.getDefault());
-							String monthStr = monthdateFormat.format(new Date(marker.creationDate));
-							if (monthStr.length() > 1) {
-								monthStr = Algorithms.capitalizeFirstLetter(monthStr);
-							}
-							items.add(new MarkerGroupItem(monthStr));
-						} else {
-							items.add(new MarkerGroupItem(currentGroupDateId + ""));
-						}
-						previousGroupDateId = currentGroupDateId;
-					}
-					items.add(marker);
+				for (MarkerDateGroups.Group dateGroup : dateGroups.split(group.getActiveMarkers())) {
+					items.add(createDateHeader(dateGroup));
+					items.addAll(dateGroup.getMarkers());
 				}
 			} else {
 				items.add(new GroupHeader(group));
@@ -219,6 +155,22 @@ public class MapMarkersGroupsAdapter extends RecyclerView.Adapter<RecyclerView.V
 				populateAdapterWithGroupMarkers(group, getItemCount());
 			}
 		}
+	}
+
+	@NonNull
+	private MarkerGroupItem createDateHeader(@NonNull MarkerDateGroups.Group dateGroup) {
+		return switch (dateGroup.getPeriod()) {
+			case TODAY -> MarkerGroupItem.TODAY_HEADER;
+			case YESTERDAY -> MarkerGroupItem.YESTERDAY_HEADER;
+			case LAST_SEVEN_DAYS -> MarkerGroupItem.LAST_SEVEN_DAYS_HEADER;
+			case THIS_YEAR -> MarkerGroupItem.THIS_YEAR_HEADER;
+			case YEAR -> new MarkerGroupItem(String.valueOf(dateGroup.getYear()));
+			case MONTH -> {
+				long time = dateGroup.getMarkers().get(0).creationDate;
+				String month = new SimpleDateFormat("LLLL", Locale.getDefault()).format(new Date(time));
+				yield new MarkerGroupItem(Algorithms.capitalizeFirstLetter(month));
+			}
+		};
 	}
 
 	private GpxFile getGpxFile(String filePath) {

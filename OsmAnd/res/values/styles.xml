@@ -501,7 +501,8 @@
 	     UI Library. Pressed and disabled states are theme colours of their own, the native ripple
 	     (press wave, hover, focus) is drawn over them. The corners do not change with the state.
 	     Side padding, icon size, the icon-to-label gap and the minimum width are those of the UI
-	     Library. A screen only picks the type through the theme: no
+	     Library. The vertical padding is 8dp (native: 10dp), so a button with the 24dp icon keeps
+	     the 40dp height of a label-only button. A screen only picks the type through the theme: no
 	     style = Filled, ?attr/materialButtonTonalStyle, ?attr/materialButtonOutlinedStyle,
 	     ?attr/borderlessButtonStyle (Text) - and sets no colour, corner or style on a button. -->
 	<style name="ShapeAppearance.OsmAnd.Button" parent="">
@@ -517,6 +518,8 @@
 		<item name="android:minWidth">@dimen/ui_button_min_width</item>
 		<item name="android:paddingStart">@dimen/ui_button_padding_horizontal</item>
 		<item name="android:paddingEnd">@dimen/ui_button_padding_horizontal</item>
+		<item name="android:paddingTop">@dimen/ui_button_padding_vertical</item>
+		<item name="android:paddingBottom">@dimen/ui_button_padding_vertical</item>
 		<item name="iconSize">@dimen/ui_button_icon_size</item>
 		<item name="iconPadding">@dimen/ui_button_icon_gap</item>
 	</style>
@@ -529,6 +532,8 @@
 		<item name="android:minWidth">@dimen/ui_button_min_width</item>
 		<item name="android:paddingStart">@dimen/ui_button_padding_horizontal</item>
 		<item name="android:paddingEnd">@dimen/ui_button_padding_horizontal</item>
+		<item name="android:paddingTop">@dimen/ui_button_padding_vertical</item>
+		<item name="android:paddingBottom">@dimen/ui_button_padding_vertical</item>
 		<item name="iconSize">@dimen/ui_button_icon_size</item>
 		<item name="iconPadding">@dimen/ui_button_icon_gap</item>
 	</style>
@@ -542,6 +547,8 @@
 		<item name="android:minWidth">@dimen/ui_button_min_width</item>
 		<item name="android:paddingStart">@dimen/ui_button_padding_horizontal</item>
 		<item name="android:paddingEnd">@dimen/ui_button_padding_horizontal</item>
+		<item name="android:paddingTop">@dimen/ui_button_padding_vertical</item>
+		<item name="android:paddingBottom">@dimen/ui_button_padding_vertical</item>
 		<item name="iconSize">@dimen/ui_button_icon_size</item>
 		<item name="iconPadding">@dimen/ui_button_icon_gap</item>
 	</style>
@@ -554,8 +561,22 @@
 		<item name="android:minWidth">@dimen/ui_button_min_width</item>
 		<item name="android:paddingStart">@dimen/ui_button_padding_horizontal</item>
 		<item name="android:paddingEnd">@dimen/ui_button_padding_horizontal</item>
+		<item name="android:paddingTop">@dimen/ui_button_padding_vertical</item>
+		<item name="android:paddingBottom">@dimen/ui_button_padding_vertical</item>
 		<item name="iconSize">@dimen/ui_button_icon_size</item>
 		<item name="iconPadding">@dimen/ui_button_icon_gap</item>
+	</style>
+
+	<!-- Rows of a segmented list: the native M3 list item card. OsmAnd differences: Surface
+	     Container background (native: Surface) and a pressed colour of its own under the native
+	     ripple; the rows bring their own paddings and are not swiped. -->
+	<style name="Widget.OsmAnd.Material3.ListItemCardView" parent="Widget.Material3.ListItemCardView.Segmented">
+		<item name="cardBackgroundColor">@color/ui_list_item_background</item>
+		<item name="contentPaddingLeft">0dp</item>
+		<item name="contentPaddingRight">0dp</item>
+		<item name="contentPaddingTop">0dp</item>
+		<item name="contentPaddingBottom">0dp</item>
+		<item name="swipeEnabled">false</item>
 	</style>
 
 	<!-- Dialogs of the Material 3 screens: the native M3 Expressive dialog on Surface Container, as
@@ -599,9 +620,11 @@
 	</style>
 
 	<!-- Rows inside a dialog: the dialog is Surface Container itself, so its rows step down to
-	     Surface and stay separate surfaces -->
+	     Surface and stay separate surfaces. A card of the Surface colour would get the tonal
+	     elevation tint of the dialog, so the tint is off for these rows. -->
 	<style name="ThemeOverlay.OsmAnd.Material3.DialogRows" parent="">
 		<item name="colorSurfaceContainer">?attr/colorSurface</item>
+		<item name="elevationOverlayEnabled">false</item>
 	</style>
 
 	<!-- Connected button group: selected colorPrimary, unselected colorPrimaryContainer - an

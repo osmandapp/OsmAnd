@@ -174,6 +174,7 @@ class RouteColorize {
 	}
 
 	fun simplify(simplificationZoom: Int): List<RouteColorizationPoint> {
+		if (latitudes.isEmpty()) return emptyList()
 		var dataList = dataList
 		if (dataList == null) {
 			dataList = mutableListOf()

@@ -196,14 +196,16 @@ public class RoutingContext {
 		startX = start.preciseX;
 		startY = start.preciseY;
 		startRoadId = start.road.getId();
-		startSegmentInd = start.getSegmentStart();
+		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
+		startSegmentInd = Math.min(start.getSegmentStart(), start.getSegmentEnd());
 	}
 
 	public void initTargetPoint(RouteSegmentPoint end) {
 		targetX = end.preciseX;
 		targetY = end.preciseY;
 		targetRoadId = end.road.getId();
-		targetSegmentInd = end.getSegmentStart();
+		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
+		targetSegmentInd = Math.min(end.getSegmentStart(), end.getSegmentEnd());
 	}
 	
 	public void unloadAllData() {

@@ -4,9 +4,23 @@ import net.osmand.shared.KException
 import net.osmand.shared.data.KQuadRect
 import net.osmand.shared.extensions.currentTimeMillis
 import net.osmand.shared.gpx.enums.GpxLineStyleType
+import net.osmand.shared.gpx.GpxUtilities.COLORING_TYPE_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.COLOR_PALETTE_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.ELEVATION_METERS_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.GRADIENT_SCALE_TYPE_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.IS_JOIN_SEGMENTS_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.LINE_STYLE_EXTENSION
 import net.osmand.shared.gpx.GpxUtilities.PointsGroup
 import net.osmand.shared.gpx.GpxUtilities.RouteSegment
 import net.osmand.shared.gpx.GpxUtilities.RouteType
+import net.osmand.shared.gpx.GpxUtilities.SHOW_ARROWS_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.SHOW_START_FINISH_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.SPLIT_INTERVAL_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.SPLIT_TYPE_EXTENSION
+import net.osmand.shared.gpx.GpxUtilities.VERTICAL_EXAGGERATION_SCALE_EXTENSION
 import net.osmand.shared.gpx.GpxUtilities.updateQR
 import net.osmand.shared.gpx.primitives.GpxExtensions
 import net.osmand.shared.gpx.primitives.Metadata
@@ -716,19 +730,19 @@ class GpxFile : GpxExtensions {
 	}
 
 	fun getColoringType(): String? {
-		return extensions?.get("coloring_type")
+		return extensions?.get(COLORING_TYPE_EXTENSION)
 	}
 
 	fun getGradientScaleType(): String? {
-		return extensions?.get("gradient_scale_type")
+		return extensions?.get(GRADIENT_SCALE_TYPE_EXTENSION)
 	}
 
 	fun setColoringType(coloringType: String) {
-		getExtensionsToWrite()["coloring_type"] = coloringType
+		getExtensionsToWrite()[COLORING_TYPE_EXTENSION] = coloringType
 	}
 
 	fun removeGradientScaleType() {
-		getExtensionsToWrite().remove("gradient_scale_type")
+		getExtensionsToWrite().remove(GRADIENT_SCALE_TYPE_EXTENSION)
 	}
 
 	fun isSplitSet(): Boolean {
@@ -736,40 +750,40 @@ class GpxFile : GpxExtensions {
 	}
 
 	fun getSplitType(): String? {
-		return extensions?.get("split_type")
+		return extensions?.get(SPLIT_TYPE_EXTENSION)
 	}
 
 	fun setSplitType(gpxSplitType: String) {
-		getExtensionsToWrite()["split_type"] = gpxSplitType
+		getExtensionsToWrite()[SPLIT_TYPE_EXTENSION] = gpxSplitType
 	}
 
 	fun getSplitInterval(): Double {
-		val splitIntervalStr = extensions?.get("split_interval")
+		val splitIntervalStr = extensions?.get(SPLIT_INTERVAL_EXTENSION)
 		return splitIntervalStr?.toDoubleOrNull() ?: 0.0
 	}
 
 	fun setSplitInterval(splitInterval: Double) {
-		getExtensionsToWrite()["split_interval"] = splitInterval.toString()
+		getExtensionsToWrite()[SPLIT_INTERVAL_EXTENSION] = splitInterval.toString()
 	}
 
 	fun isShowArrowsSet(): Boolean {
-		return extensions?.containsKey("show_arrows") ?: false
+		return extensions?.containsKey(SHOW_ARROWS_EXTENSION) ?: false
 	}
 
 	fun isShowArrows(): Boolean {
-		return extensions?.get("show_arrows")?.toBoolean() ?: false
+		return extensions?.get(SHOW_ARROWS_EXTENSION)?.toBoolean() ?: false
 	}
 
 	fun setShowArrows(showArrows: Boolean) {
-		getExtensionsToWrite()["show_arrows"] = showArrows.toString()
+		getExtensionsToWrite()[SHOW_ARROWS_EXTENSION] = showArrows.toString()
 	}
 
 	fun isLineStyleSet(): Boolean {
-		return extensions?.containsKey("line_style") ?: false
+		return extensions?.containsKey(LINE_STYLE_EXTENSION) ?: false
 	}
 
 	fun getLineStyleType(): GpxLineStyleType {
-		val lineStyle = extensions?.get("line_style")
+		val lineStyle = extensions?.get(LINE_STYLE_EXTENSION)
 		if (lineStyle != null) {
 			return GpxLineStyleType.getLineStyleType(lineStyle)
 		}
@@ -781,51 +795,51 @@ class GpxFile : GpxExtensions {
 	}
 
 	fun setLineStyleType(lineStyleType: String) {
-		getExtensionsToWrite()["line_style"] = GpxLineStyleType.getLineStyleType(lineStyleType).typeName
+		getExtensionsToWrite()[LINE_STYLE_EXTENSION] = GpxLineStyleType.getLineStyleType(lineStyleType).typeName
 	}
 
 	fun get3DVisualizationType(): String? {
-		return extensions?.get("line_3d_visualization_by_type")
+		return extensions?.get(LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION)
 	}
 
 	fun set3DVisualizationType(visualizationType: String) {
-		getExtensionsToWrite()["line_3d_visualization_by_type"] = visualizationType
+		getExtensionsToWrite()[LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION] = visualizationType
 	}
 
 	fun get3DWallColoringType(): String? {
-		return extensions?.get("line_3d_visualization_wall_color_type")
+		return extensions?.get(LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION)
 	}
 
 	fun set3DWallColoringType(trackWallColoringType: String) {
-		getExtensionsToWrite()["line_3d_visualization_wall_color_type"] = trackWallColoringType
+		getExtensionsToWrite()[LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION] = trackWallColoringType
 	}
 
 	fun get3DLinePositionType(): String? {
-		return extensions?.get("line_3d_visualization_position_type")
+		return extensions?.get(LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION)
 	}
 
 	fun set3DLinePositionType(trackLinePositionType: String) {
-		getExtensionsToWrite()["line_3d_visualization_position_type"] = trackLinePositionType
+		getExtensionsToWrite()[LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION] = trackLinePositionType
 	}
 
 	fun setAdditionalExaggeration(additionalExaggeration: Float) {
-		getExtensionsToWrite()["vertical_exaggeration_scale"] = additionalExaggeration.toString()
+		getExtensionsToWrite()[VERTICAL_EXAGGERATION_SCALE_EXTENSION] = additionalExaggeration.toString()
 	}
 
 	fun getAdditionalExaggeration(): Float {
-		return extensions?.get("vertical_exaggeration_scale")?.toFloatOrNull() ?: 1f
+		return extensions?.get(VERTICAL_EXAGGERATION_SCALE_EXTENSION)?.toFloatOrNull() ?: 1f
 	}
 
 	fun setElevationMeters(elevation: Float) {
-		getExtensionsToWrite()["elevation_meters"] = elevation.toString()
+		getExtensionsToWrite()[ELEVATION_METERS_EXTENSION] = elevation.toString()
 	}
 
 	fun getElevationMeters(): Float {
-		return extensions?.get("elevation_meters")?.toFloatOrNull() ?: 1000f
+		return extensions?.get(ELEVATION_METERS_EXTENSION)?.toFloatOrNull() ?: 1000f
 	}
 
 	fun isShowStartFinishSet(): Boolean {
-		return extensions?.containsKey("show_start_finish") ?: false
+		return extensions?.containsKey(SHOW_START_FINISH_EXTENSION) ?: false
 	}
 
 	fun isShowStartFinish(): Boolean {
@@ -833,19 +847,19 @@ class GpxFile : GpxExtensions {
 	}
 
 	fun isShowStartFinish(defaultValue: Boolean): Boolean {
-		return extensions?.get("show_start_finish")?.toBoolean() ?: defaultValue
+		return extensions?.get(SHOW_START_FINISH_EXTENSION)?.toBoolean() ?: defaultValue
 	}
 
 	fun setShowStartFinish(showStartFinish: Boolean) {
-		getExtensionsToWrite()["show_start_finish"] = showStartFinish.toString()
+		getExtensionsToWrite()[SHOW_START_FINISH_EXTENSION] = showStartFinish.toString()
 	}
 
 	fun isJoinSegments(): Boolean {
-		return extensions?.get("is_join_segments")?.toBoolean() ?: false
+		return extensions?.get(IS_JOIN_SEGMENTS_EXTENSION)?.toBoolean() ?: false
 	}
 
 	fun setJoinSegment(isJoinSegment: Boolean) {
-		getExtensionsToWrite()["is_join_segments"] = isJoinSegment.toString()
+		getExtensionsToWrite()[IS_JOIN_SEGMENTS_EXTENSION] = isJoinSegment.toString()
 	}
 
 	fun addRouteKeyTags(routeKey: Map<String, String>) {
@@ -1068,11 +1082,11 @@ class GpxFile : GpxExtensions {
 	}
 
 	fun getGradientColorPalette(): String? {
-		return extensions?.get("color_palette")
+		return extensions?.get(COLOR_PALETTE_EXTENSION)
 	}
 
 	fun setGradientColorPalette(gradientColorPaletteName: String) {
-		getExtensionsToWrite()["color_palette"] = gradientColorPaletteName
+		getExtensionsToWrite()[COLOR_PALETTE_EXTENSION] = gradientColorPaletteName
 	}
 
 	fun getRouteByName(name: String?): Route? {

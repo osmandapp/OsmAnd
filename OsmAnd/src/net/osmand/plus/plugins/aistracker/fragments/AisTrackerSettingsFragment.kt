@@ -82,7 +82,7 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 		connectionProgress = connectionRow.findViewById(R.id.progress)
 		connectionAction = connectionRow.findViewById(R.id.connection_action)
 		connectionActionOutlined = connectionRow.findViewById(R.id.connection_action_outlined)
-		connectionRow.findViewById<View>(R.id.connection_content).setOnClickListener {
+		connectionRow.findViewById<View>(R.id.row_card).setOnClickListener {
 			showFragment(AisConnectionFragment())
 		}
 
@@ -235,9 +235,16 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 		if (actionShown && hadFocus) {
 			action.requestFocus()
 		}
+		/* the button lies inside the card of its row, so the arrow keys can't find it by position:
+		 * its card and the row below name it as their neighbour. This holds while the NMEA row
+		 * stays right below the connection row and every row card keeps the id row_card */
+		val actionId = if (actionShown) action.id else View.NO_ID
+		connectionRow.findViewById<View>(R.id.row_card).nextFocusDownId = actionId
+		nmeaLocationRow.view.findViewById<View>(R.id.row_card).nextFocusUpId = actionId
 		/* the bottom padding of the row belongs to the button */
-		connectionRow.setPaddingRelative(connectionRow.paddingStart, connectionRow.paddingTop,
-			connectionRow.paddingEnd, if (actionShown) dp(16) else 0)
+		val connectionContent: View = connectionRow.findViewById(R.id.row_content)
+		connectionContent.setPaddingRelative(connectionContent.paddingStart, connectionContent.paddingTop,
+			connectionContent.paddingEnd, if (actionShown) dp(16) else 0)
 
 		val connected = state == AisConnectionState.CONNECTED
 		connectionFooter.visibility = if (connected) View.VISIBLE else View.GONE

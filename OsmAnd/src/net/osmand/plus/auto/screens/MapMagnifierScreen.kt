@@ -29,6 +29,15 @@ class MapMagnifierScreen(
 	private var initialAAMapDensity = 0f
 	private var isApplied = false
 
+	// Apply is offered only outside navigation, see getTemplate()
+	override fun onCarNavigationStarted() {
+		invalidate()
+	}
+
+	override fun onCarNavigationStopped() {
+		invalidate()
+	}
+
 	override fun onDestroy(owner: LifecycleOwner) {
 		super.onDestroy(owner)
 		if (!isApplied) {
@@ -106,11 +115,12 @@ class MapMagnifierScreen(
 			.setSingleList(listBuilder.build())
 			.build()
 
-		// The host hides the action strip while navigating and shows it again once navigation ends
-		return MapWithContentTemplate.Builder()
+		val templateBuilder = MapWithContentTemplate.Builder()
 			.setContentTemplate(listTemplate)
-			.setActionStrip(createApplyActionStrip())
-			.build()
+		if (!isNavigationActive()) {
+			templateBuilder.setActionStrip(createApplyActionStrip())
+		}
+		return templateBuilder.build()
 	}
 
 	private fun createApplyActionStrip(): ActionStrip {
@@ -132,7 +142,7 @@ class MapMagnifierScreen(
 		app.settings.AA_MAP_DENSITY.set(value.toFloat() / 100)
 		app.osmandMap.mapView.applyDisplayScaleSettings()
 		selectedIndex = index
-		// While navigating, the host replaces the action strip with the turn card, so Apply is never shown
+		// There is no Apply while navigating, so the selection is saved right away
 		if (isNavigationActive()) {
 			applyAndClose()
 		}

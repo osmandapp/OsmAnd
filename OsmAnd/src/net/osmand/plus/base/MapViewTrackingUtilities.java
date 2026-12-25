@@ -721,7 +721,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 	}
 
 	@Nullable
-	private NextDirectionInfo getNextTurn() {
+	public NextDirectionInfo getNextTurn() {
 		NextDirectionInfo directionInfo = new NextDirectionInfo();
 		app.getRoutingHelper().getNextRouteDirectionInfo(directionInfo, true);
 		return directionInfo.directionInfo != null && directionInfo.distanceTo > 0

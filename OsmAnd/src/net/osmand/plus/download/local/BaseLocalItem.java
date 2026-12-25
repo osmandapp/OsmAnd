@@ -3,6 +3,7 @@ package net.osmand.plus.download.local;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import net.osmand.plus.utils.AndroidUtils;
 
@@ -38,6 +39,14 @@ public abstract class BaseLocalItem {
 	public abstract long getSize();
 
 	public abstract long getLastModified();
+
+	/**
+	 * What deleting the item removes beyond its own files, for the delete confirmation; null when nothing.
+	 */
+	@Nullable
+	public String getDeleteWarning(@NonNull Context context) {
+		return null;
+	}
 
 	@Override
 	public boolean equals(Object o) {

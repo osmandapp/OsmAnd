@@ -34,6 +34,8 @@ public class MapDisplayPositionManager implements ViewportListener {
 	private PointF actualMapRatio;
 	private float customMapRatioX;
 	private float customMapRatioY;
+	@Nullable
+	private Object customMapRatioOwner;
 	private boolean shiftedX;
 
 	@Nullable
@@ -69,7 +71,18 @@ public class MapDisplayPositionManager implements ViewportListener {
 		setCustomMapRatio(0, 0);
 	}
 
+	public void restoreMapRatio(@NonNull Object owner) {
+		if (customMapRatioOwner == owner) {
+			restoreMapRatio();
+		}
+	}
+
 	public void setCustomMapRatio(float ratioX, float ratioY) {
+		setCustomMapRatio(ratioX, ratioY, null);
+	}
+
+	public void setCustomMapRatio(float ratioX, float ratioY, @Nullable Object owner) {
+		customMapRatioOwner = owner;
 		customMapRatioX = ratioX;
 		customMapRatioY = ratioY;
 		updateMapDisplayPosition();

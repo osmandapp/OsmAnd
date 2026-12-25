@@ -77,12 +77,14 @@ import net.osmand.plus.settings.enums.PanelBackgroundMode;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
 import net.osmand.plus.settings.enums.WidgetSize;
 import net.osmand.plus.views.layers.RadiusRulerControlLayer.RadiusRulerMode;
+import net.osmand.plus.views.mapwidgets.MapWidgetInfo;
 import net.osmand.plus.views.mapwidgets.WidgetGroup;
 import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.WidgetsIdsMapper;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.plus.views.mapwidgets.configure.appearance.PanelAppearanceSettings;
 import net.osmand.plus.views.mapwidgets.configure.buttons.QuickActionButtonState;
+import net.osmand.plus.views.mapwidgets.widgetstates.RouteInfoWidgetState;
 import net.osmand.shared.settings.coordinates.CoordinateFormatIds;
 import net.osmand.util.Algorithms;
 
@@ -186,8 +188,12 @@ public class AppVersionUpgradeOnInit {
 	public static final int VERSION_5_5_00 = 5500;
 	// 5501 - 5.5-01 (Keep a None chosen for external sensor track recording, see ExternalSensorsPlugin)
 	public static final int VERSION_5_5_01 = 5501;
+	// 5600 - 5.6-00 (Keep the Medium height of a Route info turned on before Small became its default in Browse map)
+	public static final int VERSION_5_6_00 = 5600;
+	// 5601 - 5.6-01 (Do not add the default Route info in Browse map where the user already has a Route info)
+	public static final int VERSION_5_6_01 = 5601;
 
-	public static final int LAST_APP_VERSION = VERSION_5_5_01;
+	public static final int LAST_APP_VERSION = VERSION_5_6_01;
 
 	private static final String VERSION_INSTALLED = "VERSION_INSTALLED";
 
@@ -373,6 +379,12 @@ public class AppVersionUpgradeOnInit {
 				}
 				if (prevAppVersion < VERSION_5_5_01) {
 					app.getAppInitializer().addOnFinishListener(init -> migrateUnsetSensorTrackSources());
+				}
+				if (prevAppVersion < VERSION_5_6_00) {
+					keepRouteInfoHeightTurnedOnByUser();
+				}
+				if (prevAppVersion < VERSION_5_6_01) {
+					hideDefaultRouteInfoNextToCopy();
 				}
 				startPrefs.edit().putInt(VERSION_INSTALLED_NUMBER, lastVersion).commit();
 				startPrefs.edit().putString(VERSION_INSTALLED, Version.getFullVersion(app)).commit();
@@ -1170,6 +1182,79 @@ public class AppVersionUpgradeOnInit {
 		if (plugin != null) {
 			plugin.migrateUnsetTrackSources();
 		}
+	}
+
+	/* Small became the default height of Route info in Browse map and in the profiles derived from it.
+	 * Route info was hidden there by default before, so where it is turned on, the user turned it on:
+	 * keep the Medium the user sees, unless the user chose a height. */
+	private void keepRouteInfoHeightTurnedOnByUser() {
+		for (ApplicationMode mode : ApplicationMode.allPossibleValues()) {
+			for (String widgetId : getRouteInfoIdsTurnedOn(mode)) {
+				String customId = ROUTE_INFO.id.equals(widgetId) ? null : widgetId;
+				CommonPreference<WidgetSize> sizePref = new RouteInfoWidgetState(app, customId).getWidgetSizePref();
+				if (!sizePref.isSetForMode(mode) && sizePref.getProfileDefaultValue(mode) != WidgetSize.MEDIUM) {
+					sizePref.setModeValue(mode, WidgetSize.MEDIUM);
+				}
+			}
+		}
+	}
+
+	@NonNull
+	private Set<String> getRouteInfoIdsTurnedOn(@NonNull ApplicationMode mode) {
+		Set<String> widgetIds = new HashSet<>();
+		ScreenLayoutMode[] layoutModes = {null, ScreenLayoutMode.PORTRAIT, ScreenLayoutMode.LANDSCAPE};
+		for (ScreenLayoutMode layoutMode : layoutModes) {
+			for (String visibility : MapWidgetInfo.getWidgetsVisibility(app, mode, layoutMode)) {
+				String widgetId = visibility.startsWith(COLLAPSED_PREFIX)
+						? visibility.substring(COLLAPSED_PREFIX.length()) : visibility;
+				if (ROUTE_INFO.id.equals(WidgetType.getDefaultWidgetId(widgetId))) {
+					widgetIds.add(widgetId);
+				}
+			}
+		}
+		return widgetIds;
+	}
+
+	/* The default Route info became visible by default in Browse map and in the profiles derived from it.
+	 * Before that, a user who wanted it there added it, and "Add widget" always adds a copy:
+	 * keep the default one hidden next to such a copy, or the user gets a second Route info. */
+	private void hideDefaultRouteInfoNextToCopy() {
+		OsmandSettings settings = app.getSettings();
+		String routeInfoId = ROUTE_INFO.id;
+		ScreenLayoutMode[] layoutModes = {null, ScreenLayoutMode.PORTRAIT, ScreenLayoutMode.LANDSCAPE};
+		for (ApplicationMode mode : ApplicationMode.allPossibleValues()) {
+			if (mode != ApplicationMode.DEFAULT && mode.getParent() != ApplicationMode.DEFAULT) {
+				continue;
+			}
+			for (ScreenLayoutMode layoutMode : layoutModes) {
+				List<String> widgetsVisibility = new ArrayList<>(MapWidgetInfo.getWidgetsVisibility(app, mode, layoutMode));
+				boolean visibilityDefined = widgetsVisibility.contains(routeInfoId)
+						|| widgetsVisibility.contains(COLLAPSED_PREFIX + routeInfoId)
+						|| widgetsVisibility.contains(HIDE_PREFIX + routeInfoId);
+				if (!visibilityDefined && isRouteInfoCopyTurnedOn(mode, layoutMode, widgetsVisibility)) {
+					widgetsVisibility.add(HIDE_PREFIX + routeInfoId);
+					StringBuilder newVisibilityString = new StringBuilder();
+					for (String visibility : widgetsVisibility) {
+						newVisibilityString.append(visibility).append(SETTINGS_SEPARATOR);
+					}
+					settings.getMapInfoControls(layoutMode).setModeValue(mode, newVisibilityString.toString());
+				}
+			}
+		}
+	}
+
+	private boolean isRouteInfoCopyTurnedOn(@NonNull ApplicationMode mode, @Nullable ScreenLayoutMode layoutMode,
+	                                        @NonNull List<String> widgetsVisibility) {
+		List<String> customWidgetIds = app.getSettings().getCustomWidgetsKeys(layoutMode).getStringsListForProfile(mode);
+		if (customWidgetIds != null) {
+			for (String widgetId : customWidgetIds) {
+				if (!ROUTE_INFO.id.equals(widgetId) && ROUTE_INFO.id.equals(WidgetType.getDefaultWidgetId(widgetId))
+						&& MapWidgetInfo.isEnabledForAppMode(app, widgetId, mode, widgetsVisibility)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private void migrateAisDefaultConnectionToSetUp(@NonNull OsmandSettings settings) {

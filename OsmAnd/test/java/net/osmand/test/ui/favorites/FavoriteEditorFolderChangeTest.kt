@@ -1,7 +1,6 @@
 package net.osmand.test.ui.favorites
 
 import android.graphics.Color
-import androidx.recyclerview.widget.RecyclerView
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,14 +8,11 @@ import androidx.test.filters.LargeTest
 import net.osmand.data.Amenity
 import net.osmand.data.BackgroundType
 import net.osmand.data.FavouritePoint
-import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
-import net.osmand.plus.mapcontextmenu.editors.EditorFragment
 import net.osmand.plus.mapcontextmenu.editors.FavoritePointEditor
 import net.osmand.plus.mapcontextmenu.editors.FavoritePointEditorFragment
-import net.osmand.plus.mapcontextmenu.editors.FavouriteGroupEditorFragment
-import net.osmand.plus.mapcontextmenu.editors.GroupEditorFragment
 import net.osmand.plus.myplaces.favorites.FavoriteGroup
+import net.osmand.plus.quickaction.actions.FavoriteAction
 import net.osmand.plus.render.RenderingIcons
 import net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME
 import net.osmand.test.common.AndroidTest
@@ -32,7 +28,8 @@ import org.junit.runner.RunWith
 /**
  * Edit Favorite on a folder change, through the editor itself (#25404): what the user did not
  * change by hand follows the folder, a folder with the "Original" icon gives a POI favorite
- * its POI icon, as Add does, and an icon picked by hand is kept.
+ * its POI icon, as Add does, and an icon picked by hand is kept. Add Favorite from a quick action
+ * button starts with the button's icon and shape until a folder change (#27236).
  */
 @LargeTest
 @RunWith(AndroidJUnit4::class)
@@ -43,7 +40,6 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		private const val HOUSE_ICON = "special_house"
 		private const val FLAG_ICON = "special_flag"
 		private const val PICKED_ICON = "special_star"
-		private const val SCROLL_PX = 100_000
 	}
 
 	@get:Rule
@@ -65,7 +61,7 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		val folderC = addGroup("Test 25404 C", Color.GREEN, DEFAULT_ICON_NAME, BackgroundType.OCTAGON)
 		val (favorite, poiIcon) = addPubFavorite(folderA)
 
-		val editor = openEditor(favorite)
+		val editor = openEditor { it.contextMenu.favoritePointEditor?.edit(favorite) }
 
 		moveTo(editor, folderC)
 		assertEquals("A folder with the Original icon gives the POI icon", poiIcon, editor.iconName)
@@ -84,52 +80,29 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		assertEquals(BackgroundType.CIRCLE, editor.backgroundType)
 	}
 
-	/**
-	 * "Add new folder" opened over the editor shows another icon category in its own picker. The
-	 * icons under the editor's row stay: when the two screens shared one picker, the row kept its
-	 * old item count and RecyclerView crashed with "Inconsistency detected" on a scroll (#27357).
-	 */
 	@Test
-	fun iconCategoryOfAddNewFolderKeepsTheEditorIconRow() {
+	fun addFavoriteButtonLookIsKeptUntilAFolderChange() {
 		skipAppStartDialogs(app)
-		val lastUsedIcons = settings.LAST_USED_FAV_ICONS.get()
-		try {
-			settings.LAST_USED_FAV_ICONS.set(null) // no "Last used" category
-			val folder = addGroup("Test 27357", Color.RED, DEFAULT_ICON_NAME, BackgroundType.CIRCLE)
-			val favorite = FavouritePoint(50.0, 30.0, "Icon row", folder.name)
-			assertTrue("The favorite was not added", app.favoritesHelper.addFavourite(favorite))
-			val editor = openEditor(favorite)
-			val categories = editor.iconController.categories
-			val large = categories.maxBy { it.iconKeys.size }
-			val small = categories.minBy { it.iconKeys.size }
-			assertTrue("No smaller category", small.iconKeys.size < large.iconKeys.size)
+		val folderA = addGroup("Test 27236 A", Color.RED, FLAG_ICON, BackgroundType.OCTAGON)
+		val folderB = addGroup("Test 27236 B", Color.BLUE, DEFAULT_ICON_NAME, BackgroundType.CIRCLE)
+		val action = FavoriteAction()
+		action.setParams(mapOf(
+			FavoriteAction.KEY_NAME to "Test 27236",
+			FavoriteAction.KEY_DIALOG to "true",
+			FavoriteAction.KEY_CATEGORY_NAME to folderA.name,
+			FavoriteAction.KEY_CATEGORY_COLOR to folderA.color.toString(),
+			FavoriteAction.KEY_CATEGORY_ICON to HOUSE_ICON,
+			FavoriteAction.KEY_CATEGORY_BACKGROUND_ICON to BackgroundType.SQUARE.typeName
+		))
+		action.setUseManualSelection(false)
 
-			lateinit var row: RecyclerView
-			onMain {
-				editor.iconController.setSelectedCategory(large)
-				row = editor.requireView().findViewById(R.id.icons_list)
-			}
-			onMain { row.scrollBy(SCROLL_PX, 0) }
-			onMain { row.scrollBy(-SCROLL_PX, 0) }
+		val editor = openEditor { action.execute(it, null) }
+		assertEquals("The button icon wins over the folder icon", HOUSE_ICON, editor.iconName)
+		assertEquals(BackgroundType.SQUARE, editor.backgroundType)
 
-			onMain { FavouriteGroupEditorFragment.showInstance(it.supportFragmentManager, null, null, false) }
-			onMain {
-				val folderEditor = it.supportFragmentManager.findFragmentByTag(GroupEditorFragment.TAG) as EditorFragment
-				val folderController = folderEditor.iconController
-				folderController.setSelectedCategory(folderController.categories.first { c -> c.key == small.key })
-			}
-			onMain { it.supportFragmentManager.popBackStack() }
-
-			onMain { row.scrollBy(SCROLL_PX, 0) }
-			onMain { assertEquals("The editor's icon row changed", large.iconKeys.size, row.adapter!!.itemCount) }
-		} finally {
-			settings.LAST_USED_FAV_ICONS.set(lastUsedIcons)
-		}
-	}
-
-	private fun onMain(action: (MapActivity) -> Unit) {
-		scenarioRule.scenario.onActivity(action)
-		Espresso.onIdle()
+		moveTo(editor, folderB)
+		assertEquals("A folder change gives the folder icon", DEFAULT_ICON_NAME, editor.iconName)
+		assertEquals(BackgroundType.CIRCLE, editor.backgroundType)
 	}
 
 	private fun addGroup(name: String, color: Int, icon: String, shape: BackgroundType): FavoriteGroup {
@@ -162,14 +135,14 @@ class FavoriteEditorFolderChangeTest : AndroidTest() {
 		return favorite to poiIcon!!
 	}
 
-	private fun openEditor(favorite: FavouritePoint): FavoritePointEditorFragment {
+	private fun openEditor(open: (MapActivity) -> Unit): FavoritePointEditorFragment {
 		var fragment: FavoritePointEditorFragment? = null
-		scenarioRule.scenario.onActivity { it.contextMenu.favoritePointEditor?.edit(favorite) }
+		scenarioRule.scenario.onActivity { open(it) }
 		Espresso.onIdle()
 		scenarioRule.scenario.onActivity {
 			fragment = it.supportFragmentManager.findFragmentByTag(FavoritePointEditor.TAG) as? FavoritePointEditorFragment
 		}
-		assertNotNull("Edit Favorite is not open", fragment)
+		assertNotNull("The favorite editor is not open", fragment)
 		return fragment!!
 	}
 

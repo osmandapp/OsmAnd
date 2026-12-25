@@ -47,6 +47,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.activities.RestartActivity;
 import net.osmand.plus.api.SQLiteAPI;
 import net.osmand.plus.api.SQLiteAPIImpl;
+import net.osmand.plus.auto.CarLocationUpdates;
 import net.osmand.plus.auto.NavigationCarAppService;
 import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.auto.screens.NavigationScreen;
@@ -163,6 +164,8 @@ public class OsmandApplication extends MultiDexApplication {
 
 	NavigationCarAppService navigationCarAppService;
 	NavigationSession carNavigationSession;
+	int carClusterSessions;
+	CarLocationUpdates carLocationUpdates;
 	OnRequestPermissionsResultCallback carAppPermissionListener;
 
 	private final MemoryLog memoryLog = new MemoryLog();
@@ -904,6 +907,29 @@ public class OsmandApplication extends MultiDexApplication {
 			}
 		}
 		routingHelper.onCarNavigationSessionChanged();
+	}
+
+	@NonNull
+	public CarLocationUpdates getCarLocationUpdates() {
+		if (carLocationUpdates == null) {
+			carLocationUpdates = new CarLocationUpdates(this);
+		}
+		return carLocationUpdates;
+	}
+
+	public void onCarClusterSessionCreated() {
+		carClusterSessions++;
+	}
+
+	public void onCarClusterSessionDestroyed() {
+		carClusterSessions--;
+	}
+
+	/**
+	 * The cluster shows my location even when the main car screen shows another app or the car's own menu.
+	 */
+	public boolean hasCarClusterSession() {
+		return carClusterSessions > 0;
 	}
 
 	public void refreshCarScreen() {

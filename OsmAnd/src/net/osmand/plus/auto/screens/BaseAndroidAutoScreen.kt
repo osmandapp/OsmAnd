@@ -1,5 +1,6 @@
 package net.osmand.plus.auto.screens
 
+import android.graphics.PointF
 import androidx.car.app.CarContext
 import androidx.car.app.HostException
 import androidx.car.app.Screen
@@ -19,7 +20,6 @@ import net.osmand.search.core.SearchResult
 import net.osmand.util.Algorithms
 import kotlin.math.max
 import kotlin.math.min
-import net.osmand.data.RotatedTileBox
 
 abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext),
 	DefaultLifecycleObserver {
@@ -29,6 +29,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 	private var prevElevationAngle = 90f
 	private var prevRotationAngle = 0f
 	private var prevZoom: Zoom? = null
+	private var prevMapCenter: LatLon? = null
 	private var prevMapLinkedToLocation = false
 	private var prevFollowingMode = false
 	private var prevStateSaved = false
@@ -73,6 +74,14 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 
 	protected open fun shouldRestoreMapState(): Boolean = false
 
+	protected open fun shouldRestoreMapCenter(): Boolean = false
+
+	open fun onCarNavigationStarted() {
+	}
+
+	open fun onCarNavigationStopped() {
+	}
+
 	protected open fun getConstraintLimitType(): Int {
 		return ConstraintManager.CONTENT_LIMIT_TYPE_LIST
 	}
@@ -99,6 +108,16 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		app.osmandMap.mapActions.startNavigation()
 		val session = app.carNavigationSession
 		session?.startNavigationScreen()
+	}
+
+	protected fun openMapObjects(x: Float, y: Float) {
+		val mapView = app.carNavigationSession?.navigationCarSurface?.mapView ?: return
+		val mapObjects = CarMapObject.collect(app, mapView, PointF(x, y))
+		if (mapObjects.size == 1) {
+			screenManager.push(MapObjectMenuScreen(carContext, mapObjects[0]))
+		} else if (mapObjects.size > 1) {
+			screenManager.push(MapObjectsScreen(carContext, mapObjects))
+		}
 	}
 
 	protected fun createSearchAction() = Action.Builder()
@@ -129,10 +148,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		app.carNavigationSession?.navigationCarSurface?.let { surfaceRenderer ->
 			if (!mapRect.hasInitialState()) {
 				val mapView = app.osmandMap.mapView
-				val tb = RotatedTileBox(mapView.rotatedTileBox)
-				val surfaceAdditionalWidth = surfaceRenderer.surfaceAdditionalWidth
-				val adjustedPixWidth = tb.pixWidth - surfaceAdditionalWidth
-				tb.setPixelDimensions(adjustedPixWidth, tb.pixHeight, surfaceRenderer.cachedRatioX, surfaceRenderer.cachedRatioY)
+				val tb = mapView.rotatedTileBox
 				tb.rotate = 0f;
 				tb.setZoomAndAnimation(tb.zoom, 0.0, 0.0);
 //				tb.mapDensity = surfaceRenderer.density.toDouble() * app.settings.MAP_DENSITY.get();
@@ -178,6 +194,7 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		prevMapLinkedToLocation = app.mapViewTrackingUtilities.isMapLinkedToLocation
 		prevFollowingMode = app.routingHelper.isFollowingMode
 		prevZoom = mapView.currentZoom
+		prevMapCenter = LatLon(mapView.latitude, mapView.longitude)
 		prevRotationAngle = mapView.rotate
 		prevElevationAngle = mapView.normalizeElevationAngle(mapView.elevationAngle)
 		prevSavedBeforeCarTilt = app.useOpenGlRenderer()
@@ -198,9 +215,12 @@ abstract class BaseAndroidAutoScreen(carContext: CarContext) : Screen(carContext
 		} else {
 			prevElevationAngle
 		}
+		val unlinkedCenter = prevMapCenter.takeIf {
+			shouldRestoreMapCenter() && !app.mapViewTrackingUtilities.isMapLinkedToLocation
+		}
 		mapView.animateToState(
-			lastKnownLocation?.latitude ?: mapView.latitude,
-			lastKnownLocation?.longitude ?: mapView.longitude,
+			unlinkedCenter?.latitude ?: lastKnownLocation?.latitude ?: mapView.latitude,
+			unlinkedCenter?.longitude ?: lastKnownLocation?.longitude ?: mapView.longitude,
 			if (navigationStarted && zoom.baseZoom < NAVIGATION_ZOOM) {
 				Zoom(NAVIGATION_ZOOM, 0f, mapView.minZoom, mapView.maxZoom)
 			} else {

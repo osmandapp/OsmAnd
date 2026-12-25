@@ -435,7 +435,7 @@
     <string name="osmand_parking_warning_text">Un rappel pour récupérer votre véhicule a été ajouté à votre agenda. Vous pouvez modifier ou supprimer ce rappel.</string>
     <string name="osmand_parking_time_limit_title">Indiquer la durée de stationnement autorisée</string>
     <string name="osmand_parking_delete_confirm">Supprimer l\'emplacement de stationnement ?</string>
-    <string name="osmand_parking_delete">Suppression de l\'emplacement de stationnement</string>
+    <string name="osmand_parking_delete">Supprimer l\'emplacement de stationnement</string>
     <string name="osmand_parking_no_lim_text">Sans limite de temps</string>
     <string name="osmand_parking_add_event">Ajouter un rappel à l\'agenda</string>
     <string name="osmand_parking_time_limit">Avec limite de temps</string>
@@ -5454,4 +5454,19 @@
     <string name="storage_unavailable_cloud_description">La synchronisation dans le cloud est suspendue car votre dossier de données était inaccessible au démarrage. Accordez l\'accès, puis redémarrez OsmAnd.</string>
     <string name="gps_status_reset_app_choice">Réinitialiser l\'application enregistrée</string>
     <string name="vessel_parameters">Paramètres du navire</string>
+    <string name="poi_saved_to_osm_edits_upload_later">POI enregistré dans les modifications OSM locales. Vous pourrez l\'envoyer plus tard.</string>
+    <string name="astro_city_time_utc_offset">%1$s heure (%2$s)</string>
+    <string name="plan_route_cut_hint">Appuyez sur le dernier point pour le supprimer</string>
+    <string name="copy_poi">Copier le PI</string>
+    <string name="paste_poi">Coller le PI</string>
+    <string name="poi_copied_paste_hint">PI copié. Faites un appui long sur la carte puis sélectionnez \"Coller le PI\".</string>
+    <string name="plan_route_cut_from">Couper à partir de ce point</string>
+    <string name="plan_route_cut">Couper</string>
+    <string name="media_export_to_gpx">Exporter en GPX</string>
+    <string name="media_locations_export_empty">Aucun des fichiers sélectionnés n\'a d\'emplacement.</string>
+    <string name="delete_cache">Vider le cache</string>
+    <string name="delete_weather_cache_warning">Cela supprimera également toutes les prévisions hors ligne de %1$s.</string>
+    <string name="traffic_warning_tram">Passage à niveau pour tramway</string>
+    <string name="speak_street_names_by_local_voice">Noms de rue en langue locale</string>
+    <string name="speak_street_names_by_local_voice_descr">Les instructions vocales énoncent les noms de rue dans la langue de la région lorsque la langue de la carte est paramétrée sur « Noms locaux » et que cette voix est installée.</string>
 </resources>

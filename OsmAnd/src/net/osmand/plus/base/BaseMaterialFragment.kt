@@ -90,6 +90,7 @@ open class BaseMaterialFragment : Fragment(), IOsmAndFragment, ISupportInsets {
 		val toolbar: MaterialToolbar = view.findViewById(R.id.toolbar)
 		toolbar.title = title
 		toolbar.setNavigationIcon(AndroidUtils.getNavigationIconResId(view.context))
+		toolbar.setNavigationContentDescription(R.string.access_shared_string_navigate_up)
 		toolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
 		toolbar.menu.clear()
 	}

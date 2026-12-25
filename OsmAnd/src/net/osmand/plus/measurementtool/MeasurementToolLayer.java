@@ -101,6 +101,10 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 	private final List<Float> ty = new ArrayList<>();
 	private List<WptPt> beforeAfterWpt = new ArrayList<>();
 	private RenderableSegment beforeAfterRenderer;
+	@Nullable
+	private List<WptPt> cutPreviewPoints;
+	@Nullable
+	private RenderableSegment cutPreviewRenderer;
 	private OnMeasureDistanceToCenter measureDistanceToCenterListener;
 
 	private OnSingleTapListener singleTapListener;
@@ -381,6 +385,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 				multiProfileGeometry.clearWay();
 				drawSegmentLines(canvas, tb, updated);
 			}
+			drawCutPreview(canvas, tb);
 
 			canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 			drawPoints(canvas, tb);
@@ -399,6 +404,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 			clearCachedRenderables();
 			clearPointsProvider();
 			clearXAxisPoints();
+			resetCutPreviewRenderer();
 			setHighlightedPointMarkerVisibility(false);
 			multiProfileGeometry.clearWay();
 		}
@@ -499,6 +505,13 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 				}
 			} else if (hasMapRenderer && selectedPointMarker != null) {
 				selectedPointMarker.setIsHidden(true);
+			}
+			LatLon highlightedPoint = trackChartPoints != null ? trackChartPoints.getHighlightedPoint() : null;
+			if (!hasMapRenderer && highlightedPoint != null) {
+				// Drawn over the buffer image, so it stays above favorites and other icons
+				canvas.rotate(-tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
+				chartPointsHelper.drawHighlightedPoint(highlightedPoint, canvas, tb);
+				canvas.rotate(tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 			}
 		} else if (hasMapRenderer) {
 			resetBeforeAfterRenderer();
@@ -656,10 +669,6 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 	private void drawTrackChartPoints(@Nullable TrackChartPoints trackChartPoints,
 	                                  @NonNull Canvas canvas, @NonNull RotatedTileBox tileBox) {
 		if (trackChartPoints != null) {
-			LatLon highlightedPoint = trackChartPoints.getHighlightedPoint();
-			if (highlightedPoint != null) {
-				chartPointsHelper.drawHighlightedPoint(highlightedPoint, canvas, tileBox);
-			}
 			List<LatLon> xAxisPoint = trackChartPoints.getXAxisPoints();
 			if (!Algorithms.isEmpty(xAxisPoint)) {
 				chartPointsHelper.drawXAxisPoints(xAxisPoint, lineAttrs.defaultColor, canvas, tileBox);
@@ -842,6 +851,50 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 			canvas.rotate(tb.getRotate(), tb.getCenterPixelX(), tb.getCenterPixelY());
 		} else {
 			resetBeforeAfterRenderer();
+		}
+	}
+
+	public void setCutPreviewPoints(@Nullable List<WptPt> points) {
+		if (!Algorithms.objectEquals(cutPreviewPoints, points)) {
+			cutPreviewPoints = points;
+			resetCutPreviewRenderer();
+			forceUpdateBufferImage = true;
+			refreshMap();
+		}
+	}
+
+	private void drawCutPreview(@NonNull Canvas canvas, @NonNull RotatedTileBox tb) {
+		if (Algorithms.isEmpty(cutPreviewPoints)) {
+			return;
+		}
+		int color = ContextCompat.getColor(getContext(), R.color.deletion_color_warning);
+		if (hasMapRenderer()) {
+			if (cutPreviewRenderer == null) {
+				RenderableSegment renderer = new StandardTrack(new ArrayList<>(cutPreviewPoints), 17.2);
+				GpxGeometryWay geometryWay = new GpxGeometryWay(wayContext);
+				geometryWay.baseOrder = getBaseOrder() - 200;
+				renderer.setTrackParams(color, "", ColoringType.TRACK_SOLID, null, null);
+				renderer.setDrawArrows(false);
+				renderer.setGeometryWay(geometryWay);
+				renderer.drawGeometry(canvas, tb, getCorrectedQuadRect(tb.getLatLonBounds()), color,
+						lineAttrs.paint.getStrokeWidth(), null);
+				cutPreviewRenderer = renderer;
+			}
+		} else {
+			Paint paint = new Paint(lineAttrs.paint);
+			paint.setColor(color);
+			paint.setPathEffect(null);
+			new StandardTrack(new ArrayList<>(cutPreviewPoints), 17.2).drawSegment(view.getZoom(), paint, canvas, tb);
+		}
+	}
+
+	private void resetCutPreviewRenderer() {
+		if (cutPreviewRenderer != null) {
+			GpxGeometryWay geometryWay = cutPreviewRenderer.getGeometryWay();
+			if (geometryWay != null) {
+				geometryWay.resetSymbolProviders();
+			}
+			cutPreviewRenderer = null;
 		}
 	}
 
@@ -1067,7 +1120,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 
 			highlightedPointCollection = new MapMarkersCollection();
 			MapMarkerBuilder builder = new MapMarkerBuilder();
-			builder.setBaseOrder(getPointsOrder() - 600);
+			builder.setBaseOrder(chartPointsHelper.getHighlightedPointOrder());
 			builder.setIsAccuracyCircleSupported(false);
 			builder.setIsHidden(true);
 			builder.setPinIcon(NativeUtilities.createSkImageFromBitmap(highlightedPointImage));
