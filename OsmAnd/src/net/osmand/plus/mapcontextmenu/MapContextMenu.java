@@ -1,5 +1,8 @@
 package net.osmand.plus.mapcontextmenu;
 
+import static net.osmand.IndexConstants.GPX_FILE_EXT;
+import static net.osmand.IndexConstants.GPX_INDEX_DIR;
+
 import android.app.Dialog;
 import android.app.ProgressDialog;
 import android.content.DialogInterface;
@@ -24,6 +27,7 @@ import net.osmand.data.MapObject;
 import net.osmand.data.PointDescription;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.helpers.TargetPointsHelper.TargetPointChangedListener;
@@ -39,6 +43,7 @@ import net.osmand.plus.mapcontextmenu.other.MapMultiSelectionMenu;
 import net.osmand.plus.mapcontextmenu.other.ShareMenu;
 import net.osmand.plus.mapmarkers.MapMarker;
 import net.osmand.plus.mapmarkers.MapMarkersHelper.MapMarkerChangedListener;
+import net.osmand.plus.measurementtool.MeasurementToolFragment;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.monitoring.OsmandMonitoringPlugin;
 import net.osmand.plus.routing.RoutingHelper;
@@ -59,6 +64,7 @@ import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.util.Algorithms;
 
+import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.LinkedList;
 import java.util.List;
@@ -1194,10 +1200,23 @@ public class MapContextMenu extends MenuTitleController implements StateChangedL
 				if (wptPtPointEditor != null) {
 					wptPtPointEditor.add(gpxFile, getLatLon(), title, mapObject);
 				}
+			} else if (list.isEmpty()) {
+				WptPtEditor wptPtPointEditor = getWptPtPointEditor();
+				if (wptPtPointEditor != null) {
+					wptPtPointEditor.add(createNewGpxFile(app), getLatLon(), title, mapObject);
+				}
 			} else {
 				addNewWptToGPXFile(title, mapObject);
 			}
 		}
+	}
+
+	@NonNull
+	private GpxFile createNewGpxFile(@NonNull OsmandApplication app) {
+		String fileName = MeasurementToolFragment.getSuggestedFileName(app, null) + GPX_FILE_EXT;
+		GpxFile gpxFile = new GpxFile(Version.getFullVersion(app));
+		gpxFile.setPath(new File(app.getAppPath(GPX_INDEX_DIR), fileName).getAbsolutePath());
+		return gpxFile;
 	}
 
 	public void addWptPt(@NonNull WptPt wptPt, @Nullable String categoryName, int categoryColor,
