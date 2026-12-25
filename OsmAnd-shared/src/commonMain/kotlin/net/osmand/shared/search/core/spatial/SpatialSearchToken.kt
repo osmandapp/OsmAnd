@@ -179,8 +179,6 @@ class SpatialSearchToken(
 
 	fun likelyPartOfBuilding(locale: String): Boolean = localeRules(locale).partOfBuilding
 
-	fun isBuildingWord(locale: String): Boolean = globalRules.dictionary(locale).isBuildingWord(word)
-
 	fun likelyRef(): Boolean = globalRules.likelyPartOfRef(word, bldWordSplit)
 
 	fun getMainCollator(): KCollatorStringMatcher = collatorMain

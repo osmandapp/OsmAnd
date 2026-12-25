@@ -92,10 +92,6 @@ public final class SearchModDictionary {
 		return forms.getOrDefault(SearchAlgorithms.alignChars(word.toLowerCase(Locale.ROOT)), List.of());
 	}
 
-	public boolean isBuildingWord(String word) {
-		return buildingWords.contains(word);
-	}
-
 	/** @return true when a query word ("12", "2b", "apt", "bis" of the locale) is a part of a house number */
 	public boolean likelyPartOfBuilding(String word, Set<String> wordSplit) {
 		if (SearchAlgorithms.isNumber2Letters(word) || word.length() == 1 || buildingWords.contains(word)) {

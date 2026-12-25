@@ -376,7 +376,6 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 		bldCheckCache: MutableMap<String, BuildingCache>
 	) {
 		val blds = ArrayList<NameIndexAtom>()
-		val bldTokens = ArrayList<SpatialSearchToken>()
 		var searchKey = ""
 		var noBldStreet: NameIndexAtom? = null
 		for (i in 0 until tCount) {
@@ -403,7 +402,6 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 					return
 				}
 				blds.add(bld)
-				bldTokens.add(tokens[i])
 				searchKey += tokens[i].word + " "
 			} else if (bld.isStreet() && bld.isCityStreetName()) {
 				noBldStreet = bld
@@ -422,26 +420,19 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 			var loc: KLatLon? = null
 			if (bldObj == null) {
 				val matchExtraWord = IntArray(1)
-				var houseName = bldName
-				var bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, houseName, matchExtraWord)
-				val nameWithoutUnit = getNameWithoutUnit(bldTokens, bldRefObj.locale)
-				val houseFound = bldres != null && !bldres.isInterpolation()
-				if (!houseFound && nameWithoutUnit.isNotEmpty() && nameWithoutUnit != bldName) {
-					houseName = nameWithoutUnit
-					matchExtraWord[0] = 0
-					bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, houseName, matchExtraWord)
-				}
+				val bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, bldName, matchExtraWord)
 				loc = null
 				if (bldres != null) {
-					loc = if (bldres.isInterpolation()) bldres.getLocation(bldres.interpolation(houseName)) else null
+					loc = if (bldres.isInterpolation()) bldres.getLocation(bldres.interpolation(bldName)) else null
 				}
-				bldObj = BuildingCache(bldres, indx, loc, matchExtraWord[0])
+				val maxExtraWords = max(1, blds.size - 1)
+				bldObj = BuildingCache(bldres, indx, loc, max(matchExtraWord[0], -maxExtraWords))
 				bldCheckCache[cacheKey] = bldObj
 			}
 			val bld = bldObj.bld
 			if (bld == null) {
 				// no such house in the map: offer the street under the houses found, as 18 for 18 B
-				surplusWords[indx] = -1
+				surplusWords[indx] = -blds.size
 			} else if (!checkBuildingPoiLocation(ctx, indx, bld, loc)) {
 				skipResults.put(indx, true)
 			} else {
@@ -459,14 +450,6 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 				}
 			}
 		}
-	}
-
-	/** "450 ste 800" -> "450": without the unit word and the number after it */
-	private fun getNameWithoutUnit(bldTokens: List<SpatialSearchToken>, locale: String): String {
-		val unitWords = bldTokens.filter { it.isBuildingWord(locale) }.map { it.originalOrder }.toSet()
-		return bldTokens
-			.filter { it.originalOrder !in unitWords && it.originalOrder - 1 !in unitWords }
-			.joinToString(" ") { it.word }
 	}
 
 	private fun checkBuildingPoiLocation(ctx: SpatialSearchContext, indx: Int, bld: Building, location: KLatLon?): Boolean {
@@ -490,6 +473,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 	private fun checkBuilding(ctx: SpatialSearchContext, atom: NameIndexAtom, street: Street, bld: String, matchExtraWord: IntArray): Building? {
 		var interpolation: Building? = null
 		var partial2: Building? = null
+		var partial2Extra = 0
 		var distPartial1 = 0.0
 		var partial1: Building? = null
 		var partial1First = false
@@ -540,10 +524,12 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 							partial1First = first
 						}
 					}
-				} else if (bldSet.size + 1 == query.size) {
-					// case data only 18 present, 18-B searched
-					if (query.containsAll(bldSet)) {
+				} else if (bldSet.isNotEmpty() && query.containsAll(bldSet)) {
+					// case data only 18 present, 18-B or 18 apt 4b searched
+					val extra = query.size - bldSet.size
+					if (partial2 == null || extra < partial2Extra || (extra == partial2Extra && first)) {
 						partial2 = b
+						partial2Extra = extra
 					}
 				}
 			}
@@ -558,7 +544,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 			return partial1
 		}
 		if (partial2 != null && query.size > 1) {
-			matchExtraWord[0] = -1
+			matchExtraWord[0] = -partial2Extra
 			return partial2
 		}
 		if (interpolation != null) {
@@ -571,7 +557,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 			return interpolation
 		}
 		if (partial2 != null) {
-			matchExtraWord[0] = -1
+			matchExtraWord[0] = -partial2Extra
 			return partial2
 		}
 		return null

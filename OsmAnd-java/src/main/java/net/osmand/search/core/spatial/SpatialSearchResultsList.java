@@ -398,7 +398,6 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 	private void calcBuilding(SpatialSearchContext ctx, int indx, List<SpatialSearchToken> missingTokens,
 			Map<String, BuildingCache> bldCheckCache) {
 		List<NameIndexAtom> blds = new ArrayList<>();
-		List<SpatialSearchToken> bldTokens = new ArrayList<>();
 		String searchKey = "";
 		NameIndexAtom noBldStreet = null; 
 		for (int i = 0; i < tCount; i++) {
@@ -427,7 +426,6 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 					return;
 				}
 				blds.add(bld);
-				bldTokens.add(tokens[i]);
 				searchKey += tokens[i].word + " ";
 			} else if (bld.isStreet() && bld.isCityStreetName()) {
 				noBldStreet = bld;
@@ -448,28 +446,21 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 				bldObj = bldCheckCache.get(cacheKey);
 			} else {
 				int[] matchExtraWord = new int[1];
-				String houseName = bldName;
-				Building bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, houseName, matchExtraWord);
-				String nameWithoutUnit = getNameWithoutUnit(bldTokens, bldRefObj.locale);
-				boolean houseFound = bldres != null && !bldres.isInterpolation();
-				if (!houseFound && !nameWithoutUnit.isEmpty() && !nameWithoutUnit.equals(bldName)) {
-					houseName = nameWithoutUnit;
-					matchExtraWord[0] = 0;
-					bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, houseName, matchExtraWord);
-				}
+				Building bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, bldName, matchExtraWord);
 				loc = null;
 				if (bldres != null) {
-					loc = bldres.isInterpolation() ? bldres.getLocation(bldres.interpolation(houseName)) : null;
+					loc = bldres.isInterpolation() ? bldres.getLocation(bldres.interpolation(bldName)) : null;
 //					System.out.printf("%d Building found [%d] '%s' -'%s': %s\n", indx, matchExtraWord[0], bldres, bldName, bldRefObj.object);
 				} else {
 //					System.out.printf("%d No building '%s': %s\n", indx, bldName, bldRefObj.object + " " + ((Street) bldRefObj.object).getBuildings());
 				}
-				bldObj = new BuildingCache(bldres, indx, loc, matchExtraWord[0]);
+				int maxExtraWords = Math.max(1, blds.size() - 1);
+				bldObj = new BuildingCache(bldres, indx, loc, Math.max(matchExtraWord[0], -maxExtraWords));
 				bldCheckCache.put(cacheKey, bldObj);
 			}
 			if (bldObj.bld == null) {
 				// no such house in the map: offer the street under the houses found, as 18 for 18 B
-				surplusWords.put(indx, -1);
+				surplusWords.put(indx, -blds.size());
 			} else if (!checkBuildingPoiLocation(ctx, indx, bldObj.bld, loc)) {
 				skipResults.put(indx, true);
 			} else {
@@ -491,25 +482,6 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 	}
 	
 	
-	/** "450 ste 800" -> "450": without the unit word and the number after it */
-	private String getNameWithoutUnit(List<SpatialSearchToken> bldTokens, String locale) {
-		Set<Integer> unitWords = new HashSet<>();
-		for (SpatialSearchToken token : bldTokens) {
-			if (token.isBuildingWord(locale)) {
-				unitWords.add(token.originalOrder);
-			}
-		}
-		StringBuilder name = new StringBuilder();
-		for (SpatialSearchToken token : bldTokens) {
-			boolean unitWord = unitWords.contains(token.originalOrder);
-			boolean unitNumber = unitWords.contains(token.originalOrder - 1);
-			if (!unitWord && !unitNumber) {
-				name.append(token.word).append(' ');
-			}
-		}
-		return name.toString().trim();
-	}
-
 	private boolean checkBuildingPoiLocation(SpatialSearchContext ctx, int indx, Building bld, LatLon loc) {
 		if (loc == null) {
 			loc = bld.getLocation();
@@ -533,6 +505,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 	private Building checkBuilding(SpatialSearchContext ctx, NameIndexAtom atom, Street street, String bld, int[] matchExtraWord) {
 		Building interpolation = null;
 		Building partial2 = null;
+		int partial2Extra = 0;
 		double distPartial1 = 0;
 		Building partial1 = null;
 		boolean partial1First = false;
@@ -584,10 +557,12 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 							partial1First = first;
 						}
 					}
-				} else if (bldSet.size() + 1 == query.size()) {
-					// case data only 18 present, 18-B searched 
-					if (query.containsAll(bldSet)) {
+				} else if (!bldSet.isEmpty() && query.containsAll(bldSet)) {
+					// case data only 18 present, 18-B or 18 apt 4b searched
+					int extra = query.size() - bldSet.size();
+					if (partial2 == null || extra < partial2Extra || (extra == partial2Extra && first)) {
 						partial2 = b;
+						partial2Extra = extra;
 					}
 				}
 			}
@@ -602,7 +577,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 			return partial1;
 		}
 		if (partial2 != null && query.size() > 1) {
-			matchExtraWord[0] = -1;
+			matchExtraWord[0] = -partial2Extra;
 			return partial2;
 		}
 		if (interpolation != null) {
@@ -615,7 +590,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 			return interpolation;
 		}
 		if (partial2 != null) {
-			matchExtraWord[0] = -1;
+			matchExtraWord[0] = -partial2Extra;
 			return partial2;
 		}
 		return null;

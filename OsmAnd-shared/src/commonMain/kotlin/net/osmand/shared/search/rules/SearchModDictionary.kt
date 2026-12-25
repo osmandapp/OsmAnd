@@ -80,8 +80,6 @@ class SearchModDictionary internal constructor(private val locale: String, rules
 	fun getQueryForms(word: String): List<QueryForm> =
 		forms[KSearchAlgorithms.alignChars(word.lowercase())] ?: emptyList()
 
-	fun isBuildingWord(word: String): Boolean = buildingWords.contains(word)
-
 	/** @return true when a query word ("12", "2b", "apt", "bis" of the locale) is a part of a house number */
 	fun likelyPartOfBuilding(word: String, wordSplit: Set<String>?): Boolean {
 		if (KSearchAlgorithms.isNumber2Letters(word) || word.length == 1 || buildingWords.contains(word)) {
