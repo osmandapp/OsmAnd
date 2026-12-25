@@ -443,6 +443,11 @@ public class VoiceRouter {
 			}
 		}
 
+		boolean turnAnnounced = !statusNotPassed(STATUS_TURN_IN) && !next.getTurnType().goAhead() && next.distance > 0;
+		if (turnAnnounced && !router.isDeviatedFromRoute()) {
+			app.getLockHelper().onTurnAhead();
+		}
+
 		if (!repeat) {
 			if (dist <= 0) {
 				return;
