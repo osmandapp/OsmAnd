@@ -25,6 +25,7 @@ public final class SearchModDictionary {
 	// query word -> its forms and reverse forms, in the order of the rules
 	private final Map<String, List<QueryForm>> forms = new HashMap<>();
 	private final Set<String> buildingWords;
+	private final Set<String> unitWords;
 	// aligned ignorable words (to="")
 	private final Set<String> ignorables;
 	// aligned word of a name -> owners whose names it does not penalize (<skipPenalty>, ignorable words, <class1/2>)
@@ -66,6 +67,7 @@ public final class SearchModDictionary {
 			penaltyFree.put(word, wordOwners);
 		});
 		this.buildingWords = rules.buildings();
+		this.unitWords = rules.units();
 		this.ignorables = ignorables;
 		this.penaltyFree = penaltyFree;
 	}
@@ -90,6 +92,10 @@ public final class SearchModDictionary {
 	/** Only one-word forms can be matched against one name-index atom, the rules load only such rules. */
 	public List<QueryForm> getQueryForms(String word) {
 		return forms.getOrDefault(SearchAlgorithms.alignChars(word.toLowerCase(Locale.ROOT)), List.of());
+	}
+
+	public boolean isUnitWord(String word) {
+		return unitWords.contains(word);
 	}
 
 	/** @return true when a query word ("12", "2b", "apt", "bis" of the locale) is a part of a house number */

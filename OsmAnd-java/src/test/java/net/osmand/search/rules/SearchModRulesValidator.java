@@ -3,6 +3,7 @@ package net.osmand.search.rules;
 import static net.osmand.search.rules.SearchModLocaleRules.ANY_OBJECT;
 import static net.osmand.search.rules.SearchModLocaleRules.BASE_FILE;
 import static net.osmand.search.rules.SearchModLocaleRules.BUILDING_OBJECT;
+import static net.osmand.search.rules.SearchModLocaleRules.UNIT_OBJECT;
 import static net.osmand.search.rules.SearchModLocaleRules.CLASS_ALWAYS;
 import static net.osmand.search.rules.SearchModLocaleRules.VERSION;
 
@@ -360,7 +361,7 @@ final class SearchModRulesValidator {
 		checkAttributes(parser, Set.of("object", "enabled"), "<skipPenalty>", where);
 		String object = parser.getAttributeValue(null, "object");
 		object = object == null || object.isEmpty() ? ANY_OBJECT : object;
-		if (BUILDING_OBJECT.equals(object)) {
+		if (isHouseNumberPart(object)) {
 			throw new IllegalArgumentException("A part of a house number is no word of a name: <skipPenalty> takes no "
 					+ "object=\"building\"" + where);
 		}
@@ -400,7 +401,7 @@ final class SearchModRulesValidator {
 			layer.add(new WordRule(word, List.of(), new Mirror(file, null)), false);
 			return;
 		}
-		if (BUILDING_OBJECT.equals(object)) {
+		if (isHouseNumberPart(object)) {
 			throw new IllegalArgumentException("A house-number qualifier belongs to <query>: it has no alternative "
 					+ "name" + where);
 		}
@@ -457,13 +458,13 @@ final class SearchModRulesValidator {
 						+ "house-number qualifier), <to> elements are for several" + where);
 			}
 		} else if (to != null) {
-			if (BUILDING_OBJECT.equals(object)) {
+			if (isHouseNumberPart(object)) {
 				throw new IllegalArgumentException("A house-number qualifier (object=\"building\") has no form, it "
 						+ "holds no to" + where);
 			}
 			forms.add(parseForm(word, object, to.trim(), where));
-		} else if (BUILDING_OBJECT.equals(object)) {
-			forms.add(new Form(BUILDING_OBJECT, ""));
+		} else if (isHouseNumberPart(object)) {
+			forms.add(new Form(object, ""));
 		} else {
 			throw new IllegalArgumentException("Missing to" + where);
 		}
@@ -474,7 +475,7 @@ final class SearchModRulesValidator {
 	private Form parseForm(String word, String object, String text, String where) {
 		object = object == null || object.isEmpty() ? ANY_OBJECT : object;
 		validateObject(object, true, where);
-		boolean building = object.equals(BUILDING_OBJECT);
+		boolean building = isHouseNumberPart(object);
 		if (building) {
 			if (!text.isEmpty()) {
 				throw new IllegalArgumentException("A house-number qualifier (object=\"building\") has no form" + where);
@@ -574,8 +575,12 @@ final class SearchModRulesValidator {
 		return new Rule(object, from, to, mode, alwaysKeys, enabled, file);
 	}
 
+	private static boolean isHouseNumberPart(String object) {
+		return BUILDING_OBJECT.equals(object) || UNIT_OBJECT.equals(object);
+	}
+
 	private void validateObject(String object, boolean query, String where) {
-		if (object.equals(BUILDING_OBJECT)) {
+		if (isHouseNumberPart(object)) {
 			if (!query) {
 				throw new IllegalArgumentException("A house-number qualifier belongs to <query>" + where);
 			}
@@ -587,8 +592,8 @@ final class SearchModRulesValidator {
 			String t = type.trim();
 			any |= t.equals(ANY_OBJECT);
 			if (!t.equals(ANY_OBJECT) && Arrays.stream(SearchModRuleOwner.values()).noneMatch(o -> o.tag.equals(t))) {
-				throw new IllegalArgumentException("Unknown object '" + t + "', expected an owner, '*' or "
-						+ "'building'" + where);
+				throw new IllegalArgumentException("Unknown object '" + t + "', expected an owner, '*', "
+						+ "'building' or 'unit'" + where);
 			}
 		}
 		if (any && types.length > 1) {

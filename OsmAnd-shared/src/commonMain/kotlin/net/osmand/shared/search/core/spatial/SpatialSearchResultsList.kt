@@ -376,6 +376,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 		bldCheckCache: MutableMap<String, BuildingCache>
 	) {
 		val blds = ArrayList<NameIndexAtom>()
+		val bldTokens = ArrayList<SpatialSearchToken>()
 		var searchKey = ""
 		var noBldStreet: NameIndexAtom? = null
 		for (i in 0 until tCount) {
@@ -402,6 +403,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 					return
 				}
 				blds.add(bld)
+				bldTokens.add(tokens[i])
 				searchKey += tokens[i].word + " "
 			} else if (bld.isStreet() && bld.isCityStreetName()) {
 				noBldStreet = bld
@@ -420,10 +422,19 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 			var loc: KLatLon? = null
 			if (bldObj == null) {
 				val matchExtraWord = IntArray(1)
-				val bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, bldName, matchExtraWord)
+				var houseName = bldName
+				var bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, houseName, matchExtraWord)
+				val nameWithoutUnit = getNameWithoutUnit(bldTokens, bldRefObj.locale)
+				if (nameWithoutUnit.isNotEmpty() && nameWithoutUnit != bldName) {
+					matchExtraWord[0] = 0
+					if (bldres == null || bldres.isInterpolation()) {
+						houseName = nameWithoutUnit
+						bldres = checkBuilding(ctx, bldRefObj, bldRefObj.`object` as Street, houseName, matchExtraWord)
+					}
+				}
 				loc = null
 				if (bldres != null) {
-					loc = if (bldres.isInterpolation()) bldres.getLocation(bldres.interpolation(bldName)) else null
+					loc = if (bldres.isInterpolation()) bldres.getLocation(bldres.interpolation(houseName)) else null
 				}
 				bldObj = BuildingCache(bldres, indx, loc, matchExtraWord[0])
 				bldCheckCache[cacheKey] = bldObj
@@ -449,6 +460,14 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 				}
 			}
 		}
+	}
+
+	/** "450 ste 800" -> "450": without the unit word and the number after it */
+	private fun getNameWithoutUnit(bldTokens: List<SpatialSearchToken>, locale: String): String {
+		val unitWords = bldTokens.filter { it.isUnitWord(locale) }.map { it.originalOrder }.toSet()
+		return bldTokens
+			.filter { it.originalOrder !in unitWords && it.originalOrder - 1 !in unitWords }
+			.joinToString(" ") { it.word }
 	}
 
 	private fun checkBuildingPoiLocation(ctx: SpatialSearchContext, indx: Int, bld: Building, location: KLatLon?): Boolean {

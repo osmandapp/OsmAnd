@@ -40,6 +40,7 @@ import java.util.regex.Pattern;
 public final class SearchModLocaleRules {
 	public static final String ANY_OBJECT = "*";
 	public static final String BUILDING_OBJECT = "building";
+	public static final String UNIT_OBJECT = "unit";
 	public static final String VERSION = "5";
 	public static final String BASE_FILE = "rules.xml";
 	/** classes of words of {@code <index>}, the classes of {@code common_words_groups.tsv} */
@@ -62,6 +63,7 @@ public final class SearchModLocaleRules {
 	// word -> its forms and then the reverse forms that lead to it
 	private final Map<String, List<Form>> forms;
 	private final Set<String> buildings;
+	private final Set<String> units;
 	private final Set<String> ignorables;
 	private final List<PoiService> services;
 
@@ -92,12 +94,16 @@ public final class SearchModLocaleRules {
 			services.putAll(layer.services);
 		}
 		Set<String> buildings = new LinkedHashSet<>();
+		Set<String> units = new LinkedHashSet<>();
 		Set<String> ignorables = new LinkedHashSet<>();
 		Map<String, Set<Form>> forms = new LinkedHashMap<>();
 		for (WordRule rule : query.values()) {
 			for (Form form : rule.forms) {
 				if (form.isBuilding()) {
 					buildings.add(rule.word);
+					if (form.isUnit()) {
+						units.add(rule.word);
+					}
 				} else if (form.isIgnorable()) {
 					ignorables.add(rule.word);
 				} else {
@@ -137,6 +143,7 @@ public final class SearchModLocaleRules {
 		this.skipPenalty = skip;
 		this.forms = lists;
 		this.buildings = buildings;
+		this.units = units;
 		this.ignorables = ignorables;
 		this.services = new ArrayList<>(services.values());
 	}
@@ -190,6 +197,11 @@ public final class SearchModLocaleRules {
 	/** Words ({@code object="building"}) that are a part of a house number. */
 	public Set<String> buildings() {
 		return buildings;
+	}
+
+	/** Words ({@code object="unit"}) of a unit inside a house: "apt", "ste". They are in {@link #buildings()} too. */
+	public Set<String> units() {
+		return units;
 	}
 
 	/** Words with an empty {@code to}: optional query words that never penalize a name (conjunctions, articles). */
@@ -339,7 +351,11 @@ public final class SearchModLocaleRules {
 	 */
 	public record Form(String object, String word) implements Scoped {
 		public boolean isBuilding() {
-			return object.equals(BUILDING_OBJECT);
+			return object.equals(BUILDING_OBJECT) || isUnit();
+		}
+
+		public boolean isUnit() {
+			return object.equals(UNIT_OBJECT);
 		}
 
 		public boolean isIgnorable() {

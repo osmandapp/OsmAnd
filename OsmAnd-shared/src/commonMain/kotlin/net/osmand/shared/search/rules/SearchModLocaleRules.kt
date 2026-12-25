@@ -35,6 +35,7 @@ class SearchModLocaleRules internal constructor(layers: List<SearchModRulesParse
 	// word -> its forms and then the reverse forms that lead to it
 	private val forms: Map<String, List<Form>>
 	private val buildings: Set<String>
+	private val units: Set<String>
 	private val ignorables: Set<String>
 
 	init {
@@ -47,12 +48,16 @@ class SearchModLocaleRules internal constructor(layers: List<SearchModRulesParse
 			skipPenalty.putAll(layer.skipPenalty)
 		}
 		val buildings = LinkedHashSet<String>()
+		val units = LinkedHashSet<String>()
 		val ignorables = LinkedHashSet<String>()
 		val forms = LinkedHashMap<String, MutableSet<Form>>()
 		for (rule in query.values) {
 			for (form in rule.forms) {
 				if (form.isBuilding()) {
 					buildings.add(rule.word)
+					if (form.isUnit()) {
+						units.add(rule.word)
+					}
 				} else if (form.isIgnorable()) {
 					ignorables.add(rule.word)
 				} else {
@@ -80,6 +85,7 @@ class SearchModLocaleRules internal constructor(layers: List<SearchModRulesParse
 		this.skipPenalty = skip
 		this.forms = lists
 		this.buildings = buildings
+		this.units = units
 		this.ignorables = ignorables
 	}
 
@@ -94,6 +100,9 @@ class SearchModLocaleRules internal constructor(layers: List<SearchModRulesParse
 
 	/** Words (`object="building"`) that are a part of a house number. */
 	fun buildings(): Set<String> = buildings
+
+	/** Words (`object="unit"`) of a unit inside a house: "apt", "ste". They are in [buildings] too. */
+	fun units(): Set<String> = units
 
 	/** Words with an empty `to`: optional query words that never penalize a name (conjunctions, articles). */
 	fun ignorables(): Set<String> = ignorables
@@ -139,7 +148,9 @@ class SearchModLocaleRules internal constructor(layers: List<SearchModRulesParse
 	 * a house-number qualifier (`object="building"`) or an ignorable word.
 	 */
 	data class Form(override val `object`: String, val word: String) : Scoped {
-		fun isBuilding(): Boolean = `object` == BUILDING_OBJECT
+		fun isBuilding(): Boolean = `object` == BUILDING_OBJECT || isUnit()
+
+		fun isUnit(): Boolean = `object` == UNIT_OBJECT
 
 		fun isIgnorable(): Boolean = word.isEmpty() && !isBuilding()
 	}
@@ -153,6 +164,7 @@ class SearchModLocaleRules internal constructor(layers: List<SearchModRulesParse
 	companion object {
 		const val ANY_OBJECT = "*"
 		const val BUILDING_OBJECT = "building"
+		const val UNIT_OBJECT = "unit"
 		const val VERSION = "5"
 		const val BASE_FILE = "rules.xml"
 	}

@@ -160,6 +160,14 @@ public class SearchModLocaleRulesTest {
 	}
 
 	@Test
+	public void unitIsAPartOfHouseNumber() {
+		SearchModLocaleRules rules = of("<query><rule from=\"bis\" object=\"building\"/>"
+				+ "<rule from=\"ste\" object=\"unit\"/></query>");
+		assertEquals(List.of("bis", "ste"), List.copyOf(rules.buildings()));
+		assertEquals(List.of("ste"), List.copyOf(rules.units()));
+	}
+
+	@Test
 	public void oneFormIsTheAttributeSeveralAreElements() {
 		SearchModLocaleRules short1 = of("<query><rule from=\"pl\" to=\"Place\" object=\"street\"/>"
 				+ "<rule from=\"apt\" object=\"building\"/><rule from=\"the\" to=\"\"/></query>");

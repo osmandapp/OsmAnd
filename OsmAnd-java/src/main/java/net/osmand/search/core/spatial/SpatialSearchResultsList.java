@@ -398,6 +398,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 	private void calcBuilding(SpatialSearchContext ctx, int indx, List<SpatialSearchToken> missingTokens,
 			Map<String, BuildingCache> bldCheckCache) {
 		List<NameIndexAtom> blds = new ArrayList<>();
+		List<SpatialSearchToken> bldTokens = new ArrayList<>();
 		String searchKey = "";
 		NameIndexAtom noBldStreet = null; 
 		for (int i = 0; i < tCount; i++) {
@@ -426,6 +427,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 					return;
 				}
 				blds.add(bld);
+				bldTokens.add(tokens[i]);
 				searchKey += tokens[i].word + " ";
 			} else if (bld.isStreet() && bld.isCityStreetName()) {
 				noBldStreet = bld;
@@ -446,10 +448,19 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 				bldObj = bldCheckCache.get(cacheKey);
 			} else {
 				int[] matchExtraWord = new int[1];
-				Building bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, bldName, matchExtraWord);
+				String houseName = bldName;
+				Building bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, houseName, matchExtraWord);
+				String nameWithoutUnit = getNameWithoutUnit(bldTokens, bldRefObj.locale);
+				if (!nameWithoutUnit.isEmpty() && !nameWithoutUnit.equals(bldName)) {
+					matchExtraWord[0] = 0;
+					if (bldres == null || bldres.isInterpolation()) {
+						houseName = nameWithoutUnit;
+						bldres = checkBuilding(ctx, bldRefObj, (Street) bldRefObj.object, houseName, matchExtraWord);
+					}
+				}
 				loc = null;
 				if (bldres != null) {
-					loc = bldres.isInterpolation() ? bldres.getLocation(bldres.interpolation(bldName)) : null;
+					loc = bldres.isInterpolation() ? bldres.getLocation(bldres.interpolation(houseName)) : null;
 //					System.out.printf("%d Building found [%d] '%s' -'%s': %s\n", indx, matchExtraWord[0], bldres, bldName, bldRefObj.object);
 				} else {
 //					System.out.printf("%d No building '%s': %s\n", indx, bldName, bldRefObj.object + " " + ((Street) bldRefObj.object).getBuildings());
@@ -481,6 +492,25 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 	}
 	
 	
+	/** "450 ste 800" -> "450": without the unit word and the number after it */
+	private String getNameWithoutUnit(List<SpatialSearchToken> bldTokens, String locale) {
+		Set<Integer> unitWords = new HashSet<>();
+		for (SpatialSearchToken token : bldTokens) {
+			if (token.isUnitWord(locale)) {
+				unitWords.add(token.originalOrder);
+			}
+		}
+		StringBuilder name = new StringBuilder();
+		for (SpatialSearchToken token : bldTokens) {
+			boolean unitWord = unitWords.contains(token.originalOrder);
+			boolean unitNumber = unitWords.contains(token.originalOrder - 1);
+			if (!unitWord && !unitNumber) {
+				name.append(token.word).append(' ');
+			}
+		}
+		return name.toString().trim();
+	}
+
 	private boolean checkBuildingPoiLocation(SpatialSearchContext ctx, int indx, Building bld, LatLon loc) {
 		if (loc == null) {
 			loc = bld.getLocation();

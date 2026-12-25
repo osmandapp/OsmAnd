@@ -195,6 +195,10 @@ public class SpatialSearchToken {
 		return localeRules(locale).partOfBuilding;
 	}
 
+	public boolean isUnitWord(String locale) {
+		return globalRules.dictionary(locale).isUnitWord(word);
+	}
+
 	public boolean likelyRef() {
 		return globalRules.likelyPartOfRef(word, bldWordSplit);
 	}
