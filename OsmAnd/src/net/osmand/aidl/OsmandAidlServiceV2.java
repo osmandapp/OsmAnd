@@ -118,6 +118,7 @@ import net.osmand.aidlapi.navigation.NavigateGpxParams;
 import net.osmand.aidlapi.navigation.NavigateParams;
 import net.osmand.aidlapi.navigation.NavigateSearchParams;
 import net.osmand.aidlapi.navigation.PauseNavigationParams;
+import net.osmand.aidlapi.navigation.RecalculateRouteParams;
 import net.osmand.aidlapi.navigation.RemoveBlockedRoadParams;
 import net.osmand.aidlapi.navigation.ResumeNavigationParams;
 import net.osmand.aidlapi.navigation.StopNavigationParams;
@@ -887,6 +888,17 @@ public class OsmandAidlServiceV2 extends Service implements AidlCallbackListener
 			try {
 				OsmandAidlApi api = getApi("pauseNavigation");
 				return api != null && api.pauseNavigation();
+			} catch (Exception e) {
+				handleException(e);
+				return false;
+			}
+		}
+
+		@Override
+		public boolean recalculateRoute(RecalculateRouteParams params) {
+			try {
+				OsmandAidlApi api = getApi("recalculateRoute");
+				return params != null && api != null && api.recalculateRoute(params.isSilent());
 			} catch (Exception e) {
 				handleException(e);
 				return false;

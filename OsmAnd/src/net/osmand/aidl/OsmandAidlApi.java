@@ -2442,6 +2442,15 @@ public class OsmandAidlApi {
 		return true;
 	}
 
+	boolean recalculateRoute(boolean silent) {
+		RoutingHelper routingHelper = app.getRoutingHelper();
+		if (!routingHelper.isRouteCalculated() || routingHelper.isPublicTransportMode()) {
+			return false;
+		}
+		app.runInUIThread(() -> routingHelper.recalculateRoute(silent));
+		return true;
+	}
+
 	boolean resumeNavigation() {
 		Intent intent = new Intent();
 		intent.setAction(AIDL_RESUME_NAVIGATION);
