@@ -1007,13 +1007,35 @@ public class RouteResultPreparation {
 	 * lane is not among the active ones. They are taken again for the U-turn the driver really makes.
 	 */
 	private TurnType withUTurnLanes(TurnType uTurn, List<RouteSegmentResult> result, int i, TurnType t) {
-		int[] lanes = getTurnLanesInfo(result.get(i - 1), result.get(i), uTurn.getValue());
-		if (TurnType.hasActiveLane(lanes)) {
-			uTurn.setLanes(lanes);
-		} else {
-			uTurn.setLanes(t.getLanes());
+		RouteSegmentResult prev = result.get(i - 1);
+		int[] lanes = getTurnLanesInfo(prev, result.get(i), uTurn.getValue());
+		if (!TurnType.hasActiveLane(lanes)) {
+			lanes = t.getLanes();
+			// A short segment without turn:lanes hands on only the lanes that are still active in the turn
+			// before it, so the reverse lane is missed once that turn was narrowed to the straight lanes
+			TurnType prevTurn = prev.getTurnType();
+			if (activateOnly(lanes, uTurn.getValue()) && prevTurn != null && prevTurn.getValue() == TurnType.C) {
+				activateOnly(prevTurn.getLanes(), uTurn.getValue());
+			}
 		}
+		uTurn.setLanes(lanes);
 		return uTurn;
+	}
+
+	/** Makes the lanes allowing the turn the only active ones; changes nothing if there is no such lane. */
+	private boolean activateOnly(int[] lanes, int turnType) {
+		if (lanes == null) {
+			return false;
+		}
+		int[] activated = new int[lanes.length];
+		for (int i = 0; i < lanes.length; i++) {
+			activated[i] = lanes[i] & ~1;
+		}
+		if (!setAllowedLanes(turnType, activated)) {
+			return false;
+		}
+		System.arraycopy(activated, 0, lanes, 0, lanes.length);
+		return true;
 	}
 
 	private String getStreetName(List<RouteSegmentResult> result, int i, boolean dir) {
