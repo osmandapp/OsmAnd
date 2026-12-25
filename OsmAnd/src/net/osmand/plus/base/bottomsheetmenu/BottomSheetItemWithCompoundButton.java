@@ -141,7 +141,7 @@ public class BottomSheetItemWithCompoundButton extends BottomSheetItemWithDescri
 		}
 		
 		public BottomSheetItemWithCompoundButton create() {
-			return new BottomSheetItemWithCompoundButton(customView,
+			BottomSheetItemWithCompoundButton item = new BottomSheetItemWithCompoundButton(customView,
 					layoutId,
 					tag,
 					disabled,
@@ -160,6 +160,8 @@ public class BottomSheetItemWithCompoundButton extends BottomSheetItemWithDescri
 					buttonTintList,
 					onCheckedChangeListener,
 					compoundButtonColorId);
+			item.compoundButtonColor = compoundButtonColor;
+			return item;
 		}
 	}
 }
