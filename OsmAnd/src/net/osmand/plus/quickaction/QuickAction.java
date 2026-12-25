@@ -18,6 +18,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.views.layers.MapQuickActionLayer;
 import net.osmand.util.Algorithms;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -166,6 +167,11 @@ public class QuickAction {
 
 	public boolean isActionWithSlash(@NonNull OsmandApplication app) {
 		return false;
+	}
+
+	@NonNull
+	public List<String> getNestedNames(@NonNull OsmandApplication app) {
+		return Collections.emptyList();
 	}
 
 	public String getActionText(@NonNull OsmandApplication app) {

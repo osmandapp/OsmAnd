@@ -424,6 +424,7 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 			topToolbarView.setMapActivity(mapActivity);
 		}
 		updateTopToolbar(false);
+		app.getMapFocusManager().updateToolbar();
 
 		alarmWidget = new AlarmWidget(app, mapActivity);
 		alarmWidget.setVisibility(false);

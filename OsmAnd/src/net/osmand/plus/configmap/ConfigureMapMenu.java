@@ -57,6 +57,9 @@ import net.osmand.plus.settings.enums.DayNightMode;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.transport.TransportLinesMenu;
+import net.osmand.plus.mapfocus.MapFocus;
+import net.osmand.plus.mapfocus.MapFocusBottomSheet;
+import net.osmand.plus.mapfocus.MapFocusManager;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.layers.CoordinatesGridSettings;
 import net.osmand.plus.widgets.ctxmenu.ContextMenuAdapter;
@@ -130,10 +133,32 @@ public class ConfigureMapMenu {
 				.setLayout(R.layout.list_group_title_with_switch)
 				.setTitleId(R.string.shared_string_show, activity));
 
+		MapFocusManager focusManager = app.getMapFocusManager();
+		if (!focusManager.getAvailableFocuses().isEmpty()) {
+			adapter.addItem(new ContextMenuItem(MAP_FOCUS_ID)
+					.setTitleId(R.string.map_focus, activity)
+					.setIcon(R.drawable.ic_action_camera_focus)
+					.setRefreshCallback(item -> {
+						MapFocus focus = focusManager.getActive();
+						item.setDescription(focus != null ? focus.getName() : app.getString(R.string.shared_string_off));
+						item.setColor(app, focus != null ? R.color.osmand_orange : INVALID_ID);
+					})
+					.setListener((uiAdapter, view, item, isChecked) -> {
+						activity.getDashboard().hideDashboard();
+						MapFocusBottomSheet.showInstance(activity.getSupportFragmentManager());
+						return false;
+					}));
+		}
+
 		boolean selected = settings.SHOW_FAVORITES.get();
 		adapter.addItem(new ContextMenuItem(FAVORITES_ID)
 				.setTitleId(R.string.shared_string_favorites, activity)
 				.setSelected(settings.SHOW_FAVORITES.get())
+				.setRefreshCallback(item -> {
+					MapFocus focus = focusManager.getActive();
+					item.setDescription(focus != null && focus.getHideOtherFavorites()
+							? app.getString(R.string.map_focus_others_hidden) : null);
+				})
 				.setColor(app, selected ? R.color.osmand_orange : INVALID_ID)
 				.setIcon(R.drawable.ic_action_favorite)
 				.setItemDeleteAction(settings.SHOW_FAVORITES)
@@ -181,7 +206,9 @@ public class ConfigureMapMenu {
 					GpxSelectionHelper gpxHelper = app.getSelectedGpxHelper();
 					boolean hasSelectedGpx = gpxHelper.isAnyGpxFileSelected();
 					item.setSelected(hasSelectedGpx);
-					item.setDescription(gpxHelper.getGpxDescription());
+					MapFocus focus = focusManager.getActive();
+					item.setDescription(focus != null && focus.getHideOtherTracks()
+							? app.getString(R.string.map_focus_others_hidden) : gpxHelper.getGpxDescription());
 					item.setColor(app, hasSelectedGpx ? R.color.osmand_orange : INVALID_ID);
 				})
 				.setListener(listener));

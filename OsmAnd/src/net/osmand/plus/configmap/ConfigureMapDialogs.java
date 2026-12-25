@@ -45,6 +45,8 @@ import gnu.trove.list.array.TIntArrayList;
 
 public class ConfigureMapDialogs {
 
+	public static final Float[] TEXT_SIZE_VALUES = {0.33f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f};
+
 	public static void showMapMagnifierDialog(@NonNull OsmandMapTileView view) {
 		showMapMagnifierDialog(view.requireMapActivity(), false, 0, view, view.getSettings().MAP_DENSITY, null, null);
 	}
@@ -142,7 +144,7 @@ public class ConfigureMapDialogs {
 		int profileColor = ColorUtilities.getAppModeColor(app, nightMode);
 
 		OsmandMapTileView view = activity.getMapView();
-		Float[] txtValues = {0.33f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f};
+		Float[] txtValues = TEXT_SIZE_VALUES;
 		int selected = -1;
 		String[] txtNames = new String[txtValues.length];
 		for (int i = 0; i < txtNames.length; i++) {

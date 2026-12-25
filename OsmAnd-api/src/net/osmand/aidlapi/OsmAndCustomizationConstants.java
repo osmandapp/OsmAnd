@@ -42,6 +42,7 @@ public interface OsmAndCustomizationConstants {
 
 	String SHOW_ITEMS_ID_SCHEME = CONFIGURE_MAP_ITEM_ID_SCHEME + "show.";
 	String SHOW_CATEGORY_ID = SHOW_ITEMS_ID_SCHEME + "category";
+	String MAP_FOCUS_ID = SHOW_ITEMS_ID_SCHEME + "map_focus";
 	String FAVORITES_ID = SHOW_ITEMS_ID_SCHEME + "favorites";
 	String POI_OVERLAY_ID = SHOW_ITEMS_ID_SCHEME + "poi_overlay";
 	String POI_OVERLAY_LABELS_ID = SHOW_ITEMS_ID_SCHEME + "poi_overlay_labels";

@@ -10,6 +10,7 @@ import net.osmand.util.CollectionUtils;
 enum TrackFolderOption {
 	DETAILS(R.string.shared_string_details, R.drawable.ic_action_info_dark),
 	SHOW_ALL_TRACKS(R.string.show_all_tracks_on_the_map, R.drawable.ic_show_on_map),
+	SHOW_ONLY_THIS(R.string.map_focus_on_folder, R.drawable.ic_action_camera_focus),
 	shared_string_rename(R.string.shared_string_rename, R.drawable.ic_action_edit_dark),
 	CHANGE_APPEARANCE(R.string.change_default_appearance, R.drawable.ic_action_appearance),
 	EXPORT(R.string.shared_string_export, R.drawable.ic_action_upload),
@@ -37,11 +38,11 @@ enum TrackFolderOption {
 	}
 
 	public boolean shouldShowBottomDivider() {
-		return CollectionUtils.equalsToAny(this, SHOW_ALL_TRACKS, CHANGE_APPEARANCE, MOVE);
+		return CollectionUtils.equalsToAny(this, SHOW_ONLY_THIS, CHANGE_APPEARANCE, MOVE);
 	}
 
 	@NonNull
 	public static TrackFolderOption[] getAvailableOptions() {
-		return new TrackFolderOption[] {SHOW_ALL_TRACKS, shared_string_rename, CHANGE_APPEARANCE, EXPORT, DELETE_FOLDER};
+		return new TrackFolderOption[] {SHOW_ALL_TRACKS, SHOW_ONLY_THIS, shared_string_rename, CHANGE_APPEARANCE, EXPORT, DELETE_FOLDER};
 	}
 }

@@ -362,6 +362,7 @@ public class MapButtonsHelper {
 		allTypes.add(ShowHideFavoritesAction.TYPE);
 		allTypes.add(ShowHideGpxTracksAction.TYPE);
 		allTypes.add(ShowHideTracksAction.TYPE);
+		allTypes.add(MapFocusAction.TYPE);
 		allTypes.add(ShowHidePoiAction.TYPE);
 		allTypes.add(MapStyleAction.TYPE);
 		allTypes.add(DayNightModeAction.TYPE);
@@ -378,6 +379,11 @@ public class MapButtonsHelper {
 		allTypes.add(ShowHideFitnessTrailsAction.TYPE);
 		allTypes.add(ShowHideRunningRoutesAction.TYPE);
 		allTypes.add(ShowHideCoordinatesGridAction.TYPE);
+		allTypes.add(ShowHideMapDetailsAction.TYPE);
+		allTypes.add(ShowHideMapObjectsAction.TYPE);
+		allTypes.add(ChangeRoadStyleAction.TYPE);
+		allTypes.add(ChangeMapLanguageAction.TYPE);
+		allTypes.add(ChangeTextSizeAction.TYPE);
 		// navigation
 		allTypes.add(NavVoiceAction.TYPE);
 		allTypes.add(NavDirectionsFromAction.TYPE);
@@ -403,6 +409,7 @@ public class MapButtonsHelper {
 		allTypes.add(LockScreenAction.TYPE);
 
 		List<QuickActionType> enabledTypes = new ArrayList<>(allTypes);
+		enabledTypes.remove(ShowHideTracksAction.TYPE);
 		PluginsHelper.registerQuickActionTypesPlugins(allTypes, enabledTypes);
 
 		Map<Integer, QuickActionType> quickActionTypesInt = new TreeMap<>();

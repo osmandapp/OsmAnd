@@ -681,6 +681,22 @@ public abstract class BaseTrackFolderFragment extends BaseFullScreenFragment imp
 	}
 
 	@Override
+	public void showOnlyFolder(@NonNull TrackFolder folder) {
+		app.getMapFocusManager().showOnlyTrackFolder(SharedUtil.jFile(folder.getDirFile()));
+		openMap();
+	}
+
+	@Override
+	public void showOnlySmartFolder(@NonNull SmartFolder folder) {
+		app.getMapFocusManager().showOnlySmartFolder(folder.getFolderName());
+		openMap();
+	}
+
+	private void openMap() {
+		callActivity(activity -> MapActivity.launchMapActivityMoveToTop(activity, storeState(), null, null));
+	}
+
+	@Override
 	public void showOrganizedTracksOnMap(@NonNull OrganizedTracksGroup organizedTracks) {
 		TracksGroup parent = organizedTracks.getParentGroup();
 		openTracksVisibilityDialog(PreselectedTabParams.selectGroup(parent.getId(), organizedTracks.getId()));

@@ -16,6 +16,9 @@ internal enum class SmartFolderOption(
 	SHOW_ALL_TRACKS(
 		R.string.show_all_tracks_on_the_map,
 		R.drawable.ic_show_on_map),
+	SHOW_ONLY_THIS(
+		R.string.map_focus_on_folder,
+		R.drawable.ic_action_camera_focus),
 	shared_string_rename(
 		R.string.shared_string_rename,
 		R.drawable.ic_action_edit_dark),
@@ -31,7 +34,7 @@ internal enum class SmartFolderOption(
 	DELETE_FOLDER(R.string.delete_folder, R.drawable.ic_action_delete_dark);
 
 	fun shouldShowBottomDivider(): Boolean {
-		return CollectionUtils.equalsToAny(this, SHOW_ALL_TRACKS, EDIT_FILTER, EXPORT)
+		return CollectionUtils.equalsToAny(this, SHOW_ONLY_THIS, EDIT_FILTER, EXPORT)
 	}
 
 	companion object {
@@ -39,6 +42,7 @@ internal enum class SmartFolderOption(
 			get() = arrayOf(
 				DETAILS,
 				SHOW_ALL_TRACKS,
+				SHOW_ONLY_THIS,
 				shared_string_rename,
 				REFRESH,
 				EDIT_FILTER,
