@@ -11,6 +11,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.CircularProgressIndicatorSpec
@@ -41,12 +43,13 @@ class FreeRegionBottomSheet : BaseMaterialModalBottomSheetDialogFragment() {
 	private enum class Step { REPLACE, EMAIL, BUY }
 
 	private var step = Step.REPLACE
-	private var loading = false
+	private lateinit var request: RunningRequest
 
 	private lateinit var freeRegion: WorldRegion
 	private lateinit var region: WorldRegion
 	private lateinit var mapsToDelete: Map<WorldRegion, List<LocalItem>>
 	private lateinit var mainView: View
+	private var spinner: IndeterminateDrawable<*>? = null
 
 	private val freeVersionMapDownloads: FreeVersionMapDownloads
 		get() = osmandApp.downloadThread.freeVersionMapDownloads
@@ -56,12 +59,15 @@ class FreeRegionBottomSheet : BaseMaterialModalBottomSheetDialogFragment() {
 		val regions = osmandApp.regions
 		val from = regions.getRegionData(requireArguments().getString(FREE_REGION_KEY))
 		val to = regions.getRegionData(requireArguments().getString(REGION_KEY))
-		if (from == null || to == null) {
+		// the replace may be done already: a sheet closed in the background comes back after a rotation
+		if (from == null || to == null || to == freeVersionMapDownloads.freeRegion) {
 			dismissAllowingStateLoss()
 			return
 		}
 		freeRegion = from
 		region = to
+		request = ViewModelProvider(this)[RunningRequest::class.java]
+		request.sheet = this
 		mapsToDelete = freeVersionMapDownloads.collectMapsToDelete(region)
 		savedInstanceState?.getString(STEP_KEY)?.let { step = Step.valueOf(it) }
 	}
@@ -91,6 +97,12 @@ class FreeRegionBottomSheet : BaseMaterialModalBottomSheetDialogFragment() {
 			addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
 			setDimAmount(0.30f)
 		}
+	}
+
+	override fun onDestroyView() {
+		super.onDestroyView()
+		// its endless animation would keep the closed screen in memory
+		spinner?.stop()
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -177,17 +189,20 @@ class FreeRegionBottomSheet : BaseMaterialModalBottomSheetDialogFragment() {
 
 	/** While the server answers, the buttons are disabled and the pressed one shows a spinner. */
 	private fun setLoading(loading: Boolean) {
-		this.loading = loading
+		request.loading = loading
 		updateLoading()
 	}
 
 	private fun updateLoading() {
+		val loading = request.loading
 		val replaceButton = mainView.findViewById<MaterialButton>(R.id.replace_button)
 		mainView.findViewById<View>(R.id.get_maps_plus_button).isEnabled = !loading
 		mainView.findViewById<View>(R.id.email_layout).isEnabled = !loading
 		replaceButton.isEnabled = !loading
 		replaceButton.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-		replaceButton.icon = if (loading) createProgressDrawable(replaceButton) else null
+		spinner?.stop()
+		spinner = if (loading) createProgressDrawable(replaceButton) else null
+		replaceButton.icon = spinner
 		isCancelable = !loading
 	}
 
@@ -201,19 +216,22 @@ class FreeRegionBottomSheet : BaseMaterialModalBottomSheetDialogFragment() {
 
 	private fun requestReplace() {
 		setLoading(true)
-		freeVersionMapDownloads.requestReplace(freeRegion, region) { answer ->
-			if (!isAdded) {
-				return@requestReplace
-			}
-			setLoading(false)
-			when (answer) {
-				ReplaceAnswer.OK -> applyReplace()
-				// the email is already left - the server must not ask again, so only Maps+
-				ReplaceAnswer.REQUEST_EMAIL ->
-					setStep(if (osmandSettings.EMAIL_SUBSCRIBED.get()) Step.BUY else Step.EMAIL)
-				ReplaceAnswer.NO -> setStep(Step.BUY)
-				null -> osmandApp.showShortToastMessage(R.string.no_inet_connection)
-			}
+		val request = request
+		freeVersionMapDownloads.requestReplace(freeRegion, region) { request.sheet.onReplaceAnswer(it) }
+	}
+
+	private fun onReplaceAnswer(answer: ReplaceAnswer?) {
+		if (!isAdded) {
+			return
+		}
+		setLoading(false)
+		when (answer) {
+			ReplaceAnswer.OK -> applyReplace()
+			// the email is already left - the server must not ask again, so only Maps+
+			ReplaceAnswer.REQUEST_EMAIL ->
+				setStep(if (osmandSettings.EMAIL_SUBSCRIBED.get()) Step.BUY else Step.EMAIL)
+			ReplaceAnswer.NO -> setStep(Step.BUY)
+			null -> osmandApp.showShortToastMessage(R.string.no_inet_connection)
 		}
 	}
 
@@ -224,17 +242,20 @@ class FreeRegionBottomSheet : BaseMaterialModalBottomSheetDialogFragment() {
 			return
 		}
 		setLoading(true)
-		freeVersionMapDownloads.registerEmail(getEmail()) { registered ->
-			if (!isAdded) {
-				return@registerEmail
-			}
-			if (registered) {
-				// ask again - now with the email left
-				requestReplace()
-			} else {
-				setLoading(false)
-				osmandApp.showShortToastMessage(R.string.shared_string_unexpected_error)
-			}
+		val request = request
+		freeVersionMapDownloads.registerEmail(getEmail()) { request.sheet.onEmailRegistered(it) }
+	}
+
+	private fun onEmailRegistered(registered: Boolean) {
+		if (!isAdded) {
+			return
+		}
+		if (registered) {
+			// ask again - now with the email left
+			requestReplace()
+		} else {
+			setLoading(false)
+			osmandApp.showShortToastMessage(R.string.shared_string_unexpected_error)
 		}
 	}
 
@@ -276,6 +297,15 @@ class FreeRegionBottomSheet : BaseMaterialModalBottomSheetDialogFragment() {
 		}
 		collection.removeType(InsetTarget.Type.ROOT_INSET)
 		return collection
+	}
+
+	/**
+	 * Keeps a running server request over a rotation: the new sheet shows it as loading and gets its
+	 * answer. The server callbacks hold this object, not the sheet that sent the request.
+	 */
+	internal class RunningRequest : ViewModel() {
+		var loading = false
+		lateinit var sheet: FreeRegionBottomSheet
 	}
 
 	companion object {
