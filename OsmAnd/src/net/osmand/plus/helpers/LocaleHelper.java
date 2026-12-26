@@ -170,7 +170,7 @@ public class LocaleHelper {
 			boolean localeChanged = !config.locale.equals(preferredLocale);
 			if (!Algorithms.isEmpty(lang) && localeChanged) {
 				Locale.setDefault(preferredLocale);
-				config.locale = preferredLocale;
+				config.setLocale(preferredLocale);
 				context.getResources().updateConfiguration(config, context.getResources().getDisplayMetrics());
 			} else if (Algorithms.isEmpty(lang) && defaultLocale != null && Locale.getDefault() != defaultLocale) {
 				newLocale = defaultLocale;
