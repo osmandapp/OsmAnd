@@ -171,7 +171,7 @@ public abstract class BaseSettingsListFragment extends BaseFullScreenFragment im
 		dismissDialog.setTitle(getString(R.string.shared_string_dismiss));
 		dismissDialog.setMessage(getString(R.string.exit_without_saving));
 		dismissDialog.setNegativeButton(R.string.shared_string_cancel, null);
-		dismissDialog.setPositiveButton(R.string.shared_string_exit, (dialog, which) -> dismissFragment());
+		dismissDialog.setPositiveButton(R.string.shared_string_discard, (dialog, which) -> dismissFragment());
 		dismissDialog.show();
 	}
 

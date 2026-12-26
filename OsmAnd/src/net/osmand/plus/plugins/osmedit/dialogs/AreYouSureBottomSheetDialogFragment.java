@@ -44,7 +44,7 @@ public class AreYouSureBottomSheetDialogFragment extends MenuBottomSheetDialogFr
 
 	@Override
 	protected int getThirdBottomButtonTextId() {
-		return R.string.shared_string_exit;
+		return R.string.shared_string_discard;
 	}
 
 	@Override
