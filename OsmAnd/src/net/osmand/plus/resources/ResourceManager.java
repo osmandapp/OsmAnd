@@ -398,6 +398,11 @@ public class ResourceManager {
 
 	public void clearCacheAndTiles(@NonNull ITileSource map) {
 		map.deleteTiles(new File(dirWithTiles, map.getName()).getAbsolutePath());
+		clearTilesCache(map);
+	}
+
+	// tiles held in memory are keyed by the source name and are drawn until they are dropped
+	public void clearTilesCache(@NonNull ITileSource map) {
 		TilesCache<?> cache = getTilesCache(map);
 		if (cache != null) {
 			cache.clearAllTiles();
