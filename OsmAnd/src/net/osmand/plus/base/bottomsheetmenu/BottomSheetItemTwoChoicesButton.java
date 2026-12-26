@@ -190,7 +190,7 @@ public class BottomSheetItemTwoChoicesButton extends BottomSheetItemWithCompound
 		}
 
 		public BottomSheetItemTwoChoicesButton create() {
-			return new BottomSheetItemTwoChoicesButton(customView,
+			BottomSheetItemTwoChoicesButton item = new BottomSheetItemTwoChoicesButton(customView,
 					layoutId,
 					tag,
 					disabled,
@@ -213,6 +213,10 @@ public class BottomSheetItemTwoChoicesButton extends BottomSheetItemWithCompound
 					leftBtnTitleRes,
 					rightBtnTitleRes,
 					onBottomBtnClickListener);
+			if (compoundButtonColor != null) {
+				item.setCompoundButtonColor(compoundButtonColor);
+			}
+			return item;
 		}
 	}
 
