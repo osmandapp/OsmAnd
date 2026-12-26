@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 
 import net.osmand.Location;
 import net.osmand.NativeLibrary.RenderedObject;
@@ -25,6 +26,7 @@ import net.osmand.data.FavouritePoint;
 import net.osmand.data.LatLon;
 import net.osmand.data.MapObject;
 import net.osmand.data.PointDescription;
+import net.osmand.data.TransportStopMatcher;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
@@ -219,6 +221,23 @@ public class MapContextMenu extends MenuTitleController implements StateChangedL
 
 	public boolean isVisible() {
 		return findMenuFragment() != null;
+	}
+
+	/**
+	 * A screen opened from the menu, such as the photo gallery or the favorite editor, lies over it.
+	 * Asks the back stack, as a closing menu can still be found by its tag while it slides out.
+	 */
+	public boolean isCovered() {
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity != null) {
+			FragmentManager fragmentManager = mapActivity.getSupportFragmentManager();
+			for (int i = fragmentManager.getBackStackEntryCount() - 2; i >= 0; i--) {
+				if (MapContextMenuFragment.TAG.equals(fragmentManager.getBackStackEntryAt(i).getName())) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	public void hideMenus() {
@@ -940,6 +959,11 @@ public class MapContextMenu extends MenuTitleController implements StateChangedL
 			return menuController.getNearbyTransportStopRoutes();
 		}
 		return null;
+	}
+
+	public int getNearbyTransportStopsRadius() {
+		MenuController menuController = getMenuController();
+		return menuController != null ? menuController.getNearbyTransportStopsRadius() : TransportStopMatcher.SHOW_STOPS_RADIUS_METERS;
 	}
 
 	public boolean zoomInPressed() {

@@ -7,6 +7,7 @@ import net.osmand.data.LatLon;
 import net.osmand.data.PointDescription;
 import net.osmand.data.TransportRoute;
 import net.osmand.data.TransportStop;
+import net.osmand.data.TransportStopMatcher;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -74,6 +75,12 @@ public class TransportStopController extends MenuController {
 	@Override
 	protected List<TransportStopRoute> getSubTransportStopRoutes(boolean nearby) {
 		return nearby ? routesNearby : routesOnTheSameExit;
+	}
+
+	@Override
+	public int getNearbyTransportStopsRadius() {
+		Amenity amenity = transportStop.getAmenity();
+		return amenity != null ? TransportStopMatcher.getSearchRadius(amenity) : super.getNearbyTransportStopsRadius();
 	}
 
 	@Override

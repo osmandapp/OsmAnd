@@ -120,7 +120,7 @@
 					android:id="@+id/nearby_routes"
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
-					android:layout_marginTop="@dimen/guide_line_vertical_offset"
+					android:layout_marginTop="@dimen/content_padding_small"
 					android:layout_marginBottom="@dimen/content_padding_small"
 					android:gravity="top"
 					android:orientation="horizontal"

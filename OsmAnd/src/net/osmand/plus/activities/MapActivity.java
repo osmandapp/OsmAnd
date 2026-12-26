@@ -590,6 +590,10 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			if (getMapLayers().getContextMenuLayer().isInAddGpxPointMode()) {
 				quitAddGpxPointMode();
 			}
+			if (mapContextMenu.isCovered()) {
+				performDefaultBackNavigation();
+				return;
+			}
 			int backStackEntryCount = getSupportFragmentManager().getBackStackEntryCount();
 			if (backStackEntryCount == 0 && launchPrevActivityIntent()) {
 				return;
@@ -656,6 +660,9 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		}
 		if (getMapLayers().getContextMenuLayer().isInAddGpxPointMode()) {
 			return true;
+		}
+		if (mapContextMenu.isCovered()) {
+			return false;
 		}
 		int backStackEntryCount = getSupportFragmentManager().getBackStackEntryCount();
 		if (backStackEntryCount == 0 && prevActivityIntent != null) {
