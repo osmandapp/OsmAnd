@@ -5420,7 +5420,7 @@
     <string name="osmand_api_permission_missing">%1$s: tillåt ”%2$s” i Meny › Insticksmoduler</string>
     <string name="osmand_api_unknown_app">”%1$s” från en okänd app blockerades</string>
     <string name="aidl_permissions_descr">Vad %1$s (%2$s) kan göra i OsmAnd.</string>
-    <string name="aidl_permissions_request_descr">%1$s\\nDu kan ändra detta senare i Insticksmoduler.</string>
+    <string name="aidl_permissions_request_descr">%1$s\nDu kan ändra detta senare i Insticksmoduler.</string>
     <string name="aidl_group_system_footer">Låter appen kopiera filer till OsmAnd, ersätta din position, läsa loggar och ändra appens utseende. Aktivera endast för appar du litar helt på.</string>
     <string name="aidl_group_map_descr">Flytta kartan, visa punkter</string>
     <string name="aidl_group_search_descr">Hitta platser och adresser</string>
