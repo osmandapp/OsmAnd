@@ -3,10 +3,12 @@ package net.osmand.router;
 import gnu.trove.list.array.TIntArrayList;
 import gnu.trove.set.hash.TIntHashSet;
 import net.osmand.PlatformUtil;
+import net.osmand.binary.BinaryMapDataObject;
 import net.osmand.binary.BinaryMapIndexReader;
 import net.osmand.binary.ObfConstants;
 import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteTypeRule;
 import net.osmand.binary.RouteDataObject;
+import net.osmand.data.QuadRect;
 import net.osmand.data.LatLon;
 import net.osmand.osm.MapRenderingTypes;
 import net.osmand.render.RenderingRuleSearchRequest;
@@ -61,6 +63,9 @@ public class RouteResultPreparation {
 	protected static final Log LOG = PlatformUtil.getLog(RouteResultPreparation.class);
 	public static final String UNMATCHED_HIGHWAY_TYPE = "unmatched";
 	
+	private static final int AREA_HOLES_ZOOM = 17;
+	private static final int AREA_OUTLINE_PRECISION = 1 << 7;
+
 	private static class CombineAreaRoutePoint {
 		int x31;
 		int y31;
@@ -101,7 +106,7 @@ public class RouteResultPreparation {
 		}
 	}
 
-	private void combineWayPointsForAreaRouting(RoutingContext ctx, List<RouteSegmentResult> result) {
+	private void combineWayPointsForAreaRouting(RoutingContext ctx, List<RouteSegmentResult> result) throws IOException {
 		for(int i = 0; i < result.size(); i++) {
 			RouteSegmentResult rsr = result.get(i);
 			RouteDataObject obj = rsr.getObject();
@@ -129,7 +134,7 @@ public class RouteResultPreparation {
 				}
 			}
 			int originalSize = routeWay.size();
-			simplifyAreaRouteWay(routeWay, originalWay);
+			simplifyAreaRouteWay(routeWay, originalWay, loadMultipolygonHoles(ctx, obj));
 			int newsize = routeWay.size();
 			if (routeWay.size() != originalSize) {
 				RouteDataObject nobj = new RouteDataObject(obj);
@@ -151,7 +156,8 @@ public class RouteResultPreparation {
 		}
 	}
 
-	private void simplifyAreaRouteWay(List<CombineAreaRoutePoint> routeWay, List<CombineAreaRoutePoint> originalWay) {
+	private void simplifyAreaRouteWay(List<CombineAreaRoutePoint> routeWay, List<CombineAreaRoutePoint> originalWay,
+			List<int[]> holes) {
 		boolean changed = true;
 		while (changed) {
 			changed = false;
@@ -163,7 +169,7 @@ public class RouteResultPreparation {
 				for (int i = 0; i < routeWay.size() - length; i++) {
 					CombineAreaRoutePoint p = routeWay.get(i);
 					CombineAreaRoutePoint n = routeWay.get(i + length);
-					if (segmentLineBelongsToPolygon(p, n, originalWay)) {
+					if (segmentLineBelongsToPolygon(p, n, originalWay) && !crossesHole(p, n, holes)) {
 						double ndist = BinaryRoutePlanner.squareRootDist(p.x31, p.y31, n.x31, n.y31);
 						if (ndist > dist) {
 							ndist = dist;
@@ -181,6 +187,48 @@ public class RouteResultPreparation {
 			}
 		}
 		
+	}
+
+	private List<int[]> loadMultipolygonHoles(RoutingContext ctx, RouteDataObject road) throws IOException {
+		QuadRect box = new QuadRect(road.getPoint31XTile(0), road.getPoint31YTile(0), road.getPoint31XTile(0),
+				road.getPoint31YTile(0));
+		for (int i = 1; i < road.getPointsLength(); i++) {
+			box.expand(road.getPoint31XTile(i), road.getPoint31YTile(i), road.getPoint31XTile(i), road.getPoint31YTile(i));
+		}
+		List<int[]> holes = new ArrayList<>();
+		for (BinaryMapIndexReader reader : ctx.getMaps()) {
+			for (BinaryMapDataObject object : reader.searchMapIndex(BinaryMapIndexReader.buildSearchRequest(
+					(int) box.left, (int) box.right, (int) box.top, (int) box.bottom, AREA_HOLES_ZOOM, null))) {
+				if (object.getPolygonInnerCoordinates() != null && hasSameOutline(object, box)) {
+					Collections.addAll(holes, object.getPolygonInnerCoordinates());
+				}
+			}
+		}
+		return holes;
+	}
+
+	private boolean hasSameOutline(BinaryMapDataObject object, QuadRect box) {
+		int left = Integer.MAX_VALUE, top = Integer.MAX_VALUE, right = 0, bottom = 0;
+		for (int i = 0; i < object.getPointsLength(); i++) {
+			left = Math.min(left, object.getPoint31XTile(i));
+			right = Math.max(right, object.getPoint31XTile(i));
+			top = Math.min(top, object.getPoint31YTile(i));
+			bottom = Math.max(bottom, object.getPoint31YTile(i));
+		}
+		return Math.abs(left - box.left) < AREA_OUTLINE_PRECISION && Math.abs(right - box.right) < AREA_OUTLINE_PRECISION
+				&& Math.abs(top - box.top) < AREA_OUTLINE_PRECISION
+				&& Math.abs(bottom - box.bottom) < AREA_OUTLINE_PRECISION;
+	}
+
+	private boolean crossesHole(CombineAreaRoutePoint p, CombineAreaRoutePoint n, List<int[]> holes) {
+		for (int[] hole : holes) {
+			for (int i = 0, j = hole.length - 2; i < hole.length; j = i, i += 2) {
+				if (MapAlgorithms.linesIntersect(p.x31, p.y31, n.x31, n.y31, hole[j], hole[j + 1], hole[i], hole[i + 1])) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private boolean segmentLineBelongsToPolygon(CombineAreaRoutePoint p, CombineAreaRoutePoint n,

@@ -1,5 +1,7 @@
 package net.osmand.shared.routing
 
+import net.osmand.shared.binary.BinaryMapDataObject
+import net.osmand.shared.binary.SearchRequest
 import net.osmand.shared.util.KMapAlgorithms
 import net.osmand.shared.util.KMapUtils
 import kotlin.jvm.JvmField
@@ -27,6 +29,9 @@ object RouteResultPreparation {
 	/** Whether [validateAllPointsConnected] reports a gap; java's `PRINT_TO_CONSOLE_ROUTE_INFORMATION`. */
 	@JvmField
 	var PRINT_TO_CONSOLE_ROUTE_INFORMATION = true
+
+	private const val AREA_HOLES_ZOOM = 17
+	private const val AREA_OUTLINE_PRECISION = 1 shl 7
 
 	private class CombineAreaRoutePoint {
 		var x31 = 0
@@ -63,7 +68,7 @@ object RouteResultPreparation {
 				}
 			}
 			val originalSize = routeWay.size
-			simplifyAreaRouteWay(routeWay, originalWay)
+			simplifyAreaRouteWay(routeWay, originalWay, loadMultipolygonHoles(ctx, obj))
 			val newsize = routeWay.size
 			if (routeWay.size != originalSize) {
 				val nobj = RouteDataObject(obj)
@@ -87,7 +92,9 @@ object RouteResultPreparation {
 		}
 	}
 
-	private fun simplifyAreaRouteWay(routeWay: MutableList<CombineAreaRoutePoint>, originalWay: List<CombineAreaRoutePoint>) {
+	private fun simplifyAreaRouteWay(
+		routeWay: MutableList<CombineAreaRoutePoint>, originalWay: List<CombineAreaRoutePoint>, holes: List<IntArray>
+	) {
 		var changed = true
 		while (changed) {
 			changed = false
@@ -99,7 +106,7 @@ object RouteResultPreparation {
 				for (i in 0 until routeWay.size - length) {
 					val p = routeWay[i]
 					val n = routeWay[i + length]
-					if (segmentLineBelongsToPolygon(p, n, originalWay)) {
+					if (segmentLineBelongsToPolygon(p, n, originalWay) && !crossesHole(p, n, holes)) {
 						@Suppress("UNUSED_VALUE")
 						var ndist = BinaryRoutePlanner.squareRootDist(p.x31, p.y31, n.x31, n.y31)
 						if (ndist > dist) {
@@ -118,6 +125,48 @@ object RouteResultPreparation {
 				changed = true
 			}
 		}
+	}
+
+	private fun loadMultipolygonHoles(ctx: RoutingContext, road: RouteDataObject): List<IntArray> {
+		val xs = IntArray(road.getPointsLength()) { road.getPoint31XTile(it) }
+		val ys = IntArray(road.getPointsLength()) { road.getPoint31YTile(it) }
+		val holes = ArrayList<IntArray>()
+		for (reader in ctx.getMaps()) {
+			val request = SearchRequest.buildSearchRequest(
+				xs.min(), xs.max(), ys.min(), ys.max(), AREA_HOLES_ZOOM, null
+			)
+			for (obj in reader.searchMapIndex(request)) {
+				val inner = obj.getPolygonInnerCoordinates()
+				if (inner != null && hasSameOutline(obj, xs, ys)) {
+					holes.addAll(inner)
+				}
+			}
+		}
+		return holes
+	}
+
+	private fun hasSameOutline(obj: BinaryMapDataObject, xs: IntArray, ys: IntArray): Boolean {
+		val oxs = IntArray(obj.getPointsLength()) { obj.getPoint31XTile(it) }
+		val oys = IntArray(obj.getPointsLength()) { obj.getPoint31YTile(it) }
+		return abs(oxs.min() - xs.min()) < AREA_OUTLINE_PRECISION && abs(oxs.max() - xs.max()) < AREA_OUTLINE_PRECISION &&
+			abs(oys.min() - ys.min()) < AREA_OUTLINE_PRECISION && abs(oys.max() - ys.max()) < AREA_OUTLINE_PRECISION
+	}
+
+	private fun crossesHole(p: CombineAreaRoutePoint, n: CombineAreaRoutePoint, holes: List<IntArray>): Boolean {
+		for (hole in holes) {
+			var j = hole.size - 2
+			for (i in hole.indices step 2) {
+				if (KMapAlgorithms.linesIntersect(
+						p.x31.toDouble(), p.y31.toDouble(), n.x31.toDouble(), n.y31.toDouble(),
+						hole[j].toDouble(), hole[j + 1].toDouble(), hole[i].toDouble(), hole[i + 1].toDouble()
+					)
+				) {
+					return true
+				}
+				j = i
+			}
+		}
+		return false
 	}
 
 	private fun segmentLineBelongsToPolygon(p: CombineAreaRoutePoint, n: CombineAreaRoutePoint, originalWay: List<CombineAreaRoutePoint>): Boolean {
