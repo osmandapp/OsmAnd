@@ -5,12 +5,14 @@ import static net.osmand.data.FavouritePoint.DEFAULT_UI_ICON_ID;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PointF;
+import android.os.AsyncTask;
 import android.util.Pair;
 import android.util.Xml;
 import android.view.View;
 import android.widget.EditText;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import net.osmand.PlatformUtil;
@@ -37,6 +39,7 @@ import net.osmand.plus.plugins.osmedit.dialogs.SendOsmNoteBottomSheetFragment;
 import net.osmand.plus.plugins.osmedit.helpers.OsmBugsLocalUtil;
 import net.osmand.plus.plugins.osmedit.helpers.OsmBugsUtil;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.utils.AndroidNetworkUtils;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.PointImageDrawable;
@@ -63,6 +66,11 @@ import java.util.List;
 public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider {
 
 	private static final Log log = PlatformUtil.getLog(OsmBugsLayer.class);
+	private static final int NOTES_LIMIT = 100;
+	// in square degrees, see https://api.openstreetmap.org/api/capabilities
+	private static final double MAX_AREA = 25;
+	private static final long RETRY_INTERVAL = 15 * 1000;
+
 	private final OsmEditingPlugin plugin;
 
 	private final Context ctx;
@@ -75,6 +83,14 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 	private OsmBugsTileProvider osmBugsTileProvider;
 	private float textScale = 1f;
 	private boolean showClosed;
+	private volatile boolean symbolsOutdated;
+	private volatile boolean savedNotesChanged;
+
+	private volatile String osmUrl;
+	private volatile TileBoxRequest loadedArea;
+	private volatile int loadGeneration;
+	private volatile boolean loading;
+	private volatile long nextLoadTime;
 
 	public OsmBugsLayer(@NonNull Context context, @NonNull OsmEditingPlugin plugin) {
 		super(context);
@@ -105,8 +121,22 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 
 			@Override
 			protected Pair<List<OpenStreetNote>, List<OpenStreetNote>> calculateResult(@NonNull QuadRect bounds, int zoom) {
-				List<OpenStreetNote> notes = loadingBugs(bounds.top, bounds.left, bounds.bottom, bounds.right);
+				savedNotesChanged = false;
+				List<OpenStreetNote> notes = plugin.getSavedOsmNotes().get(bounds);
+				for (OpenStreetNote note : notes) {
+					note.acquireDescriptionAndType();
+				}
 				return new Pair<>(notes, notes);
+			}
+
+			@Override
+			public void layerOnPostExecute() {
+				if (savedNotesChanged) {
+					// changed while they were read
+					showSavedNotes();
+				} else if (getMapRenderer() == null) {
+					refreshMap();
+				}
 			}
 		};
 	}
@@ -127,6 +157,14 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		super.onPrepareBufferImage(canvas, tileBox, settings);
 		OsmandApplication app = getApplication();
 		startZoom = plugin.SHOW_OSM_BUGS_MIN_ZOOM.get();
+		String osmUrl = plugin.getOsmUrl();
+		if (!osmUrl.equals(this.osmUrl)) {
+			this.osmUrl = osmUrl;
+			clearCache();
+		}
+		if (tileBox.getZoom() >= startZoom) {
+			loadNotes(new TileBoxRequest(tileBox));
+		}
 		MapRendererView mapRenderer = getMapRenderer();
 		if (mapRenderer != null) {
 			if (tileBox.getZoom() >= startZoom) {
@@ -134,7 +172,9 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 				boolean textScaleChanged = this.textScale != textScale;
 				boolean showClosed = plugin.SHOW_CLOSED_OSM_BUGS.get();
 				this.textScale = textScale;
-				if (osmBugsTileProvider == null || textScaleChanged || mapActivityInvalidated || this.showClosed != showClosed) {
+				if (osmBugsTileProvider == null || textScaleChanged || mapActivityInvalidated
+						|| symbolsOutdated || this.showClosed != showClosed) {
+					symbolsOutdated = false;
 					clearOsmBugsTileProvider();
 					osmBugsTileProvider = new OsmBugsTileProvider(ctx, data, getPointsOrder(), showClosed, startZoom, textScale);
 					osmBugsTileProvider.drawSymbols(mapRenderer);
@@ -292,9 +332,46 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 	}
 
 	public void clearCache() {
+		loadGeneration++;
+		loadedArea = null;
+		showSavedNotes();
+	}
+
+	private void showSavedNotes() {
+		savedNotesChanged = true;
 		if (data != null) {
 			data.clearCache();
 		}
+		symbolsOutdated = true;
+		refreshMap();
+	}
+
+	/**
+	 * Loads the notes around the visible area, unless this has been done already.
+	 */
+	private void loadNotes(@NonNull TileBoxRequest visibleArea) {
+		long time = System.currentTimeMillis();
+		if (loading || time < nextLoadTime || data.queriedRequestContains(loadedArea, visibleArea)) {
+			return;
+		}
+		TileBoxRequest area = visibleArea.extend(visibleArea.getWidth() / 2, visibleArea.getHeight() / 2);
+		if (isTooLarge(area)) {
+			area = visibleArea;
+		}
+		if (isTooLarge(area)) {
+			return;
+		}
+		if (getApplication().getSettings().isInternetConnectionAvailable()) {
+			loading = true;
+			OsmAndTaskManager.executeTask(new LoadNotesTask(area));
+		} else {
+			nextLoadTime = time + RETRY_INTERVAL;
+		}
+	}
+
+	private boolean isTooLarge(@NonNull TileBoxRequest area) {
+		QuadRect bounds = area.getLatLonBounds();
+		return bounds.width() * bounds.height() > MAX_AREA;
 	}
 
 	private static String readText(XmlPullParser parser, String key) throws XmlPullParserException, IOException {
@@ -311,6 +388,10 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		return text.toString();
 	}
 
+	/**
+	 * @return null if the notes could not be loaded
+	 */
+	@Nullable
 	protected List<OpenStreetNote> loadingBugs(double topLatitude, double leftLongitude, double bottomLatitude, double rightLongitude) {
 
 		String SITE_API = plugin.getOsmUrl();
@@ -322,15 +403,19 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		b.append(",").append(bottomLatitude);
 		b.append(",").append(rightLongitude);
 		b.append(",").append(topLatitude);
+		b.append("&limit=").append(NOTES_LIMIT);
 		try {
 			log.info("Loading bugs " + b);
 			URLConnection connection = NetworkUtils.getHttpURLConnection(b.toString());
+			connection.setConnectTimeout(AndroidNetworkUtils.CONNECT_TIMEOUT);
+			connection.setReadTimeout(AndroidNetworkUtils.READ_TIMEOUT);
 			BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
 			XmlPullParser parser = Xml.newPullParser();
 			parser.setInput(reader);
 			int tok;
 			OpenStreetNote current = null;
 			int commentIndex = 0;
+			boolean complete = false;
 			while ((tok = parser.next()) != XmlPullParser.END_DOCUMENT) {
 				if (tok == XmlPullParser.START_TAG) {
 					if (parser.getName().equals("note")) {
@@ -356,16 +441,16 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 					} else if (parser.getName().equals("text") && current != null) {
 						current.comments.get(commentIndex).text = readText(parser, "text");
 					}
+				} else if (tok == XmlPullParser.END_TAG && parser.getName().equals("osm")) {
+					complete = true;
 				}
 			}
 			reader.close();
-			for (OpenStreetNote note : bugs) {
-				note.acquireDescriptionAndType();
-			}
+			return complete ? bugs : null;
 		} catch (IOException | RuntimeException | XmlPullParserException e) {
 			log.warn("Error loading bugs", e);
+			return null;
 		}
-		return bugs;
 	}
 
 	public void openBug(@NonNull MapActivity mapActivity, double latitude, double longitude, String message, boolean autofill) {
@@ -537,6 +622,45 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		}
 	}
 
+	private class LoadNotesTask extends AsyncTask<Void, Void, Boolean> {
+
+		private final TileBoxRequest area;
+		private final int generation = loadGeneration;
+
+		private LoadNotesTask(@NonNull TileBoxRequest area) {
+			this.area = area;
+		}
+
+		@Override
+		protected Boolean doInBackground(Void... params) {
+			QuadRect bounds = area.getLatLonBounds();
+			SavedOsmNotes savedNotes = plugin.getSavedOsmNotes();
+			List<OpenStreetNote> notes = loadingBugs(bounds.top, bounds.left, bounds.bottom, bounds.right);
+			if (notes == null) {
+				return null;
+			}
+			// a note may have been closed or commented in the meantime
+			return generation == loadGeneration && savedNotes.save(bounds, notes, notes.size() < NOTES_LIMIT);
+		}
+
+		@Override
+		protected void onPostExecute(@Nullable Boolean changed) {
+			if (changed == null) {
+				nextLoadTime = System.currentTimeMillis() + RETRY_INTERVAL;
+			} else if (generation == loadGeneration) {
+				loadedArea = area;
+			}
+			loading = false;
+			if (changed != null) {
+				if (changed) {
+					showSavedNotes();
+				} else {
+					refreshMap();
+				}
+			}
+		}
+	}
+
 	public static class OpenStreetNote implements Serializable {
 		private boolean local;
 		private static final long serialVersionUID = -7848941747811172615L;
@@ -581,6 +705,19 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 
 		public String getTypeName() {
 			return typeName;
+		}
+
+		@NonNull
+		List<Comment> getComments() {
+			return comments;
+		}
+
+		void addComment(@NonNull String date, @NonNull String user, @NonNull String text) {
+			Comment comment = new Comment();
+			comment.date = date;
+			comment.user = user;
+			comment.text = text;
+			comments.add(comment);
 		}
 
 		public String getCommentDescription() {
