@@ -420,7 +420,7 @@ public class EditMapSourceDialogFragment extends BaseFullScreenDialogFragment
 		dismissDialog.setTitle(getString(R.string.shared_string_dismiss));
 		dismissDialog.setMessage(getString(R.string.exit_without_saving));
 		dismissDialog.setNegativeButton(R.string.shared_string_cancel, null);
-		dismissDialog.setPositiveButton(R.string.shared_string_exit, (dialog, which) -> dismiss());
+		dismissDialog.setPositiveButton(R.string.shared_string_discard, (dialog, which) -> dismiss());
 		dismissDialog.show();
 	}
 

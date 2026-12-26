@@ -213,7 +213,7 @@ public class ConfigureMenuItemsFragment extends BaseFullScreenFragment implement
 		builder.setTitle(R.string.shared_string_dismiss);
 		builder.setMessage(R.string.exit_without_saving);
 		builder.setNegativeButton(R.string.shared_string_cancel, null);
-		builder.setPositiveButton(R.string.shared_string_exit, (dialog, which) -> dismiss());
+		builder.setPositiveButton(R.string.shared_string_discard, (dialog, which) -> dismiss());
 		builder.show();
 	}
 

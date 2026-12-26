@@ -145,7 +145,7 @@ public class EditDevicePropertyDialog extends BaseFullScreenDialogFragment {
 		AlertDialogData dialogData = new AlertDialogData(requireActivity(), nightMode)
 				.setTitle(R.string.shared_string_dismiss)
 				.setNegativeButton(R.string.shared_string_cancel, null)
-				.setPositiveButton(R.string.shared_string_exit, (dialog, which) -> dismiss());
+				.setPositiveButton(R.string.shared_string_discard, (dialog, which) -> dismiss());
 		CustomAlert.showSimpleMessage(dialogData, R.string.exit_without_saving);
 	}
 

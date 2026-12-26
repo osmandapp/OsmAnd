@@ -570,7 +570,7 @@ public class OnlineRoutingEngineFragment extends BaseFullScreenFragment implemen
 		if (!engine.equals(initEngine)) {
 			AlertDialog.Builder dismissDialog = createWarningDialog(mapActivity,
 					R.string.shared_string_dismiss, R.string.exit_without_saving, R.string.shared_string_cancel);
-			dismissDialog.setPositiveButton(R.string.shared_string_exit, (dialog, which) -> dismiss());
+			dismissDialog.setPositiveButton(R.string.shared_string_discard, (dialog, which) -> dismiss());
 			dismissDialog.show();
 		} else {
 			dismiss();
