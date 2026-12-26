@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?><!--
 	Connection row of the Vessel tracker (AIS) screen. The icon colour is a second channel for
 	the connection state, never the only one - the status line always states it in words.
-	The card is the click target, as in item_ui_setting_row; the button keeps its own action.
+	The card is the click target, as in item_ui_setting_list_item; the button keeps its own action.
 -->
 <com.google.android.material.listitem.ListItemLayout xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"

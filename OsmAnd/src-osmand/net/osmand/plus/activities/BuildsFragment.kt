@@ -19,7 +19,7 @@ import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.InsetTarget
 import net.osmand.plus.utils.InsetTargetsCollection
 import net.osmand.plus.widgets.ui.SegmentedList
-import net.osmand.plus.widgets.ui.SettingRow
+import net.osmand.plus.widgets.ui.SettingListItem
 import java.io.File
 import java.util.Date
 
@@ -44,7 +44,7 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 	private lateinit var secondaryAction: MaterialButton
 	private lateinit var latestGroup: ViewGroup
 	private lateinit var archiveGroup: View
-	private lateinit var archiveRow: SettingRow
+	private lateinit var archiveRow: SettingListItem
 
 	/* the installer is opened only for a download this screen has watched until its end */
 	private var watchedRunning = false
@@ -88,7 +88,7 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 
 		latestGroup = view.findViewById(R.id.latest_group)
 		archiveGroup = view.findViewById(R.id.archive_group)
-		archiveRow = SettingRow(view.findViewById(R.id.archive_row))
+		archiveRow = SettingListItem(view.findViewById(R.id.archive_row))
 		archiveRow.setIcon(R.drawable.ic_action_history,
 			AndroidUtils.getColorFromAttr(view.context, R.attr.colorOnSurfaceVariant))
 		archiveRow.setTitle(R.string.shared_string_archive)
@@ -141,8 +141,8 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 		latestGroup.removeAllViews()
 		val inflater = LayoutInflater.from(latestGroup.context)
 		for (build in latest) {
-			val rowView = inflater.inflate(R.layout.item_ui_setting_row, latestGroup, false)
-			bindBuildRow(SettingRow(rowView), build, installedDate, manager.deltaSizes[build.path]) {
+			val rowView = inflater.inflate(R.layout.item_ui_setting_list_item, latestGroup, false)
+			bindBuildRow(SettingListItem(rowView), build, installedDate, manager.deltaSizes[build.path]) {
 				BuildDownloadDialog.show(parentFragmentManager, it)
 			}
 			latestGroup.addView(rowView)
@@ -271,7 +271,7 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 		 * installed build in primary.
 		 */
 		@JvmStatic
-		fun bindBuildRow(row: SettingRow, build: OsmAndBuild, installedDate: Date?,
+		fun bindBuildRow(row: SettingListItem, build: OsmAndBuild, installedDate: Date?,
 		                 deltaSize: BuildDeltaDownloader.DeltaSize? = null, onClick: (OsmAndBuild) -> Unit) {
 			val context = row.view.context
 			row.setIcon(R.drawable.ic_action_apk,

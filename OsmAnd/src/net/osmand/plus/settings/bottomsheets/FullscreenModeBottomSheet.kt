@@ -21,7 +21,7 @@ import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.widgets.ui.MainSwitchView
 import net.osmand.plus.widgets.ui.SegmentedList
-import net.osmand.plus.widgets.ui.SettingRow
+import net.osmand.plus.widgets.ui.SettingListItem
 
 /**
  * Fullscreen mode of a profile: whether a tap on the map hides the buttons and widgets,
@@ -106,7 +106,7 @@ class FullscreenModeBottomSheet : BaseMaterialBottomSheetWithHeader() {
 	}
 
 	private fun setupBarRow(rowId: Int, pref: OsmandPreference<Boolean>, titleId: Int, descrId: Int) {
-		val row = SettingRow(mainView.findViewById(rowId))
+		val row = SettingListItem(mainView.findViewById(rowId))
 		row.setIcon(null)
 		row.setTitle(titleId)
 		row.setSubtitle(getString(descrId))
