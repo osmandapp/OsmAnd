@@ -477,33 +477,8 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 					extraNameMatch.put(indx, bldName);
 				}
 			}
-			int poiHouseWords = countPoiHouseWords(indx);
-			if (poiHouseWords > 0) {
-				surplusWords.merge(indx, -poiHouseWords, Integer::sum);
-			}
 		}
 		
-	}
-
-	private int countPoiHouseWords(int indx) {
-		int count = 0;
-		for (int i = 0; i < tCount; i++) {
-			NameIndexAtom poi = linearResults.get(indx * tCount + i);
-			if (poi.isPOI() && matchesOnlyHouseWords(indx, poi)) {
-				count++;
-			}
-		}
-		return count;
-	}
-
-	private boolean matchesOnlyHouseWords(int indx, NameIndexAtom poi) {
-		for (int i = 0; i < tCount; i++) {
-			NameIndexAtom atom = linearResults.get(indx * tCount + i);
-			if (atom.isPOI() && atom.id == poi.id && !tokens[i].likelyPartOfBuilding()) {
-				return false;
-			}
-		}
-		return true;
 	}
 	
 	

@@ -449,32 +449,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 					extraNameMatch[indx] = bldName
 				}
 			}
-			val poiHouseWords = countPoiHouseWords(indx)
-			if (poiHouseWords > 0) {
-				surplusWords[indx] = (surplusWords[indx] ?: 0) - poiHouseWords
-			}
 		}
-	}
-
-	private fun countPoiHouseWords(indx: Int): Int {
-		var count = 0
-		for (i in 0 until tCount) {
-			val poi = linearResults[indx * tCount + i]
-			if (poi.isPOI() && matchesOnlyHouseWords(indx, poi)) {
-				count++
-			}
-		}
-		return count
-	}
-
-	private fun matchesOnlyHouseWords(indx: Int, poi: NameIndexAtom): Boolean {
-		for (i in 0 until tCount) {
-			val atom = linearResults[indx * tCount + i]
-			if (atom.isPOI() && atom.id == poi.id && !tokens[i].likelyPartOfBuilding()) {
-				return false
-			}
-		}
-		return true
 	}
 
 	private fun checkBuildingPoiLocation(ctx: SpatialSearchContext, indx: Int, bld: Building, location: KLatLon?): Boolean {
