@@ -5259,4 +5259,5 @@
     <string name="aidl_permissions_request_title">¿Quiere permitir a %1$s usar OsmAnd?</string>
     <string name="gallery_seek_forward_seconds">+ %1$d s</string>
     <string name="free_region_other_regions_need_maps_plus">Otras regiones necesitan Maps+: %1$s</string>
+    <string name="speak_street_names_by_local_voice">Nombres de calles con la pronunciación local</string>
 </resources>
