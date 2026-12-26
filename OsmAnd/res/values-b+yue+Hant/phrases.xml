@@ -5,7 +5,7 @@
     <string name="poi_payment_type">付款方式</string>
     <string name="poi_payment_fuel_type">燃料卡</string>
     <string name="poi_additional_type">附加</string>
-    <string name="poi_internet_access_type">網際網路存取類型</string>
+    <string name="poi_internet_access_type">連線方式</string>
     <string name="poi_vending_type">販賣機類型</string>
     <string name="poi_bicycle_service">單車服務</string>
     <string name="poi_clothes_type">類型</string>
@@ -5141,4 +5141,11 @@
     <string name="poi_hazard_animal_crossing">動物過路處</string>
     <string name="poi_socket_type2_cable_yes">第 2 類有線</string>
     <string name="poi_historic_spacecraft">退役飛機</string>
+    <string name="poi_internet_access_fee">上網費</string>
+    <string name="poi_air_conditioning">空調</string>
+    <string name="poi_ski_filter">適合滑雪</string>
+    <string name="poi_horse_filter">適合騎馬</string>
+    <string name="poi_winter_hiking_filter">適合做冬季爬山</string>
+    <string name="poi_theme_filter">主題</string>
+    <string name="poi_mtb_filter">適合踩山地單車</string>
 </resources>
