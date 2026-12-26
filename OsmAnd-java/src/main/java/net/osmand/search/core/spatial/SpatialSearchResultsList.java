@@ -454,12 +454,13 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 				} else {
 //					System.out.printf("%d No building '%s': %s\n", indx, bldName, bldRefObj.object + " " + ((Street) bldRefObj.object).getBuildings());
 				}
-				bldObj = new BuildingCache(bldres, indx, loc, matchExtraWord[0]);
+				int maxExtraWords = Math.max(1, blds.size() - 1);
+				bldObj = new BuildingCache(bldres, indx, loc, Math.max(matchExtraWord[0], -maxExtraWords));
 				bldCheckCache.put(cacheKey, bldObj);
 			}
 			if (bldObj.bld == null) {
 				// no such house in the map: offer the street under the houses found, as 18 for 18 B
-				surplusWords.put(indx, -1);
+				surplusWords.put(indx, -blds.size());
 			} else if (!checkBuildingPoiLocation(ctx, indx, bldObj.bld, loc)) {
 				skipResults.put(indx, true);
 			} else {
@@ -504,6 +505,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 	private Building checkBuilding(SpatialSearchContext ctx, NameIndexAtom atom, Street street, String bld, int[] matchExtraWord) {
 		Building interpolation = null;
 		Building partial2 = null;
+		int partial2Extra = 0;
 		double distPartial1 = 0;
 		Building partial1 = null;
 		boolean partial1First = false;
@@ -555,10 +557,12 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 							partial1First = first;
 						}
 					}
-				} else if (bldSet.size() + 1 == query.size()) {
-					// case data only 18 present, 18-B searched 
-					if (query.containsAll(bldSet)) {
+				} else if (!bldSet.isEmpty() && query.containsAll(bldSet)) {
+					// case data only 18 present, 18-B or 18 apt 4b searched
+					int extra = query.size() - bldSet.size();
+					if (partial2 == null || extra < partial2Extra || (extra == partial2Extra && first)) {
 						partial2 = b;
+						partial2Extra = extra;
 					}
 				}
 			}
@@ -573,7 +577,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 			return partial1;
 		}
 		if (partial2 != null && query.size() > 1) {
-			matchExtraWord[0] = -1;
+			matchExtraWord[0] = -partial2Extra;
 			return partial2;
 		}
 		if (interpolation != null) {
@@ -586,7 +590,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 			return interpolation;
 		}
 		if (partial2 != null) {
-			matchExtraWord[0] = -1;
+			matchExtraWord[0] = -partial2Extra;
 			return partial2;
 		}
 		return null;

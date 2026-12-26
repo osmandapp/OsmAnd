@@ -425,13 +425,14 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 				if (bldres != null) {
 					loc = if (bldres.isInterpolation()) bldres.getLocation(bldres.interpolation(bldName)) else null
 				}
-				bldObj = BuildingCache(bldres, indx, loc, matchExtraWord[0])
+				val maxExtraWords = max(1, blds.size - 1)
+				bldObj = BuildingCache(bldres, indx, loc, max(matchExtraWord[0], -maxExtraWords))
 				bldCheckCache[cacheKey] = bldObj
 			}
 			val bld = bldObj.bld
 			if (bld == null) {
 				// no such house in the map: offer the street under the houses found, as 18 for 18 B
-				surplusWords[indx] = -1
+				surplusWords[indx] = -blds.size
 			} else if (!checkBuildingPoiLocation(ctx, indx, bld, loc)) {
 				skipResults.put(indx, true)
 			} else {
@@ -472,6 +473,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 	private fun checkBuilding(ctx: SpatialSearchContext, atom: NameIndexAtom, street: Street, bld: String, matchExtraWord: IntArray): Building? {
 		var interpolation: Building? = null
 		var partial2: Building? = null
+		var partial2Extra = 0
 		var distPartial1 = 0.0
 		var partial1: Building? = null
 		var partial1First = false
@@ -522,10 +524,12 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 							partial1First = first
 						}
 					}
-				} else if (bldSet.size + 1 == query.size) {
-					// case data only 18 present, 18-B searched
-					if (query.containsAll(bldSet)) {
+				} else if (bldSet.isNotEmpty() && query.containsAll(bldSet)) {
+					// case data only 18 present, 18-B or 18 apt 4b searched
+					val extra = query.size - bldSet.size
+					if (partial2 == null || extra < partial2Extra || (extra == partial2Extra && first)) {
 						partial2 = b
+						partial2Extra = extra
 					}
 				}
 			}
@@ -540,7 +544,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 			return partial1
 		}
 		if (partial2 != null && query.size > 1) {
-			matchExtraWord[0] = -1
+			matchExtraWord[0] = -partial2Extra
 			return partial2
 		}
 		if (interpolation != null) {
@@ -553,7 +557,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 			return interpolation
 		}
 		if (partial2 != null) {
-			matchExtraWord[0] = -1
+			matchExtraWord[0] = -partial2Extra
 			return partial2
 		}
 		return null
