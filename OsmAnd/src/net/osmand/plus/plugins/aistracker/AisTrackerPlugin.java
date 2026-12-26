@@ -172,7 +172,8 @@ public class AisTrackerPlugin extends OsmandPlugin {
 				}
 			};
 			this.cleanupTimer = new Timer();
-			cleanupTimer.schedule(timerTask, 20000, 30000);
+			// "Hide after" is applied by this timer, so it has to run often
+			cleanupTimer.schedule(timerTask, 20000, 1000);
 		}
 
 		private void deinitTimer() {

@@ -285,7 +285,7 @@ class AisObject {
     }
 
     fun isLost(maxAgeInMin: Int): Boolean {
-        return ((kotlinx.datetime.Clock.System.now().toEpochMilliseconds() - this.lastUpdate) / 1000 / 60) > maxAgeInMin
+        return kotlinx.datetime.Clock.System.now().toEpochMilliseconds() - this.lastUpdate > maxAgeInMin * 60_000L
     }
 
     fun getShipTypeString(): String {
