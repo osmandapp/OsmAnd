@@ -26,6 +26,7 @@ import net.osmand.data.FavouritePoint;
 import net.osmand.data.LatLon;
 import net.osmand.data.MapObject;
 import net.osmand.data.PointDescription;
+import net.osmand.data.TransportStopMatcher;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
@@ -958,6 +959,11 @@ public class MapContextMenu extends MenuTitleController implements StateChangedL
 			return menuController.getNearbyTransportStopRoutes();
 		}
 		return null;
+	}
+
+	public int getNearbyTransportStopsRadius() {
+		MenuController menuController = getMenuController();
+		return menuController != null ? menuController.getNearbyTransportStopsRadius() : TransportStopMatcher.SHOW_STOPS_RADIUS_METERS;
 	}
 
 	public boolean zoomInPressed() {

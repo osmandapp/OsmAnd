@@ -385,6 +385,12 @@ public class AmenityMenuController extends MenuController {
 	}
 
 	@Override
+	public int getNearbyTransportStopsRadius() {
+		return transportStopController != null
+				? transportStopController.getNearbyTransportStopsRadius() : super.getNearbyTransportStopsRadius();
+	}
+
+	@Override
 	public void addPlainMenuItems(String typeStr, PointDescription pointDescription, LatLon latLon) {
 	}
 
