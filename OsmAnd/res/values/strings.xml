@@ -11,6 +11,8 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="all_files_access_title">Allow access to all files?</string>
+	<string name="all_files_access_description">%1$s\n\nOsmAnd needs this permission to use folders outside its own storage, for example one shared with another OsmAnd app.</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>

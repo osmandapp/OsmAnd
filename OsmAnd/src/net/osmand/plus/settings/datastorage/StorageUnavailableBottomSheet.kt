@@ -27,6 +27,12 @@ class StorageUnavailableBottomSheet : MenuBottomSheetDialogFragment() {
 		}
 	}
 
+	override fun onResume() {
+		super.onResume()
+		// The access may have been granted in the system settings
+		setupRightButton()
+	}
+
 	override fun getDismissButtonTextId() = R.string.shared_string_continue
 
 	override fun onDismissButtonClickAction() {
@@ -38,10 +44,20 @@ class StorageUnavailableBottomSheet : MenuBottomSheetDialogFragment() {
 		super.onCancel(dialog)
 	}
 
-	override fun getRightBottomButtonTextId() = R.string.restart_now
+	override fun getRightBottomButtonTextId() =
+		if (isAllFilesAccessMissing()) R.string.give_permission else R.string.restart_now
 
 	override fun onRightBottomButtonClick() {
-		callActivity(RestartActivity::doRestartSilent)
+		if (isAllFilesAccessMissing()) {
+			AllFilesAccess(app).request(requireActivity())
+		} else {
+			callActivity(RestartActivity::doRestartSilent)
+		}
+	}
+
+	private fun isAllFilesAccessMissing(): Boolean {
+		val directory = app.unavailableStorageDirectoryAtStartup
+		return directory != null && AllFilesAccess(app).isMissingFor(directory)
 	}
 
 	companion object {
