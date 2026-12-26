@@ -100,3 +100,7 @@ Mo-Fr; PH off
 2024-2025,2027-2028 Jan 1-Dec 31
 2024,2026,2028 Jan 1-Dec 31
 Mo-Fr 09:00-13:00,Tu 14:00-18:00, Th 14:00-17:00; We \"Nach Vereinbarung\"; Sa,Su,PH closed
+Mo-Sa 07:00-21:00; Nov-Feb 07:00-09:00 off
+Mo-Sa 07:00-12:00,19:00-21:00; Nov-Feb 19:00-21:00 off
+Mo-Fr 08:00-20:00; Mo-Fr 10:00-10:30 off; Mo-Fr 15:00-15:30 off
+Fr-Su 17:00-23:30; Sa-Su 16:30-20:30 off; Su 11:30-13:00 off

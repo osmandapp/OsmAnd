@@ -38,6 +38,7 @@ public class OpeningHoursParser {
 	private static final int CURRENT_DAY_TIME_LIMIT = -2;
 
 	private static final int NO_TIME_MINUTES = -1;
+	private static final int LAST_DAY_MINUTE = 24 * 60 - 1;
 	private static final int NO_NTH_WEEKDAY = 0;
 	private static final int FIRST_NTH_WEEKDAY = 1;
 	private static final int LAST_NTH_WEEKDAY = 5;
@@ -439,47 +440,46 @@ public class OpeningHoursParser {
 
 		public String getOpeningTomorrow(Calendar calendar, int sequenceIndex) {
 			Calendar cal = (Calendar) calendar.clone();
-			String openingTime = "";
-			ArrayList<OpeningHoursRule> rules = getRules(sequenceIndex);
 			cal.add(Calendar.DAY_OF_MONTH, 1);
-			Calendar openingTimeCal = null;
-			OpeningHoursRule openingRule = null;
-			for (OpeningHoursRule r : rules) {
-				if (r.contains(cal)) {
-					String time = r.getTime(cal, false, WITHOUT_TIME_LIMIT, true);
-					if (Algorithms.isEmpty(time) || openingTimeCal == null || cal.before(openingTimeCal)
-							|| r.hasOverlapTimes(cal, openingRule, false)) {
-						openingTime = time;
-						openingRule = r;
-					}
-					openingTimeCal = (Calendar) cal.clone();
-				}
-			}
-			return openingTime;
+			return getOpeningTimeOfDay(cal, getRules(sequenceIndex));
 		}
 
 		public String getOpeningDay(Calendar calendar, int sequenceIndex) {
 			Calendar cal = (Calendar) calendar.clone();
-			String openingTime = "";
 			ArrayList<OpeningHoursRule> rules = getRules(sequenceIndex);
 			for (int i = 0; i < 7; i++) {
 				cal.add(Calendar.DAY_OF_MONTH, 1);
-				OpeningHoursRule openingRule = null;
-				Calendar openingTimeCal = null;
-				for (OpeningHoursRule r : rules) {
-					if (r.contains(cal)) {
-						String time = r.getTime(cal, false, WITHOUT_TIME_LIMIT, true);
-						if (Algorithms.isEmpty(time) || openingTimeCal == null || cal.before(openingTimeCal)
-								|| r.hasOverlapTimes(cal, openingRule, false)) {
-							openingTime = time;
-							openingRule = r;
-						}
-						openingTimeCal = (Calendar) cal.clone();
-					}
-				}
+				String openingTime = getOpeningTimeOfDay(cal, rules);
 				if (!Algorithms.isEmpty(openingTime)) {
-					openingTime += " " + localDaysStr[cal.get(Calendar.DAY_OF_WEEK)];
-					break;
+					return openingTime + " " + localDaysStr[cal.get(Calendar.DAY_OF_WEEK)];
+				}
+			}
+			return "";
+		}
+
+		private String getOpeningTimeOfDay(Calendar cal, ArrayList<OpeningHoursRule> rules) {
+			String openingTime = "";
+			int openingMinutes = NO_TIME_MINUTES;
+			OpeningHoursRule openingRule = null;
+			List<BasicOpeningHourRule> offRules = new ArrayList<>();
+			boolean ruleFound = false;
+			for (OpeningHoursRule r : rules) {
+				if (isTimeRestrictedOffRule(r)) {
+					// the end of an "off" range is an opening time only if the place is open afterwards
+					if (openingMinutes >= 0 && appliesToDay(r, cal)) {
+						offRules.add((BasicOpeningHourRule) r);
+						openingTime = ((BasicOpeningHourRule) openingRule).getOpeningOutsideOff(openingMinutes, LAST_DAY_MINUTE, offRules);
+					}
+				} else if (r.contains(cal)) {
+					String time = r.getTime(cal, false, WITHOUT_TIME_LIMIT, true);
+					if (Algorithms.isEmpty(time) || !ruleFound || r.hasOverlapTimes(cal, openingRule, false)) {
+						openingTime = time;
+						openingRule = r;
+						offRules.clear();
+						openingMinutes = r instanceof BasicOpeningHourRule basicRule
+								? basicRule.getTimeMinutes(cal, false, WITHOUT_TIME_LIMIT, true) : NO_TIME_MINUTES;
+					}
+					ruleFound = true;
 				}
 			}
 			return openingTime;
@@ -516,6 +516,8 @@ public class OpeningHoursParser {
 			int atTimeMinutes = NO_TIME_MINUTES;
 			ArrayList<OpeningHoursRule> rules = getRules(sequenceIndex);
 			OpeningHoursRule prevRule = null;
+			BasicOpeningHourRule openingRule = null;
+			List<BasicOpeningHourRule> offRules = new ArrayList<>();
 			for (OpeningHoursRule r : rules) {
 				boolean appliesToDay = appliesToDay(r, cal);
 				boolean timeRestrictedOff = isTimeRestrictedOffRule(r);
@@ -531,15 +533,13 @@ public class OpeningHoursParser {
 					// so they adjust a time found by previous rules instead of discarding it
 					int currentTimeMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
 					if (opening) {
-						int offLimit = limit == CURRENT_DAY_TIME_LIMIT ? WITHOUT_TIME_LIMIT : limit;
-						int offTimeMinutes = offRule.getTimeMinutes(cal, false, offLimit, true);
-						boolean currentlyOff = offTimeMinutes != NO_TIME_MINUTES && offRule.containsTime(currentTimeMinutes)
-								&& prevRule instanceof BasicOpeningHourRule prevBasicRule
-								&& prevBasicRule.containsTime(offTimeMinutes);
-						if (offTimeMinutes != NO_TIME_MINUTES && ((atTimeMinutes >= 0 && offRule.containsTime(atTimeMinutes)) || currentlyOff)) {
-							// the opening time found before is turned off, it moves to the end of the "off" range
-							atTimeMinutes = offTimeMinutes;
-							atTime = offRule.formatResult(offTimeMinutes);
+						offRules.add(offRule);
+						boolean currentlyOff = BasicOpeningHourRule.findRuleWithTime(offRules, currentTimeMinutes) != null;
+						if (openingRule != null && (currentlyOff || atTimeMinutes >= 0)) {
+							// an opening time which is turned off moves to the end of the "off" range or,
+							// if the place stays closed there, to the next time range of the opening rule
+							int toMinutes = limit >= 0 ? Math.min(currentTimeMinutes + limit, LAST_DAY_MINUTE) : LAST_DAY_MINUTE;
+							atTime = openingRule.getOpeningOutsideOff(currentlyOff ? currentTimeMinutes : atTimeMinutes, toMinutes, offRules);
 						}
 					} else {
 						int offTimeAbsolute = getNextTimeRestrictedOffStart(cal, offRule, limit);
@@ -557,6 +557,8 @@ public class OpeningHoursParser {
 						atTimeMinutes = basicRule.getTimeMinutes(cal, false, WITHOUT_TIME_LIMIT, false);
 					}
 					atTime = basicRule.formatResult(displayTimeMinutes);
+					openingRule = basicRule;
+					offRules.clear();
 				} else if (appliesToDay) {
 					atTime = r.getTime(cal, false, limit, opening);
 					atTimeMinutes = NO_TIME_MINUTES;
@@ -1541,6 +1543,32 @@ public class OpeningHoursParser {
 				res += " - " + comment;
 			}
 			return res;
+		}
+
+		/**
+		 * Find the first time between "fromMinutes" and "toMinutes" (in minutes of the day) which is within
+		 * the time ranges of this rule and outside the time ranges of all "offRules"
+		 */
+		String getOpeningOutsideOff(int fromMinutes, int toMinutes, List<BasicOpeningHourRule> offRules) {
+			BasicOpeningHourRule commentRule = this;
+			for (int time = fromMinutes; time <= toMinutes; time++) {
+				BasicOpeningHourRule offRule = findRuleWithTime(offRules, time);
+				if (offRule != null) {
+					commentRule = offRule;
+				} else if (containsTime(time)) {
+					return (startTimes.contains(time) ? this : commentRule).formatResult(time);
+				}
+			}
+			return "";
+		}
+
+		static BasicOpeningHourRule findRuleWithTime(List<BasicOpeningHourRule> rules, int timeMinutes) {
+			for (BasicOpeningHourRule rule : rules) {
+				if (rule.containsTime(timeMinutes)) {
+					return rule;
+				}
+			}
+			return null;
 		}
 
 		/**
