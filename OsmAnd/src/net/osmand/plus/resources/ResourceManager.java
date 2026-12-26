@@ -32,6 +32,7 @@ import net.osmand.map.ITileSource;
 import net.osmand.map.MapTileDownloader;
 import net.osmand.map.MapTileDownloader.DownloadRequest;
 import net.osmand.map.OsmandRegions;
+import net.osmand.map.WorldRegion;
 import net.osmand.osm.MapPoiTypes;
 import net.osmand.osm.PoiCategory;
 import net.osmand.osm.PoiType;
@@ -813,6 +814,27 @@ public class ResourceManager {
 
 	public AmenityIndexRepositoryBinary getAmenityRepositoryByFileName(String filename) {
 		return (AmenityIndexRepositoryBinary) amenitySearcher.getAmenityRepository(filename);
+	}
+
+	/**
+	 * @return installed Wikipedia maps of the regions and of their parent regions
+	 */
+	@NonNull
+	public List<AmenityIndexRepositoryBinary> getWikiRepositories(@NonNull List<WorldRegion> regions) {
+		Set<AmenityIndexRepositoryBinary> repositories = new LinkedHashSet<>();
+		for (WorldRegion region : regions) {
+			for (WorldRegion r = region; r != null; r = r.getSuperregion()) {
+				String downloadName = r.getRegionDownloadName();
+				if (!Algorithms.isEmpty(downloadName)) {
+					String fileName = Algorithms.capitalizeFirstLetterAndLowercase(downloadName) + BINARY_WIKI_MAP_INDEX_EXT;
+					AmenityIndexRepositoryBinary repository = getAmenityRepositoryByFileName(fileName);
+					if (repository != null) {
+						repositories.add(repository);
+					}
+				}
+			}
+		}
+		return new ArrayList<>(repositories);
 	}
 
 	public RegionAddressRepository getRegionRepository(String name) {
