@@ -4554,7 +4554,6 @@
     <string name="tiles_failed">Thất bại</string>
     <string name="download_complete_with_errors">Việc tải xuống kết thúc cùng với lỗi</string>
     <string name="tiles_server_not_responding">Máy chủ không phản hồi, đang thử lại…</string>
-    <string name="route_calculation_fast_mixed_maps_warning">Bản đồ có ngày khác: %1$s. Tuyến đường nhanh có thể không đầy đủ, hãy cập nhật bản đồ.</string>
     <string name="sun_light_manual">Thủ công</string>
     <string name="fullscreen_mode_also_hide">Ẩn thêm</string>
     <string name="fullscreen_mode_status_bar">Thanh trạng thái</string>

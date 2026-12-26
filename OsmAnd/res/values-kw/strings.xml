@@ -460,7 +460,6 @@
     <string name="saved_to_device">Gwithys dhe dhevis</string>
     <string name="save_to_device">Gwitha dhe Dhevis</string>
     <string name="add_to_navigation">Keworra dhe Navigacyon</string>
-    <string name="route_calculation_fast_mixed_maps_warning">Mappow a\'s teves dedhyasow dihaval: %1$s. An hyns uskis a allo bos andhien, nowedhewgh an mappow.</string>
     <string name="sun_light_manual">Dre Dhorn</string>
     <string name="fullscreen_mode_bars_footer">Skubyewgh dhyworth amal an skrin dhe dhiskwedhes barrow kudh rag tecken. Unn tava war\'n mappa a wra daskor puptra.</string>
     <string name="free_region_maps_deactivated">Mappow a %2$s yw gwithys yn marow. Nyns o iskargys %1$s.</string>
