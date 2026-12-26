@@ -78,6 +78,11 @@
 		<intent>
 			<action android:name="android.intent.action.TTS_SERVICE" />
 		</intent>
+		<!-- OSM editors with JOSM remote control, like Vespucci -->
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<data android:scheme="josm" />
+		</intent>
 	</queries>
 
 	<!-- android:theme="@style/OsmandLightDarkActionBarTheme" -->
