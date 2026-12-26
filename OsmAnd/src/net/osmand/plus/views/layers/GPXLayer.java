@@ -124,6 +124,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private Paint shadowPaint;
 
 	private int cachedHash;
+	private int cachedZoom;
 	@ColorInt
 	private int cachedColor;
 	private float defaultTrackWidth;
@@ -481,8 +482,11 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 					defaultColorPref.get(), defaultWidthPref.get());
 		}
 		boolean hashChanged = hash != cachedHash;
-		if (hashChanged) {
+		// The width can depend on the zoom. With the map renderer a new zoom alone is not reported as a change,
+		// so only the lines that get another width are created again.
+		if (hashChanged || tileBox.getZoom() != cachedZoom) {
 			cachedHash = hash;
+			cachedZoom = tileBox.getZoom();
 			cachedColor = ContextCompat.getColor(app, R.color.gpx_track);
 			defaultTrackWidth = DEFAULT_WIDTH_MULTIPLIER * view.getDensity();
 
@@ -1458,6 +1462,9 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 						updated |= boundsChanged;
 					}
 					updated |= renderableSegment.setTrack3DStyle(track3DStyle);
+					// updatePaints() reports a change only once, but it concerns the lines of all tracks
+					GpxGeometryWay geometryWay = renderableSegment.getGeometryWay();
+					updated |= geometryWay != null && geometryWay.getCustomWidth() != paint.getStrokeWidth();
 					if (updated || !hasMapRenderer) {
 						float[] intervals = getLineStyleIntervals(lineStyleType, paint.getStrokeWidth(),
 								OsmandDashPathEffect.getIntervals(paint.getPathEffect()));
