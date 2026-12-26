@@ -5871,4 +5871,16 @@
     <string name="visualization">Visualização</string>
     <string name="terrain_shadows">Sombras do terreno</string>
     <string name="cast_shadows">Sombras</string>
+    <string name="traffic_warning_tram">Passagem de bonde</string>
+    <string name="speak_street_names_by_local_voice">Nomes de ruas na linguagem local</string>
+    <string name="delete_cache">Excluir o cache</string>
+    <string name="delete_weather_cache_warning">Isso também excluirá todas as previsões offline de %1$s.</string>
+    <string name="media_export_to_gpx">Exportar para GPX</string>
+    <string name="media_locations_export_empty">Nenhum dos arquivos selecionados possui um local.</string>
+    <string name="copy_poi">Copiar POI</string>
+    <string name="plan_route_cut">Cortar</string>
+    <string name="plan_route_cut_hint">Toque no último ponto para removê-lo</string>
+    <string name="poi_saved_to_osm_edits_upload_later">POI salvo nas edições do OSM. Você pode enviá-lo mais tarde.</string>
+    <string name="vessel_parameters">Parâmetros da embarcação</string>
+    <string name="storage_unavailable_title">Pasta de dados indisponível</string>
 </resources>
