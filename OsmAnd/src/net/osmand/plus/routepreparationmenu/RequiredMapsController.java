@@ -208,7 +208,7 @@ public class RequiredMapsController implements IDialogController, DownloadEvents
 	}
 
 	public void onDownloadButtonClicked(@NonNull MapActivity mapActivity) {
-		mapActivity.getMapActions().stopNavigationWithoutConfirm();
+		app.getRoutingHelper().stopCalculationUntilMapsDownloaded();
 		mapActivity.getMapRouteInfoMenu().resetRouteCalculation();
 
 		List<IndexItem> indexes = new ArrayList<>();
