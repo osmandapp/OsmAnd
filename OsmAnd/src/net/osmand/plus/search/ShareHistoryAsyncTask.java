@@ -23,6 +23,8 @@ import java.util.List;
 
 public class ShareHistoryAsyncTask extends AsyncTask<Void, Void, Pair<File, String>> {
 
+	private static final int MAX_CHARS_IN_DESCRIPTION = 100000;
+
 	private final OsmandApplication app;
 	private final List<HistoryEntry> historyEntries;
 	private final OnShareHistoryListener listener;
@@ -65,7 +67,11 @@ public class ShareHistoryAsyncTask extends AsyncTask<Void, Void, Pair<File, Stri
 		File historyFile = new File(dir, "History.gpx");
 		SharedUtil.writeGpxFile(historyFile, gpxFile);
 
-		return Pair.create(historyFile, GpxUtilities.INSTANCE.asString(gpxFile));
+		String gpxText = GpxUtilities.INSTANCE.asString(gpxFile);
+		if (gpxText.length() > MAX_CHARS_IN_DESCRIPTION) {
+			gpxText = gpxText.substring(0, MAX_CHARS_IN_DESCRIPTION) + "\n...";
+		}
+		return Pair.create(historyFile, gpxText);
 	}
 
 	@Override
