@@ -299,13 +299,32 @@ object TurnPreparation {
 	}
 
 	private fun withUTurnLanes(uTurn: TurnType, result: List<RouteSegmentResult>, i: Int, t: TurnType): TurnType {
-		val lanes = TurnLanes.getTurnLanesInfo(result[i - 1], result[i], uTurn.value)
-		if (TurnType.hasActiveLane(lanes)) {
-			uTurn.lanes = lanes
-		} else {
-			uTurn.lanes = t.lanes
+		val prev = result[i - 1]
+		var lanes = TurnLanes.getTurnLanesInfo(prev, result[i], uTurn.value)
+		if (!TurnType.hasActiveLane(lanes)) {
+			lanes = t.lanes
+			// A short segment without turn:lanes hands on only the lanes that are still active in the turn
+			// before it, so the reverse lane is missed once that turn was narrowed to the straight lanes
+			val prevTurn = prev.getTurnType()
+			if (activateOnly(lanes, uTurn.value) && prevTurn != null && prevTurn.value == TurnType.C) {
+				activateOnly(prevTurn.lanes, uTurn.value)
+			}
 		}
+		uTurn.lanes = lanes
 		return uTurn
+	}
+
+	/** Makes the lanes allowing the turn the only active ones; changes nothing if there is no such lane. */
+	private fun activateOnly(lanes: IntArray?, turnType: Int): Boolean {
+		if (lanes == null) {
+			return false
+		}
+		val activated = IntArray(lanes.size) { lanes[it] and 1.inv() }
+		if (!TurnLanes.setAllowedLanes(turnType, activated)) {
+			return false
+		}
+		activated.copyInto(lanes)
+		return true
 	}
 
 	/** The road's name, falling back to the neighbour in the given direction when it has none. */
