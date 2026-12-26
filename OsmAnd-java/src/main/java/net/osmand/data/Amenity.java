@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import org.json.JSONArray;
@@ -1075,6 +1076,38 @@ public class Amenity extends MapObject {
 			result.append(name);
 		}
 		return result.toString();
+	}
+
+	public String getAreaFromTagGroups(String lang) {
+		if (Algorithms.isEmpty(tagGroups)) {
+			return "";
+		}
+		List<String> names = new ArrayList<>();
+		String nameLangTag = "name:" + lang;
+		for (List<TagValuePair> tagValues : new TreeMap<>(tagGroups).values()) {
+			boolean settlement = false;
+			boolean itself = false;
+			String translated = null;
+			String nonTranslated = null;
+			for (TagValuePair tagValue : tagValues) {
+				if (tagValue.tag.equals("place")) {
+					settlement = true;
+				} else if (tagValue.tag.equals("name")) {
+					nonTranslated = tagValue.value;
+					itself = tagValue.value.equals(getName());
+				} else if (tagValue.tag.equals(nameLangTag)) {
+					translated = tagValue.value;
+				}
+			}
+			String name = Algorithms.isEmpty(translated) ? nonTranslated : translated;
+			if (!settlement && !itself && !Algorithms.isEmpty(name) && !names.contains(name)) {
+				names.add(name);
+			}
+		}
+		if (names.size() > 2) {
+			return names.get(0) + ", " + names.get(names.size() - 1);
+		}
+		return String.join(", ", names);
 	}
 
 	private boolean isCityTypeAccept(CityType type) {
