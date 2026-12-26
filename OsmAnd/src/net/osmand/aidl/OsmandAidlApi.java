@@ -3222,6 +3222,8 @@ public class OsmandAidlApi {
 
 	public boolean removeRoadBlock(@NonNull ABlockedRoad road) {
 		app.getAvoidSpecificRoads().removeImpassableRoad(new LatLon(road.getLatitude(), road.getLongitude()));
+		// addRoadBlock recalculates the route; removing must too, or a running route keeps the detour
+		app.getRoutingHelper().onSettingsChanged(ApplicationMode.valueOfStringKey(road.getAppModeKey(), null));
 		return true;
 	}
 

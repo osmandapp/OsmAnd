@@ -1,6 +1,8 @@
 package net.osmand.plus.routing;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -11,10 +13,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import net.osmand.Location;
+import net.osmand.aidlapi.navigation.ABlockedRoad;
+import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteRegion;
+import net.osmand.binary.RouteDataObject;
 import net.osmand.data.LatLon;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.avoidroads.AvoidRoadInfo;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.router.RouteCalculationProgress;
+import net.osmand.router.RouteSegmentResult;
 import net.osmand.util.MapUtils;
 
 import org.junit.After;
@@ -30,6 +37,7 @@ public class RoutingHelperTest {
 
 	private static final LatLon START = new LatLon(52.52, 13.42);
 	private static final double NODE_STEP = 20;
+	private static final long ROAD_ID = 1;
 	private static final long ROUTE_CALCULATION_TIMEOUT_MS = 5000;
 
 	private OsmandApplication app;
@@ -67,6 +75,52 @@ public class RoutingHelperTest {
 		setRouteDuringLocationUpdate(route(6), progress, () -> progress.isCancelled = true);
 
 		assertSame(oldRoute, helper.getRoute());
+	}
+
+	@Test
+	public void roadBlockRemovedThroughAidlRecalculatesRoute() {
+		RoutingHelper appHelper = app.getRoutingHelper();
+		String modeKey = appHelper.getAppMode().getStringKey();
+		LatLon block = node(20);
+		app.getSettings().addImpassableRoad(new AvoidRoadInfo(ROAD_ID, Double.NaN,
+				block.getLatitude(), block.getLongitude(), "test", modeKey));
+		app.getAvoidSpecificRoads().loadImpassableRoads();
+		appHelper.setRoute(oldRoute, new RouteCalculationProgress());
+		try {
+			app.getAidlApi().removeRoadBlock(new ABlockedRoad(0, block.getLatitude(), block.getLongitude(),
+					Double.NaN, "test", modeKey));
+
+			assertNotSame("the detour is kept", oldRoute, appHelper.getRoute());
+		} finally {
+			appHelper.clearCurrentRoute(null, null);
+		}
+	}
+
+	@Test
+	public void roadBlockAddedThroughAidlBesideRouteIsRemovedByTheSamePosition() {
+		RoutingHelper appHelper = app.getRoutingHelper();
+		LatLon beside = MapUtils.rhumbDestinationPoint(node(20), 5, 0);
+		ABlockedRoad block = new ABlockedRoad(0, beside.getLatitude(), beside.getLongitude(),
+				Double.NaN, "test", appHelper.getAppMode().getStringKey());
+		appHelper.setRoute(roadRoute(40), new RouteCalculationProgress());
+		try {
+			app.getAidlApi().addRoadBlock(block);
+			assertTrue("the block was not added", isRoadBlocked());
+
+			app.getAidlApi().removeRoadBlock(block);
+			assertFalse("the block is still there", isRoadBlocked());
+		} finally {
+			appHelper.clearCurrentRoute(null, null);
+			for (AvoidRoadInfo road : app.getAvoidSpecificRoads().getImpassableRoads()) {
+				if (road.getId() == ROAD_ID) {
+					app.getAvoidSpecificRoads().removeImpassableRoad(road);
+				}
+			}
+		}
+	}
+
+	private boolean isRoadBlocked() {
+		return app.getAvoidSpecificRoads().getImpassableRoads().stream().anyMatch(road -> road.getId() == ROAD_ID);
 	}
 
 	/**
@@ -110,6 +164,26 @@ public class RoutingHelperTest {
 		RouteCalculationParams params = new RouteCalculationParams();
 		params.mode = ApplicationMode.CAR;
 		return new RouteCalculationResult(locations, null, params, null, false);
+	}
+
+	/** Unlike {@link #route}, it runs along a road that can be blocked. */
+	@NonNull
+	private RouteCalculationResult roadRoute(int nodes) {
+		RouteDataObject road = new RouteDataObject(new RouteRegion());
+		road.id = ROAD_ID;
+		road.types = new int[0];
+		road.pointsX = new int[nodes];
+		road.pointsY = new int[nodes];
+		for (int i = 0; i < nodes; i++) {
+			road.pointsX[i] = MapUtils.get31TileNumberX(node(i).getLongitude());
+			road.pointsY[i] = MapUtils.get31TileNumberY(node(i).getLatitude());
+		}
+		RouteCalculationParams params = new RouteCalculationParams();
+		params.ctx = app;
+		params.mode = ApplicationMode.CAR;
+		params.start = location(node(0));
+		params.end = node(nodes - 1);
+		return new RouteCalculationResult(List.of(new RouteSegmentResult(road, 0, nodes - 1)), params, null, null, false);
 	}
 
 	@NonNull
