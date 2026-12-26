@@ -639,6 +639,25 @@ public class DownloadResources extends DownloadResourceGroup {
 		return res;
 	}
 
+	/**
+	 * Names of the downloaded region maps at the location, without live updates and maps of the user.
+	 * The area of a map file is only known as a rectangle, so the maps of neighbouring regions are
+	 * left out by the boundary of the region, if it has one.
+	 */
+	@NonNull
+	public List<String> getRegionMapFileNamesAt(@NonNull LatLon latLon) {
+		int x31 = MapUtils.get31TileNumberX(latLon.getLongitude());
+		int y31 = MapUtils.get31TileNumberY(latLon.getLatitude());
+		List<String> res = new ArrayList<>();
+		for (String fileName : getMapFileNamesAt(x31, y31, false, false)) {
+			WorldRegion region = app.getRegions().getRegionDataByDownloadName(WorldRegion.getRegionDownloadName(fileName));
+			if (region != null && (!region.hasBoundaries() || region.containsPoint(latLon))) {
+				res.add(fileName);
+			}
+		}
+		return res;
+	}
+
 	public boolean isOsmandMapRegion(@NonNull String mapFileName) {
 		OsmandRegions osmandRegions = app.getRegions();
 		String downloadName = WorldRegion.getRegionDownloadName(mapFileName);
