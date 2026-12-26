@@ -30,20 +30,22 @@ class SavedOsmNotes(context: Context, name: String) : SQLiteOpenHelper(context, 
 
 	/**
 	 * @param complete the server sent all notes of the area, so other saved notes there are gone
+	 * @param closed the notes include closed ones, otherwise the saved closed notes are kept
 	 * @return true if this changes the notes of the area
 	 */
-	fun save(bounds: QuadRect, notes: List<OpenStreetNote>, complete: Boolean): Boolean {
+	fun save(bounds: QuadRect, notes: List<OpenStreetNote>, complete: Boolean, closed: Boolean): Boolean {
 		val now = System.currentTimeMillis()
 		val oldValues = mutableMapOf<Long, Pair<Boolean, String>>()
+		val replaced = if (closed) IN_BOUNDS else "$IN_BOUNDS AND $OPENED = 1"
 		val newValues = notes.associate { it.id to Pair(it.isOpened, toJson(it)) }
 		try {
 			val db = writableDatabase
 			db.beginTransaction()
 			try {
 				db.delete(TABLE, "$LOADED < ?", arrayOf((now - KEEP_TIME).toString()))
-				query(db, bounds) { oldValues[it.getLong(0)] = Pair(it.getInt(3) == 1, it.getString(4)) }
+				query(db, bounds, replaced) { oldValues[it.getLong(0)] = Pair(it.getInt(3) == 1, it.getString(4)) }
 				if (complete) {
-					db.delete(TABLE, IN_BOUNDS, boundsArgs(bounds))
+					db.delete(TABLE, replaced, boundsArgs(bounds))
 				}
 				for (note in notes) {
 					val values = ContentValues()
@@ -78,7 +80,7 @@ class SavedOsmNotes(context: Context, name: String) : SQLiteOpenHelper(context, 
 	fun get(bounds: QuadRect): List<OpenStreetNote> {
 		val notes = mutableListOf<OpenStreetNote>()
 		try {
-			query(readableDatabase, bounds) {
+			query(readableDatabase, bounds, IN_BOUNDS) {
 				val note = OpenStreetNote()
 				note.id = it.getLong(0)
 				note.latitude = it.getDouble(1)
@@ -95,8 +97,8 @@ class SavedOsmNotes(context: Context, name: String) : SQLiteOpenHelper(context, 
 		return notes
 	}
 
-	private fun query(db: SQLiteDatabase, bounds: QuadRect, onRow: (Cursor) -> Unit) {
-		db.query(TABLE, arrayOf(ID, LAT, LON, OPENED, COMMENTS), IN_BOUNDS, boundsArgs(bounds), null, null, null).use {
+	private fun query(db: SQLiteDatabase, bounds: QuadRect, selection: String, onRow: (Cursor) -> Unit) {
+		db.query(TABLE, arrayOf(ID, LAT, LON, OPENED, COMMENTS), selection, boundsArgs(bounds), null, null, null).use {
 			while (it.moveToNext()) {
 				onRow(it)
 			}

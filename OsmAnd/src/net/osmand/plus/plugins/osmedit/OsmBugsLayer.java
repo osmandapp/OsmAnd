@@ -82,7 +82,7 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 	//OpenGL
 	private OsmBugsTileProvider osmBugsTileProvider;
 	private float textScale = 1f;
-	private boolean showClosed;
+	private volatile boolean showClosed;
 	private volatile boolean symbolsOutdated;
 	private volatile boolean savedNotesChanged;
 
@@ -158,8 +158,10 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		OsmandApplication app = getApplication();
 		startZoom = plugin.SHOW_OSM_BUGS_MIN_ZOOM.get();
 		String osmUrl = plugin.getOsmUrl();
-		if (!osmUrl.equals(this.osmUrl)) {
+		boolean showClosed = plugin.SHOW_CLOSED_OSM_BUGS.get();
+		if (!osmUrl.equals(this.osmUrl) || this.showClosed != showClosed) {
 			this.osmUrl = osmUrl;
+			this.showClosed = showClosed;
 			clearCache();
 		}
 		if (tileBox.getZoom() >= startZoom) {
@@ -170,15 +172,12 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 			if (tileBox.getZoom() >= startZoom) {
 				float textScale = app.getOsmandMap().getTextScale();
 				boolean textScaleChanged = this.textScale != textScale;
-				boolean showClosed = plugin.SHOW_CLOSED_OSM_BUGS.get();
 				this.textScale = textScale;
-				if (osmBugsTileProvider == null || textScaleChanged || mapActivityInvalidated
-						|| symbolsOutdated || this.showClosed != showClosed) {
+				if (osmBugsTileProvider == null || textScaleChanged || mapActivityInvalidated || symbolsOutdated) {
 					symbolsOutdated = false;
 					clearOsmBugsTileProvider();
 					osmBugsTileProvider = new OsmBugsTileProvider(ctx, data, getPointsOrder(), showClosed, startZoom, textScale);
 					osmBugsTileProvider.drawSymbols(mapRenderer);
-					this.showClosed = showClosed;
 				}
 			} else {
 				clearOsmBugsTileProvider();
@@ -199,7 +198,6 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 				List<OpenStreetNote> fullObjects = new ArrayList<>();
 				List<LatLon> fullObjectsLatLon = new ArrayList<>();
 				List<LatLon> smallObjectsLatLon = new ArrayList<>();
-				boolean showClosed = plugin.SHOW_CLOSED_OSM_BUGS.get();
 				for (OpenStreetNote o : objects) {
 					if (!o.isOpened() && !showClosed) {
 						continue;
@@ -392,7 +390,7 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 	 * @return null if the notes could not be loaded
 	 */
 	@Nullable
-	protected List<OpenStreetNote> loadingBugs(double topLatitude, double leftLongitude, double bottomLatitude, double rightLongitude) {
+	protected List<OpenStreetNote> loadingBugs(double topLatitude, double leftLongitude, double bottomLatitude, double rightLongitude, boolean closed) {
 
 		String SITE_API = plugin.getOsmUrl();
 
@@ -404,6 +402,9 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		b.append(",").append(rightLongitude);
 		b.append(",").append(topLatitude);
 		b.append("&limit=").append(NOTES_LIMIT);
+		if (!closed) {
+			b.append("&closed=0");
+		}
 		try {
 			log.info("Loading bugs " + b);
 			URLConnection connection = NetworkUtils.getHttpURLConnection(b.toString());
@@ -626,6 +627,7 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 
 		private final TileBoxRequest area;
 		private final int generation = loadGeneration;
+		private final boolean closed = showClosed;
 
 		private LoadNotesTask(@NonNull TileBoxRequest area) {
 			this.area = area;
@@ -635,12 +637,12 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		protected Boolean doInBackground(Void... params) {
 			QuadRect bounds = area.getLatLonBounds();
 			SavedOsmNotes savedNotes = plugin.getSavedOsmNotes();
-			List<OpenStreetNote> notes = loadingBugs(bounds.top, bounds.left, bounds.bottom, bounds.right);
+			List<OpenStreetNote> notes = loadingBugs(bounds.top, bounds.left, bounds.bottom, bounds.right, closed);
 			if (notes == null) {
 				return null;
 			}
 			// a note may have been closed or commented in the meantime
-			return generation == loadGeneration && savedNotes.save(bounds, notes, notes.size() < NOTES_LIMIT);
+			return generation == loadGeneration && savedNotes.save(bounds, notes, notes.size() < NOTES_LIMIT, closed);
 		}
 
 		@Override
