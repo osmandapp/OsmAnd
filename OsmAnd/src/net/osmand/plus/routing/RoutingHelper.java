@@ -94,6 +94,7 @@ public class RoutingHelper {
 	private long deviateFromRouteDetected;
 	//private long wrongMovementDetected = 0;
 	private boolean voiceRouterStopped;
+	private boolean waitingForMapsDownload;
 
 	public boolean isDeviatedFromRoute() {
 		return isDeviatedFromRoute;
@@ -281,6 +282,7 @@ public class RoutingHelper {
 			settings.FOLLOW_THE_GPX_ROUTE.set(null);
 			// clear last fixed location
 			this.lastProjection = null;
+			waitingForMapsDownload = false;
 			setFollowingMode(false);
 		}
 		transportRoutingHelper.clearCurrentRoute(newFinalLocation);
@@ -1049,5 +1051,19 @@ public class RoutingHelper {
 
 	public void stopCalculationImmediately() {
 		routeRecalculationHelper.stopCalculation();
+	}
+
+	public void stopCalculationUntilMapsDownloaded() {
+		waitingForMapsDownload = true;
+		stopCalculationImmediately();
+	}
+
+	public void onMapsDownloadFinished() {
+		if (waitingForMapsDownload) {
+			waitingForMapsDownload = false;
+			if (finalLocation != null) {
+				onSettingsChanged(true);
+			}
+		}
 	}
 }

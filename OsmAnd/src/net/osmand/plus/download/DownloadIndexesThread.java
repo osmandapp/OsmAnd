@@ -169,6 +169,7 @@ public class DownloadIndexesThread {
 			app.getDownloadService().stopService(app);
 		}
 		app.getAvoidSpecificRoads().initRouteObjects(true);
+		app.getRoutingHelper().onMapsDownloadFinished();
 	}
 
 	public void initSettingsFirstMap(WorldRegion reg) {
