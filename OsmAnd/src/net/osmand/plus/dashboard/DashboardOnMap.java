@@ -327,7 +327,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 		} else if (isCurrentType(OVERLAY_MAP)) {
 			tv.setText(R.string.map_overlay);
 		} else if (isCurrentType(MAPILLARY)) {
-			tv.setText(R.string.street_level_imagery);
+			tv.setText(R.string.mapillary);
 		} else if (isCurrentType(PANORAMAX)) {
 			tv.setText(R.string.panoramax);
 		} else if (isCurrentType(CONTOUR_LINES)) {
