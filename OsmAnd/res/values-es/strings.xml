@@ -5260,4 +5260,11 @@
     <string name="gallery_seek_forward_seconds">+ %1$d s</string>
     <string name="free_region_other_regions_need_maps_plus">Otras regiones necesitan Maps+: %1$s</string>
     <string name="speak_street_names_by_local_voice">Nombres de calles con la pronunciación local</string>
+    <string name="media_export_to_gpx">Exportar a GPX</string>
+    <string name="copy_poi">Copiar PDI</string>
+    <string name="paste_poi">Pegar PDI</string>
+    <string name="poi_copied_paste_hint">PDI copiado. Mantén pulsado en otro lugar en el mapa y elige \"Pegar PDI\".</string>
+    <string name="plan_route_cut_from">Cortar desde este punto</string>
+    <string name="plan_route_cut">Cortar</string>
+    <string name="plan_route_cut_hint">Toca el último punto para eliminarlo</string>
 </resources>
