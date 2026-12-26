@@ -340,7 +340,7 @@ public class QuickSearchHelper implements ResourceListener {
 			String baseGroupName = app.getString(R.string.shared_string_favorites);
 			List<FavoriteGroup> groups = app.getFavoritesHelper().getFavoriteGroups();
 			for (FavoriteGroup group : groups) {
-				if (group.isVisible()) {
+				if (app.getFavoritesHelper().isFolderVisible(group.getName())) {
 					SearchResult sr = new SearchResult(phrase);
 					sr.localeName = Algorithms.isEmpty(group.getName()) ? baseGroupName : group.getName();
 					sr.object = group;
@@ -395,7 +395,7 @@ public class QuickSearchHelper implements ResourceListener {
 		public boolean search(SearchPhrase phrase, SearchResultMatcher resultMatcher) throws IOException {
 			List<FavouritePoint> favList = app.getFavoritesHelper().getFavouritePoints();
 			for (FavouritePoint point : favList) {
-				if (!point.isVisible()) {
+				if (!app.getFavoritesHelper().isFavouriteVisible(point)) {
 					continue;
 				}
 				SearchResult sr = new SearchResult(phrase);

@@ -1,6 +1,5 @@
 package net.osmand.plus.myplaces.favorites.dialogs;
 
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.ContextThemeWrapper;
@@ -42,7 +41,6 @@ import net.osmand.plus.myplaces.favorites.dialogs.share.ShareFavoritesController
 import net.osmand.plus.myplaces.favorites.dialogs.share.ShareFavoritesController.ShareHandlingResult;
 import net.osmand.plus.settings.enums.FavoriteListSortMode;
 import net.osmand.plus.track.SelectTrackTabsFragment;
-import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.track.helpers.save.SaveGpxHelper;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
@@ -67,6 +65,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 	public static final String GROUP_NAME_KEY = "group_name_key";
 
 	private FavouritesHelper helper;
+	private FavoriteFolderAppearance appearance;
 
 	@Nullable
 	private String folderPath;
@@ -81,6 +80,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 		helper = app.getFavoritesHelper();
+		appearance = new FavoriteFolderAppearance(app);
 	}
 
 	@Override
@@ -106,28 +106,13 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		View checkboxContainer = groupView.findViewById(R.id.checkbox_container);
 		View menuButton = groupView.findViewById(R.id.menu_button);
 		View divider = groupView.findViewById(R.id.divider);
-		boolean visible = group == null || group.isVisible();
+		boolean visible = app.getFavoritesHelper().isFolderVisible(folderPath);
 
 		title.setText(FavoriteFolderFormatter.getDisplayName(app, folderPath));
-		title.setMaxLines(2);
-		description.setText(group != null
-				? GpxUiHelper.getFavoriteFolderDescription(app, group)
-				: getVirtualFolderDescription(folder));
-		if (visible) {
-			title.setTypeface(FontCache.getNormalFont());
-		} else {
-			title.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
-		}
-		int color = group == null || group.getColor() == 0 ? getColor(R.color.color_favorite) : group.getColor();
-		int hiddenColor = ColorUtilities.getDefaultIconColor(app, nightMode);
-		if (group != null && group.isPinned()) {
-			icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_folder_pin,
-					group.isVisible() ? color : hiddenColor));
-		} else if (visible) {
-			icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_folder, color));
-		} else {
-			icon.setImageDrawable(app.getUIUtilities().getPaintedIcon(R.drawable.ic_action_folder_hidden, hiddenColor));
-		}
+		description.setText(group != null && !folder.countsSubtreePoints()
+				? appearance.getDescription(group.getTimeModified(), group.getPoints().size(), visible)
+				: appearance.getDescription(folder.getSubtreeLastModified(), folder.getSubtreePointsCount(), visible));
+		appearance.bindTitleAndIcon(title, icon, group, visible, nightMode);
 		AndroidUiHelper.updateVisibility(groupView.findViewById(R.id.direction_icon), false);
 		AndroidUiHelper.updateVisibility(checkboxContainer, false);
 		AndroidUiHelper.updateVisibility(menuButton, false);
@@ -142,21 +127,29 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		items.add(groupItem);
 		items.add(new DividerItem(app));
 
-		if (group != null) {
+		if (app.getFavoritesHelper().canChangeFolderVisibility(folderPath)) {
+			String path = folderPath;
 			BaseBottomSheetItem showOnMapItem = new BottomSheetItemWithCompoundButton.Builder()
-					.setChecked(group.isVisible())
+					.setChecked(visible)
 					.setIcon(getContentIcon(R.drawable.ic_map))
 					.setTitle(getString(R.string.shared_string_show_on_map))
 					.setLayoutId(R.layout.bottom_sheet_item_with_switch)
 					.setOnClickListener(v -> {
-						boolean shouldShowOnMap = !group.isVisible();
-						helper.updateGroupVisibility(group, shouldShowOnMap, true);
+						String shownParent = helper.updateFolderVisibility(path, !helper.isFolderVisible(path), true);
 						updateAll();
+						BaseFavoriteListFragment fragment = getFavoriteListFragment();
+						View view = fragment != null ? fragment.getView() : null;
+						appearance.showParentShownSnackbar(view, shownParent, fragment != null ? fragment.isNightMode() : nightMode);
 						dismiss();
 					})
 					.create();
 			items.add(showOnMapItem);
+			if (group == null) {
+				items.add(new DividerHalfItem(getContext()));
+			}
+		}
 
+		if (group != null) {
 			BaseBottomSheetItem pinItem = new SimpleBottomSheetItem.Builder()
 					.setIcon(getContentIcon(group.isPinned() ? R.drawable.ic_action_drawing_pin_disable : R.drawable.ic_action_drawing_pin))
 					.setTitle(getString(group.isPinned() ? R.string.unpin_folder : R.string.pin_folder))
@@ -398,14 +391,6 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 		if (baseFavoriteListFragment != null) {
 			baseFavoriteListFragment.reloadData();
 		}
-	}
-
-	@NonNull
-	private String getVirtualFolderDescription(@Nullable FavoriteFolder folder) {
-		int pointsCount = folder != null ? folder.getSubtreePointsCount() : 0;
-		return pointsCount > 0
-				? getString(R.string.gpx_selection_number_of_points, String.valueOf(pointsCount))
-				: getString(R.string.shared_string_empty);
 	}
 
 	private void showMoveDialog() {

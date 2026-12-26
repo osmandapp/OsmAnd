@@ -56,8 +56,10 @@ import net.osmand.util.MapUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
@@ -316,18 +318,26 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 					points.addAll(list);
 				}
 			}
+			Map<String, Boolean> hiddenByParent = new HashMap<>();
 			Collections.sort(points, (p1, p2) -> {
-				if (p1.isVisible() && p2.isVisible() || !p1.isVisible() && !p2.isVisible()) {
+				boolean visible1 = isFavouriteVisible(p1, hiddenByParent);
+				boolean visible2 = isFavouriteVisible(p2, hiddenByParent);
+				if (visible1 == visible2) {
 					int d1 = (int) (MapUtils.getDistance(p1.getLatitude(), p1.getLongitude(),
 							location.getLatitude(), location.getLongitude()));
 					int d2 = (int) (MapUtils.getDistance(p2.getLatitude(), p2.getLongitude(),
 							location.getLatitude(), location.getLongitude()));
 					return Integer.compare(d1, d2);
 				} else {
-					return (p1.isVisible() == p2.isVisible()) ? 0 : (p1.isVisible() ? -1 : 1);
+					return visible1 ? -1 : 1;
 				}
 			});
 			notifyDataSetChanged();
+		}
+
+		private boolean isFavouriteVisible(@NonNull FavouritePoint point, @NonNull Map<String, Boolean> hiddenByParent) {
+			boolean hidden = hiddenByParent.computeIfAbsent(point.getCategory(), helper::isFolderHiddenByParent);
+			return helper.isFavouriteVisible(point, hidden);
 		}
 
 		public LatLon getLocation() {
@@ -413,7 +423,7 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 					view = (LinearLayout) convertView;
 				}
 				if (point != null) {
-					boolean visible = point.isVisible();
+					boolean visible = app.getFavoritesHelper().isFavouriteVisible(point);
 					ImageView imageView = view.findViewById(R.id.imageView);
 					TextView title = view.findViewById(R.id.title);
 					TextView subtitle = view.findViewById(R.id.subtitle);

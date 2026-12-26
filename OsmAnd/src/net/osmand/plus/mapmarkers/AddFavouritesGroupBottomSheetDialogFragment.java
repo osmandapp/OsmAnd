@@ -1,8 +1,10 @@
 package net.osmand.plus.mapmarkers;
 
 import android.os.Bundle;
+import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
 import net.osmand.plus.mapmarkers.adapters.FavouritesGroupsAdapter;
@@ -10,6 +12,7 @@ import net.osmand.plus.mapmarkers.adapters.GroupsAdapter;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavoritesListener;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
+import net.osmand.plus.myplaces.favorites.dialogs.FavoriteFolderAppearance;
 import net.osmand.plus.utils.AndroidUtils;
 
 public class AddFavouritesGroupBottomSheetDialogFragment extends AddGroupBottomSheetDialogFragment {
@@ -51,8 +54,11 @@ public class AddFavouritesGroupBottomSheetDialogFragment extends AddGroupBottomS
 	@Override
 	protected void onItemClick(int position) {
 		FavoriteGroup favoriteGroup = favouritesHelper.getFavoriteGroups().get(position - 1);
-		if (!favoriteGroup.isVisible()) {
-			favouritesHelper.updateGroupVisibility(favoriteGroup, true, true);
+		if (!app.getFavoritesHelper().isFolderVisible(favoriteGroup.getName())) {
+			String shownParent = favouritesHelper.updateGroupVisibility(favoriteGroup, true, true);
+			Fragment fragment = getParentFragment();
+			View view = fragment != null ? fragment.getView() : null;
+			new FavoriteFolderAppearance(app).showParentShownSnackbar(view, shownParent, nightMode);
 		}
 		app.getMapMarkersHelper().addOrEnableGroup(favoriteGroup);
 		dismiss();

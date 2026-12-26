@@ -279,6 +279,24 @@ public class MapMarkersHelper {
 		return getMapMarkerGroupById(getMarkerGroupId(favGroup), ItineraryType.FAVOURITES);
 	}
 
+	public void syncFavoriteGroupsWithMarkers(@NonNull Collection<FavoriteGroup> favGroups) {
+		if (favGroups.isEmpty()) {
+			return;
+		}
+		Map<String, MapMarkersGroup> favouritesById = new HashMap<>();
+		for (MapMarkersGroup group : mapMarkersGroups) {
+			if (group.getType() == ItineraryType.FAVOURITES && group.getId() != null) {
+				favouritesById.put(group.getId(), group);
+			}
+		}
+		for (FavoriteGroup favGroup : favGroups) {
+			MapMarkersGroup gr = favouritesById.remove(getMarkerGroupId(favGroup));
+			if (gr != null) {
+				runSynchronization(gr);
+			}
+		}
+	}
+
 	public MapMarkersGroup addOrEnableGpxGroup(@NonNull File file) {
 		updateGpxShowAsMarkers(file);
 		MapMarkersGroup gr = getMapMarkerGroupById(getMarkerGroupId(file), ItineraryType.TRACK);
@@ -1034,7 +1052,7 @@ public class MapMarkersHelper {
 			removeFromGroupsList(group);
 			return;
 		}
-		group.setVisible(favGroup.isVisible());
+		group.setVisible(ctx.getFavoritesHelper().isFolderVisible(favGroup.getName()));
 		if (!group.isVisible() || group.isDisabled()) {
 			removeGroupActiveMarkers(group, true);
 			return;
