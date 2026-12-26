@@ -2685,7 +2685,7 @@
     <string name="poi_counselling_type_sexual_yes">Consiliere (sexuală): da</string>
     <string name="poi_counselling_type_rehabilitation_no">Consiliere (reabilitare): nu</string>
     <string name="poi_counselling_type_rehabilitation_yes">Consiliere (reabilitare): da</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Consiliere (nutriție): nu</string>
+    <string name="poi_counselling_type_nutrition_no">Consiliere (nutriție): nu</string>
     <string name="poi_counselling_type_nutrition_yes">Consiliere (nutriție): da</string>
     <string name="poi_counselling_type_marriage_no">Consiliere (căsătorie): nu</string>
     <string name="poi_counselling_type_marriage_yes">Consiliere (căsătorie): da</string>

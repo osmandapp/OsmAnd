@@ -2578,7 +2578,7 @@
     <string name="poi_office_psychologist">Psykologkontor</string>
     <string name="poi_office_nursing_service">Sygeplejeservice</string>
     <string name="poi_office_midwife">Jordemoderkontor</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Rådgivning (ernæring): nej</string>
+    <string name="poi_counselling_type_nutrition_no">Rådgivning (ernæring): nej</string>
     <string name="poi_fire_hydrant_diameter">Brandhanediameter</string>
     <string name="poi_fire_hydrant_pressure">Brandhanetryk</string>
     <string name="poi_fire_hydrant_count">Brandhaneantal</string>

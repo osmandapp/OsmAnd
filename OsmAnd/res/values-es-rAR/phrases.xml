@@ -2577,7 +2577,7 @@
     <string name="poi_office_psychologist">Psicólogo/a;Psicóloga;Psicología</string>
     <string name="poi_office_nursing_service">Servicio de enfermería</string>
     <string name="poi_office_midwife">Oficina de partera</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Asesoría (nutrición): no</string>
+    <string name="poi_counselling_type_nutrition_no">Asesoría (nutrición): no</string>
     <string name="poi_fire_hydrant_diameter">Diámetro del hidrante</string>
     <string name="poi_fire_hydrant_pressure">Presión del hidrante</string>
     <string name="poi_fire_hydrant_count">Cantidad de hidrantes</string>

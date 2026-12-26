@@ -2698,7 +2698,7 @@
     <string name="poi_office_psychologist">Psühholoogi kabinet</string>
     <string name="poi_office_nursing_service">Õendusteenus</string>
     <string name="poi_office_midwife">Ämmaemanda kabinet</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Nõustamine (toitumine): ei</string>
+    <string name="poi_counselling_type_nutrition_no">Nõustamine (toitumine): ei</string>
     <string name="poi_fire_hydrant_diameter">Hüdrandi läbimõõt</string>
     <string name="poi_fire_hydrant_pressure">Hüdrandi surve</string>
     <string name="poi_fire_hydrant_count">Hüdrantide arv</string>

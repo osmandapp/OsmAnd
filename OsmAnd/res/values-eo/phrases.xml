@@ -2618,7 +2618,7 @@
     <string name="poi_counselling_type_marriage_yes">Konsilado por geedzoj: jes</string>
     <string name="poi_counselling_type_marriage_no">Konsilado por geedzoj: ne</string>
     <string name="poi_counselling_type_nutrition_yes">Konsilado pri nutrado: jes</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Konsilado pri nutrado: ne</string>
+    <string name="poi_counselling_type_nutrition_no">Konsilado pri nutrado: ne</string>
     <string name="poi_counselling_type_rehabilitation_yes">Konsilado pri rekapabligo: jes</string>
     <string name="poi_counselling_type_rehabilitation_no">Konsilado pri rekapabligo: ne</string>
     <string name="poi_counselling_type_sexual_yes">Konsilado pri seksumo: jes</string>
