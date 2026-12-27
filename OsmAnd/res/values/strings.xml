@@ -13,6 +13,7 @@
 -->
 	<string name="map_widget_course">Course</string>
 	<string name="course_widget_desc">Shows the direction you are moving in, measured clockwise from north (course over ground). Works without navigation. Shows a dash while you stand still.</string>
+	<string name="course_format_cardinal">Cardinal directions (N, NNE, NE)</string>
 	<string name="route_head_direction">Head %1$s</string>
 	<string name="bearing_widget_target">Target</string>
 	<string name="traffic_warning_tram">Tram crossing</string>

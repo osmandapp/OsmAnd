@@ -4,70 +4,63 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.annotation.StringRes
 import net.osmand.plus.R
-import net.osmand.plus.settings.backend.preferences.OsmandPreference
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.widgets.alert.AlertDialogData
 import net.osmand.plus.widgets.alert.SingleSelectionDialogFragment
 
-abstract class WidgetOptionSettingFragment<T : Enum<T>> : BaseSimpleWidgetInfoFragment() {
+abstract class WidgetOptionSettingFragment : BaseSimpleWidgetInfoFragment() {
 
-	private var pref: OsmandPreference<T>? = null
-	private var selectedIndex = 0
+	private var options: List<WidgetOption<*>> = emptyList()
 
-	@get:StringRes
-	protected abstract val optionTitleId: Int
-	protected abstract val options: List<T>
-
-	protected abstract fun findPref(): OsmandPreference<T>?
-
-	@StringRes
-	protected abstract fun getOptionTitleId(option: T): Int
+	protected abstract fun createOptions(): List<WidgetOption<*>>
 
 	override fun initParams(bundle: Bundle) {
 		super.initParams(bundle)
-		pref = if (widgetInfo != null) findPref() else null
-		val current = pref?.getModeValue(appMode)?.ordinal ?: 0
-		selectedIndex = bundle.getInt(SELECTED_OPTION_KEY, current)
+		options = if (widgetInfo != null) createOptions() else emptyList()
+		options.forEach { it.load(appMode) }
+		bundle.getIntArray(SELECTED_OPTIONS_KEY)?.forEachIndexed { i, index -> options.getOrNull(i)?.selectedIndex = index }
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
 		super.onSaveInstanceState(outState)
-		outState.putInt(SELECTED_OPTION_KEY, selectedIndex)
+		outState.putIntArray(SELECTED_OPTIONS_KEY, options.map { it.selectedIndex }.toIntArray())
 	}
 
 	override fun applySettings() {
 		super.applySettings()
-		pref?.setModeValue(appMode, options[selectedIndex])
+		options.forEach { it.save(appMode) }
 	}
 
 	override fun setupMainContent(container: ViewGroup) {
-		inflate(R.layout.fragment_widget_settings_option, container)
+		options.forEachIndexed { i, option -> addOptionRow(container, option, SELECT_OPTION_REQUEST_KEY + i) }
+	}
 
-		val optionContainer = container.findViewById<View>(R.id.option_container)
-		optionContainer.setOnClickListener { showSelectionDialog() }
+	private fun addOptionRow(container: ViewGroup, option: WidgetOption<*>, requestKey: String) {
+		val row = inflate(R.layout.fragment_widget_settings_option, container, false)
+		container.addView(row)
+
+		val titles = option.getValueTitles(app)
+		val selectedOption = row.findViewById<TextView>(R.id.selected_option)
+		selectedOption.text = titles[option.selectedIndex]
+		row.findViewById<TextView>(R.id.option_title).setText(option.titleId)
+
+		val optionContainer = row.findViewById<View>(R.id.option_container)
 		optionContainer.background = pressedStateDrawable
-		container.findViewById<TextView>(R.id.option_title).setText(optionTitleId)
-
-		val selectedOption = container.findViewById<TextView>(R.id.selected_option)
-		selectedOption.setText(getOptionTitleId(options[selectedIndex]))
-		SingleSelectionDialogFragment.setResultListener(this, SELECT_OPTION_REQUEST_KEY) { index ->
-			selectedIndex = index
-			selectedOption.setText(getOptionTitleId(options[index]))
+		optionContainer.setOnClickListener {
+			val dialogData = AlertDialogData(requireContext(), nightMode)
+				.setTitle(option.titleId)
+				.setControlsColor(ColorUtilities.getActiveColor(app, nightMode))
+			SingleSelectionDialogFragment.showInstance(this, requestKey, dialogData, titles, option.selectedIndex)
+		}
+		SingleSelectionDialogFragment.setResultListener(this, requestKey) { index ->
+			option.selectedIndex = index
+			selectedOption.text = titles[index]
 		}
 	}
 
-	private fun showSelectionDialog() {
-		val items = options.map { getString(getOptionTitleId(it)) as CharSequence }.toTypedArray()
-		val dialogData = AlertDialogData(requireContext(), nightMode)
-			.setTitle(optionTitleId)
-			.setControlsColor(ColorUtilities.getActiveColor(app, nightMode))
-		SingleSelectionDialogFragment.showInstance(this, SELECT_OPTION_REQUEST_KEY, dialogData, items, selectedIndex)
-	}
-
 	companion object {
-		private const val SELECTED_OPTION_KEY = "selected_option"
+		private const val SELECTED_OPTIONS_KEY = "selected_options"
 		private const val SELECT_OPTION_REQUEST_KEY = "select_option_request_key"
 	}
 }

@@ -17,6 +17,11 @@ class CourseWidgetState(
 	val reference: CourseReference
 		get() = referencePref.get()
 
+	val formatPref: OsmandPreference<CourseFormat> = registerFormatPref(customId)
+
+	val format: CourseFormat
+		get() = formatPref.get()
+
 	override fun getTitle(): String = app.getString(WidgetType.COURSE.titleId)
 
 	override fun getSettingsIconId(nightMode: Boolean): Int = WidgetType.COURSE.getIconId(nightMode)
@@ -31,12 +36,24 @@ class CourseWidgetState(
 
 	override fun copyPrefsFromMode(sourceAppMode: ApplicationMode, appMode: ApplicationMode, customId: String?) {
 		registerReferencePref(customId).setModeValue(appMode, referencePref.getModeValue(sourceAppMode))
+		registerFormatPref(customId).setModeValue(appMode, formatPref.getModeValue(sourceAppMode))
 	}
 
 	private fun registerReferencePref(customId: String?): OsmandPreference<CourseReference> {
 		val prefId = "course_reference" + customId.orEmpty()
 		return settings.registerEnumStringPreference(prefId, CourseReference.TRUE_NORTH,
 			CourseReference.entries.toTypedArray(), CourseReference::class.java).makeProfile()
+	}
+
+	private fun registerFormatPref(customId: String?): OsmandPreference<CourseFormat> {
+		val prefId = "course_format" + customId.orEmpty()
+		return settings.registerEnumStringPreference(prefId, CourseFormat.DEGREES,
+			CourseFormat.entries.toTypedArray(), CourseFormat::class.java).makeProfile()
+	}
+
+	enum class CourseFormat(@param:StringRes @field:StringRes val titleId: Int) {
+		DEGREES(R.string.shared_string_degrees),
+		CARDINAL_DIRECTIONS(R.string.course_format_cardinal)
 	}
 
 	enum class CourseReference(@param:StringRes @field:StringRes val titleId: Int) {

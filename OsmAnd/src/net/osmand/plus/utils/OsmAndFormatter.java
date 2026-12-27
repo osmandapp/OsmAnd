@@ -96,6 +96,8 @@ public class OsmAndFormatter {
 	private static final String[] localDaysStr = getLettersStringArray(DateFormatSymbols.getInstance().getShortWeekdays(), 3);
 
 	public static final float MILS_IN_DEGREE = 17.777778f;
+	private static final String[] COMPASS_POINTS = {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+			"S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
 	private static final String[] CARDINAL_DIRECTIONS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
 	public static final int FORMAT_DEGREES_SHORT = 9;
@@ -427,6 +429,21 @@ public class OsmAndFormatter {
 	public static String getFormattedCompassAzimuth(double bearing, @NonNull OsmandApplication app) {
 		int azimuth = (int) Math.round(MapUtils.normalizeDegrees360((float) bearing)) % 360;
 		return getFormattedAzimuth(azimuth, app);
+	}
+
+	@NonNull
+	public static String getLocalizedCompassPoint(@NonNull Context context, double degrees) {
+		int index = (int) Math.round(MapUtils.normalizeDegrees360((float) degrees) / 22.5) % COMPASS_POINTS.length;
+		StringBuilder point = new StringBuilder();
+		for (char side : COMPASS_POINTS[index].toCharArray()) {
+			point.append(context.getString(switch (side) {
+				case 'N' -> R.string.north_abbreviation;
+				case 'E' -> R.string.east_abbreviation;
+				case 'S' -> R.string.south_abbreviation;
+				default -> R.string.west_abbreviation;
+			}));
+		}
+		return point.toString();
 	}
 
 	@StringRes

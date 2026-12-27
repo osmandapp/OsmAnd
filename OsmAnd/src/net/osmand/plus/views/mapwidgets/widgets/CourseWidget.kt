@@ -9,6 +9,7 @@ import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings
 import net.osmand.plus.views.mapwidgets.WidgetType
 import net.osmand.plus.views.mapwidgets.WidgetsPanel
 import net.osmand.plus.views.mapwidgets.widgetstates.CourseWidgetState
+import net.osmand.plus.views.mapwidgets.widgetstates.CourseWidgetState.CourseFormat
 import net.osmand.plus.views.mapwidgets.widgetstates.CourseWidgetState.CourseReference
 
 class CourseWidget(
@@ -41,10 +42,11 @@ class CourseWidget(
 		if (location == null || !location.hasBearing() || !app.locationProvider.isMoving) {
 			return NO_VALUE
 		}
-		return when (courseState.reference) {
-			CourseReference.TRUE_NORTH -> OsmAndFormatter.getFormattedCompassAzimuth(location.bearing.toDouble(), app)
-			CourseReference.MAGNETIC_NORTH ->
-				OsmAndFormatter.getFormattedCompassAzimuth((location.bearing - getDeclination(location)).toDouble(), app) + " M"
+		val magnetic = courseState.reference == CourseReference.MAGNETIC_NORTH
+		val course = (if (magnetic) location.bearing - getDeclination(location) else location.bearing).toDouble()
+		return when (courseState.format) {
+			CourseFormat.DEGREES -> OsmAndFormatter.getFormattedCompassAzimuth(course, app) + if (magnetic) " M" else ""
+			CourseFormat.CARDINAL_DIRECTIONS -> OsmAndFormatter.getLocalizedCompassPoint(app, course)
 		}
 	}
 
