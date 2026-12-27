@@ -216,7 +216,7 @@ public class RouteProvider {
 					if(info.routeEndPointOffset != 0) {
 						ch.routeEndPointOffset = info.routeEndPointOffset - startIndex;
 					}
-					ch.setDescriptionRoute(info.getDescriptionRoutePart(params.ctx));
+					ch.copyDescription(info);
 					ch.setRouteDataObject(info.getRouteDataObject());
 					// Issue #2894
 					if (info.getRef() != null && !"null".equals(info.getRef())) {

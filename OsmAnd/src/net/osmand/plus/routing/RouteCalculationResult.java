@@ -46,6 +46,7 @@ public class RouteCalculationResult {
 
 	private static final double ROUTE_POINT_MATCH_DISTANCE = 1;
 	private static final long STRAIGHT_LINE_ROAD_ID = -1;
+	private static final int HEAD_BEARING_DISTANCE = 30;
 
 	public static final String FIRST_LAST_LOCATION_PROVIDER = "FirstLastLocationProvider";
 
@@ -145,6 +146,7 @@ public class RouteCalculationResult {
 		this.routeService = params.mode.getRouteService();
 		this.straightRoute = isStraightRoute(params);
 		this.routePointIndexes = collectRoutePointIndexes(params);
+		assignHeadBearings();
 		if (params.ctx != null) {
 			this.routeRecalcDistance = params.ctx.getSettings().ROUTE_RECALCULATION_DISTANCE.getModeValue(params.mode);
 			this.routeVisibleAngle = routeService == RouteService.STRAIGHT ?
@@ -204,6 +206,7 @@ public class RouteCalculationResult {
 		updateDirectionsTime(this.directions, this.listDistance);
 		this.straightRoute = isStraightRoute(params);
 		this.routePointIndexes = collectRoutePointIndexes(params);
+		assignHeadBearings();
 		this.alarmInfo = Collections.unmodifiableList(alarms);
 		this.routeRecalcDistance = ctx.getSettings().ROUTE_RECALCULATION_DISTANCE.getModeValue(mode);
 		this.routeVisibleAngle = routeService == RouteService.STRAIGHT ?
@@ -1324,7 +1327,7 @@ public class RouteCalculationResult {
 						p.setDestinationName(i.getDestinationName());
 						p.setRef(i.getRef());
 						p.setStreetName(i.getStreetName());
-						p.setDescriptionRoute(i.getDescriptionRoutePart(app));
+						p.copyDescription(i);
 						cacheAgreggatedDirections.add(p);
 					}
 					float time = i.getExpectedTime() + p.getExpectedTime();
@@ -1617,6 +1620,26 @@ public class RouteCalculationResult {
 			}
 		}
 		return false;
+	}
+
+	private void assignHeadBearings() {
+		for (RouteDirectionInfo direction : directions) {
+			int start = direction.routePointOffset;
+			if (direction.getTurnType().getValue() != TurnType.C || start >= locations.size() - 1) {
+				continue;
+			}
+			boolean straightLine = isStraightLine(start + 1);
+			int end = straightLine ? getStraightLineEnd(start + 1) : getLocationIndexAfter(start, HEAD_BEARING_DISTANCE);
+			direction.setHeadBearing(locations.get(start).bearingTo(locations.get(end)), straightLine);
+		}
+	}
+
+	private int getLocationIndexAfter(int start, int meters) {
+		int index = start + 1;
+		while (index < locations.size() - 1 && listDistance[start] - listDistance[index] < meters) {
+			index++;
+		}
+		return index;
 	}
 
 	public int getCurrentStraightAngleRoute() {
