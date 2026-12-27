@@ -267,6 +267,12 @@ class WptPt : GpxExtensions, Linkable {
 		return getExtension(GpxUtilities.PROFILE_TYPE_EXTENSION)
 	}
 
+	/** Creation time: <time> is overwritten on every edit, so the first one is kept in osmand:created_on. */
+	fun getCreationTime(): Long {
+		val createdOn = getExtensionsToRead()[GpxUtilities.CREATED_ON_EXTENSION]
+		return if (createdOn.isNullOrEmpty()) time else GpxUtilities.parseTime(createdOn)
+	}
+
 	fun getAddress(): String? {
 		return getExtension(GpxUtilities.ADDRESS_EXTENSION)
 	}
@@ -388,6 +394,9 @@ class WptPt : GpxExtensions, Linkable {
 	fun updatePoint(pt: WptPt) {
 		lat = GpxFormatter.formatLatLon(pt.lat).toDouble()
 		lon = GpxFormatter.formatLatLon(pt.lon).toDouble()
+		if (time != 0L && getExtensionsToRead()[GpxUtilities.CREATED_ON_EXTENSION] == null) {
+			getExtensionsToWrite()[GpxUtilities.CREATED_ON_EXTENSION] = GpxUtilities.formatTime(time)
+		}
 		time = currentTimeMillis()
 		desc = pt.desc
 		name = pt.name
