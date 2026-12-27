@@ -316,6 +316,14 @@ public class OsmandRegions {
 		return reader;
 	}
 
+	// Data storage moved the file while the app runs: read the same regions from the new path
+	public void reopenFile(File file) throws IOException {
+		if (reader != null && !reader.getFile().exists() && file.exists()) {
+			// the old reader is not closed: a lookup may still read it, and a deleted file stays readable while open
+			reader = new BinaryMapIndexReader(new RandomAccessFile(file, "r"), file);
+		}
+	}
+
 	public static boolean contain(BinaryMapDataObject bo, int tx, int ty) {
 		int t = 0;
 		for (int i = 1; i < bo.getPointsLength(); i++) {

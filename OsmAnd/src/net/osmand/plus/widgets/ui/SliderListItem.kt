@@ -10,9 +10,9 @@ import net.osmand.plus.R
 
 /**
  * Binds a row of a segmented settings list with a title, the value on the right and a slider
- * below ([R.layout.item_ui_slider_list_item]). The row has no background of its own -
- * [SegmentedList] gives it the shape of its position, like any other row, so a slider can follow
- * the switch it depends on in the same group. Never put a slider into a card of its own.
+ * below ([R.layout.item_ui_slider_list_item]). The row is a native list item card like any other
+ * row: [SegmentedList] tells it its position in the group, so a slider can follow the switch it
+ * depends on in the same group. Never put a slider into a card of its own.
  *
  * - The value is committed immediately, there is no Save button: the listener is called while the
  *   handle moves.
@@ -37,10 +37,12 @@ class SliderListItem(val view: View) {
 
 	fun setTitle(title: CharSequence?) {
 		titleView.text = title
+		/* the name TalkBack reads for the handle: without it two sliders of a screen sound alike */
+		slider.contentDescription = title
 	}
 
 	fun setTitle(@StringRes titleId: Int) {
-		titleView.setText(titleId)
+		setTitle(view.context.getText(titleId))
 	}
 
 	/**
@@ -116,9 +118,13 @@ class SliderListItem(val view: View) {
 		onValuesChanged: (Float, Float) -> Unit
 	) {
 		slider.setMinSeparationValue(minSeparation)
+		/* in RTL Material lets a handle pass the other one by minSeparation (BaseSlider.getClampedValue
+		 * negates it), with the arrow keys even past the end of the scale: the bounds go out in order
+		 * and on the scale */
+		fun bounds(values: List<Float>) = values.map { it.coerceIn(from, to) }.sorted()
 		bind(from, to, stepSize, listOf(start, end),
-			{ values -> formatValues(values[0], values[1]) },
-			{ values -> onValuesChanged(values[0], values[1]) })
+			{ values -> bounds(values).let { formatValues(it[0], it[1]) } },
+			{ values -> bounds(values).let { onValuesChanged(it[0], it[1]) } })
 	}
 
 	private fun bind(

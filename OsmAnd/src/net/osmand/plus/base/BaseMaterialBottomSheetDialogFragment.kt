@@ -40,6 +40,13 @@ open class BaseMaterialBottomSheetDialogFragment :
         updateNightMode()
     }
 
+    override fun onGetLayoutInflater(savedInstanceState: Bundle?): LayoutInflater {
+        /* the map activity handles uiMode changes itself, so the dialog is created again without
+         * onCreate() - the night mode has to follow, or the dialog keeps the theme it was opened with */
+        updateNightMode()
+        return super.onGetLayoutInflater(savedInstanceState)
+    }
+
     protected fun updateNightMode() {
         nightMode = resolveNightMode()
         themedLayoutInflater = UiUtilities.getInflater(requireActivity(), nightMode)

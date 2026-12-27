@@ -11,6 +11,7 @@ import net.osmand.plus.onlinerouting.EngineParameter;
 import net.osmand.plus.onlinerouting.OnlineRoutingUtils;
 import net.osmand.plus.onlinerouting.engine.OnlineRoutingEngine;
 import net.osmand.plus.onlinerouting.OnlineRoutingHelper;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsItemReader;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
@@ -90,7 +91,10 @@ public class OnlineRoutingSettingsItem extends CollectionSettingsItem<OnlineRout
 					if (cachedEngine == null) {
 						cachedEngine = helper.getEngineByName(duplicate.getName(app));
 					}
-					if (cachedEngine != null) {
+					// Only a key change needs the old entry removed: saving under the same key
+					// replaces the engine in place and avoids a redundant shared-setting change.
+					if (cachedEngine != null
+							&& !Algorithms.objectEquals(cachedEngine.getStringKey(), duplicate.getStringKey())) {
 						helper.deleteEngine(cachedEngine);
 					}
 				}
@@ -159,13 +163,13 @@ public class OnlineRoutingSettingsItem extends CollectionSettingsItem<OnlineRout
 
 	@Nullable
 	@Override
-	public SettingsItemReader<? extends SettingsItem> getReader() {
+	public SettingsItemReader<? extends SettingsItem> getReader(@NonNull SettingsContext settingsContext) {
 		return getJsonReader(false);
 	}
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		return getJsonWriter();
 	}
 }

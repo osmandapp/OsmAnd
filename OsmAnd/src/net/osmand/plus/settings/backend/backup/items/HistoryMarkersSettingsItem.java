@@ -7,6 +7,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.data.PointDescription;
 import net.osmand.plus.OsmandApplication;
@@ -159,7 +160,7 @@ public class HistoryMarkersSettingsItem extends CollectionSettingsItem<MapMarker
 
 	@Nullable
 	@Override
-	public SettingsItemReader<HistoryMarkersSettingsItem> getReader() {
+	public SettingsItemReader<HistoryMarkersSettingsItem> getReader(@NonNull SettingsContext settingsContext) {
 		return new SettingsItemReader<HistoryMarkersSettingsItem>(this) {
 
 			@Override
@@ -180,7 +181,7 @@ public class HistoryMarkersSettingsItem extends CollectionSettingsItem<MapMarker
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		GpxFile gpxFile = markersHelper.getDataHelper().generateGpx(items, true);
 		return getGpxWriter(gpxFile);
 	}

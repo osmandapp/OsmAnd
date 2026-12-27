@@ -28,10 +28,11 @@ public class ImportFileItemsTask extends AsyncTask<Void, Void, Boolean> {
 	ImportFileItemsTask(@NonNull FileSettingsHelper helper,
 						@NonNull File file,
 						@Nullable ImportListener listener,
-						@NonNull List<SettingsItem> items) {
+						@NonNull List<SettingsItem> items,
+						@NonNull SettingsImporter importer) {
 		this.helper = helper;
 		this.app = helper.getApp();
-		importer = new SettingsImporter(app);
+		this.importer = importer;
 		this.file = file;
 		this.listener = listener;
 		this.items = items;

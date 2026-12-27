@@ -115,15 +115,15 @@ public class MultipolygonBuilder {
 		// make a list of multiLines (connecter pieces of way)
 		TLongObjectHashMap<List<Way>> multilineStartPoint = new TLongObjectHashMap<List<Way>>();
 		TLongObjectHashMap<List<Way>> multilineEndPoint = new TLongObjectHashMap<List<Way>>();
+		ArrayList<Ring> result = new ArrayList<Ring>();
 		for (Way toAdd : ways) {
 			if (toAdd.getNodeIds().size() < 2) {
 				continue;
 			}
 			// iterate over the multiLines, and add the way to the correct one
 			Way changedWay = toAdd;
-			Way newWay;
-			do {
-				newWay = merge(multilineStartPoint, getLastId(changedWay), changedWay, 
+			while (!isClosed(changedWay)) {
+				Way newWay = merge(multilineStartPoint, getLastId(changedWay), changedWay,
 						multilineEndPoint, getFirstId(changedWay));
 				if (newWay == null) {
 					newWay = merge(multilineEndPoint, getFirstId(changedWay), changedWay, multilineStartPoint,
@@ -137,29 +137,29 @@ public class MultipolygonBuilder {
 					newWay = merge(multilineEndPoint, getLastId(changedWay), changedWay, multilineStartPoint,
 							getFirstId(changedWay));
 				}
-				if (newWay != null) {
-					changedWay = newWay;
+				if (newWay == null) {
+					break;
 				}
-			} while (newWay != null);
-			
-			addToMap(multilineStartPoint, getFirstId(changedWay), changedWay);
-			addToMap(multilineEndPoint, getLastId(changedWay), changedWay);
-
-		}
-		
-		List<Way> multiLines = new ArrayList<Way>();
-		for (List<Way> lst : multilineStartPoint.valueCollection()) {
-			if(lst.size() > 0) {
-				multiLines.addAll(lst);
-				
+				changedWay = newWay;
+			}
+			if (isClosed(changedWay)) {
+				result.add(new Ring(changedWay));
+			} else {
+				addToMap(multilineStartPoint, getFirstId(changedWay), changedWay);
+				addToMap(multilineEndPoint, getLastId(changedWay), changedWay);
 			}
 		}
-		ArrayList<Ring> result = new ArrayList<Ring>();
-		for (Way multiLine : multiLines) {
-			Ring r = new Ring(multiLine);
-			result.add(r);
+
+		for (List<Way> lst : multilineStartPoint.valueCollection()) {
+			for (Way multiLine : lst) {
+				result.add(new Ring(multiLine));
+			}
 		}
 		return result;
+	}
+
+	private boolean isClosed(Way w) {
+		return w.getNodeIds().size() > 3 && getFirstId(w) == getLastId(w);
 	}
 
 	public void createInnerAndOuterWays(Entity e) {

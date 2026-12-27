@@ -7,6 +7,7 @@ import net.osmand.shared.gpx.primitives.Link;
 import net.osmand.shared.gpx.primitives.WptPt;
 import static net.osmand.osm.MapPoiTypes.ROUTE_ARTICLE;
 import static net.osmand.osm.MapPoiTypes.ROUTE_ARTICLE_POINT;
+import static net.osmand.plus.wikivoyage.WikivoyageUtils.getTitleWithoutPrefix;
 import static net.osmand.util.Algorithms.capitalizeFirstLetter;
 
 import android.os.Parcel;
@@ -198,16 +199,15 @@ public class TravelArticle {
 		}
 
 		String[] parts = aggregatedPartOf.split(",");
-		if (parts.length > 0) {
-			StringBuilder res = new StringBuilder();
-			res.append(parts[parts.length - 1]);
-			if (parts.length > 1) {
-				res.append(" \u2022 ").append(parts[0]);
-			}
-			return res.toString();
+		int outer = parts.length - 2;
+		if (outer < 0) {
+			return null;
 		}
-
-		return null;
+		StringBuilder res = new StringBuilder(getTitleWithoutPrefix(parts[outer]));
+		if (outer > 0) {
+			res.append(" \u2022 ").append(getTitleWithoutPrefix(parts[0]));
+		}
+		return res.toString();
 	}
 
 	@NonNull

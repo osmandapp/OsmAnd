@@ -210,7 +210,8 @@ public class GroupMenuProvider implements MenuProvider {
 		Set<BaseLocalItem> selectedItems = helper.getSelectedItems();
 
 		AlertDialog.Builder builder = new AlertDialog.Builder(UiUtilities.getThemedContext(activity, nightMode));
-		builder.setMessage(app.getString(R.string.local_index_action_do, action.toLowerCase(), String.valueOf(helper.getSelectedItemsSize())));
+		String message = app.getString(R.string.local_index_action_do, action.toLowerCase(), String.valueOf(helper.getSelectedItemsSize()));
+		builder.setMessage(type == DELETE_OPERATION ? LocalItemUtils.appendDeleteWarnings(app, message, selectedItems) : message);
 		builder.setPositiveButton(action, (dialog, which) -> {
 			fragment.performOperation(type, selectedItems.toArray(new BaseLocalItem[0]));
 			fragment.setSelectionMode(false);

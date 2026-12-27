@@ -6,20 +6,18 @@ import static net.osmand.shared.gpx.GpxUtilities.DEFAULT_ICON_NAME;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import net.osmand.data.BackgroundType;
+import net.osmand.data.FavouritePoint;
 import net.osmand.osm.PoiType;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.configmap.tracks.appearance.favorite.FavoriteAppearanceController;
@@ -99,56 +97,35 @@ public class EditorIconOriginalCategoryTest {
 	}
 
 	@Test
-	public void folderEditorDoesNotShareThePointEditorPicker() {
-		Fragment fragment = new Fragment();
-		EditorIconController pointEditor = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, poiIcon, poiIcon));
-		EditorIconController folderEditor = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, DEFAULT_ICON_NAME));
-		try {
-			assertNotSame(pointEditor, folderEditor);
-			assertNull("Original in the folder editor", findCategory(folderEditor, ORIGINAL_KEY));
-		} finally {
-			app.getDialogManager().unregister(pointEditor.getProcessId());
-			app.getDialogManager().unregister(folderEditor.getProcessId());
-		}
-	}
-
-	@Test
-	public void pointEditorPickerIsKeptForTheSameEditor() {
-		Fragment fragment = new Fragment();
-		EditorIconController controller = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, poiIcon, poiIcon));
-		try {
-			assertSame(controller, onMainThread(() -> EditorIconController.getInstance(app, fragment, DEFAULT_ICON_NAME, poiIcon)));
-		} finally {
-			app.getDialogManager().unregister(controller.getProcessId());
-		}
-	}
-
-	@Test
-	public void pointEditorPickerOfAnotherPoiIsNotReused() {
-		Fragment fragment = new Fragment();
-		EditorIconController first = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, poiIcon, poiIcon));
-		EditorIconController second = onMainThread(() ->
-				EditorIconController.getInstance(app, fragment, ICON_ONLY_IN_ORIGINAL, ICON_ONLY_IN_ORIGINAL));
-		try {
-			IconsCategory original = findCategory(second, ORIGINAL_KEY);
-			assertNotNull("No Original for the second POI", original);
-			assertEquals(List.of(ICON_ONLY_IN_ORIGINAL), original.getIconKeys());
-		} finally {
-			app.getDialogManager().unregister(first.getProcessId());
-			app.getDialogManager().unregister(second.getProcessId());
-		}
-	}
-
-	@Test
 	public void folderWithoutIconOpensOriginalInDefaultAppearance() {
 		FavoriteGroup group = new FavoriteGroup("EditorIconOriginalCategoryTest", new ArrayList<>(), 0, true, false);
 		FavoriteAppearanceController controller = onMainThread(() ->
 				new FavoriteAppearanceController(app, group, createFavoriteListener(null)));
 		assertEquals(ORIGINAL_KEY, controller.getIconController().getSelectedCategory().getKey());
+	}
+
+	@Test
+	public void defaultAppearanceDistinguishesMixedIconsFromSelectingOriginal() {
+		for (boolean mixedIcons : new boolean[] {false, true}) {
+			FavouritePoint first = new FavouritePoint(0, 0, "First", "QA Mixed");
+			first.setIconIdFromName("special_heart");
+			FavouritePoint second = new FavouritePoint(0, 0, "Second", "QA Mixed");
+			second.setIconIdFromName(mixedIcons ? DEFAULT_ICON_NAME : "special_heart");
+			FavoriteGroup group = new FavoriteGroup("QA Mixed", List.of(first, second), 0, true, false);
+			group.setIconName("special_heart");
+			FavoriteAppearanceController controller = onMainThread(() ->
+					new FavoriteAppearanceController(app, group, createFavoriteListener("special_heart")));
+
+			assertEquals(!mixedIcons, controller.hasIconSelection());
+			assertEquals(mixedIcons ? null : "special_heart", controller.getIcon());
+			runOnMainSync(() -> controller.setColor(0xff123456));
+			assertEquals("Changing color must not select an icon", !mixedIcons, controller.hasIconSelection());
+
+			EditorIconController picker = controller.getIconController();
+			runOnMainSync(() -> picker.setSelectedCategory(findCategory(picker, ORIGINAL_KEY)));
+			assertTrue("Explicit Original must be saved and checked on exit", controller.hasIconSelection());
+			assertNull(controller.getIcon());
+		}
 	}
 
 	@NonNull

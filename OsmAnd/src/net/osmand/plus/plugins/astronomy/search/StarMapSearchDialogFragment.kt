@@ -146,6 +146,8 @@ class StarMapSearchDialogFragment : BaseFullScreenDialogFragment() {
 	private var filterPopup: PopupWindow? = null
 	private var filterAndSortJob: Job? = null
 	private var filterAndSortRequestId = 0
+	private var catalogDescriptions: Map<String, String>? = null
+	private var catalogDescriptionsJob: Job? = null
 
 	private var currentMode: ScreenMode = ScreenMode.EXPLORE
 	private var currentFullSearchMode: FullSearchMode = FullSearchMode.INPUT
@@ -382,6 +384,7 @@ class StarMapSearchDialogFragment : BaseFullScreenDialogFragment() {
 			shouldShowInfoHeader = ::shouldShowInfoHeader,
 			useExploreRowLayout = ::isMyDataMode,
 			categoryPresetProvider = searchState::categoryPreset,
+			catalogDescriptionProvider = ::getOpenedCatalogDescription,
 			eventTextProvider = searchHelper::resolveEventText,
 			onEntrySelected = ::onSearchEntrySelected
 		)
@@ -1109,7 +1112,7 @@ class StarMapSearchDialogFragment : BaseFullScreenDialogFragment() {
 
 	private fun refreshPreparedEntries() {
 		val parent = parentFragment as? StarMapFragment
-		val preparedData = searchPreparedDataFactory.create(requireContext(), parent)
+		val preparedData = searchPreparedDataFactory.create(requireContext(), parent, catalogDescriptions.orEmpty())
 		preparedEntries.clear()
 		preparedEntries.addAll(preparedData.entries)
 		preparedCatalogEntries.clear()
@@ -1117,13 +1120,42 @@ class StarMapSearchDialogFragment : BaseFullScreenDialogFragment() {
 		widToDisplayName.clear()
 		widToDisplayName.putAll(preparedData.widToDisplayName)
 		searchHelper.updateComputationContext(preparedData.computationContext)
+		loadCatalogDescriptions()
+	}
+
+	private fun loadCatalogDescriptions() {
+		if (view == null || catalogDescriptions != null || catalogDescriptionsJob?.isActive == true) {
+			return
+		}
+		catalogDescriptionsJob = viewLifecycleOwner.lifecycleScope.launch {
+			val descriptions = searchPreparedDataFactory.loadCatalogDescriptions(app)
+			catalogDescriptions = descriptions
+			val updatedEntries = preparedCatalogEntries.map {
+				it.copy(description = searchPreparedDataFactory.getCatalogDescription(it.catalog, descriptions))
+			}
+			preparedCatalogEntries.clear()
+			preparedCatalogEntries.addAll(updatedEntries)
+			if (shouldShowCatalogEntries()) {
+				applyFiltersAndSort(scrollToTop = false)
+			}
+		}
 	}
 
 	private fun shouldShowInfoHeader(): Boolean {
 		return currentMode == ScreenMode.FULL_SEARCH &&
 			currentFullSearchMode == FullSearchMode.BROWSE &&
 			!shouldShowCatalogEntries() &&
-			searchState.categoryPreset() != null
+			(searchState.categoryPreset() != null || getOpenedCatalogDescription() != null)
+	}
+
+	/** The description of the opened catalog, shown in the info header above its objects. */
+	private fun getOpenedCatalogDescription(): String? {
+		if (searchState.quickPresetType != StarMapSearchQuickPresetType.CATALOG_WID) {
+			return null
+		}
+		val catalog = dataProvider.getCatalogs(requireContext()).firstOrNull { it.wid == searchState.quickPresetCatalogWid }
+			?: return null
+		return searchPreparedDataFactory.getCatalogDescription(catalog, catalogDescriptions.orEmpty())?.takeIf { it.isNotBlank() }
 	}
 
 	private fun getBrowseTitle(): String {

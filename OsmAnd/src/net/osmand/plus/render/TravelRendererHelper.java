@@ -248,13 +248,13 @@ public class TravelRendererHelper implements RendererEventListener {
 	}
 
 	public void updateRouteArticleFilter() {
-		if (app.getPoiTypes().isInit()) {
+		if (app.getPoiTypes().isInit() && !app.isApplicationInitializing()) {
 			routeArticleFilter = app.getPoiFilters().getFilterById(PoiUIFilter.STD_PREFIX + ROUTE_ARTICLE);
 		}
 	}
 
 	public void updateRouteArticlePointsFilter() {
-		if (app.getPoiTypes().isInit()) {
+		if (app.getPoiTypes().isInit() && !app.isApplicationInitializing()) {
 			PoiUIFilter routeArticlePointsFilter = app.getPoiFilters().getFilterById(PoiUIFilter.STD_PREFIX + ROUTE_ARTICLE_POINT);
 			if (routeArticlePointsFilter != null) {
 				Set<String> selectedCategories = new HashSet<>();

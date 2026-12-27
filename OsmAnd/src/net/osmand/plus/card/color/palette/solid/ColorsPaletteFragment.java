@@ -176,6 +176,10 @@ public class ColorsPaletteFragment extends BaseFullScreenDialogFragment implemen
 	@Override
 	public void onDestroy() {
 		super.onDestroy();
+		if (controller == null) {
+			// Restored after process death without its controller, already dismissed in onCreate()
+			return;
+		}
 		controller.detachView(this);
 		FragmentActivity activity = getActivity();
 		if (activity != null && !activity.isChangingConfigurations()) {

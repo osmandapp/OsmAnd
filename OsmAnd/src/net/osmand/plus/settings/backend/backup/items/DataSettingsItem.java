@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsItemReader;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
@@ -80,7 +81,7 @@ public class DataSettingsItem extends StreamSettingsItem {
 
 	@Nullable
 	@Override
-	public SettingsItemReader<? extends SettingsItem> getReader() {
+	public SettingsItemReader<? extends SettingsItem> getReader(@NonNull SettingsContext settingsContext) {
 		return new StreamSettingsItemReader(this) {
 			@Override
 			public File readFromStream(@NonNull InputStream inputStream, @Nullable File inputFile,
@@ -101,8 +102,8 @@ public class DataSettingsItem extends StreamSettingsItem {
 
 	@Nullable
 	@Override
-	public SettingsItemWriter<? extends SettingsItem> getWriter() {
+	public SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext) {
 		setInputStream(new ByteArrayInputStream(data));
-		return super.getWriter();
+		return super.getWriter(settingsContext);
 	}
 }

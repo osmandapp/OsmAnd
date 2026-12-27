@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• Ücretsiz sürüm: bir bölgenin (ülke veya eyalet) tüm haritaları\n\n • Android Auto ücretsiz; son hedefler, Google Asistan ve Gemini\n\n • Bir yerin çevresinde arama, daha iyi sıralama, eş anlamlılar, yazım hatası toleransı\n\n • 3B binalar gölge düşürür, güneş yönü ayarlanabilir\n\n • Panoramax: haritada sokak düzeyinde fotoğraflar\n\n • Medya kitaplığı: fotoğraflar, videolar ve sesli notlar tek yerde\n\n • Kesikli ve noktalı iz çizgileri; rota hesaplama için seyahat hızı ayarları</string>
     <string name="release_5_0">
     • Yeni Keşfet moduyla en beğenilen İÇN\'leri (POI) keşfedin\n\n
     • Tüm OSM rotaları artık aranabilir! Yürüyüş, bisiklet, MTB ve daha fazlası\n\n

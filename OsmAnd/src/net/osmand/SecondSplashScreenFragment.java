@@ -66,7 +66,7 @@ public class SecondSplashScreenFragment extends BaseFullScreenFragment {
 		logo.setId(LOGO_ID);
 		if (Version.isFreeVersion(app)) {
 			logo.setImageDrawable(AppCompatResources.getDrawable(activity, R.drawable.ic_logo_splash_osmand));
-		} else if (Version.isPaidVersion(app) || Version.isDeveloperVersion(app)) {
+		} else {
 			logo.setImageDrawable(AppCompatResources.getDrawable(activity, R.drawable.ic_logo_splash_osmand_plus));
 		}
 		RelativeLayout.LayoutParams logoLayoutParams = new RelativeLayout.LayoutParams(RelativeLayout.LayoutParams.WRAP_CONTENT, RelativeLayout.LayoutParams.WRAP_CONTENT);
@@ -92,7 +92,7 @@ public class SecondSplashScreenFragment extends BaseFullScreenFragment {
 			} else {
 				text.setImageDrawable(uiUtilities.getIcon(R.drawable.image_text_osmand, textColorId));
 			}
-		} else if (Version.isPaidVersion(app) || Version.isDeveloperVersion(app)) {
+		} else {
 			if (InAppPurchaseUtils.isOsmAndProAvailable(app)) {
 				text.setImageDrawable(uiUtilities.getIcon(R.drawable.image_text_osmand_plus_pro, textColorId));
 			} else if (InAppPurchaseUtils.isLiveUpdatesAvailable(app)) {

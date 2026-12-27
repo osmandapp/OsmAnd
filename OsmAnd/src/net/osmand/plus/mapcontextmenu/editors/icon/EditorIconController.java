@@ -16,8 +16,6 @@ import net.osmand.osm.PoiCategory;
 import net.osmand.osm.PoiType;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
-import net.osmand.plus.base.dialog.BaseDialogController;
-import net.osmand.plus.base.dialog.DialogManager;
 import net.osmand.plus.card.icon.CircleIconPaletteElements;
 import net.osmand.plus.card.icon.IconsPaletteElements;
 import net.osmand.plus.card.icon.OnIconsPaletteListener;
@@ -38,10 +36,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
 
-public class EditorIconController extends BaseDialogController {
-
-	public static final String PROCESS_ID = "editor_process_select_icon";
-	private static final String ORIGINAL_ICON_PROCESS_ID = "editor_process_select_icon_with_original";
+public class EditorIconController {
 
 	private static final Log LOG = PlatformUtil.getLog(EditorIconController.class);
 
@@ -62,7 +57,9 @@ public class EditorIconController extends BaseDialogController {
 			"industrial", "man_made"
 	);
 
+	protected final OsmandApplication app;
 	protected final List<IconsCategory> categories = new ArrayList<>();
+	private final Set<String> poiIconKeys = new HashSet<>();
 	protected IconsCategory selectedCategory;
 	protected List<String> lastUsedIcons;
 	private String selectedIconKey;
@@ -77,7 +74,7 @@ public class EditorIconController extends BaseDialogController {
 	private int controlsAccentColor;
 
 	public EditorIconController(@NonNull OsmandApplication app) {
-		super(app);
+		this.app = app;
 	}
 
 	public void init() {
@@ -134,7 +131,7 @@ public class EditorIconController extends BaseDialogController {
 			});
 		}
 		if (!Algorithms.isEmpty(iconKeys)) {
-			String translatedName = getString(R.string.shared_string_activity);
+			String translatedName = app.getString(R.string.shared_string_activity);
 			categories.add(new IconsCategory(ACTIVITIES_KEY, translatedName, iconKeys));
 		}
 	}
@@ -238,7 +235,7 @@ public class EditorIconController extends BaseDialogController {
 
 	private void mergeMissingAssetIcons(@NonNull List<IconsCategory> poiCategories,
 	                                    @NonNull Map<String, List<String>> assetGroups) {
-		Set<String> poiIconKeys = new HashSet<>();
+		poiIconKeys.clear();
 		Map<String, IconsCategory> poiCategoriesByKey = new HashMap<>();
 		for (IconsCategory category : poiCategories) {
 			poiIconKeys.addAll(category.getIconKeys());
@@ -288,6 +285,8 @@ public class EditorIconController extends BaseDialogController {
 
 	public void setTargetFragment(@NonNull Fragment targetFragment) {
 		this.targetFragment = targetFragment;
+		// the palette elements of the previous screen inflate with its activity
+		this.paletteElements = null;
 	}
 
 	public void setIconsPaletteListener(@Nullable OnIconsPaletteListener<String> iconsPaletteListener) {
@@ -316,6 +315,10 @@ public class EditorIconController extends BaseDialogController {
 	@NonNull
 	public List<IconsCategory> getCategories() {
 		return categories;
+	}
+
+	public boolean isPoiIcon(@NonNull String iconKey) {
+		return poiIconKeys.contains(iconKey);
 	}
 
 	@Nullable
@@ -434,60 +437,5 @@ public class EditorIconController extends BaseDialogController {
 			category = categories.get(1);
 		}
 		return category;
-	}
-
-	@NonNull
-	@Override
-	public String getProcessId() {
-		return getProcessId(originalIconKey);
-	}
-
-	/**
-	 * A controller with the original icon of a point is registered separately,
-	 * so that a folder editor opened from the point editor does not get the original icon.
-	 */
-	@NonNull
-	private static String getProcessId(@Nullable String originalIconKey) {
-		return originalIconKey != null ? ORIGINAL_ICON_PROCESS_ID : PROCESS_ID;
-	}
-
-	public static void onDestroy(@NonNull OsmandApplication app) {
-		onDestroy(app, null);
-	}
-
-	public static void onDestroy(@NonNull OsmandApplication app, @Nullable String originalIconKey) {
-		DialogManager manager = app.getDialogManager();
-		manager.unregister(getProcessId(originalIconKey));
-	}
-
-	@NonNull
-	public static EditorIconController getInstance(@NonNull OsmandApplication app,
-	                                               @NonNull Fragment targetFragment,
-	                                               @Nullable String preselectedIconKey) {
-		return getInstance(app, targetFragment, preselectedIconKey, null);
-	}
-
-	@NonNull
-	public static EditorIconController getInstance(@NonNull OsmandApplication app,
-	                                               @NonNull Fragment targetFragment,
-	                                               @Nullable String preselectedIconKey,
-	                                               @Nullable String originalIconKey) {
-		DialogManager dialogManager = app.getDialogManager();
-		String processId = getProcessId(originalIconKey);
-		EditorIconController controller = (EditorIconController) dialogManager.findController(processId);
-		if (controller != null && !Objects.equals(controller.getOriginalIconKey(), originalIconKey)) {
-			// left by the editor of another point that was not destroyed normally
-			dialogManager.unregister(processId);
-			controller = null;
-		}
-		if (controller == null) {
-			controller = new EditorIconController(app);
-			controller.setSelectedIconKey(preselectedIconKey);
-			controller.setOriginalIconKey(originalIconKey);
-			controller.init();
-			dialogManager.register(processId, controller);
-		}
-		controller.setTargetFragment(targetFragment);
-		return controller;
 	}
 }

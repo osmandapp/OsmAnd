@@ -44,6 +44,8 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class LauncherShortcutsHelper {
 
@@ -58,6 +60,7 @@ public class LauncherShortcutsHelper {
 	private final OsmandApplication app;
 	private final FavouritesHelper favoritesHelper;
 	private final FavoritesListener favoritesListener;
+	private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
 	public LauncherShortcutsHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -72,8 +75,10 @@ public class LauncherShortcutsHelper {
 	}
 
 	public void updateLauncherShortcuts() {
-		removeNotNeededShortcuts();
-		setNeededShortcutsInOrder();
+		executor.execute(() -> {
+			removeNotNeededShortcuts();
+			setNeededShortcutsInOrder();
+		});
 	}
 
 	private void removeNotNeededShortcuts() {

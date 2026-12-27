@@ -476,7 +476,7 @@ public class MapMarkersHelper {
 		String path = gpx.getAbsolutePath();
 		String gpxDir = ctx.getAppPath(IndexConstants.GPX_INDEX_DIR).getAbsolutePath();
 		int index = path.indexOf(gpxDir);
-		if (index != -1) {
+		if (index != -1 && path.length() > gpxDir.length()) {
 			path = path.substring(gpxDir.length() + 1);
 		}
 		return path;
@@ -529,6 +529,17 @@ public class MapMarkersHelper {
 			}
 		}
 		return null;
+	}
+
+	@NonNull
+	public Map<WptPt, MapMarker> getWptPtMarkers() {
+		Map<WptPt, MapMarker> markers = new IdentityHashMap<>();
+		for (MapMarker marker : getAllMarkers()) {
+			if (marker.wptPt != null) {
+				markers.putIfAbsent(marker.wptPt, marker);
+			}
+		}
+		return markers;
 	}
 
 	@Nullable

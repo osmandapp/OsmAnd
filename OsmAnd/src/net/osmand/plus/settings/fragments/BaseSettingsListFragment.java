@@ -275,6 +275,9 @@ public abstract class BaseSettingsListFragment extends BaseFullScreenFragment im
 	@Override
 	public void onCategorySelected(@NonNull ExportCategory exportCategory, boolean selected) {
 		SettingsCategoryItems categoryItems = dataList.get(exportCategory);
+		if (categoryItems == null) {
+			return;
+		}
 		for (ExportType exportType : categoryItems.getNotEmptyTypes()) {
 			List<?> selectedItems = selected ? categoryItems.getItemsForType(exportType) : new ArrayList<>();
 			selectedItemsMap.put(exportType, selectedItems);

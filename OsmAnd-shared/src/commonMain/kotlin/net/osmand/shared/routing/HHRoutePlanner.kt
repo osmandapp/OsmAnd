@@ -32,10 +32,10 @@ import kotlin.math.min
  * the graph's vertices. When a resolved edge costs more than the graph promised (live map updates,
  * a parameter the graph was not built for) the edge is corrected and the search runs again.
  *
- * A copy of `HHRoutePlanner` in OsmAnd-java, which stays there for android and tools; this copy is
- * for iOS. Java's `T extends NetworkDBPoint` is [NetworkDBPoint] here, and the planner over the
- * tools' SQLite `HHRoutingDB` (`createDB`) is not copied: the apps route over obf files through
- * [create]. The point id helpers sit on [HHRouteDataStructure].
+ * Based on `HHRoutePlanner` from OsmAnd-java. Java's `T extends NetworkDBPoint` is
+ * [NetworkDBPoint] here, and the planner over the tools' SQLite `HHRoutingDB` (`createDB`) is
+ * not copied: the apps route over obf files through [create]. The point id helpers sit on
+ * [HHRouteDataStructure].
  */
 class HHRoutePlanner private constructor(ctx: RoutingContext) {
 
@@ -740,7 +740,7 @@ class HHRoutePlanner private constructor(ctx: RoutingContext) {
 						val y = if (reverse) hctx.startY else hctx.endY
 						val road = routePlannerFrontEnd.calcPreciseRouteSegmentPoint(o.getRoad(), x, y)
 						if (road != null) {
-							o.distanceFromStart += planner.calculatePreciseStartTime(rctx, road.preciseX, road.preciseY, o)
+							o.distanceFromStart += planner.calculatePreciseStartTime(rctx, road.preciseX, road.preciseY, o, reverse)
 						}
 					} else {
 						val obstacle = rctx.getRouter().defineRoutingObstacle(
@@ -749,7 +749,7 @@ class HHRoutePlanner private constructor(ctx: RoutingContext) {
 						if (obstacle < 0) {
 							continue
 						}
-						o.distanceFromStart += planner.calcRoutingSegmentTimeOnlyDist(rctx.getRouter(), o) / 2 + obstacle
+						o.distanceFromStart += planner.calcRoutingSegmentTimeOnlyDist(rctx.getRouter(), o, reverse) / 2 + obstacle
 					}
 					if (pnt.rt(reverse).rtCost != 0.0) {
 						throw IllegalStateException()

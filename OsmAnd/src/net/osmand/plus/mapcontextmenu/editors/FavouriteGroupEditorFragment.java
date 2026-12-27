@@ -13,6 +13,8 @@ import net.osmand.shared.gpx.GpxUtilities.PointsGroup;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.mapcontextmenu.editors.SelectPointsCategoryBottomSheet.CategorySelectionListener;
+import net.osmand.plus.mapcontextmenu.editors.icon.EditorIconController;
+import net.osmand.plus.mapcontextmenu.editors.icon.FolderEditorIconController;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
 import net.osmand.plus.utils.AndroidUtils;
@@ -63,6 +65,12 @@ public class FavouriteGroupEditorFragment extends GroupEditorFragment {
 		if (pointsGroup != null) {
 			favoriteGroup = favouritesHelper.getGroup(pointsGroup.getName());
 		}
+	}
+
+	@NonNull
+	@Override
+	protected EditorIconController createIconController() {
+		return new FolderEditorIconController(app);
 	}
 
 	@Override

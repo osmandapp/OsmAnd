@@ -186,6 +186,10 @@ public class DevelopmentSettingsFragment extends BaseSettingsFragment implements
 	}
 
 	private void setupTestVoiceCommandsPref() {
+		SwitchPreferenceEx localVoice = findPreference(settings.SPEAK_STREET_NAMES_BY_LOCAL_VOICE.getId());
+		localVoice.setDescription(getString(R.string.speak_street_names_by_local_voice_descr));
+		localVoice.setIconSpaceReserved(false);
+
 		Preference testVoiceCommands = findPreference("test_voice_commands");
 		testVoiceCommands.setIntent(new Intent(getActivity(), TestVoiceActivity.class));
 		testVoiceCommands.setIconSpaceReserved(false);

@@ -24,6 +24,7 @@ public class RouteInfoWidgetState extends ResizableWidgetState {
 
 	public RouteInfoWidgetState(@NonNull OsmandApplication app, @Nullable String customId) {
 		super(app, customId, WidgetType.ROUTE_INFO, WidgetSize.MEDIUM);
+		getWidgetSizePref().setModeDefaultValue(ApplicationMode.DEFAULT, WidgetSize.SMALL);
 		defaultViewPref = registerDefaultViewPreference(customId);
 		displayPriorityPref = registerDisplayPriorityPreference(customId);
 		showExpandButtonPref = registerShowExpandButtonPreference(customId);

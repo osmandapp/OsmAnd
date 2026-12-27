@@ -111,7 +111,7 @@ public class EditKeyAssignmentFragment extends BaseFullScreenFragment
 
 	@Override
 	public void processInputDevicesEvent(@NonNull ApplicationMode appMode, @NonNull EventType event) {
-		if (event.isAssignmentRelated()) {
+		if (event == EventType.CUSTOM_DEVICES_CHANGED) {
 			askUpdateScreen();
 		}
 	}

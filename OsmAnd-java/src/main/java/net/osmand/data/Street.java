@@ -101,6 +101,11 @@ public class Street extends MapObject {
 		return city;
 	}
 
+	@Override
+	public String getTransliterationRegion() {
+		return city != null ? city.getTransliterationRegion() : super.getTransliterationRegion();
+	}
+
 	public void sortBuildings() {
 		Collections.sort(buildings, new Comparator<Building>() {
 			@Override

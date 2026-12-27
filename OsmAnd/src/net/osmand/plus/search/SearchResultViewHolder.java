@@ -51,6 +51,7 @@ import net.osmand.search.SearchUICore;
 import net.osmand.search.core.SearchPhrase.NameStringMatcher;
 import net.osmand.search.core.ObjectType;
 import net.osmand.search.core.SearchResult;
+import net.osmand.search.core.SearchSettings;
 import net.osmand.shared.gpx.GpxHelper;
 import net.osmand.search.core.TopIndexFilter;
 import net.osmand.search.core.spatial.SpatialSearchResult;
@@ -174,7 +175,12 @@ public class SearchResultViewHolder extends RecyclerView.ViewHolder {
 		OsmandApplication app = (OsmandApplication) view.getContext().getApplicationContext();
 		imageView.setImageDrawable(item.getIcon());
 		setupIconContainer(view, imageView, app);
-		title.setText(item.getSpannableName());
+		CharSequence name = item.getSpannableName();
+		if (name != null && item.getSearchResult() != null && item.getSearchResult().object instanceof TopIndexFilter) {
+			boolean nightMode = app.getDaynightHelper().isNightMode(app.getSettings().getApplicationMode(), ThemeUsageContext.APP);
+			name = QuickSearchListItem.completeWithAltNames(app, name.toString(), item.getSearchResult(), nightMode);
+		}
+		title.setText(name);
 		bindSpatialCategoryPart(view, item, app, subtitle);
 
 		LinearLayout timeLayout = view.findViewById(R.id.time_layout);
@@ -197,7 +203,8 @@ public class SearchResultViewHolder extends RecyclerView.ViewHolder {
 		if (chip != null) {
 			MapObject refObject = spatialSearchResult.getReferenceObject();
 			if (refObject != null) {
-				chip.setScopeName(refObject.getName(), nightMode);
+				SearchSettings settings = item.getSearchResult().requiredSearchPhrase.getSettings();
+				chip.setScopeName(refObject.getName(settings.getLang(), settings.isTransliterate()), nightMode);
 			}
 		}
 		subtitle.setText(app.getString(R.string.shared_string_near).toLowerCase());

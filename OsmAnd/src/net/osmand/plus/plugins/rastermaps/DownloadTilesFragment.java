@@ -579,9 +579,6 @@ public class DownloadTilesFragment extends BaseFullScreenFragment implements IMa
 		mapView.removeMapLocationListener(this);
 		handler.stopUpdates();
 
-		if (downloadType != DownloadType.ALL) {
-			downloadTilesHelper.setListener(null);
-		}
 		if (portraitMode) {
 			mapView.removeTouchListener(touchListener);
 		}

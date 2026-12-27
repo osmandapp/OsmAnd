@@ -2,12 +2,18 @@ package net.osmand.router;
 
 import net.osmand.binary.BinaryMapRouteReaderAdapter;
 import net.osmand.binary.RouteDataObject;
+import net.osmand.util.OpeningHoursParser;
+import net.osmand.util.OpeningHoursParser.OpeningHours;
 
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
 
 public class RouteConditionalHelper {
 	public static final String RULE_INT_MAX = "RULE_INT_MAX";
+	private static final String OPENING_HOURS_TAG = "opening_hours";
+
+	private final Map<String, OpeningHours> parsedOpeningHours = new HashMap<>();
 
 	public void resolveAmbiguousConditionalTags(RouteDataObject rdo, Map<String, String> ambiguousConditionalTags) {
 		Map<String, Integer> existingIntValues = new HashMap<>();
@@ -102,6 +108,52 @@ public class RouteConditionalHelper {
 				}
 			}
 		}
+	}
+
+	/**
+	 * A ferry keeps its schedule in opening_hours=* (https://wiki.openstreetmap.org/wiki/Tag:route=ferry),
+	 * not in access:conditional. When the ferry is not running it is closed for every mode, so this check is
+	 * done apart from the access rules, where foot=yes / bicycle=yes would keep it open.
+	 * Unparsed values keep the ferry open.
+	 */
+	public boolean isClosedByOpeningHours(RouteDataObject rdo, long conditionalTime) {
+		if (rdo.nameIds == null) {
+			return false;
+		}
+		String openingHours = null;
+		for (int nameId : rdo.nameIds) {
+			BinaryMapRouteReaderAdapter.RouteTypeRule r = rdo.region.quickGetEncodingRule(nameId);
+			if (r != null && OPENING_HOURS_TAG.equals(r.getTag())) {
+				openingHours = rdo.names.get(nameId);
+				break;
+			}
+		}
+		if (openingHours == null || !isFerry(rdo)) {
+			return false;
+		}
+		OpeningHours hours;
+		if (parsedOpeningHours.containsKey(openingHours)) {
+			hours = parsedOpeningHours.get(openingHours);
+		} else {
+			hours = OpeningHoursParser.parseOpenedHours(openingHours);
+			parsedOpeningHours.put(openingHours, hours);
+		}
+		if (hours == null) {
+			return false;
+		}
+		Calendar calendar = Calendar.getInstance();
+		calendar.setTimeInMillis(conditionalTime);
+		return !hours.isOpenedForTime(calendar);
+	}
+
+	private boolean isFerry(RouteDataObject rdo) {
+		for (int type : rdo.types) {
+			BinaryMapRouteReaderAdapter.RouteTypeRule r = rdo.region.quickGetEncodingRule(type);
+			if (r != null && "route".equals(r.getTag()) && "ferry".equals(r.getValue())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public void updateTypesByTagValue(RouteDataObject rdo, String tag, String value) {

@@ -28,9 +28,9 @@ import kotlin.jvm.JvmStatic
  * A point of interest read out of the poi section of an obf file: what it is, where it is, and
  * every tag the indexer kept for it.
  *
- * A copy of `Amenity` in OsmAnd-java, which stays there for android and tools; this copy is for
- * iOS. `toJSON` and `parseJSON` are left out for the same reason as in [MapObject]. A track stored
- * in an obf file is an amenity too - [isRouteTrack] - which is how the travel code finds one.
+ * Based on `Amenity` from OsmAnd-java. `toJSON` and `parseJSON` are left out for the same
+ * reason as in [MapObject]. A track stored in an obf file is an amenity too - [isRouteTrack] -
+ * which is how the travel code finds one.
  */
 class Amenity : MapObject() {
 
@@ -83,6 +83,8 @@ class Amenity : MapObject() {
 	}
 
 	fun getRegionName(): String? = regionName
+
+	override fun getTransliterationRegion(): String? = regionName ?: super.getTransliterationRegion()
 
 	fun getMapIconName(): String? = mapIconName
 
@@ -230,6 +232,11 @@ class Amenity : MapObject() {
 
 	fun copyAdditionalInfo(amenity: Amenity, overwrite: Boolean) {
 		copyAdditionalInfo(amenity.getInternalAdditionalInfoMap(), overwrite)
+	}
+
+	/** Copy a stored tag under its normalized key without decoding a compressed value. */
+	fun copyAdditionalInfo(amenity: Amenity, sourceTag: String, targetTag: String) {
+		amenity.additionalInfo?.get(sourceTag)?.let { setAdditionalInfo(targetTag, it) }
 	}
 
 	fun copyAdditionalInfo(map: Map<String, String>, overwrite: Boolean) {
@@ -511,6 +518,10 @@ class Amenity : MapObject() {
 		if (!KAlgorithms.isEmpty(gpxFileName)) {
 			return KAlgorithms.sanitizeFileName(gpxFileName)
 		}
+		val ref = getRef()
+		if (!ref.isNullOrEmpty()) {
+			return KAlgorithms.sanitizeFileName(ref)
+		}
 		if (!KAlgorithms.isEmpty(getRouteId())) {
 			return getRouteId()
 		}
@@ -725,7 +736,7 @@ class Amenity : MapObject() {
 				}
 			}
 			// save all other values to separate lines
-			if (key.endsWith(OPENING_HOURS)) {
+			if (key.endsWith(OPENING_HOURS) && CHECK_DATE_OPENING_HOURS != key && XMAS_OPENING_HOURS != key) {
 				continue
 			}
 			if (!HIDING_EXTENSIONS_AMENITY_TAGS.contains(key) && addPrefixes) {
@@ -939,6 +950,9 @@ class Amenity : MapObject() {
 		const val SHORT_DESCRIPTION: String = "short_description"
 		const val ROUTE: String = "route"
 		const val OPENING_HOURS: String = "opening_hours"
+		const val CHECK_DATE_OPENING_HOURS: String = "check_date_opening_hours"
+		const val XMAS_OPENING_HOURS: String = "xmas_opening_hours"
+		const val XMAS_DAY_DATE: String = "xmas_day_date"
 		const val NOTE: String = "note"
 		const val POPULATION: String = "population"
 		const val WIDTH: String = "width"

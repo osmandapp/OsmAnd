@@ -90,6 +90,9 @@ public abstract class TilesCache<T> {
 		return tilesOnFS.get(tileId) != null;
 	}
 
+	/**
+	 * @return size of the saved tile, or -1 if it is not a valid tile and has to be downloaded again
+	 */
 	public synchronized int getTileBytesSizeOnFileSystem(@NonNull String tileId,
 	                                                     @NonNull ITileSource map,
 	                                                     int x, int y, int zoom) {
@@ -97,7 +100,7 @@ public abstract class TilesCache<T> {
 			try {
 				byte[] bytes = map.getBytes(x, y, zoom, dirWithTiles.getAbsolutePath());
 				if (bytes != null) {
-					return bytes.length;
+					return TileLoadDownloadRequest.isValidTile(map, bytes) ? bytes.length : -1;
 				}
 			} catch (IOException e) {
 				log.error("Failed to get tile bytes", e);

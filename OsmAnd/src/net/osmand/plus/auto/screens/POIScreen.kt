@@ -197,6 +197,9 @@ class POIScreen(
 
 	override fun onCreate(owner: LifecycleOwner) {
 		super.onCreate(owner)
-		app.osmandMap.mapLayers.poiMapLayer.customObjectsDelegate = OsmandMapLayer.CustomMapObjects()
+		val poiMapLayer = app.osmandMap.mapLayers.poiMapLayer
+		poiMapLayer.customObjectsDelegate = OsmandMapLayer.CustomMapObjects()
+		// drop the POI overlay results cached by the layer, the screen shows only its own results
+		poiMapLayer.setCustomMapObjects(emptyList())
 	}
 }

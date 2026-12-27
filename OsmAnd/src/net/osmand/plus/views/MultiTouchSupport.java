@@ -29,7 +29,7 @@ public class MultiTouchSupport {
 
 		void onZoomStarted(PointF centerPoint);
 
-		void onZoomingOrRotating(double relativeToStart, float angle);
+		void onZoomingOrRotating(double relativeToStart, float angle, long eventTime);
 
 		void onZoomOrRotationEnded(double relativeToStart, float angleRelative);
 
@@ -185,7 +185,7 @@ public class MultiTouchSupport {
 						angleRelative = MapUtils.unifyRotationTo360(angle - angleStarted);
 					}
 					zoomRelative = distance / zoomStartedDistance;
-					listener.onZoomingOrRotating(zoomRelative, angleRelative);
+					listener.onZoomingOrRotating(zoomRelative, angleRelative, event.getEventTime());
 				} else if (inTiltMode) {
 					float dy2 = secondFingerStart.y - y2;
 					float viewAngle = dy2 / 8f;

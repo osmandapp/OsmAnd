@@ -69,6 +69,8 @@ import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 
 import net.osmand.PlatformUtil;
 import net.osmand.osm.OsmRouteType;
@@ -310,6 +312,11 @@ public class AndroidUtils {
 			LOG.error(e);
 			getApp(context).showToastMessage(R.string.no_activity_for_intent);
 			return false;
+		} catch (SecurityException e) {
+			// e.g. a saved content:// link whose read grant the app no longer holds
+			LOG.error(e);
+			getApp(context).showToastMessage(R.string.shared_string_unexpected_error);
+			return false;
 		}
 	}
 
@@ -339,6 +346,10 @@ public class AndroidUtils {
 
 	public static boolean isActivityNotDestroyed(@Nullable Activity activity) {
 		return activity != null && !activity.isFinishing() && !activity.isDestroyed();
+	}
+
+	public static boolean isStateAtLeast(@Nullable LifecycleOwner owner, @NonNull Lifecycle.State state) {
+		return owner != null && owner.getLifecycle().getCurrentState().isAtLeast(state);
 	}
 
 	public static boolean isFragmentCanBeAdded(@NonNull FragmentManager manager, @Nullable String tag) {

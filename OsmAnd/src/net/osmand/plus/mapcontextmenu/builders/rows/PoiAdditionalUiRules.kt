@@ -6,6 +6,7 @@ import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.CuisineRowBehavior
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.DistanceRowBehaviour
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.EleRowBehaviour
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.CapacityRowBehaviour
+import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.CheckDateRowBehaviour
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.LiquidCapacityRowBehaviour
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.MaxWeightRowBehaviour
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.MetricRowBehaviour
@@ -13,6 +14,7 @@ import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.OpeningHoursRowBeh
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.PopulationRowBehaviour
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.UsMapsRecreationAreaRowBehaviour
 import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.WikipediaRowBehavior
+import net.osmand.plus.mapcontextmenu.builders.rows.behaviour.XmasOpeningHoursRowBehavior
 
 object PoiAdditionalUiRules {
 
@@ -33,6 +35,12 @@ object PoiAdditionalUiRules {
             customTextPrefixId = R.string.opening_hours,
             isNeedLinks = false,
             behavior = OpeningHoursRowBehavior
+        ),
+        PoiAdditionalUiRule(
+            key = Amenity.XMAS_OPENING_HOURS,
+            customTextPrefixId = R.string.poi_xmas_opening_hours,
+            isNeedLinks = false,
+            behavior = XmasOpeningHoursRowBehavior
         ),
         PoiAdditionalUiRule(
             key = Amenity.PHONE,
@@ -107,6 +115,11 @@ object PoiAdditionalUiRules {
             behavior = PopulationRowBehaviour
         ),
         PoiAdditionalUiRule(
+            key = Amenity.CHECK_DATE,
+            isNeedLinks = false,
+            behavior = CheckDateRowBehaviour
+        ),
+        PoiAdditionalUiRule(
             key = "internet_access_fee_yes",
             customIconId = R.drawable.ic_action_internet_access_fee
         ),
@@ -172,30 +185,19 @@ object PoiAdditionalUiRules {
 
     private val RULES_BY_KEY: Map<String, PoiAdditionalUiRule> = RULES.associateBy { it.key }
 
-    fun findRule(key: String): PoiAdditionalUiRule {
-        val baseKey = key.substringBefore(":")
-
-        // First, try exact match
+    @JvmOverloads
+    fun findRule(key: String, useGenericFallback: Boolean = false): PoiAdditionalUiRule {
         RULES_BY_KEY[key]?.let { return it }
 
-        for (rule in RULES) {
-            // Decide whether to use baseKey or full key based on the rule
-            val keyToSearch = if (rule.checkBaseKey) baseKey else key
-
-            // If the rule requires "contains" match
+        val baseKey = key.substringBefore(':')
+        val matchSubstrings = !useGenericFallback || baseKey == key
+        return RULES.firstOrNull { rule ->
+            val candidate = if (rule.checkBaseKey) baseKey else key
             if (rule.checkKeyOnContains) {
-                if (keyToSearch.contains(rule.key)) {
-                    return rule
-                }
+                matchSubstrings && candidate.contains(rule.key)
             } else {
-                // Else check for exact match
-                if (keyToSearch == rule.key) {
-                    return rule
-                }
+                candidate == rule.key
             }
-        }
-
-        // If no match found, return a default rule with the given key
-        return PoiAdditionalUiRule(key = key)
+        } ?: PoiAdditionalUiRule(key = key)
     }
 }

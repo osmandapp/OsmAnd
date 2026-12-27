@@ -2,6 +2,8 @@ package net.osmand.shared.binary
 
 import net.osmand.shared.api.KStringMatcherMode
 import net.osmand.shared.util.KCollatorStringMatcher
+import net.osmand.shared.util.KCollatorStringMatcher.PreparedName
+import net.osmand.shared.util.primaryCollator
 import net.osmand.shared.util.KSearchAlgorithms
 import net.osmand.shared.util.collections.KTLongArrayList
 import net.osmand.shared.util.collections.KTLongHashSet
@@ -13,11 +15,10 @@ import kotlin.jvm.JvmField
  * does: the keys of its string table that match a query, the blocks of atoms behind them, which it
  * keeps for the next query, and the common words of the index.
  *
- * A copy of `NameIndexReader` in OsmAnd-java, which stays there for android and tools; this copy
- * is for iOS. Left out is what serves only the obf inspection tools of OsmAnd-tools: the frequencies
- * of the suffixes of a prefix, the statistics of suffixes and boundaries, the merge methods of
- * [ValueFreq] and the prefix tree of the common words. The blocks are the messages of
- * `NameIndexData.kt`.
+ * Based on `NameIndexReader` from OsmAnd-java. Left out is what serves only the obf inspection
+ * tools of OsmAnd-tools: the frequencies of the suffixes of a prefix, the statistics of
+ * suffixes and boundaries, the merge methods of [ValueFreq] and the prefix tree of the common
+ * words. The blocks are the messages of `NameIndexData.kt`.
  */
 class NameIndexReader private constructor(
 	// read params
@@ -56,9 +57,14 @@ class NameIndexReader private constructor(
 
 	open class NameIndexReaderMatcher(query: String) {
 
+		private val matcherCollator = primaryCollator()
+
 		protected val queryAligned: String = KSearchAlgorithms.alignChars(query)
 		protected val queryIncomplete: String? =
 			if (query.endsWith(KCollatorStringMatcher.INCOMPLETE_DOT)) query.substring(0, query.length - 1) else null
+
+		private val preparedQuery = PreparedName(queryAligned)
+		private val preparedIncomplete = queryIncomplete?.let { PreparedName(it) }
 
 		open fun matchKey(key: String): Boolean {
 			val alignedKey = KSearchAlgorithms.alignChars(key)
@@ -66,25 +72,23 @@ class NameIndexReader private constructor(
 		}
 
 		protected open fun matchAlignedKey(alignedKey: String): Boolean {
-			// 1. simple match
-			var match = KCollatorStringMatcher.cmatches(queryAligned, alignedKey, KStringMatcherMode.CHECK_ONLY_STARTS_WITH)
-			// 2. match 2-xx (key) -> 2 (query) - another solution number, NC-42 (key) -> NC (query) or 'NC 42' 2 tokens
-			if (!match && alignedKey.indexOf('-') != -1) {
-				// check equals for any substring ('-' is space for collator) - mostly we interested in first part before '-' for equals
-				match = KCollatorStringMatcher.cmatches(alignedKey, queryAligned, KStringMatcherMode.CHECK_EQUALS_FROM_SPACE)
-				// case data - '2-x...' query '2xyz', we check that user writes without space
-				if (!match) {
-					val alignedSingleWord = alignedKey.replace("-", "")
-					match = KCollatorStringMatcher.cmatches(queryAligned, alignedSingleWord, KStringMatcherMode.CHECK_ONLY_STARTS_WITH)
+			val key = PreparedName(alignedKey)
+			val startsWith = KStringMatcherMode.CHECK_ONLY_STARTS_WITH
+			if (KCollatorStringMatcher.cmatchesPrepared(preparedQuery, key.text, startsWith, matcherCollator)) {
+				return true
+			}
+
+			val joinedKey = key.withoutHyphens
+			if (joinedKey != null) {
+				if (KCollatorStringMatcher.cmatchesPrepared(key, preparedQuery.text, KStringMatcherMode.CHECK_EQUALS_FROM_SPACE, matcherCollator) ||
+					KCollatorStringMatcher.cmatchesPrepared(preparedQuery, joinedKey, startsWith, matcherCollator)) {
+					return true
 				}
 			}
-			// 3. incomplete query match
-			val incomplete = queryIncomplete
-			if (!match && incomplete != null) {
-				match = KCollatorStringMatcher.cmatches(incomplete, alignedKey, KStringMatcherMode.CHECK_ONLY_STARTS_WITH) ||
-						KCollatorStringMatcher.cmatches(alignedKey, incomplete, KStringMatcherMode.CHECK_ONLY_STARTS_WITH)
-			}
-			return match
+
+			val incomplete = preparedIncomplete ?: return false
+			return KCollatorStringMatcher.cmatchesPrepared(incomplete, key.text, startsWith, matcherCollator) ||
+				KCollatorStringMatcher.cmatchesPrepared(key, incomplete.text, startsWith, matcherCollator)
 		}
 	}
 

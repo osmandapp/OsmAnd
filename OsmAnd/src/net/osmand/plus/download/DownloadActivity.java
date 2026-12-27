@@ -47,7 +47,6 @@ import net.osmand.plus.plugins.accessibility.AccessibilityAssistant;
 import net.osmand.plus.plugins.openseamaps.NauticalMapsPlugin;
 import net.osmand.plus.plugins.srtm.SRTMPlugin;
 import net.osmand.plus.resources.ReloadIndexesTask.ReloadIndexesListener;
-import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.InsetTarget;
@@ -111,6 +110,7 @@ public class DownloadActivity extends AbstractDownloadActivity implements Downlo
 		downloadThread = app.getDownloadThread();
 		app.applyTheme(this);
 		super.onCreate(savedInstanceState);
+		app.getImportHelper().setUiActivity(this);
 
 		DownloadResources indexes = downloadThread.getIndexes();
 		if (!indexes.isDownloadedFromInternet) {
@@ -359,14 +359,8 @@ public class DownloadActivity extends AbstractDownloadActivity implements Downlo
 		return viewPager.getCurrentItem();
 	}
 
-	public static boolean isDownloadingPermitted(@NonNull OsmandSettings settings) {
-		Integer mapsDownloaded = settings.NUMBER_OF_FREE_DOWNLOADS.get();
-		int downloadsLeft = DownloadValidationManager.MAXIMUM_AVAILABLE_FREE_DOWNLOADS - mapsDownloaded;
-		return Math.max(downloadsLeft, 0) > 0;
-	}
-
 	public static boolean shouldShowFreeVersionBanner(OsmandApplication application) {
-		return !Version.isPaidVersion(application) || application.getSettings().SHOULD_SHOW_FREE_VERSION_BANNER.get();
+		return !InAppPurchaseUtils.isPaidVersion(application) || application.getSettings().SHOULD_SHOW_FREE_VERSION_BANNER.get();
 	}
 
 	public void reloadLocalIndexes() {

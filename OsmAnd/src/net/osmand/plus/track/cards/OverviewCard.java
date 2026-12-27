@@ -21,6 +21,7 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
@@ -139,49 +140,49 @@ public class OverviewCard extends MapBaseCard {
 		return selectedGpxFile.getGpxFile();
 	}
 
-	@DrawableRes
-	private int getActiveShowHideIcon() {
-		if (FileUtils.isTempFile(app, getGPXFile().getPath())) {
-			return R.drawable.ic_action_gsave_dark;
+	private void initShowButton(@ColorRes int iconColorDef, @ColorRes int iconColorPres) {
+		GpxFile gpxFile = getGPXFile();
+		int iconId;
+		int titleId;
+		if (FileUtils.isTempFile(app, gpxFile.getPath())) {
+			iconId = R.drawable.ic_action_gsave_dark;
+			titleId = R.string.shared_string_save;
+		} else if (isGpxFileSelected(app, gpxFile)) {
+			iconId = R.drawable.ic_action_hide;
+			titleId = R.string.shared_string_hide;
 		} else {
-			return isGpxFileSelected(app, getGPXFile()) ? R.drawable.ic_action_hide : R.drawable.ic_action_view;
+			iconId = R.drawable.ic_action_view;
+			titleId = R.string.show_track_on_map;
 		}
-	}
-
-	private void initShowButton(int iconColorDef, int iconColorPres) {
-		initButton(showButton, SHOW_ON_MAP_BUTTON_INDEX, getActiveShowHideIcon(), iconColorDef, iconColorPres);
+		initButton(showButton, SHOW_ON_MAP_BUTTON_INDEX, iconId, titleId, iconColorDef, iconColorPres);
 	}
 
 	private void initAppearanceButton(@ColorRes int iconColorDef, @ColorRes int iconColorPres) {
-		initButton(appearanceButton, APPEARANCE_BUTTON_INDEX, R.drawable.ic_action_appearance, iconColorDef, iconColorPres);
+		initButton(appearanceButton, APPEARANCE_BUTTON_INDEX, R.drawable.ic_action_appearance,
+				R.string.shared_string_appearance, iconColorDef, iconColorPres);
 	}
 
 	private void initEditButton(@ColorRes int iconColorDef, @ColorRes int iconColorPres) {
-		initButton(editButton, EDIT_BUTTON_INDEX, R.drawable.ic_action_edit_track, iconColorDef, iconColorPres);
+		initButton(editButton, EDIT_BUTTON_INDEX, R.drawable.ic_action_edit_track,
+				R.string.edit_track, iconColorDef, iconColorPres);
 	}
 
 	private void initDirectionsButton(@ColorRes int iconColorDef, @ColorRes int iconColorPres) {
-		initButton(directionsButton, DIRECTIONS_BUTTON_INDEX, R.drawable.ic_action_gdirections_dark, iconColorDef, iconColorPres);
+		initButton(directionsButton, DIRECTIONS_BUTTON_INDEX, R.drawable.ic_action_gdirections_dark,
+				R.string.follow_track, iconColorDef, iconColorPres);
 	}
 
-	private void initButton(View item, int buttonIndex, @DrawableRes Integer iconResId,
+	private void initButton(@NonNull View item, int buttonIndex, @DrawableRes int iconResId, @StringRes int titleId,
 	                        @ColorRes int iconColorDef, @ColorRes int iconColorPres) {
 		item.setVisibility(View.VISIBLE);
+		item.setContentDescription(getString(titleId));
 		AppCompatImageView icon = item.findViewById(R.id.image);
 		AppCompatImageView filled = item.findViewById(R.id.filled);
 		filled.setImageResource(nightMode ? R.drawable.bg_plugin_logo_enabled_dark : R.drawable.bg_topbar_shield_exit_ref);
 		filled.setAlpha(0.1f);
 		setImageDrawable(icon, iconResId, iconColorDef);
 		setOnTouchItem(item, icon, filled, iconResId, iconColorDef, iconColorPres);
-		item.setOnClickListener(v -> {
-			CardListener listener = getListener();
-			if (listener != null) {
-				notifyButtonPressed(buttonIndex);
-				if (buttonIndex == SHOW_ON_MAP_BUTTON_INDEX) {
-					setImageDrawable(icon, getActiveShowHideIcon(), iconColorDef);
-				}
-			}
-		});
+		item.setOnClickListener(v -> notifyButtonPressed(buttonIndex));
 	}
 
 	private void setImageDrawable(ImageView iv, @DrawableRes Integer resId, @ColorRes int color) {

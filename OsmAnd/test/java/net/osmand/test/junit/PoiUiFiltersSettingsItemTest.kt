@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import net.osmand.osm.PoiCategory
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.poi.PoiUIFilter
+import net.osmand.plus.settings.backend.backup.SettingsContext
 import net.osmand.plus.settings.backend.backup.items.PoiUiFiltersSettingsItem
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -120,7 +121,7 @@ class PoiUiFiltersSettingsItemTest {
 	private fun write(filter: PoiUIFilter): JSONObject {
 		val item = PoiUiFiltersSettingsItem(app, listOf(filter))
 		val output = ByteArrayOutputStream()
-		item.writer!!.writeToStream(output, null)
+		item.getWriter(SettingsContext.FILE)!!.writeToStream(output, null)
 		assertTrue(item.warnings.toString(), item.warnings.isEmpty())
 		return JSONObject(output.toString("UTF-8"))
 	}
@@ -128,7 +129,7 @@ class PoiUiFiltersSettingsItemTest {
 	private fun read(json: JSONObject): List<PoiUIFilter> {
 		val item = PoiUiFiltersSettingsItem(app, mutableListOf<PoiUIFilter>())
 		ByteArrayInputStream(json.toString().toByteArray(Charsets.UTF_8)).use {
-			item.reader!!.readFromStream(it, null, null)
+			item.getReader(SettingsContext.FILE)!!.readFromStream(it, null, null)
 		}
 		assertTrue(item.warnings.toString(), item.warnings.isEmpty())
 		return item.items

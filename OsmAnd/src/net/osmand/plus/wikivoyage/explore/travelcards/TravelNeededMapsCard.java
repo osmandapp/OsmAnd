@@ -16,10 +16,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
-import net.osmand.plus.Version;
 import net.osmand.plus.download.DownloadActivityType;
 import net.osmand.plus.download.DownloadIndexesThread;
 import net.osmand.plus.download.IndexItem;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -104,7 +104,7 @@ public class TravelNeededMapsCard extends BaseTravelCard {
 	}
 
 	private void updateView(NeededMapsVH holder) {
-		boolean paidVersion = Version.isPaidVersion(app);
+		boolean paidVersion = InAppPurchaseUtils.isPaidVersion(app);
 
 		for (int i = 0; i < items.size(); i++) {
 			IndexItem item = items.get(i);
@@ -206,7 +206,7 @@ public class TravelNeededMapsCard extends BaseTravelCard {
 	 * @return true if button is visible, false otherwise.
 	 */
 	private boolean updatePrimaryButton(NeededMapsVH vh) {
-		if (showPrimaryButton() && Version.isPaidVersion(app)) {
+		if (showPrimaryButton() && InAppPurchaseUtils.isPaidVersion(app)) {
 			boolean enabled = isInternetAvailable();
 			vh.primaryBtnContainer.setVisibility(View.VISIBLE);
 			vh.primaryBtnContainer.setBackgroundResource(getPrimaryBtnBgRes(enabled));

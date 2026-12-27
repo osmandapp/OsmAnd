@@ -2,12 +2,15 @@ package net.osmand.plus.mapcontextmenu.editors;
 
 import static net.osmand.data.FavouritePoint.DEFAULT_BACKGROUND_TYPE;
 
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver.OnGlobalLayoutListener;
 
+import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,13 +21,13 @@ import net.osmand.plus.myplaces.MyPlacesActivity;
 import net.osmand.plus.utils.InsetTarget;
 import net.osmand.plus.utils.InsetTarget.Type;
 import net.osmand.plus.utils.InsetTargetsCollection;
+import net.osmand.plus.utils.UiUtilities;
+import net.osmand.plus.widgets.ui.SegmentedList;
 import net.osmand.shared.gpx.GpxUtilities.PointsGroup;
 import net.osmand.data.BackgroundType;
 import net.osmand.plus.R;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.mapcontextmenu.editors.SelectPointsCategoryBottomSheet.CategorySelectionListener;
 import net.osmand.plus.utils.AndroidUtils;
-import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.util.Algorithms;
 
 public abstract class GroupEditorFragment extends EditorFragment {
@@ -36,23 +39,41 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	protected CategorySelectionListener listener;
 
 	protected boolean saved;
+	private boolean nameEntered;
 
 	@Override
 	protected int getLayoutId() {
 		return R.layout.category_editor_fragment;
 	}
 
+	/**
+	 * The screen is a Material 3 one, unlike the point editor that shares EditorFragment with it.
+	 * The colour, icon and shape cards inflate themselves with the old theme, as on other screens.
+	 */
+	@NonNull
+	@Override
+	public LayoutInflater getThemedInflater() {
+		Context context = UiUtilities.getThemedContext(requireContext(), nightMode,
+				R.style.OsmandMaterialLightTheme, R.style.OsmandMaterialDarkTheme);
+		return LayoutInflater.from(context);
+	}
+
 	@Override
 	public InsetTargetsCollection getInsetTargets() {
 		InsetTargetsCollection collection = super.getInsetTargets();
-
+		// sides only: bottom_buttons_container below the scroll view takes the bottom inset
+		collection.add(InsetTarget.createHorizontalLandscape(R.id.editor_scroll_view));
 		if (getActionBarActivity() instanceof MyPlacesActivity) {
 			collection.removeType(Type.ROOT_INSET);
-		} else {
-			collection = super.getInsetTargets();
-			collection.add(InsetTarget.createScrollable(R.id.editor_scroll_view).build());
 		}
 		return collection;
+	}
+
+	@ColorRes
+	@Override
+	public int getStatusBarColorId() {
+		super.getStatusBarColorId();
+		return nightMode ? R.color.surface_dark : R.color.surface_light;
 	}
 
 	@Override
@@ -92,6 +113,7 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
 		super.onCreateView(inflater, container, savedInstanceState);
 
+		SegmentedList.apply(view.findViewById(R.id.appearance_group));
 		setupCategoryNameTextBox();
 		setupCategoryNameEditText();
 
@@ -101,14 +123,31 @@ public abstract class GroupEditorFragment extends EditorFragment {
 	private void setupCategoryNameTextBox() {
 		nameCaption.setHint(getString(getNameHintId()));
 		nameCaption.setStartIconTintList(ColorStateList.valueOf(getColor()));
-		nameCaption.setDefaultHintTextColor(ColorStateList.valueOf(ColorUtilities.getSecondaryTextColor(app, nightMode)));
 	}
 
 	private void setupCategoryNameEditText() {
 		if (Algorithms.isEmpty(groupName) || isCategoryExists(groupName)) {
 			nameEdit.requestFocus();
-			AndroidUtils.softKeyboardDelayed(requireActivity(), nameEdit);
+			showKeyboardOnOpen();
 		}
+	}
+
+	/**
+	 * The name field is connected to the input method only after its first layout in the window.
+	 * showSoftInput() posted from onCreateView() runs before that and is dropped
+	 * ("Ignoring showSoftInput() as view is not served"), so the keyboard never opened.
+	 */
+	private void showKeyboardOnOpen() {
+		nameEdit.getViewTreeObserver().addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
+			@Override
+			public void onGlobalLayout() {
+				nameEdit.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+				FragmentActivity activity = getActivity();
+				if (activity != null && nameEdit.hasFocus()) {
+					AndroidUtils.softKeyboardDelayed(activity, nameEdit);
+				}
+			}
+		});
 	}
 
 	protected abstract void addNewGroup();
@@ -140,16 +179,17 @@ public abstract class GroupEditorFragment extends EditorFragment {
 
 	@Override
 	protected void setupButtons() {
-		super.setupButtons();
-		AndroidUiHelper.updateVisibility(view.findViewById(R.id.dismiss_button), false);
+		view.findViewById(R.id.right_bottom_button).setOnClickListener(v -> savePressed());
 	}
 
 	@Override
 	protected void checkEnteredName(@NonNull String name, @NonNull View saveButton) {
 		String trimmedName = name.trim();
 		String invalidNameError = getInvalidNameError(trimmedName);
+		nameEntered |= !name.isEmpty();
 		if (trimmedName.isEmpty()) {
-			nameCaption.setError(app.getString(R.string.please_provide_point_name_error));
+			// no error before anything was typed: on open, nor when a rotation restores the empty field
+			nameCaption.setError(nameEntered ? app.getString(R.string.please_provide_point_name_error) : null);
 			saveButton.setEnabled(false);
 		} else if (invalidNameError != null) {
 			nameCaption.setError(invalidNameError);

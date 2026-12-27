@@ -8,6 +8,7 @@ import android.media.AudioAttributes;
 import android.os.Build;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.TextToSpeech.OnUtteranceCompletedListener;
+import android.speech.tts.Voice;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,6 +26,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +51,11 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	 * optimize use of requesting and abandoning audio focus.
 	 */
 	private static int ttsRequests;
+	/**
+	 * Incremented whenever ttsRequests is reset. Utterance ids carry it, so the completion callbacks of
+	 * utterances that were stopped or lost before the reset do not count down the requests made after it.
+	 */
+	private static volatile int utteranceGeneration;
 	private float cSpeechRate = 1;
 	private boolean speechAllowed;
 
@@ -82,7 +90,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		if (mTts == null) {
 			ttsVoiceStatus = "-";
 			ttsVoiceUsed = "-";
-			ttsRequests = 0;
+			resetRequests();
 
 			final TextToSpeech[] textToSpeech = new TextToSpeech[1];
 			textToSpeech[0] = new TextToSpeech(app, status -> {
@@ -111,6 +119,10 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 				// The call back is on a binder thread.
 				@Override
 				public synchronized void onUtteranceCompleted(String utteranceId) {
+					if (!isCurrentUtterance(utteranceId)) {
+						log.debug("Completion of an utterance from before the reset: " + utteranceId);
+						return;
+					}
 					if (--ttsRequests <= 0) {
 						abandonAudioFocus();
 					}
@@ -188,6 +200,13 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		}
 		sendAlertToPebble(bld.toString());
 		if (mTts != null && !voiceRouter.isMute() && speechAllowed) {
+			if (ttsRequests > 0 && !mTts.isSpeaking()) {
+				// The engine is idle, but a completion callback never came (e.g. the engine died in the middle of
+				// a prompt): the counter is stuck and the focus is still held, so this prompt would not request it.
+				log.warn("TTS engine is idle with ttsRequests=" + ttsRequests + ", releasing the stale audio focus");
+				resetRequests();
+				abandonAudioFocus();
+			}
 			if (ttsRequests++ == 0) {
 				requestAudioFocus();
 				mTts.setAudioAttributes(new AudioAttributes.Builder()
@@ -201,14 +220,17 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 					int vpd = pref == null ? 0 : pref.getModeValue(app.getRoutingHelper().getAppMode());
 					if (vpd > 0) {
 						ttsRequests++;
-						mTts.playSilentUtterance(vpd, TextToSpeech.QUEUE_ADD, "" + System.currentTimeMillis());
+						mTts.playSilentUtterance(vpd, TextToSpeech.QUEUE_ADD, newUtteranceId());
 					}
 				}
 			}
 			log.debug("ttsRequests=" + ttsRequests);
-			params.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "" + System.currentTimeMillis());
+			params.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, newUtteranceId());
 			if (AudioFocusHelperImpl.playbackAuthorized) {
-				mTts.speak(bld.toString(), TextToSpeech.QUEUE_ADD, params);
+				if (speak(bld.toString(), builder.getNameVoiceLanguages()) == TextToSpeech.ERROR) {
+					// Not queued (the engine is unbound or died), so no completion callback will come
+					stop();
+				}
 			} else {
 				stop();
 			}
@@ -219,6 +241,35 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			app.showToastMessage(bld.toString());
 		}
 		return execute;
+	}
+
+	private int speak(@NonNull String text, @NonNull Map<String, String> nameLanguages) {
+		Voice commandVoice = nameLanguages.isEmpty() ? null : mTts.getVoice();
+		if (commandVoice == null) {
+			return mTts.speak(text, TextToSpeech.QUEUE_ADD, params);
+		}
+		for (String name : nameLanguages.keySet()) {
+			text = text.replace(" " + name + " ", "\n" + name + "\n");
+		}
+		List<String> parts = new ArrayList<>(Arrays.asList(text.split("\n")));
+		parts.removeIf(part -> part.codePoints().noneMatch(Character::isLetterOrDigit));
+		ttsRequests += parts.size() - 1;
+		int result = TextToSpeech.SUCCESS;
+		for (String part : parts) {
+			String language = nameLanguages.get(part);
+			if (language != null && canSpeakLanguage(language)) {
+				mTts.setLanguage(Locale.forLanguageTag(language));
+			}
+			result = Math.min(result, mTts.speak(part, TextToSpeech.QUEUE_ADD, params));
+			mTts.setVoice(commandVoice);
+		}
+		return result;
+	}
+
+	@Override
+	public boolean canSpeakLanguage(@NonNull String language) {
+		return mTts != null && speechAllowed
+				&& mTts.isLanguageAvailable(Locale.forLanguageTag(language)) >= TextToSpeech.LANG_AVAILABLE;
 	}
 
 	private void sendAlertToPebble(@NonNull String bld) {
@@ -254,7 +305,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 
 	@Override
 	public void stop() {
-		ttsRequests = 0;
+		resetRequests();
 		// Before onInit the engine connection is still being set up under TextToSpeech's internal lock, so
 		// stop() would wait for a slow engine on the main thread (ANR). Nothing can be speaking before onInit.
 		if (mTts != null && speechAllowed) {
@@ -270,7 +321,7 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 	}
 
 	private void internalClear() {
-		ttsRequests = 0;
+		resetRequests();
 		speechAllowed = false;
 		if (mTts != null) {
 			mTts.shutdown();
@@ -279,6 +330,20 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		abandonAudioFocus();
 		ttsVoiceStatus = "-";
 		ttsVoiceUsed = "-";
+	}
+
+	private static void resetRequests() {
+		ttsRequests = 0;
+		utteranceGeneration++;
+	}
+
+	@NonNull
+	private static String newUtteranceId() {
+		return utteranceGeneration + "_" + System.currentTimeMillis();
+	}
+
+	private static boolean isCurrentUtterance(@Nullable String utteranceId) {
+		return utteranceId != null && utteranceId.startsWith(utteranceGeneration + "_");
 	}
 
 	@Override

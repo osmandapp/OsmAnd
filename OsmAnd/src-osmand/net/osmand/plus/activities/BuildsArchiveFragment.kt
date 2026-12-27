@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.appbar.MaterialToolbar
 import net.osmand.plus.R
 import net.osmand.plus.activities.BuildsManager.ListState
 import net.osmand.plus.base.BaseMaterialFragment
@@ -33,9 +32,7 @@ class BuildsArchiveFragment : BaseMaterialFragment(), BuildsManager.Listener {
 		savedInstanceState: Bundle?
 	): View {
 		val view = inflater.inflate(R.layout.fragment_builds_archive, container, false)
-		val toolbar: MaterialToolbar = view.findViewById(R.id.toolbar)
-		toolbar.setTitle(R.string.shared_string_archive)
-		toolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+		setupToolbar(view, R.string.shared_string_archive)
 
 		val recyclerView: RecyclerView = view.findViewById(R.id.scroll_view)
 		recyclerView.layoutManager = LinearLayoutManager(view.context)
@@ -54,6 +51,10 @@ class BuildsArchiveFragment : BaseMaterialFragment(), BuildsManager.Listener {
 	override fun onPause() {
 		super.onPause()
 		manager.removeListener(this)
+	}
+
+	override fun onDeltaSizesChanged() {
+		adapter.notifyDataSetChanged()
 	}
 
 	override fun onListStateChanged(state: ListState) {
@@ -90,13 +91,10 @@ class BuildsArchiveFragment : BaseMaterialFragment(), BuildsManager.Listener {
 				.inflate(R.layout.item_ui_setting_row, parent, false))
 
 		override fun onBindViewHolder(holder: RowHolder, position: Int) {
-			val view = holder.row.view
-			// the rows of one group: shape by position, a small gap between them
-			view.setBackgroundResource(SegmentedList.backgroundFor(position, builds.size))
-			val params = view.layoutParams as ViewGroup.MarginLayoutParams
-			params.topMargin = if (position == 0) 0 else view.resources.getDimensionPixelSize(R.dimen.ui_segment_gap)
-			view.layoutParams = params
-			BuildsFragment.bindBuildRow(holder.row, builds[position], installedDate) {
+			// the rows of one group: shape and gap by position
+			SegmentedList.setPosition(holder.row.view, position, builds.size)
+			BuildsFragment.bindBuildRow(holder.row, builds[position], installedDate,
+				manager.deltaSizes[builds[position].path]) {
 				BuildDownloadDialog.show(parentFragmentManager, it)
 			}
 		}

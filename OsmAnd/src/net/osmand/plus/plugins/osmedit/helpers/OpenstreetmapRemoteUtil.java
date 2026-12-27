@@ -110,7 +110,14 @@ public class OpenstreetmapRemoteUtil implements OpenstreetmapUtil {
 			if (doAuthenticate) {
 				if (client.isValidToken()) {
 					Response response = client.performRequest(url, requestMethod, requestBody);
-					return response.getBody();
+					String body = response.getBody();
+					if (response.getCode() != HttpURLConnection.HTTP_OK) {
+						String msg = userOperation + " " + app.getString(R.string.failed_op) + " : " + response.getMessage();
+						log.error(msg + "\n" + body);
+						app.showToastMessage(msg);
+						return null;
+					}
+					return body;
 				} else {
 					return performBasicAuthRequest(url, requestMethod, requestBody, userOperation);
 				}

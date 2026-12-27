@@ -25,11 +25,10 @@ import kotlin.math.max
  * the detailed search as a [PrecalculatedRouteDirection]; a previous route can be reused past the
  * point the driver left it.
  *
- * A copy of `net.osmand.router.RoutePlannerFrontEnd`, which stays in OsmAnd-java for android and
- * tools; this copy is for iOS. It carries the search over the road graph, the HH search, the gpx
- * approximation and the preparation. Not copied: the missing maps check (`MissingMapsCalculator`
- * needs the world regions), and the native path, since on iOS this planner is what replaces the
- * C++ one; so there is no `useNativeApproximation` here either.
+ * Based on `net.osmand.router.RoutePlannerFrontEnd` from OsmAnd-java. It carries the search
+ * over the road graph, the HH search, the gpx approximation and the preparation. The missing
+ * maps check (`MissingMapsCalculator`) and delegation to the C++ router are not implemented
+ * here; `useNativeApproximation` is therefore also absent.
  */
 class RoutePlannerFrontEnd {
 
@@ -554,9 +553,11 @@ class RoutePlannerFrontEnd {
 						previous.setParentRoute(segment)
 						previous = segment
 					} else {
-						val end = RouteSegmentPoint(rr.getObject(), rr.getStartPointIndex(), 0.0)
+						val start = rr.getStartPointIndex()
+						val next = if (rr.getEndPointIndex() < start || start == rr.getObject().getPointsLength() - 1) start - 1 else start + 1
+						val end = RouteSegmentPoint(rr.getObject(), start, next, 0.0)
 						recalculationEnd = end
-						if (abs(rr.getEndPointIndex() - rr.getStartPointIndex()) > 1) {
+						if (abs(rr.getEndPointIndex() - start) > 1) {
 							val segment = RouteSegment(rr.getObject(), end.segEnd.toInt(), rr.getEndPointIndex())
 							end.setParentRoute(segment)
 							previous = segment
@@ -585,7 +586,7 @@ class RoutePlannerFrontEnd {
 		if (recalculationEnd != null) {
 			log.info("Native routing use precalculated route")
 			var current: RouteSegment = recalculationEnd
-			if (!hasSegment(result, current)) {
+			if (!endsWithSegment(result, current)) {
 				if (TRACE_ROUTING) {
 					log.info("Add recalculationEnd to result = " + current.getRoad() + " " + current.getSegmentStart() + "->" + current.getSegmentEnd())
 				}
@@ -602,16 +603,13 @@ class RoutePlannerFrontEnd {
 		}
 	}
 
-	private fun hasSegment(result: List<RouteSegmentResult>, current: RouteSegment): Boolean {
-		for (r in result) {
-			val currentId = r.getObject().id
-			if (currentId == current.getRoad().id && r.getStartPointIndex() == current.getSegmentStart().toInt()
-				&& r.getEndPointIndex() == current.getSegmentEnd().toInt()
-			) {
-				return true
-			}
-		}
-		return false
+	// The join segment is one edge: the route already ends with it if the last segment
+	// runs along the same road to the same point in the same direction.
+	private fun endsWithSegment(result: List<RouteSegmentResult>, segment: RouteSegment): Boolean {
+		val last = result.lastOrNull() ?: return false
+		return last.getObject().id == segment.getRoad().id
+			&& last.getEndPointIndex() == segment.getSegmentEnd().toInt()
+			&& last.isForwardDirection() == segment.isPositive()
 	}
 
 	private fun searchRouteImpl(ctx: RoutingContext, points: List<RouteSegmentPoint>, routeDirection: PrecalculatedRouteDirection?): RouteCalcResult {

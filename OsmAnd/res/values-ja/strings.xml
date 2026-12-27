@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="release_5_5">• 無料版：1 つの地域（国または州）のすべての地図\n\n • Android Auto が無料に。最近の目的地、Google アシスタント、Gemini に対応\n\n • 場所の周辺検索、ランキング改善、類義語、入力ミスに対応\n\n • 3D 建物に影を表示、太陽の方向を調整可能\n\n • Panoramax：地図上にストリートレベルの写真\n\n • メディアライブラリ：写真・動画・音声メモを 1 か所に\n\n • 破線・点線のトラック表示、ルート計算用の移動速度設定</string>
     <string name="installing_new_resources">新しいデータを展開中…</string>
     <string name="internet_connection_required_for_online_route">オンラインナビゲーションはオフラインでは機能しません。</string>
     <string name="gpx_option_reverse_route">経路を反転</string>
@@ -717,7 +718,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="gpx_timemoving">移動時間: %1$s</string>
     <string name="gpx_timespan">全長時間: %1$s</string>
     <string name="gpx_selection_segment_title">区分</string>
-    <string name="gpx_selection_number_of_points">" %1$s 地点"</string>
+    <string name="gpx_selection_number_of_points">%1$s 地点</string>
     <string name="gpx_selection_point">地点 %1$s</string>
     <string name="gpx_selection_route_points">%1$s
 \nルート地点 %2$s</string>
@@ -2056,7 +2057,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="rendering_attr_surface_gravel_name">砂利</string>
     <string name="rendering_attr_surface_fine_gravel_name">砂利と砂の複数舗装</string>
     <string name="rendering_attr_surface_compacted_name">砂利や土などの圧縮舗装</string>
-    <string name="routing_attr_avoid_sett_name">石畳や敷石の道を避ける</string>
+    <string name="routing_attr_avoid_sett_name">敷石の道を避ける</string>
     <string name="routing_attr_avoid_sett_description">敷石の道を避けます</string>
     <string name="rendering_attr_smoothness_excellent_name">ローラーブレードやスケボーなども走行可</string>
     <string name="rendering_attr_smoothness_good_name">ロードバイクを含め車両全般が走行可</string>
@@ -2312,7 +2313,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="map_during_navigation">ナビゲーション中のマップ表示</string>
     <string name="shared_string_other">その他</string>
     <string name="vehicle_parameters_descr">重量、高さ、長さ、速度</string>
-    <string name="vehicle_parameters">車両パラメーター</string>
+    <string name="vehicle_parameters">車体諸元</string>
     <string name="voice_announces_info">音声案内は、ナビゲーション中にのみ再生されます。</string>
     <string name="voice_announces_descr">ナビゲーション指示と音声案内</string>
     <string name="voice_announces">音声案内</string>
@@ -2740,7 +2741,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="quick_action_showhide_mapillary_descr">マップ上のMapillaryレイヤーの表示/非表示を切り替えます。</string>
     <string name="routing_attr_length_description">ルート検索時に指定した車両の長さを考慮します。</string>
     <string name="routing_attr_length_name">長さ</string>
-    <string name="shared_string_bearing">ベアリング</string>
+    <string name="shared_string_bearing">方位角</string>
     <string name="item_deleted">%1$sを削除しました</string>
     <string name="speed_cameras_restart_descr">アプリを再起動し、すべてのスピードカメラデータを削除します。</string>
     <string name="shared_string_uninstall_and_restart">アンインストールして再起動</string>
@@ -2987,8 +2988,8 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="trip_recording_show_start_dialog_setting">無効にすると、ウィジェットまたはメニュー項目をタップした直後に記録が開始され、確認ダイアログはスキップされます。</string>
     <string name="use_native_pt">ネイティブ公共交通機関モードの展開</string>
     <string name="shared_string_graph">グラフ</string>
-    <string name="customize_route_line">ルートラインのカスタマイズ</string>
-    <string name="shared_string_route_line">ルートライン</string>
+    <string name="customize_route_line">ルート線をカスタマイズする</string>
+    <string name="shared_string_route_line">ルート線</string>
     <string name="release_4_0_beta">• フィート単位の等高線データをダウンロードするオプションを追加
 \n
 \n• ルートランドスケープの計画:地点またはグラフを切り替えるためのタブが追加
@@ -3016,7 +3017,7 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="navigate_point_format_mgrs">MGRS(Military Grid Reference System)</string>
     <string name="shared_string_legend">凡例</string>
     <string name="n_items_of_z">%1$s／%2$s</string>
-    <string name="app_mode_wheelchair_forward">基本前進のみの車椅子</string>
+    <string name="app_mode_wheelchair_forward">車椅子（前輪駆動）</string>
     <string name="track_coloring_solid">通常色</string>
     <string name="in_case_of_reverse_direction">逆方向に移動した場合</string>
     <string name="no_purchases">購入済みのアイテムはありません</string>
@@ -4171,8 +4172,8 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="gpx_approximation_java">ルーティングベース(Java)</string>
     <string name="shared_string_avoid">避ける</string>
     <string name="may_be_used_if_there_is_shortcut">ショートカットがある場合に使用します</string>
-    <string name="routing_attr_avoid_cobblestone_description">石畳を避けます</string>
-    <string name="routing_attr_avoid_cobblestone_name">石畳を避ける</string>
+    <string name="routing_attr_avoid_cobblestone_description">玉石の道を避けます</string>
+    <string name="routing_attr_avoid_cobblestone_name">玉石の道を避ける</string>
     <string name="routing_attr_allow_via_ferrata_name">山岳ルート(ビアフェラータ)</string>
     <string name="routing_attr_allow_via_ferrata_description">固定ケーブル、アイゼン、はしご、橋などを備えた山岳ルートです。</string>
     <string name="routing_type">ルーティングの種類</string>
@@ -4580,4 +4581,5 @@ OsmAnd バージョンがインストールされています。全てのオフ�
     <string name="sorted_sufolders_toast">サブフォルダ\"%1$s\"は、条件\"%2$s\"でソートされます</string>
     <string name="shared_string_keywords">キーワード</string>
     <string name="custom_map_button_name_present">このボタンはすでに使用されています</string>
+    <string name="navigate_point_format_maidenhead">グリッド・ロケーター</string>
 </resources>

@@ -9,6 +9,7 @@ import net.osmand.IProgress;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.backup.BackupUtils;
+import net.osmand.plus.settings.backend.backup.SettingsContext;
 import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsItemReader;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
@@ -188,13 +189,16 @@ public abstract class SettingsItem {
 		if (!Algorithms.isEmpty(pluginId)) {
 			json.put("pluginId", pluginId);
 		}
-		if (getWriter() != null) {
-			String fileName = getFileName();
-			if (Algorithms.isEmpty(fileName)) {
-				fileName = getDefaultFileName();
-			}
+		String fileName = getFileNameForJson();
+		if (fileName != null) {
 			json.put("file", fileName);
 		}
+	}
+
+	@Nullable
+	protected String getFileNameForJson() {
+		String fileName = getFileName();
+		return Algorithms.isEmpty(fileName) ? getDefaultFileName() : fileName;
 	}
 
 	public String toJson() throws JSONException {
@@ -220,10 +224,10 @@ public abstract class SettingsItem {
 	}
 
 	@Nullable
-	public abstract SettingsItemReader<? extends SettingsItem> getReader();
+	public abstract SettingsItemReader<? extends SettingsItem> getReader(@NonNull SettingsContext settingsContext);
 
 	@Nullable
-	public abstract SettingsItemWriter<? extends SettingsItem> getWriter();
+	public abstract SettingsItemWriter<? extends SettingsItem> getWriter(@NonNull SettingsContext settingsContext);
 
 	@NonNull
 	protected SettingsItemReader<? extends SettingsItem> getJsonReader(boolean allowEmptyJson) {

@@ -4,14 +4,11 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.FileProvider
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import net.osmand.plus.R
@@ -68,7 +65,10 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 		savedInstanceState: Bundle?
 	): View {
 		val view = inflater.inflate(R.layout.fragment_builds, container, false)
-		setupToolbar(view)
+		setupToolbar(view, R.string.version_settings)
+		addToolbarAction(view, R.string.shared_string_refresh, R.drawable.ic_action_update) {
+			manager.loadBuilds(true)
+		}
 
 		scrollView = view.findViewById(R.id.scroll_view)
 		stateContainer = view.findViewById(R.id.state_container)
@@ -96,22 +96,6 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 		archiveRow.setOnClickListener { showArchive() }
 		SegmentedList.apply(archiveGroup as ViewGroup)
 		return view
-	}
-
-	private fun setupToolbar(view: View) {
-		val toolbar: MaterialToolbar = view.findViewById(R.id.toolbar)
-		toolbar.setTitle(R.string.version_settings)
-		toolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
-		toolbar.menu.add(R.string.shared_string_refresh).apply {
-			val icon = AppCompatResources.getDrawable(view.context, R.drawable.ic_action_update)?.mutate()
-			icon?.setTint(AndroidUtils.getColorFromAttr(view.context, R.attr.colorOnSurfaceVariant))
-			setIcon(icon)
-			setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-			setOnMenuItemClickListener {
-				manager.loadBuilds(true)
-				true
-			}
-		}
 	}
 
 	override fun onResume() {
@@ -158,7 +142,7 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 		val inflater = LayoutInflater.from(latestGroup.context)
 		for (build in latest) {
 			val rowView = inflater.inflate(R.layout.item_ui_setting_row, latestGroup, false)
-			bindBuildRow(SettingRow(rowView), build, installedDate) {
+			bindBuildRow(SettingRow(rowView), build, installedDate, manager.deltaSizes[build.path]) {
 				BuildDownloadDialog.show(parentFragmentManager, it)
 			}
 			latestGroup.addView(rowView)
@@ -175,6 +159,10 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 				AndroidUtils.formatDate(osmandApp, dates.min()),
 				AndroidUtils.formatDate(osmandApp, dates.max())))
 		}
+	}
+
+	override fun onDeltaSizesChanged() {
+		(manager.listState as? ListState.Loaded)?.let { updateBuilds(it.builds) }
 	}
 
 	override fun onDownloadStateChanged(state: DownloadState) {
@@ -229,9 +217,12 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 		} else {
 			size
 		}
-		downloadSubtitle.text = status?.let {
-			getString(R.string.ltr_or_rtl_combine_via_bold_point, it, progress)
-		} ?: progress
+		// a delta keeps nothing to resume from
+		downloadSubtitle.text = if (status != null && downloaded > 0) {
+			getString(R.string.ltr_or_rtl_combine_via_bold_point, status, progress)
+		} else {
+			status ?: progress
+		}
 		downloadProgress.visibility = View.VISIBLE
 		if (total > 0) {
 			downloadProgress.isIndeterminate = false
@@ -275,10 +266,13 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 
 	companion object {
 
-		/** One row of a build list: tag, date and size; newer than the installed build in primary. */
+		/**
+		 * One row of a build list: tag, date, size and what an update to it takes; newer than the
+		 * installed build in primary.
+		 */
 		@JvmStatic
 		fun bindBuildRow(row: SettingRow, build: OsmAndBuild, installedDate: Date?,
-		                 onClick: (OsmAndBuild) -> Unit) {
+		                 deltaSize: BuildDeltaDownloader.DeltaSize? = null, onClick: (OsmAndBuild) -> Unit) {
 			val context = row.view.context
 			row.setIcon(R.drawable.ic_action_apk,
 				AndroidUtils.getColorFromAttr(context, R.attr.colorOnSurfaceVariant))
@@ -286,10 +280,12 @@ class BuildsFragment : BaseMaterialFragment(), BuildsManager.Listener {
 			row.hideSwitch()
 			val date = build.date?.let { AndroidUtils.formatDateTime(context, it.time) }
 			val size = build.size?.toFloatOrNull()?.let { context.getString(R.string.file_size_in_mb, it) }
-			row.setSubtitle(if (date != null && size != null) {
-				context.getString(R.string.ltr_or_rtl_combine_via_bold_point, date, size)
-			} else {
-				date ?: size
+			val update = deltaSize?.let {
+				context.getString(if (it.exact) R.string.build_update_size else R.string.build_update_size_estimated,
+					AndroidUtils.formatSize(context, it.size))
+			}
+			row.setSubtitle(listOfNotNull(date, size, update).reduceOrNull { first, second ->
+				context.getString(R.string.ltr_or_rtl_combine_via_bold_point, first, second)
 			})
 			val newer = installedDate != null && build.date?.after(installedDate) == true
 			row.setSubtitleColor(AndroidUtils.getColorFromAttr(context,

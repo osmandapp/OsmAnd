@@ -49,6 +49,7 @@ public class GeocodingUtilities {
 
 	public static final int DISTANCE_STREET_NAME_PROXIMITY_BY_NAME = 15000;
 	public static final float DISTANCE_STREET_FROM_CLOSEST_WITH_SAME_NAME = 7500;
+	public static final float DISTANCE_STREET_FROM_CITY_BBOX = 2000;
 
 	public static final float THRESHOLD_MULTIPLIER_SKIP_BUILDINGS_AFTER = 1.5f;
 	public static final float DISTANCE_BUILDING_PROXIMITY = 100;
@@ -511,6 +512,17 @@ public class GeocodingUtilities {
 		// double check to support old format
 		if (d >= DISTANCE_STREET_NAME_PROXIMITY_BY_NAME) {
 			return false;
+		}
+		// the box of a city holds its boundary and its streets: a road far outside it is another street (#23101)
+		int[] bbox = street.getCity() == null ? null : street.getCity().getBbox31();
+		if (bbox != null) {
+			int x = MapUtils.get31TileNumberX(road.getLocation().getLongitude());
+			int y = MapUtils.get31TileNumberY(road.getLocation().getLatitude());
+			int bx = Math.max(bbox[0], Math.min(bbox[2], x));
+			int by = Math.max(bbox[1], Math.min(bbox[3], y));
+			if (MapUtils.measuredDist31(x, y, bx, by) > DISTANCE_STREET_FROM_CITY_BBOX) {
+				return false;
+			}
 		}
 		GeocodingResult rs = new GeocodingResult(road);
 		rs.street = street;

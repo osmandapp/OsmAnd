@@ -32,6 +32,7 @@ import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.dashboard.tools.DashFragmentData;
 import net.osmand.plus.download.IndexItem;
+import net.osmand.plus.download.local.LocalItem;
 import net.osmand.plus.keyevent.assignment.KeyAssignment;
 import net.osmand.plus.keyevent.commands.KeyEventCommand;
 import net.osmand.plus.gallery.online.OnlinePhotosHolder;
@@ -86,6 +87,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.*;
 
 public class PluginsHelper {
@@ -129,7 +131,8 @@ public class PluginsHelper {
 
 		loadCustomPlugins(app);
 		registerAppInitializingDependedProperties(app);
-		enablePluginsByDefault(app, enabledPlugins);
+		Set<String> configuredPlugins = app.getSettings().getPlugins();
+		enabledPlugins.addAll(getDefaultEnabledPluginIds(configuredPlugins));
 		activatePlugins(app, enabledPlugins);
 	}
 
@@ -194,15 +197,15 @@ public class PluginsHelper {
 		}
 	}
 
-	private static void enablePluginsByDefault(@NonNull OsmandApplication app, @NonNull Set<String> enabledPlugins) {
+	@NonNull
+	public static Set<String> getDefaultEnabledPluginIds(@NonNull Set<String> configuredPlugins) {
+		Set<String> defaultPluginIds = new LinkedHashSet<>();
 		for (OsmandPlugin plugin : getAvailablePlugins()) {
-			if (plugin.isEnableByDefault()
-					&& !enabledPlugins.contains(plugin.getId())
-					&& !isPluginDisabledManually(app, plugin)) {
-				enabledPlugins.add(plugin.getId());
-				app.getSettings().enablePlugin(plugin.getId(), true);
+			if (plugin.isEnableByDefault() && !isPluginDisabledManually(configuredPlugins, plugin)) {
+				defaultPluginIds.add(plugin.getId());
 			}
 		}
+		return defaultPluginIds;
 	}
 
 	private static void activatePlugins(OsmandApplication app, Set<String> enabledPlugins) {
@@ -499,8 +502,9 @@ public class PluginsHelper {
 		return getActivePlugin(clz) != null;
 	}
 
-	public static boolean isPluginDisabledManually(OsmandApplication app, OsmandPlugin plugin) {
-		return app.getSettings().getPlugins().contains("-" + plugin.getId());
+	private static boolean isPluginDisabledManually(@NonNull Set<String> configuredPlugins,
+	                                                @NonNull OsmandPlugin plugin) {
+		return configuredPlugins.contains("-" + plugin.getId());
 	}
 
 	public static List<WorldRegion> getCustomDownloadRegions() {
@@ -564,6 +568,20 @@ public class PluginsHelper {
 			}
 		}
 		return list;
+	}
+
+	/**
+	 * Asks every plugin, enabled or not, so that the caches it left stay visible and can be cleared.
+	 */
+	@Nullable
+	public static List<? extends LocalItem> collectLocalItems(@NonNull File directory, @NonNull File[] files) {
+		for (OsmandPlugin plugin : getAvailablePlugins()) {
+			List<? extends LocalItem> items = plugin.collectLocalItems(directory, files);
+			if (items != null) {
+				return items;
+			}
+		}
+		return null;
 	}
 
 	public static void onMapActivityCreate(@NonNull MapActivity activity) {

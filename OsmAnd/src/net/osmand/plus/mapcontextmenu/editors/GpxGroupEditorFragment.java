@@ -49,7 +49,9 @@ public class GpxGroupEditorFragment extends GroupEditorFragment {
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
-		pointsGroups.putAll(gpxFile.getPointsGroups());
+		if (gpxFile != null) {
+			pointsGroups.putAll(gpxFile.getPointsGroups());
+		}
 	}
 
 	@Override

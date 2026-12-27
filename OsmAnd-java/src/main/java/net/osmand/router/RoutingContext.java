@@ -196,14 +196,16 @@ public class RoutingContext {
 		startX = start.preciseX;
 		startY = start.preciseY;
 		startRoadId = start.road.getId();
-		startSegmentInd = start.getSegmentStart();
+		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
+		startSegmentInd = Math.min(start.getSegmentStart(), start.getSegmentEnd());
 	}
 
 	public void initTargetPoint(RouteSegmentPoint end) {
 		targetX = end.preciseX;
 		targetY = end.preciseY;
 		targetRoadId = end.road.getId();
-		targetSegmentInd = end.getSegmentStart();
+		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
+		targetSegmentInd = Math.min(end.getSegmentStart(), end.getSegmentEnd());
 	}
 	
 	public void unloadAllData() {
@@ -308,10 +310,12 @@ public class RoutingContext {
 							if (config.ambiguousConditionalTags != null) {
 								conditionalHelper.resolveAmbiguousConditionalTags(ro, config.ambiguousConditionalTags);
 							}
+							boolean closed = false;
 							if (config.routeCalculationTime != 0) {
 								conditionalHelper.processConditionalTags(ro, config.routeCalculationTime);
+								closed = conditionalHelper.isClosedByOpeningHours(ro, config.routeCalculationTime);
 							}
-							if (config.router.acceptLine(ro)) {
+							if (!closed && config.router.acceptLine(ro)) {
 								if (excludeNotAllowed != null && !excludeNotAllowed.contains(ro.getId())) {
 									// don't attach point for route precalculation
 									if (!config.router.attributes.containsKey(GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED)) {

@@ -316,7 +316,10 @@ public class ExplorePlacesOnlineProvider implements ExplorePlacesProvider {
 		}
 		amenity.setName(properties.getWikiTitle());
 		amenity.setEnName(TransliterationHelper.transliterate(amenity.getName()));
-		amenity.setDescription(properties.getWikiDesc());
+		String description = properties.getWikiDesc();
+		if (description != null) {
+			amenity.setDescription(description);
+		}
 
 		String labelsJson = properties.getLabelsJson();
 		if (!Algorithms.isEmpty(labelsJson) && labelsJson.length() > 2) {

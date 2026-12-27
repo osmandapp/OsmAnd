@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.WidgetSize;
 import net.osmand.plus.views.mapwidgets.WidgetType;
@@ -14,7 +15,7 @@ public class ResizableWidgetState extends WidgetState {
 
 	public static final String SIMPLE_WIDGET_SIZE_ID = "simple_widget_size";
 
-	private final OsmandPreference<WidgetSize> widgetSizePref;
+	private final CommonPreference<WidgetSize> widgetSizePref;
 	private final WidgetType widgetType;
 
 	public ResizableWidgetState(@NonNull OsmandApplication app, @Nullable String customId, @NonNull WidgetType widgetType, @NonNull WidgetSize defaultWidgetSize) {
@@ -24,7 +25,7 @@ public class ResizableWidgetState extends WidgetState {
 	}
 
 	@NonNull
-	private OsmandPreference<WidgetSize> registerWidgetSizePref(@Nullable String customId, @NonNull WidgetType widgetType, @NonNull WidgetSize defaultWidgetSize) {
+	private CommonPreference<WidgetSize> registerWidgetSizePref(@Nullable String customId, @NonNull WidgetType widgetType, @NonNull WidgetSize defaultWidgetSize) {
 		String prefId = SIMPLE_WIDGET_SIZE_ID;
 		prefId += widgetType.id;
 		if (!Algorithms.isEmpty(customId)) {
@@ -40,7 +41,7 @@ public class ResizableWidgetState extends WidgetState {
 	}
 
 	@NonNull
-	public OsmandPreference<WidgetSize> getWidgetSizePref() {
+	public CommonPreference<WidgetSize> getWidgetSizePref() {
 		return widgetSizePref;
 	}
 

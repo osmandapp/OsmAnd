@@ -39,7 +39,9 @@ public class SelectedPointBottomSheetDialogFragment extends MenuBottomSheetDialo
 	@Nullable
 	@Override
 	public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle savedInstanceState) {
-		if (requireMapActivity().getMapLayers().getMeasurementToolLayer().getEditingCtx().getPoints().isEmpty()) {
+		MeasurementEditingContext ctx = requireMapActivity().getMapLayers().getMeasurementToolLayer().getEditingCtx();
+		int position = ctx.getSelectedPointPosition();
+		if (position < 0 || position >= ctx.getPoints().size()) {
 			dismiss();
 			return null;
 		}
@@ -143,6 +145,20 @@ public class SelectedPointBottomSheetDialogFragment extends MenuBottomSheetDialo
 				.setDisabled(editingCtx.isLastPointSelected(false))
 				.create();
 		items.add(trimRouteAfter);
+
+		BaseBottomSheetItem cut = new SimpleBottomSheetItem.Builder()
+				.setIcon(getContentIcon(R.drawable.ic_action_trim_right))
+				.setTitle(getString(R.string.plan_route_cut_from))
+				.setLayoutId(R.layout.bottom_sheet_item_simple_pad_32dp)
+				.setOnClickListener(v -> {
+					if (getTargetFragment() instanceof SelectedPointFragmentListener listener) {
+						listener.onCut();
+					}
+					dismiss();
+				})
+				.setDisabled(editingCtx.getPointsCount() < 2)
+				.create();
+		items.add(cut);
 
 		if (editingCtx.isFirstPointSelected(true)) {
 			// skip
@@ -333,6 +349,8 @@ public class SelectedPointBottomSheetDialogFragment extends MenuBottomSheetDialo
 		void onTrimRouteBefore();
 
 		void onTrimRouteAfter();
+
+		void onCut();
 
 		void onSplitPointsAfter();
 

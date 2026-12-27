@@ -253,6 +253,9 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 		for (List<WptPt> points : Arrays.asList(before.getPoints(), after.getPoints())) {
 			for (int i = 0; i < points.size() - 1; i++) {
 				Pair<WptPt, WptPt> pair = new Pair<>(points.get(i), points.get(i + 1));
+				if (pair.first.isGap()) {
+					continue;
+				}
 				RoadSegmentData data = this.roadSegmentData.get(pair);
 				if (data == null) {
 					if (appMode != DEFAULT_APP_MODE || !pair.first.getLastPoint() || !pair.second.getFirstPoint()) {
@@ -616,6 +619,14 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 		clearBeforeSegments();
 	}
 
+	public void cutBetween(int start, int end) {
+		List<WptPt> points = before.getPoints();
+		if (start >= -1 && end <= points.size() && end - start > 1) {
+			points.subList(start + 1, end).clear();
+			updateSegmentsForSnap(false);
+		}
+	}
+
 	public void trimAfter(int selectedPointPosition) {
 		splitSegments(selectedPointPosition + 1);
 		clearAfterSegments();
@@ -804,6 +815,7 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 
 	private void recreateSegments(List<TrkSegment> segments, List<TrkSegment> segmentsForSnap,
 	                              List<WptPt> points, boolean calculateIfNeeded) {
+		boolean calculate = false;
 		List<Integer> roadSegmentIndexes = new ArrayList<>();
 		TrkSegment s = new TrkSegment();
 		segments.add(s);
@@ -852,7 +864,7 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 						segmentForSnapPoints.addAll(pts);
 					} else {
 						if (calculateIfNeeded && roadSegmentIndexes.contains(segmentsForSnap.size())) {
-							scheduleRouteCalculateIfNotEmpty();
+							calculate = true;
 						}
 						if (segmentForSnapPoints.isEmpty()) {
 							segmentForSnapPoints.add(point);
@@ -869,6 +881,10 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 			TrkSegment segmentForSnap = new TrkSegment();
 			segmentForSnap.getPoints().addAll(points);
 			segmentsForSnap.add(segmentForSnap);
+		}
+		// once after the loop: a call per pair started a new calculation whenever the router was idle meanwhile
+		if (calculate) {
+			scheduleRouteCalculateIfNotEmpty();
 		}
 	}
 

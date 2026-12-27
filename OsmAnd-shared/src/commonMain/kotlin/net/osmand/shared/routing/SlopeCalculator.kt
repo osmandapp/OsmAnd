@@ -51,7 +51,6 @@ object SlopeCalculator {
 		// 3. Calculate cumulative distances
 		val distances = DoubleArray(currentElevations.size)
 		var totalDistance = 0.0
-		distances[0] = totalDistance
 		for (i in 0 until currentElevations.size - 1) {
 			totalDistance += KMapUtils.getDistance(
 				latitudes[i], longitudes[i],
