@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
 
 import androidx.annotation.NonNull;
@@ -39,12 +40,11 @@ public class LocaleHelper {
 
 	private final OsmandApplication app;
 
-	private Locale defaultLocale;
+	private volatile Locale defaultLocale;
 	private final StateChangedListener<String> localeListener;
 
-	private Locale preferredLocale;
-	private Resources localizedResources;
-	private Configuration localizedConf;
+	private volatile Locale preferredLocale;
+	private volatile LocalizedResources localizedResources;
 
 	public LocaleHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -79,7 +79,11 @@ public class LocaleHelper {
 					});
 				}
 			} else {
-				app.runInUIThread(() -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList()));
+				app.runInUIThread(() -> {
+					if (Algorithms.isEmpty(app.getSettings().PREFERRED_LOCALE.get())) {
+						AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList());
+					}
+				});
 			}
 		}
 	}
@@ -104,9 +108,9 @@ public class LocaleHelper {
 	public void checkPreferredLocale() {
 		OsmandSettings settings = app.getSettings();
 		String locale = settings.PREFERRED_LOCALE.get();
+		defaultLocale = resolveSystemLocale(LocaleManagerCompat.getSystemLocales(app));
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			defaultLocale = resolveSystemLocale(LocaleManagerCompat.getSystemLocales(app));
 			SharedPreferences localeState = getLocaleState();
 			LocaleListCompat appLocales = LocaleManagerCompat.getApplicationLocales(app);
 			String currentLocale = appLocales.isEmpty() ? "" : appLocales.get(0).toLanguageTag();
@@ -134,32 +138,23 @@ public class LocaleHelper {
 			}
 		}
 
-		Locale selectedLocale = null;
-		Configuration config = app.getBaseContext().getResources().getConfiguration();
+		Locale targetLocale = useSystemDefault ? defaultLocale : preferredLocale;
+		Resources resources = app.getBaseContext().getResources();
+		Configuration config = resources.getConfiguration();
+		Locale baseLocale = config.getLocales().get(0);
 
-		if (!useSystemDefault && !Objects.equals(config.getLocales().get(0), preferredLocale)) {
-			selectedLocale = preferredLocale;
-		} else if (useSystemDefault && defaultLocale != null && !Objects.equals(Locale.getDefault(), defaultLocale)) {
-			selectedLocale = defaultLocale;
-		}
-
-		updateTimeFormatting(selectedLocale != null ? selectedLocale : Locale.getDefault());
-
-		if (selectedLocale != null) {
-			Locale.setDefault(selectedLocale);
-			Configuration newConfig = new Configuration(config);
-
-			newConfig.setLocales(new android.os.LocaleList(selectedLocale));
-			newConfig.setLayoutDirection(selectedLocale);
-
-			Resources resources = app.getBaseContext().getResources();
-			resources.updateConfiguration(newConfig, resources.getDisplayMetrics());
-
-			localizedConf = new Configuration(newConfig);
-			if (localizedResources != null) {
-				localizedResources = app.getBaseContext().createConfigurationContext(localizedConf).getResources();
+		if (targetLocale != null) {
+			if (!Objects.equals(baseLocale, targetLocale)) {
+				Configuration newConfig = new Configuration(config);
+				newConfig.setLocale(targetLocale);
+				resources.updateConfiguration(newConfig, resources.getDisplayMetrics());
+			}
+			if (!Objects.equals(Locale.getDefault(), targetLocale)) {
+				Locale.setDefault(targetLocale);
 			}
 		}
+
+		updateTimeFormatting(targetLocale != null ? targetLocale : Locale.getDefault());
 	}
 
 	public void setLanguage(@NonNull Context context) {
@@ -185,11 +180,23 @@ public class LocaleHelper {
 
 	@Nullable
 	public Resources getLocalizedResources(Context ctx, Resources ctxRes) {
-		if (localizedResources == null && localizedConf != null
-				|| (localizedResources != null && localizedResources.getDisplayMetrics().density != ctxRes.getDisplayMetrics().density)) {
-			localizedResources = ctx.createConfigurationContext(localizedConf).getResources();
+		Locale preferred = preferredLocale;
+		Locale locale = preferred != null ? preferred : defaultLocale;
+		Configuration ctxConf = ctxRes.getConfiguration();
+		if (locale == null || (locale.equals(ctxConf.getLocales().get(0))
+				&& ctxConf.getLayoutDirection() == TextUtils.getLayoutDirectionFromLocale(locale))) {
+			return null;
 		}
-		return localizedResources;
+		LocalizedResources cached = localizedResources;
+		if (cached != null && cached.locale().equals(locale) && cached.source().equals(ctxConf)) {
+			return cached.resources();
+		}
+		Configuration source = new Configuration(ctxConf);
+		Configuration conf = new Configuration(source);
+		conf.setLocale(locale);
+		Resources resources = app.getBaseContext().createConfigurationContext(conf).getResources();
+		localizedResources = new LocalizedResources(locale, source, resources);
+		return resources;
 	}
 
 	@Nullable
@@ -205,8 +212,9 @@ public class LocaleHelper {
 	@NonNull
 	public String getCountry() {
 		String country;
-		if (preferredLocale != null) {
-			country = preferredLocale.getCountry();
+		Locale preferred = preferredLocale;
+		if (preferred != null) {
+			country = preferred.getCountry();
 		} else {
 			country = Locale.getDefault().getCountry();
 		}
@@ -215,7 +223,8 @@ public class LocaleHelper {
 
 	@NonNull
 	public String getLanguage() {
-		return getLanguage(preferredLocale != null ? preferredLocale : Locale.getDefault());
+		Locale preferred = preferredLocale;
+		return getLanguage(preferred != null ? preferred : Locale.getDefault());
 	}
 
 	@NonNull
@@ -302,5 +311,9 @@ public class LocaleHelper {
 	public static String getPreferredPlacesLanguage(@NonNull OsmandApplication app) {
 		String locale = app.getSettings().MAP_PREFERRED_LOCALE.get();
 		return Algorithms.isEmpty(locale) ? app.getLanguage() : locale;
+	}
+
+	private record LocalizedResources(@NonNull Locale locale, @NonNull Configuration source,
+			@NonNull Resources resources) {
 	}
 }

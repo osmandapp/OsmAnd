@@ -27,7 +27,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.compose.ui.AndroidComposeUiFlags;
 import androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback;
-import androidx.core.app.LocaleManagerCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
@@ -612,18 +611,10 @@ public class OsmandApplication extends MultiDexApplication {
 	@Override
 	public void onConfigurationChanged(@NonNull Configuration newConfig) {
 		Locale preferredLocale = localeHelper.getPreferredLocale();
-		boolean applyPreferredLocale = preferredLocale != null && !Objects.equals(newConfig.locale.getLanguage(), preferredLocale.getLanguage());
+		Locale newLocale = newConfig.getLocales().get(0);
+		boolean applyPreferredLocale = preferredLocale != null && !Objects.equals(newLocale, preferredLocale);
 
-		// newConfig carries the system language: when OsmAnd applies its own, getResources() has to keep it
-		Configuration config = newConfig;
-		if (applyPreferredLocale) {
-			config = new Configuration(newConfig);
-			config.setLocale(preferredLocale);
-		}
-		Resources resources = getResources();
-		resources.updateConfiguration(config, resources.getDisplayMetrics());
-
-		resources = getBaseContext().getResources();
+		Resources resources = getBaseContext().getResources();
 		resources.updateConfiguration(newConfig, resources.getDisplayMetrics());
 
 		DisplayMetrics displayMetrics = resources.getDisplayMetrics();
@@ -640,20 +631,13 @@ public class OsmandApplication extends MultiDexApplication {
 			}
 		}
 
-		if (applyPreferredLocale) {
-			super.onConfigurationChanged(newConfig);
-			Locale.setDefault(preferredLocale);
+		super.onConfigurationChanged(newConfig);
+		// Android reports no per-app locale while a language picked in OsmAnd settings waits for its hand-over.
+		// No settings in the isolated and restart processes
+		if (settings != null && (applyPreferredLocale
+				|| (preferredLocale == null && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+						|| Algorithms.isEmpty(settings.PREFERRED_LOCALE.get()))))) {
 			localeHelper.checkPreferredLocale();
-		} else {
-			super.onConfigurationChanged(newConfig);
-			// On System default, a language Android reports for the app was picked in App info: take it over. Android
-			// reports none while a language picked in OsmAnd settings waits for its hand-over. No settings in the
-			// isolated and restart processes
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && preferredLocale == null && settings != null
-					&& Algorithms.isEmpty(settings.PREFERRED_LOCALE.get())
-					&& !LocaleManagerCompat.getApplicationLocales(this).isEmpty()) {
-				localeHelper.checkPreferredLocale();
-			}
 		}
 	}
 
