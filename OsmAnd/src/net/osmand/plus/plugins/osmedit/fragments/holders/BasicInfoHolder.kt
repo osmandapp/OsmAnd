@@ -98,9 +98,13 @@ class BasicInfoHolder(
 		val displayData = PopUpMenuDisplayData().apply {
 			anchorView = street
 			nightMode = this@BasicInfoHolder.nightMode
+			itemTitleMaxLines = Int.MAX_VALUE
 			menuItems = candidates.map { candidate ->
+				val title = candidate.houseNumber?.let { number ->
+					itemView.context.getString(R.string.ltr_or_rtl_combine_via_comma, candidate.name, number)
+				} ?: candidate.name
 				PopUpMenuItem.Builder(itemView.context)
-					.setTitle(candidate.name)
+					.setTitle(title)
 					.setTrailingText(OsmAndFormatter.getFormattedDistance(candidate.distanceMeters.toFloat(), app))
 					.setOnClickListener { onSelected.accept(candidate) }
 					.create()
