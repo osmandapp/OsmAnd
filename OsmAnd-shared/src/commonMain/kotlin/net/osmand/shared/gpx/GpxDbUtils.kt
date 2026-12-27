@@ -242,11 +242,91 @@ object GpxDbUtils {
 			db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
 		}
 		if (oldVersion < 37) {
-			db.execSQL("DROP TRIGGER IF EXISTS $GPX_APPEARANCE_TRIGGER")
-			db.execSQL("DROP TRIGGER IF EXISTS $GPX_DIR_APPEARANCE_TRIGGER")
-			db.execSQL(getCreateAppearanceTriggerQuery(GPX_TABLE_NAME, GPX_APPEARANCE_TRIGGER))
-			db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
+			runInTransaction(db) { recreateAppearanceTriggers(db) }
 		}
+	}
+
+	private fun runInTransaction(db: SQLiteConnection, action: () -> Unit) {
+		db.beginTransaction()
+		try {
+			action()
+			db.setTransactionSuccessful()
+		} finally {
+			db.endTransaction()
+		}
+	}
+
+	private fun recreateAppearanceTriggers(db: SQLiteConnection) {
+		db.execSQL("DROP TRIGGER IF EXISTS $GPX_APPEARANCE_TRIGGER")
+		db.execSQL("DROP TRIGGER IF EXISTS $GPX_DIR_APPEARANCE_TRIGGER")
+		db.execSQL(getCreateAppearanceTriggerQuery(GPX_TABLE_NAME, GPX_APPEARANCE_TRIGGER))
+		db.execSQL(getCreateAppearanceTriggerQuery(GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER))
+	}
+
+	fun hasMissingColumns(db: SQLiteConnection): Boolean {
+		return getMissingColumns(db, GPX_TABLE_NAME, GpxParameter.entries).isNotEmpty()
+				|| getMissingColumns(db, GPX_DIR_TABLE_NAME, GpxParameter.getGpxDirParameters()).isNotEmpty()
+	}
+
+	/**
+	 * Restores the tables, columns, indexes and triggers of the current version. The database
+	 * version is stored before onCreate() or onUpgrade() runs, so one that did not finish is
+	 * never repeated and leaves the database without them.
+	 */
+	fun repairSchema(db: SQLiteConnection) {
+		runInTransaction(db) {
+			db.execSQL(getCreateGpxTableQuery())
+			db.execSQL(getCreateGpxDirTableQuery())
+			addMissingColumns(db, GPX_TABLE_NAME, GpxParameter.entries)
+			addMissingColumns(db, GPX_DIR_TABLE_NAME, GpxParameter.getGpxDirParameters())
+			db.execSQL(getGpxIndexQuery())
+			db.execSQL(getGpxDirIndexQuery())
+			recreateAppearanceTriggers(db)
+		}
+	}
+
+	/** An upgrade interrupted before its last step leaves every column but not the current triggers. */
+	fun hasOutdatedAppearanceTriggers(db: SQLiteConnection): Boolean {
+		return !hasCurrentAppearanceTrigger(db, GPX_TABLE_NAME, GPX_APPEARANCE_TRIGGER)
+				|| !hasCurrentAppearanceTrigger(db, GPX_DIR_TABLE_NAME, GPX_DIR_APPEARANCE_TRIGGER)
+	}
+
+	private fun hasCurrentAppearanceTrigger(db: SQLiteConnection, tableName: String, triggerName: String): Boolean {
+		val cursor = db.rawQuery("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?",
+			arrayOf(triggerName)) ?: return false
+		try {
+			// SQLite stores "CREATE TRIGGER <name>" followed by the definition as it was written
+			return cursor.moveToFirst() && cursor.getString(0).contains(getAppearanceTriggerDefinition(tableName))
+		} finally {
+			cursor.close()
+		}
+	}
+
+	private fun addMissingColumns(db: SQLiteConnection, tableName: String, parameters: List<GpxParameter>) {
+		getMissingColumns(db, tableName, parameters).forEach { parameter ->
+			addTableColumn(db, tableName, parameter.columnName, parameter.columnType)
+		}
+	}
+
+	private fun getMissingColumns(db: SQLiteConnection, tableName: String, parameters: List<GpxParameter>): List<GpxParameter> {
+		val columnNames = getTableColumnNames(db, tableName)
+		return parameters.filter { !columnNames.contains(it.columnName.lowercase()) }
+	}
+
+	// empty when the table does not exist
+	private fun getTableColumnNames(db: SQLiteConnection, tableName: String): Set<String> {
+		val columnNames = mutableSetOf<String>()
+		val cursor = db.rawQuery("PRAGMA table_info($tableName)", null) ?: return columnNames
+		try {
+			if (cursor.moveToFirst()) {
+				do {
+					columnNames.add(cursor.getString(1).lowercase())
+				} while (cursor.moveToNext())
+			}
+		} finally {
+			cursor.close()
+		}
+		return columnNames
 	}
 
 	private fun addIfMissingGpxTableColumn(columnNamesLC: MutableSet<String>, db: SQLiteConnection, parameter: GpxParameter) {
@@ -347,6 +427,10 @@ object GpxDbUtils {
 	}
 
 	private fun getCreateAppearanceTriggerQuery(tableName: String, triggerName: String): String {
+		return "CREATE TRIGGER IF NOT EXISTS $triggerName\n${getAppearanceTriggerDefinition(tableName)};"
+	}
+
+	private fun getAppearanceTriggerDefinition(tableName: String): String {
 		val stampColumn = GpxParameter.APPEARANCE_LAST_MODIFIED_TIME.columnName
 		val appearance = GpxParameter.getAppearanceParameters()
 		val columnNames  = appearance.joinToString(", ") { it.columnName }
@@ -354,7 +438,6 @@ object GpxDbUtils {
 			"OLD.${it.columnName} IS NOT NEW.${it.columnName}"
 		}
 		val sb = StringBuilder()
-		sb.appendLine("CREATE TRIGGER IF NOT EXISTS $triggerName")
 		sb.appendLine("AFTER UPDATE OF $columnNames ON $tableName")
 		sb.appendLine("FOR EACH ROW")
 		sb.appendLine("WHEN $changeCondition")
@@ -362,7 +445,7 @@ object GpxDbUtils {
 		sb.appendLine("UPDATE $tableName")
 		sb.appendLine("SET $stampColumn = CAST(strftime('%s','now') AS INTEGER) * 1000")
 		sb.appendLine("WHERE rowid = NEW.rowid;")
-		sb.append("END;")
+		sb.append("END")
 		return sb.toString()
 	}
 }
