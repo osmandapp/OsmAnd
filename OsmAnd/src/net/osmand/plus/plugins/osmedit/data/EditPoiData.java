@@ -138,9 +138,11 @@ public class EditPoiData {
 			isInEdit = true;
 			tagValues.remove(Entity.REMOVE_TAG_PREFIX + tag);
 			String tagVal = value != null ? value : "";
-			if (!tagVal.equals(initTagValues.get(tag))) {
+			Set<String> previousChanges = entity.getChangedTags();
+			boolean changedBefore = previousChanges != null && previousChanges.contains(tag);
+			if (changedBefore || !tagVal.equals(initTagValues.get(tag))) {
 				changedTags.add(tag);
-			} else if (entity.getChangedTags() == null || !entity.getChangedTags().contains(tag)) {
+			} else {
 				changedTags.remove(tag);
 			}
 			tagValues.put(tag, tagVal);
