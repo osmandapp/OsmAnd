@@ -37,8 +37,8 @@ class EditPoiController internal constructor(
 
 	val data = EditPoiData(entity, app)
 	private var view: BasicInfoView? = null
-	private var numberFromMap = false
-	private val includeHouseNumber get() = numberFromMap || data.getTag(HOUSE_NUMBER).isNullOrEmpty()
+	private var autoNumberStreet: String? = null
+	private val includeHouseNumber get() = autoNumberStreet != null || data.getTag(HOUSE_NUMBER).isNullOrEmpty()
 
 	// Reference identity distinguishes a stale callback even if the user retyped the same text.
 	private class Request {
@@ -52,7 +52,7 @@ class EditPoiController internal constructor(
 		// Advanced edits use the same model, including renaming and deleting tags.
 		data.addListener { tag ->
 			if (!applyingAddress && (tag == STREET || tag == HOUSE_NUMBER)) {
-				if (tag == HOUSE_NUMBER) numberFromMap = false
+				if (tag == HOUSE_NUMBER) autoNumberStreet = null
 				cancelLookup()
 			}
 		}
@@ -131,10 +131,12 @@ class EditPoiController internal constructor(
 				val number = candidate.houseNumber
 				if (number != null) {
 					data.putTag(HOUSE_NUMBER, number)
-				} else if (numberFromMap) {
+					autoNumberStreet = candidate.name
+				} else if (autoNumberStreet != null && autoNumberStreet != candidate.name) {
+					// Keep a previous suggestion on retry, but never carry it to another street.
 					data.removeTag(HOUSE_NUMBER)
+					autoNumberStreet = null
 				}
-				numberFromMap = number != null
 			}
 		} finally {
 			applyingAddress = false
@@ -146,21 +148,21 @@ class EditPoiController internal constructor(
 	fun saveState(outState: Bundle) {
 		outState.putString(SESSION_ID, sessionId)
 		outState.putSerializable(DRAFT, Draft(
-			LinkedHashMap(data.tagValues), HashSet(data.changedTags), data.poiCategory?.keyName, numberFromMap
+			LinkedHashMap(data.tagValues), HashSet(data.changedTags), data.poiCategory?.keyName, autoNumberStreet
 		))
 	}
 
 	private fun restore(saved: Draft) {
 		val category = saved.category?.let { app.poiTypes.getPoiCategoryByName(it) }
 		data.restoreTags(saved.tags, saved.changedTags, category)
-		numberFromMap = saved.numberFromMap
+		autoNumberStreet = saved.autoNumberStreet
 	}
 
 	private data class Draft(
 		val tags: Map<String, String>,
 		val changedTags: Set<String>,
 		val category: String?,
-		val numberFromMap: Boolean
+		val autoNumberStreet: String?
 	) : Serializable
 
 	companion object {
