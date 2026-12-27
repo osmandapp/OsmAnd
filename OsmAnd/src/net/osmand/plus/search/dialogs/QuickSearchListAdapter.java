@@ -458,6 +458,11 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 		}
 		viewHolder.setNightMode(nightMode);
 		viewHolder.bindItem(item, useMapCenter);
+		View searchAddressButton = view.findViewById(R.id.search_address_button);
+		QuickSearchCityListItem cityItem = item instanceof QuickSearchCityListItem city ? city : null;
+		AndroidUiHelper.updateVisibility(searchAddressButton, cityItem != null);
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.image_container), cityItem == null);
+		searchAddressButton.setOnClickListener(cityItem != null ? cityItem.getSearchAddressListener() : null);
 		return view;
 	}
 
