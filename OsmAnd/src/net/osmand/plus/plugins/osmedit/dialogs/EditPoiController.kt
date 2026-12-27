@@ -7,6 +7,7 @@ import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.base.dialog.BaseDialogController
 import net.osmand.plus.plugins.osmedit.data.EditPoiData
+import net.osmand.plus.plugins.osmedit.helpers.AddressLookup
 import net.osmand.plus.plugins.osmedit.helpers.PoiAddressLookup
 import net.osmand.plus.plugins.osmedit.helpers.PoiAddressLookup.Companion.MAX_AUTO_FILL_DISTANCE_METERS
 import net.osmand.plus.plugins.osmedit.helpers.StreetCandidate
@@ -31,7 +32,7 @@ class EditPoiController internal constructor(
 	app: OsmandApplication,
 	entity: Entity,
 	private val sessionId: String = newSessionId(),
-	private val lookup: (Entity, Boolean, (List<StreetCandidate>) -> Unit) -> Unit = PoiAddressLookup(app)::lookup
+	private val addressLookup: AddressLookup = PoiAddressLookup(app)
 ) : BaseDialogController(app), BasicInfoListener {
 
 	val data = EditPoiData(entity, app)
@@ -89,7 +90,7 @@ class EditPoiController internal constructor(
 		val current = Request()
 		request = current
 		screen.renderLookup(true, includeHouseNumber)
-		lookup(data.entity, includeHouseNumber) { candidates ->
+		addressLookup.lookup(data.entity, includeHouseNumber) { candidates ->
 			if (request === current) {
 				current.result = candidates
 				deliver(current)

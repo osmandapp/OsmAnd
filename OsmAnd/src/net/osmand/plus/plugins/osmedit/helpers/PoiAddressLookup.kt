@@ -13,9 +13,13 @@ data class StreetCandidate(
 	val houseNumber: String? = null
 )
 
-class PoiAddressLookup(private val app: OsmandApplication) {
+fun interface AddressLookup {
+	fun lookup(entity: Entity, includeHouseNumber: Boolean, onResult: (List<StreetCandidate>) -> Unit)
+}
 
-	fun lookup(entity: Entity, includeHouseNumber: Boolean, onResult: (List<StreetCandidate>) -> Unit) {
+class PoiAddressLookup(private val app: OsmandApplication) : AddressLookup {
+
+	override fun lookup(entity: Entity, includeHouseNumber: Boolean, onResult: (List<StreetCandidate>) -> Unit) {
 		val service = app.geocodingLookupService
 		if (service == null) {
 			app.runInUIThread { onResult(emptyList()) }
@@ -31,8 +35,8 @@ class PoiAddressLookup(private val app: OsmandApplication) {
 	}
 
 	companion object {
-		private const val NEARBY_STREET_RADIUS_METERS = 25.0
-		private const val MAX_DISTANCE_GAP_METERS = 10.0
+		private const val MIN_STREET_SEARCH_RADIUS_METERS = 25.0
+		private const val MAX_EXTRA_STREET_DISTANCE_METERS = 10.0
 		private const val MAX_STREET_DISTANCE_METERS = 150.0
 		internal const val MAX_AUTO_FILL_DISTANCE_METERS = 50.0
 
@@ -48,7 +52,8 @@ class PoiAddressLookup(private val app: OsmandApplication) {
 				streets.getOrPut(name) { mutableListOf() }.add(road)
 			}
 			val nearest = streets.values.firstOrNull()?.first()?.distance ?: return emptyList()
-			val radius = (nearest + MAX_DISTANCE_GAP_METERS).coerceIn(NEARBY_STREET_RADIUS_METERS, MAX_STREET_DISTANCE_METERS)
+			val radius = (nearest + MAX_EXTRA_STREET_DISTANCE_METERS)
+				.coerceIn(MIN_STREET_SEARCH_RADIUS_METERS, MAX_STREET_DISTANCE_METERS)
 			return streets.mapNotNull { (name, segments) ->
 				val distance = segments.first().distance
 				if (distance > radius) return@mapNotNull null
