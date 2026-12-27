@@ -38,7 +38,6 @@ import net.osmand.plus.mapsource.EditMapSourceDialogFragment;
 import net.osmand.plus.plugins.OsmandPlugin;
 import net.osmand.plus.quickaction.QuickActionType;
 import net.osmand.plus.resources.SQLiteTileSource;
-import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.enums.MapLayerType;
@@ -227,7 +226,9 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 		if (Algorithms.stringsEqual(tileSourceName, settings.MAP_OVERLAY.get())) {
 			settings.MAP_OVERLAY.set(null);
 		}
-		clearPreviousSource(settings.MAP_OVERLAY_PREVIOUS, tileSourceName);
+		if (Algorithms.stringsEqual(tileSourceName, settings.MAP_OVERLAY_PREVIOUS.get())) {
+			settings.MAP_OVERLAY_PREVIOUS.set(null);
+		}
 		if (underlayLayer != null && underlayLayer.getMap() != null
 				&& tileSourceName.equals(underlayLayer.getMap().getName())) {
 			underlayLayer.setMap(null);
@@ -235,14 +236,8 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 		if (Algorithms.stringsEqual(tileSourceName, settings.MAP_UNDERLAY.get())) {
 			settings.MAP_UNDERLAY.set(null);
 		}
-		clearPreviousSource(settings.MAP_UNDERLAY_PREVIOUS, tileSourceName);
-	}
-
-	private void clearPreviousSource(@NonNull CommonPreference<String> preference, @NonNull String tileSourceName) {
-		for (ApplicationMode mode : ApplicationMode.allPossibleValues()) {
-			if (Algorithms.stringsEqual(tileSourceName, preference.getModeValue(mode))) {
-				preference.setModeValue(mode, null);
-			}
+		if (Algorithms.stringsEqual(tileSourceName, settings.MAP_UNDERLAY_PREVIOUS.get())) {
+			settings.MAP_UNDERLAY_PREVIOUS.set(null);
 		}
 	}
 

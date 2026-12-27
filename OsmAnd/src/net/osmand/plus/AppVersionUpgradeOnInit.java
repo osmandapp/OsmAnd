@@ -192,10 +192,8 @@ public class AppVersionUpgradeOnInit {
 	public static final int VERSION_5_6_00 = 5600;
 	// 5601 - 5.6-01 (Do not add the default Route info in Browse map where the user already has a Route info)
 	public static final int VERSION_5_6_01 = 5601;
-	// 5602 - 5.6-02 (Keep the last used overlay and underlay per profile)
-	public static final int VERSION_5_6_02 = 5602;
 
-	public static final int LAST_APP_VERSION = VERSION_5_6_02;
+	public static final int LAST_APP_VERSION = VERSION_5_6_01;
 
 	private static final String VERSION_INSTALLED = "VERSION_INSTALLED";
 
@@ -387,10 +385,6 @@ public class AppVersionUpgradeOnInit {
 				}
 				if (prevAppVersion < VERSION_5_6_01) {
 					hideDefaultRouteInfoNextToCopy();
-				}
-				if (prevAppVersion < VERSION_5_6_02) {
-					migratePreviousMapSourceToProfiles(settings.MAP_OVERLAY, settings.MAP_OVERLAY_PREVIOUS);
-					migratePreviousMapSourceToProfiles(settings.MAP_UNDERLAY, settings.MAP_UNDERLAY_PREVIOUS);
 				}
 				startPrefs.edit().putInt(VERSION_INSTALLED_NUMBER, lastVersion).commit();
 				startPrefs.edit().putString(VERSION_INSTALLED, Version.getFullVersion(app)).commit();
@@ -1311,19 +1305,6 @@ public class AppVersionUpgradeOnInit {
 			if (oldPreference.isSetForMode(appMode)) {
 				String value = oldPreference.getModeValue(appMode);
 				newPreference.setModeValue(appMode, value);
-			}
-		}
-	}
-
-	private void migratePreviousMapSourceToProfiles(@NonNull CommonPreference<String> sourcePref,
-			@NonNull CommonPreference<String> previousPref) {
-		OsmandSettings settings = app.getSettings();
-		String globalPrevious = settings.getSettingsAPI().getString(settings.getGlobalPreferences(), previousPref.getId(), null);
-		for (ApplicationMode mode : ApplicationMode.allPossibleValues()) {
-			String source = sourcePref.getModeValue(mode);
-			String previous = source != null ? source : globalPrevious;
-			if (previous != null && !previousPref.isSetForMode(mode)) {
-				previousPref.setModeValue(mode, previous);
 			}
 		}
 	}
