@@ -3,6 +3,7 @@ package net.osmand.plus.widgets.popup;
 import android.view.View;
 
 import androidx.annotation.ColorInt;
+import androidx.annotation.IntRange;
 import androidx.annotation.LayoutRes;
 
 import net.osmand.plus.R;
@@ -30,6 +31,8 @@ public class PopUpMenuDisplayData {
 	public boolean nightMode;
 
 	public PopUpMenuWidthMode widthMode = PopUpMenuWidthMode.AS_ANCHOR_VIEW;
+
+	public @IntRange(from = 1) int itemTitleMaxLines = 1;
 
 	public List<PopUpMenuItem> menuItems;
 	public OnPopUpMenuItemClickListener onItemClickListener;
