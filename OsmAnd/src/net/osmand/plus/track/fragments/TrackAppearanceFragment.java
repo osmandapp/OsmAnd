@@ -706,7 +706,10 @@ public class TrackAppearanceFragment extends ContextMenuScrollFragment implement
 			gpxDataItem.setParameter(COLOR, trackDrawInfo.getColor());
 			gpxDataItem.setParameter(WIDTH, trackDrawInfo.getWidth());
 			gpxDataItem.setParameter(SHOW_ARROWS, trackDrawInfo.isShowArrows());
-			gpxDataItem.setParameter(LINE_STYLE, trackDrawInfo.getLineStyleType().getTypeName());
+			// LINE_STYLE can't be cleared to null: it stays unset until a style is chosen, then Solid replaces the style that is reset
+			if (trackDrawInfo.getLineStyleTypeName() != null || gpxDataItem.getParameter(LINE_STYLE) != null) {
+				gpxDataItem.setParameter(LINE_STYLE, trackDrawInfo.getLineStyleType().getTypeName());
+			}
 			gpxDataItem.setParameter(SHOW_START_FINISH, trackDrawInfo.isShowStartFinish());
 			gpxDataItem.setParameter(SPLIT_TYPE, GpxSplitType.getSplitTypeByTypeId(trackDrawInfo.getSplitType()).getType());
 			gpxDataItem.setParameter(SPLIT_INTERVAL, trackDrawInfo.getSplitInterval());

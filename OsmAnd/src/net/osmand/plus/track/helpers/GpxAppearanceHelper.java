@@ -101,18 +101,35 @@ public class GpxAppearanceHelper {
 
 	@NonNull
 	public GpxLineStyleType getLineStyleTypeForTrack(@NonNull GpxFile gpxFile, @Nullable GpxDataItem gpxItem, @Nullable GpxDirItem dirItem) {
+		return GpxLineStyleType.Companion.getLineStyleType(getFileLineStyle(gpxFile, gpxItem, dirItem));
+	}
+
+	// As for the width, the style of the whole file wins over the one of the segment, taken from its <trk> or <trkseg>
+	@NonNull
+	public GpxLineStyleType getLineStyleTypeForSegment(@NonNull GpxFile gpxFile, @NonNull TrkSegment segment,
+			@Nullable GpxDataItem gpxItem, @Nullable GpxDirItem dirItem) {
+		String lineStyle = getFileLineStyle(gpxFile, gpxItem, dirItem);
+		return GpxLineStyleType.Companion.getLineStyleType(lineStyle != null ? lineStyle : segment.getLineStyle(null));
+	}
+
+	@Nullable
+	private String getFileLineStyle(@NonNull GpxFile gpxFile, @Nullable GpxDataItem gpxItem, @Nullable GpxDirItem dirItem) {
+		String lineStyle = null;
 		TrackDrawInfo drawInfo = getTrackDrawInfoForTrack(gpxFile);
 		if (drawInfo != null) {
-			return drawInfo.getLineStyleType();
+			lineStyle = drawInfo.getLineStyleTypeName();
 		} else if (gpxFile.isShowCurrentTrack()) {
-			return GpxLineStyleType.Companion.getLineStyleType(settings.CURRENT_TRACK_LINE_STYLE.get());
+			lineStyle = settings.CURRENT_TRACK_LINE_STYLE.get();
 		} else if (gpxItem != null) {
-			String lineStyle = getAppearanceParameter(gpxItem, dirItem, LINE_STYLE);
-			if (lineStyle != null) {
-				return GpxLineStyleType.Companion.getLineStyleType(lineStyle);
-			}
+			lineStyle = getAppearanceParameter(gpxItem, dirItem, LINE_STYLE);
 		}
-		return gpxFile.getLineStyleType();
+		return lineStyle != null ? lineStyle : gpxFile.getLineStyleTypeName();
+	}
+
+	// Null when neither the file nor its folder has a line style
+	@Nullable
+	public String getLineStyleTypeName(@NonNull GpxDataItem gpxItem) {
+		return getAppearanceParameter(gpxItem, gpxDbHelper.getGpxDirItem(gpxItem), LINE_STYLE);
 	}
 
 	public boolean isShowStartFinishForTrack(@NonNull GpxFile gpxFile, @Nullable GpxDataItem gpxItem, @Nullable GpxDirItem dirItem) {

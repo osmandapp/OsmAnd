@@ -89,7 +89,8 @@ public class TrackDrawInfo {
 	private double splitInterval;
 	private boolean joinSegments;
 	private boolean showArrows;
-	private GpxLineStyleType lineStyleType = GpxLineStyleType.SOLID;
+	@Nullable
+	private GpxLineStyleType lineStyleType;
 	private boolean showStartFinish = true;
 	private Gpx3DVisualizationType trackVisualizationType = Gpx3DVisualizationType.NONE;
 	private Gpx3DWallColorType trackWallColorType = Gpx3DWallColorType.NONE;
@@ -160,7 +161,8 @@ public class TrackDrawInfo {
 		splitInterval = helper.requireParameter(item, SPLIT_INTERVAL);
 		joinSegments = helper.requireParameter(item, JOIN_SEGMENTS);
 		showArrows = helper.requireParameter(item, SHOW_ARROWS);
-		lineStyleType = GpxLineStyleType.Companion.getLineStyleType(helper.requireParameter(item, LINE_STYLE));
+		String lineStyle = helper.getLineStyleTypeName(item);
+		lineStyleType = lineStyle != null ? GpxLineStyleType.Companion.getLineStyleType(lineStyle) : null;
 		showStartFinish = helper.isShowStartFinishForTrack(gpxFile, item, null);
 		trackVisualizationType = Gpx3DVisualizationType.get3DVisualizationType(helper.getParameter(item, TRACK_VISUALIZATION_TYPE));
 		trackWallColorType = Gpx3DWallColorType.Companion.get3DWallColorType(helper.getParameter(item, TRACK_3D_WALL_COLORING_TYPE));
@@ -278,6 +280,12 @@ public class TrackDrawInfo {
 	@NonNull
 	public GpxLineStyleType getLineStyleType() {
 		return lineStyleType == null ? GpxLineStyleType.SOLID : lineStyleType;
+	}
+
+	// Null while no style is set for the whole file: each of its tracks is then drawn with its own one
+	@Nullable
+	public String getLineStyleTypeName() {
+		return lineStyleType == null ? null : lineStyleType.getTypeName();
 	}
 
 	public void setLineStyleType(@NonNull GpxLineStyleType lineStyleType) {
@@ -400,7 +408,7 @@ public class TrackDrawInfo {
 			color = gpxFile.getColor(null);
 			width = gpxFile.getWidth(null);
 			showArrows = gpxFile.isShowArrows();
-			lineStyleType = gpxFile.getLineStyleType();
+			lineStyleType = gpxFile.isLineStyleSet() ? gpxFile.getLineStyleType() : null;
 			showStartFinish = gpxFile.isShowStartFinish();
 			splitInterval = gpxFile.getSplitInterval();
 			splitType = GpxSplitType.getSplitTypeByName(gpxFile.getSplitType()).getType();
@@ -425,9 +433,6 @@ public class TrackDrawInfo {
 		joinSegments = bundle.getBoolean(TRACK_JOIN_SEGMENTS);
 		showArrows = bundle.getBoolean(TRACK_SHOW_ARROWS);
 		lineStyleType = AndroidUtils.getSerializable(bundle, TRACK_LINE_STYLE, GpxLineStyleType.class);
-		if (lineStyleType == null) {
-			lineStyleType = GpxLineStyleType.SOLID;
-		}
 		showStartFinish = bundle.getBoolean(TRACK_SHOW_START_FINISH);
 		trackVisualizationType = AndroidUtils.getSerializable(bundle, TRACK_VISUALIZATION_TYPE_KEY, Gpx3DVisualizationType.class);
 		trackWallColorType = AndroidUtils.getSerializable(bundle, TRACK_WALL_COLOR_TYPE_KEY, Gpx3DWallColorType.class);
@@ -445,7 +450,7 @@ public class TrackDrawInfo {
 		bundle.putDouble(TRACK_SPLIT_INTERVAL, splitInterval);
 		bundle.putBoolean(TRACK_JOIN_SEGMENTS, joinSegments);
 		bundle.putBoolean(TRACK_SHOW_ARROWS, showArrows);
-		bundle.putSerializable(TRACK_LINE_STYLE, getLineStyleType());
+		bundle.putSerializable(TRACK_LINE_STYLE, lineStyleType);
 		bundle.putBoolean(TRACK_SHOW_START_FINISH, showStartFinish);
 		bundle.putInt(TRACK_APPEARANCE_TYPE, appearanceType);
 		bundle.putSerializable(TRACK_VISUALIZATION_TYPE_KEY, trackVisualizationType);

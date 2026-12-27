@@ -634,14 +634,17 @@ class GpxFile : GpxExtensions {
 		for (track in tracks) {
 			val trackColor = track.getColor(getColor(null))
 			val trackWidth = track.getWidth(null)
+			val trackLineStyle = track.getLineStyle(null)
 			for (segment in track.segments) {
 				val segmentColor = segment.getColor(trackColor)
 				val segmentWidth = segment.getWidth(trackWidth)
+				val segmentLineStyle = segment.getLineStyle(trackLineStyle)
 				if (!segment.generalSegment && segment.points.isNotEmpty()) {
 					val ts = TrkSegment()
 					tpoints.add(ts)
 					ts.setColor(segmentColor)
 					ts.setWidth(segmentWidth)
+					ts.setLineStyle(segmentLineStyle)
 					ts.points.addAll(segment.points)
 				}
 			}
