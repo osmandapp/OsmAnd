@@ -25,7 +25,6 @@ import net.osmand.plus.views.mapwidgets.widgetstates.BearingWidgetState.BearingT
 import net.osmand.util.Algorithms;
 
 import java.util.List;
-import java.util.Objects;
 
 public class BearingWidget extends SimpleWidget {
 
@@ -38,7 +37,6 @@ public class BearingWidget extends SimpleWidget {
 	private final BearingWidgetState widgetState;
 
 	private int cachedBearing;
-	private String cachedDistance;
 
 	public BearingWidget(@NonNull MapActivity mapActivity, @NonNull BearingType bearingType, @NonNull BearingWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		super(mapActivity, bearingType.widgetType, customId, widgetsPanel);
@@ -69,14 +67,11 @@ public class BearingWidget extends SimpleWidget {
 		Location destination = myLocation != null ? getDestinationLocation(myLocation, target, routePoint) : null;
 
 		int bearing = getBearing(myLocation, destination);
-		String distance = routePoint != null && destination != null
-				? OsmAndFormatter.getFormattedDistance(myLocation.distanceTo(destination), app) : null;
-		boolean changed = cachedBearing != bearing || !Objects.equals(cachedDistance, distance);
-		if (isUpdateNeeded() || changed) {
+		boolean bearingChanged = cachedBearing != bearing;
+		if (isUpdateNeeded() || bearingChanged) {
 			cachedBearing = bearing;
-			cachedDistance = distance;
 			if (bearing != INVALID_BEARING) {
-				setText(formatBearing(bearing), distance);
+				setText(formatBearing(bearing), null);
 			} else {
 				setText(target == BearingTarget.MAP_CENTER ? NO_VALUE : null, null);
 			}
@@ -183,11 +178,6 @@ public class BearingWidget extends SimpleWidget {
 		float lon = (float) location.getLongitude();
 		float alt = ((float) location.getAltitude());
 		return new GeomagneticField(lat, lon, alt, System.currentTimeMillis());
-	}
-
-	@Override
-	public boolean isMetricSystemDepended() {
-		return true;
 	}
 
 	@Override
