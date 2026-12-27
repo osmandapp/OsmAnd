@@ -2792,7 +2792,7 @@ public class BinaryMapIndexReader {
 			case OsmandOdb.IndexedStringTable.SUBTABLES_FIELD_NUMBER :
 				long len = codedIS.readRawVarint32();
 				long oldLim = codedIS.pushLimitLong((long) len);
-				if (match) {
+				if (match || inspector.readUnmatchedSubtable(key)) {
 					readNameIndexInspector(key, inspector);
 				} else {
 					long skip = codedIS.getBytesUntilLimit();

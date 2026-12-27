@@ -1404,7 +1404,7 @@ class BinaryMapIndexReader {
 		return result
 	}
 
-	/** Hands each key of a string table of a name index to [inspector], and the tables under the keys it matches. */
+	/** Hands each key of a string table of a name index to [inspector], which decides which subtables to read. */
 	internal fun readNameIndexInspector(prefix: String?, inspector: NameIndexReader) {
 		var key: String? = null
 		var match = true
@@ -1429,7 +1429,7 @@ class BinaryMapIndexReader {
 				IndexedStringTable.SUBTABLES_FIELD_NUMBER -> {
 					val len = codedIS.readRawVarint32().toLong()
 					val oldLim = codedIS.pushLimitLong(len)
-					if (match) {
+					if (match || inspector.readUnmatchedSubtable(key)) {
 						readNameIndexInspector(key, inspector)
 					} else {
 						val skip = codedIS.getBytesUntilLimit()
