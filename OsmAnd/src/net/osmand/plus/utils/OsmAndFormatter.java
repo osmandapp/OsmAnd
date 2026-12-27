@@ -355,6 +355,9 @@ public class OsmAndFormatter {
 		} else if (mc == MetricsConstants.NAUTICAL_MILES_AND_FEET) {
 			mainUnitInMeter = FEET_IN_ONE_METER;
 			metersInSecondUnit = METERS_IN_ONE_NAUTICALMILE;
+		} else if (mc == MetricsConstants.NAUTICAL_MILES_AND_YARDS) {
+			mainUnitInMeter = YARDS_IN_ONE_METER;
+			metersInSecondUnit = METERS_IN_ONE_NAUTICALMILE;
 		} else if (mc == MetricsConstants.MILES_AND_YARDS) {
 			mainUnitInMeter = YARDS_IN_ONE_METER;
 			metersInSecondUnit = METERS_IN_ONE_MILE;
@@ -514,7 +517,8 @@ public class OsmAndFormatter {
 		if (mc == MetricsConstants.KILOMETERS_AND_METERS) {
 			mainUnitStr = R.string.km;
 			mainUnitInMeters = METERS_IN_KILOMETER;
-		} else if (mc == MetricsConstants.NAUTICAL_MILES_AND_METERS || mc == MetricsConstants.NAUTICAL_MILES_AND_FEET) {
+		} else if (mc == MetricsConstants.NAUTICAL_MILES_AND_METERS || mc == MetricsConstants.NAUTICAL_MILES_AND_FEET
+				|| mc == MetricsConstants.NAUTICAL_MILES_AND_YARDS) {
 			mainUnitStr = R.string.nm;
 			mainUnitInMeters = METERS_IN_ONE_NAUTICALMILE;
 		} else {
@@ -542,7 +546,7 @@ public class OsmAndFormatter {
 			return formatValue(floatDistance, mainUnitStr, forceTrailingZeros, 1 + decimalPrecision, ctx);
 		} else if (mc == MetricsConstants.NAUTICAL_MILES_AND_METERS && meters > 0.99f * mainUnitInMeters) {
 			return formatValue(floatDistance, mainUnitStr, forceTrailingZeros, 1 + decimalPrecision, ctx);
-		} else if (mc == MetricsConstants.NAUTICAL_MILES_AND_FEET && meters > 0.99f * mainUnitInMeters) {
+		} else if ((mc == MetricsConstants.NAUTICAL_MILES_AND_FEET || mc == MetricsConstants.NAUTICAL_MILES_AND_YARDS) && meters > 0.99f * mainUnitInMeters) {
 			return formatValue(floatDistance, mainUnitStr, forceTrailingZeros, 1 + decimalPrecision, ctx);
 		} else {
 
@@ -552,7 +556,7 @@ public class OsmAndFormatter {
 					feet = Algorithms.lowerTo10BaseRoundingBounds(feet, ROUNDING_DISTANCE_BOUNDS);
 				}
 				return formatValue(feet, R.string.foot, forceTrailingZeros, 0, ctx);
-			} else if (mc == MetricsConstants.MILES_AND_YARDS) {
+			} else if (mc == MetricsConstants.MILES_AND_YARDS || mc == MetricsConstants.NAUTICAL_MILES_AND_YARDS) {
 				int yards = (int) (meters * YARDS_IN_ONE_METER + 0.5);
 				if (pms.isUseLowerBound()) {
 					yards = Algorithms.lowerTo10BaseRoundingBounds(yards, ROUNDING_DISTANCE_BOUNDS);
@@ -617,7 +621,8 @@ public class OsmAndFormatter {
 	}
 
 	public static float getMetersFromFormattedAltitudeValue(float altitude, MetricsConstants mc) {
-		boolean useFeet = mc == MetricsConstants.MILES_AND_FEET || mc == MetricsConstants.MILES_AND_YARDS || mc == MetricsConstants.NAUTICAL_MILES_AND_FEET;
+		boolean useFeet = mc == MetricsConstants.MILES_AND_FEET || mc == MetricsConstants.MILES_AND_YARDS || mc == MetricsConstants.NAUTICAL_MILES_AND_FEET
+				|| mc == MetricsConstants.NAUTICAL_MILES_AND_YARDS;
 		if (useFeet) {
 			return altitude / FEET_IN_ONE_METER;
 		} else {
@@ -634,6 +639,7 @@ public class OsmAndFormatter {
 				break;
 			case NAUTICAL_MILES_AND_METERS:
 			case NAUTICAL_MILES_AND_FEET:
+			case NAUTICAL_MILES_AND_YARDS:
 				mainUnitInMeters = METERS_IN_ONE_NAUTICALMILE;
 				break;
 			default:

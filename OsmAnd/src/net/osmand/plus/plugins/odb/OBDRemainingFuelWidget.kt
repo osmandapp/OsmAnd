@@ -104,7 +104,8 @@ class OBDRemainingFuelWidget(
 					when (mc) {
 						MetricsConstants.KILOMETERS_AND_METERS -> R.string.km
 						MetricsConstants.NAUTICAL_MILES_AND_METERS,
-						MetricsConstants.NAUTICAL_MILES_AND_FEET -> R.string.nm
+						MetricsConstants.NAUTICAL_MILES_AND_FEET,
+						MetricsConstants.NAUTICAL_MILES_AND_YARDS -> R.string.nm
 
 						else -> R.string.mile
 					}

@@ -723,7 +723,8 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 			return radius;
 		}
 		boolean nauticalMiles = mc == MetricsConstants.NAUTICAL_MILES_AND_METERS
-				|| mc == MetricsConstants.NAUTICAL_MILES_AND_FEET;
+				|| mc == MetricsConstants.NAUTICAL_MILES_AND_FEET
+				|| mc == MetricsConstants.NAUTICAL_MILES_AND_YARDS;
 		float mainUnitInMeters = nauticalMiles ? OsmAndFormatter.METERS_IN_ONE_NAUTICALMILE : OsmAndFormatter.METERS_IN_ONE_MILE;
 		long mainUnits = Math.round(radius / mainUnitInMeters / SPATIAL_SEARCH_RADIUS_STEP) * SPATIAL_SEARCH_RADIUS_STEP;
 		return Math.max(SPATIAL_SEARCH_RADIUS_STEP, mainUnits) * mainUnitInMeters;
