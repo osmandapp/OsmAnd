@@ -1253,6 +1253,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		for (LocalRoutingParameter parameter : mode.parameters) {
 			if (parameter instanceof MuteSoundRoutingParameter) {
 				createMuteSoundRoutingParameterButton(mapActivity, (MuteSoundRoutingParameter) parameter, mode, optionsContainer);
+				createPauseNavigationButton(mapActivity, optionsContainer);
 			} else if (parameter instanceof ShowAlongTheRouteItem) {
 				createShowAlongTheRouteItems(mapActivity, optionsContainer);
 			} else if (parameter instanceof AvoidRoadsRoutingParameter || parameter instanceof AvoidPTTypesRoutingParameter) {
@@ -1297,6 +1298,23 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				((TextView) v.findViewById(R.id.route_option_title)).setText(text1);
 				((TextView) v.findViewById(R.id.route_option_title)).setTextColor(active1 ? colorActive : colorDisabled);
 			}
+		});
+		if (item != null) {
+			optionsContainer.addView(item, getContainerButtonLayoutParams(mapActivity, true));
+		}
+	}
+
+	private void createPauseNavigationButton(@NonNull MapActivity mapActivity, @NonNull LinearLayout optionsContainer) {
+		RoutingHelper routingHelper = mapActivity.getRoutingHelper();
+		if (routingHelper.isPublicTransportMode() || !routingHelper.isFollowingMode() || !routingHelper.isRouteCalculated()) {
+			return;
+		}
+		String text = mapActivity.getString(R.string.shared_string_pause);
+		View item = createToolbarOptionView(true, text, R.drawable.ic_pause, R.drawable.ic_pause, v -> {
+			routingHelper.pauseNavigation();
+			mapActivity.getMapViewTrackingUtilities().switchRoutePlanningMode();
+			mapActivity.refreshMap();
+			updateMenu();
 		});
 		if (item != null) {
 			optionsContainer.addView(item, getContainerButtonLayoutParams(mapActivity, true));
@@ -2459,7 +2477,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				mapActivity.getMapPositionManager().setMapPositionShiftedX(false);
 				mapActivity.refreshMap();
 				AndroidUiHelper.updateVisibility(mapActivity.findViewById(R.id.map_right_widgets_panel), !isSelectFromMap());
-				if (switched) {
+				if (switched && !mapActivity.getRoutingHelper().isPauseNavigation()) {
 					mapActivity.getMapActions().switchToRouteFollowingLayout();
 				}
 				if (mapActivity.getPointToNavigate() == null && !isSelectFromMap()
