@@ -239,17 +239,13 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		poiTypeEditText = view.findViewById(R.id.poiTypeEditText);
 		AndroidUtils.setTextHorizontalGravity(poiTypeEditText, Gravity.START);
 		poiTypeEditText.setText(editPoiData.getPoiTypeString());
+		updatePoiCategoryLabel();
 		poiTypeEditText.addTextChangedListener(new SimpleTextWatcher() {
 			@Override
 			public void afterTextChanged(Editable s) {
 				if (!editPoiData.isInEdit() && !TextUtils.equals(editPoiData.getPoiTypeString(), s)) {
 					editPoiData.updateTypeTag(s.toString(), true);
-					if (!app.isApplicationInitializing()) {
-						PoiCategory category = editPoiData.getPoiCategory();
-						if (category != null) {
-							poiTypeTextInputLayout.setLabelText(category.getTranslation());
-						}
-					}
+					updatePoiCategoryLabel();
 				}
 			}
 		});
@@ -551,7 +547,19 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		EditPoiData editPoiData = getEditPoiData();
 		editPoiData.updateType(type);
 		poiTypeEditText.setText(editPoiData.getPoiTypeString());
+		updatePoiCategoryLabel();
 		setAdapterForPoiTypeEditText();
+	}
+
+	private void updatePoiCategoryLabel() {
+		if (app.isApplicationInitializing()) {
+			return;
+		}
+		EditPoiData editPoiData = getEditPoiData();
+		PoiCategory category = editPoiData.getPoiCategory();
+		boolean chosen = category != null && (category != app.getPoiTypes().getOtherPoiCategory()
+				|| !Algorithms.isEmpty(editPoiData.getPoiTypeString()));
+		poiTypeTextInputLayout.setLabelText(chosen ? category.getTranslation() : getString(R.string.poi_dialog_poi_type));
 	}
 
 	private void setAdapterForPoiTypeEditText() {

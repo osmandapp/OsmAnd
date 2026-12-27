@@ -55,6 +55,7 @@ public class EditPoiData {
 			changedTags.add(POI_TYPE_TAG);
 			removeCurrentTypeTag();
 			currentPoiType = null;
+			notifyDatasetChanged(POI_TYPE_TAG);
 		}
 	}
 
