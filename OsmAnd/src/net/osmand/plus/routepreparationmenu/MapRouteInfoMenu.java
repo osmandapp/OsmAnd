@@ -1179,7 +1179,12 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				&& targetHelper.getPointToStart() == null && targetHelper.getPointToNavigate() != null;
 		boolean hasCalculatedMissingMaps = hasCalculatedMissingMaps(app);
 
-		int iconId = publicTransportMode ? R.drawable.ic_map : R.drawable.ic_action_start_navigation;
+		int iconId = R.drawable.ic_action_start_navigation;
+		if (publicTransportMode) {
+			iconId = R.drawable.ic_map;
+		} else if (helper.isFollowingMode()) {
+			iconId = R.drawable.ic_pause;
+		}
 		int color1;
 		int color2;
 		if (publicTransportMode) {
@@ -1206,7 +1211,9 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		startButtonText.setCompoundDrawablesWithIntrinsicBounds(app.getUIUtilities().getIcon(iconId, color2), null, null, null);
 		if (publicTransportMode) {
 			startButtonText.setText(R.string.shared_string_show_on_map);
-		} else if (helper.isFollowingMode() || helper.isPauseNavigation()) {
+		} else if (helper.isFollowingMode()) {
+			startButtonText.setText(R.string.shared_string_pause);
+		} else if (helper.isPauseNavigation()) {
 			startButtonText.setText(R.string.shared_string_resume);
 		} else {
 			startButtonText.setText(R.string.shared_string_control_start);
@@ -1612,6 +1619,11 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				if (isTransportRouteCalculated() && hasTransportRoutes()) {
 					showRouteOnMap(mapActivity, app.getTransportRoutingHelper().getCurrentRoute());
 				}
+			} else if (app.getRoutingHelper().isFollowingMode()) {
+				app.getRoutingHelper().pauseNavigation();
+				app.getMapViewTrackingUtilities().switchRoutePlanningMode();
+				mapActivity.refreshMap();
+				updateMenu();
 			} else {
 				if (mapActivity.getPointToNavigate() != null) {
 					hide();
@@ -2457,7 +2469,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				mapActivity.getMapPositionManager().setMapPositionShiftedX(false);
 				mapActivity.refreshMap();
 				AndroidUiHelper.updateVisibility(mapActivity.findViewById(R.id.map_right_widgets_panel), !isSelectFromMap());
-				if (switched) {
+				if (switched && !mapActivity.getRoutingHelper().isPauseNavigation()) {
 					mapActivity.getMapActions().switchToRouteFollowingLayout();
 				}
 				if (mapActivity.getPointToNavigate() == null && !isSelectFromMap()
