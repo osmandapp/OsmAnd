@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<net.osmand.plus.download.ui.RegionCardLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:clickable="true"
+	android:focusable="true"
+	android:orientation="vertical"
+	android:paddingBottom="@dimen/content_padding_small">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="horizontal"
+		android:paddingStart="@dimen/content_padding">
+
+		<LinearLayout
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:orientation="vertical"
+			android:paddingTop="@dimen/content_padding_small">
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@+id/title"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:ellipsize="end"
+				android:maxLines="2"
+				android:textColor="?android:textColorPrimary"
+				android:textSize="@dimen/default_list_text_size"
+				app:typefaceWeight="medium"
+				tools:text="Croatia" />
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@+id/description"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:ellipsize="end"
+				android:maxLines="1"
+				android:textColor="?android:textColorSecondary"
+				android:textSize="@dimen/default_desc_text_size"
+				tools:text="Europe" />
+
+		</LinearLayout>
+
+		<androidx.appcompat.widget.AppCompatImageButton
+			android:id="@+id/close_button"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:background="?attr/selectableItemBackgroundBorderless"
+			android:contentDescription="@string/shared_string_close"
+			app:srcCompat="@drawable/ic_action_close"
+			app:tint="?attr/default_icon_color" />
+
+	</LinearLayout>
+
+	<com.google.android.material.progressindicator.LinearProgressIndicator
+		android:id="@+id/progress"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="@dimen/content_padding"
+		android:layout_marginTop="@dimen/content_padding_small"
+		android:max="100"
+		android:visibility="gone"
+		app:indicatorColor="?attr/active_color_basic"
+		tools:progress="45"
+		tools:visibility="visible" />
+
+	<FrameLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:paddingHorizontal="@dimen/content_padding"
+		android:paddingTop="@dimen/content_padding_small">
+
+		<net.osmand.plus.widgets.dialogbutton.DialogButton
+			android:id="@+id/action_button"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			app:dialogButtonType="primary"
+			app:dialogButtonTitle="@string/shared_string_download" />
+
+	</FrameLayout>
+
+</net.osmand.plus.download.ui.RegionCardLayout>

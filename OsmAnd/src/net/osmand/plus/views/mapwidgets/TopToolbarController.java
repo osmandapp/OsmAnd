@@ -30,8 +30,7 @@ public class TopToolbarController {
 		DISCOUNT,
 		MEASUREMENT_TOOL,
 		WEATHER,
-		POI_FILTER,
-		SUGGEST_MAP
+		POI_FILTER
 	}
 
 	public static final int NO_COLOR = -1;
