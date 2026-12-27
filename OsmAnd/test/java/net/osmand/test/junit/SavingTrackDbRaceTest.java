@@ -143,7 +143,7 @@ public class SavingTrackDbRaceTest {
 			helper.saveDataToGpx(dir);
 			assertEquals("queued point in the saved file", 1, countTrkpt(dir));
 		} finally {
-			plugin.setRecordingTrack(false);
+			plugin.stopRecording(true);
 			PluginsHelper.enablePluginIfNeeded(null, app, plugin, pluginActive);
 			removeSavedTracks(app, dir.getParentFile());
 			resetDb(helper, 0);

@@ -112,6 +112,9 @@ public class DownloadFileHelper {
 								Thread.sleep(TIMEOUT_BETWEEN_DOWNLOADS);
 							} catch (InterruptedException e) {
 							}
+							if (interruptDownloading) {
+								break;
+							}
 						}
 						HttpURLConnection conn = NetworkUtils.getHttpURLConnection(url);
 						conn.setRequestProperty("User-Agent", Version.getFullVersion(ctx)); //$NON-NLS-1$

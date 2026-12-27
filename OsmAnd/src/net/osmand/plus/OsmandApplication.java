@@ -25,6 +25,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.car.app.Session;
 import androidx.compose.ui.AndroidComposeUiFlags;
 import androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback;
 import androidx.core.app.LocaleManagerCompat;
@@ -144,6 +145,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 import btools.routingapp.BRouterServiceConnection;
 import btools.routingapp.IBRouterService;
@@ -164,7 +166,7 @@ public class OsmandApplication extends MultiDexApplication {
 
 	NavigationCarAppService navigationCarAppService;
 	NavigationSession carNavigationSession;
-	int carClusterSessions;
+	private final Set<Session> carClusterSessions = new CopyOnWriteArraySet<>();
 	CarLocationUpdates carLocationUpdates;
 	OnRequestPermissionsResultCallback carAppPermissionListener;
 
@@ -917,19 +919,24 @@ public class OsmandApplication extends MultiDexApplication {
 		return carLocationUpdates;
 	}
 
-	public void onCarClusterSessionCreated() {
-		carClusterSessions++;
+	public void onCarClusterSessionCreated(@NonNull Session session) {
+		carClusterSessions.add(session);
 	}
 
-	public void onCarClusterSessionDestroyed() {
-		carClusterSessions--;
+	public void onCarClusterSessionDestroyed(@NonNull Session session) {
+		carClusterSessions.remove(session);
+	}
+
+	@NonNull
+	public List<Session> getCarClusterSessions() {
+		return new ArrayList<>(carClusterSessions);
 	}
 
 	/**
 	 * The cluster shows my location even when the main car screen shows another app or the car's own menu.
 	 */
 	public boolean hasCarClusterSession() {
-		return carClusterSessions > 0;
+		return !carClusterSessions.isEmpty();
 	}
 
 	public void refreshCarScreen() {

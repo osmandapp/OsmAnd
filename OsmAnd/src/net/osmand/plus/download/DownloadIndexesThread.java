@@ -50,6 +50,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @SuppressLint({"NewApi", "DefaultLocale"})
 public class DownloadIndexesThread {
@@ -63,6 +64,7 @@ public class DownloadIndexesThread {
 	private final FreeVersionMapDownloads freeVersionMapDownloads;
 	private final List<BasicProgressAsyncTask<?, ?, ?, ?>> currentRunningTask = Collections.synchronizedList(new ArrayList<>());
 	private final ConcurrentLinkedQueue<IndexItem> indexItemDownloading = new ConcurrentLinkedQueue<>();
+	private final AtomicInteger cancelGeneration = new AtomicInteger();
 	private final Map<String, List<File>> pendingFilesToDelete = new ConcurrentHashMap<>();
 
 	private DownloadEvents uiActivity;
@@ -338,6 +340,7 @@ public class DownloadIndexesThread {
 		while ((item = indexItemDownloading.poll()) != null) {
 			clearPendingFilesToDelete(item);
 		}
+		cancelGeneration.incrementAndGet();
 		downloadFileHelper.setInterruptDownloading(true);
 	}
 
@@ -545,12 +548,22 @@ public class DownloadIndexesThread {
 				boolean firstFileReindexed = false;
 				try {
 					while (!indexItemDownloading.isEmpty()) {
-						downloadFileHelper.setInterruptDownloading(false);
+						int generation = cancelGeneration.get();
 						IndexItem item = indexItemDownloading.poll();
 						currentDownloadingItem = item;
 						resetDownloadProgress();
 						if (item == null) {
 							continue;
+						}
+						if (cancelGeneration.get() != generation) {
+							clearPendingFilesToDelete(item);
+							break;
+						}
+						downloadFileHelper.setInterruptDownloading(false);
+						if (cancelGeneration.get() != generation) {
+							downloadFileHelper.setInterruptDownloading(true);
+							clearPendingFilesToDelete(item);
+							break;
 						}
 						if (currentDownloads.contains(item)) {
 							// Skip duplicate queue entry. Replacement cleanup is valid only for a download

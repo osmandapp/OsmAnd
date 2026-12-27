@@ -51,7 +51,7 @@ class DownloadTilesTask extends AsyncTask<Void, Void, Boolean> {
 	private final Set<String> countedTilesIds = new HashSet<>();
 	private final Set<String> failedTilesIds = new HashSet<>();
 
-	public boolean cancelled;
+	public volatile boolean cancelled;
 
 	public DownloadTilesTask(@NonNull OsmandApplication app,
 			int minZoom,
@@ -128,10 +128,12 @@ class DownloadTilesTask extends AsyncTask<Void, Void, Boolean> {
 		tileDownloader.addDownloaderCallback(tileDownloadCallback);
 		try {
 			downloadTiles();
+			if (!cancelled) {
+				waitForDownloads(true);
+			}
 			if (cancelled) {
 				tileDownloader.refuseAllPreviousRequests();
-			} else {
-				waitForDownloads(true);
+				return false;
 			}
 		} catch (InterruptedException e) {
 			log.error("Failed to download tiles", e);
@@ -203,12 +205,12 @@ class DownloadTilesTask extends AsyncTask<Void, Void, Boolean> {
 	private void waitForDownloads(boolean waitForAll) throws InterruptedException {
 		if (!cancelled) {
 			if (waitForAll) {
-				while (tileDownloader.isSomethingBeingDownloaded()) {
+				while (!cancelled && tileDownloader.isSomethingBeingDownloaded()) {
 					Thread.sleep(HALF_SECOND);
 				}
 			} else if (activeRequests >= REQUESTS_LIMIT) {
 				activeRequests = 0;
-				while (tileDownloader.isSomethingBeingDownloaded()) {
+				while (!cancelled && tileDownloader.isSomethingBeingDownloaded()) {
 					Thread.sleep(HALF_SECOND);
 				}
 			}

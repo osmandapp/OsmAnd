@@ -3,8 +3,12 @@ package net.osmand.plus.activities
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import androidx.car.app.HostException
+import androidx.car.app.Session
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import net.osmand.PlatformUtil
 import net.osmand.plus.NavigationService
 import net.osmand.plus.OsmAndTaskManager
 import net.osmand.plus.OsmandApplication
@@ -19,6 +23,7 @@ import net.osmand.plus.widgets.alert.CustomAlert
 class AppExit(private val app: OsmandApplication) {
 
 	private val activityManager = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+	private val closedCarSessions = HashSet<Session>()
 
 	fun request(activity: MapActivity, nightMode: Boolean) {
 		if (hasRunningWork() || hasUnsavedTrack()) {
@@ -35,6 +40,7 @@ class AppExit(private val app: OsmandApplication) {
 	private fun hasRunningWork(): Boolean {
 		return isNavigationStarted() || isTrackRecording()
 				|| app.navigationService != null || app.downloadThread.isDownloading
+				|| (app.downloadTilesHelper.isDownloadStarted && !app.downloadTilesHelper.isDownloadFinished)
 	}
 
 	private fun hasUnsavedTrack(): Boolean {
@@ -52,14 +58,16 @@ class AppExit(private val app: OsmandApplication) {
 	private fun exit(activity: MapActivity) {
 		PluginsHelper.getActivePlugin(AudioVideoNotesPlugin::class.java)?.finishCurrentRecording(activity)
 		stopWork()
-		stopTrackRecording(activity)
+		if (isTrackRecording() || hasUnsavedTrack()) {
+			stopTrackRecording(activity)
+		}
+		finishCarSessions(activeCarSessions())
 		activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
 			override fun onDestroy(owner: LifecycleOwner) {
 				scheduleIdleCheck(0, FIRST_CHECK_DELAY_MS)
 			}
 		})
 		activityManager.appTasks.forEach { it.finishAndRemoveTask() }
-		// A map opened through the API is in the task of the other app
 		activity.finish()
 	}
 
@@ -70,6 +78,8 @@ class AppExit(private val app: OsmandApplication) {
 		app.locationProvider.locationSimulation.stop()
 		if (isNavigationStarted()) {
 			app.osmandMap.mapActions.stopNavigationWithoutConfirm()
+		} else if (app.routingHelper.isRouteBeingCalculated) {
+			app.routingHelper.stopCalculationImmediately()
 		}
 		PluginsHelper.getActivePlugin(AisTrackerPlugin::class.java)?.stopAisListener()
 	}
@@ -83,14 +93,12 @@ class AppExit(private val app: OsmandApplication) {
 		}
 	}
 
-	private fun endProcessWhenIdle(idleChecks: Int) {
+	private fun endProcessWhenIdle(idleChecks: Int, carCloseChecks: Int = 0) {
 		val reopened = app.isAppInForegroundOnRootDevice || activityManager.appTasks.isNotEmpty()
 		if (reopened) {
 			return
 		}
-		// Android Auto opens a closed navigation app again and shows an error if its process ends
-		val usedByCar = app.carNavigationSession != null || app.hasCarClusterSession()
-		val workReturned = !usedByCar && hasRunningWork()
+		val workReturned = hasRunningWork()
 		if (workReturned) {
 			stopWork()
 			if (isTrackRecording()) {
@@ -103,22 +111,52 @@ class AppExit(private val app: OsmandApplication) {
 		} else if (idleChecks < REQUIRED_IDLE_CHECKS) {
 			scheduleIdleCheck(idleChecks + 1)
 		} else {
-			app.notificationHelper.removeNotifications(usedByCar)
-			if (!usedByCar) {
+			val carSessions = activeCarSessions()
+			if (carSessions.isNotEmpty() && carCloseChecks < CAR_CLOSE_TIMEOUT_CHECKS) {
+				finishCarSessions(carSessions)
+				scheduleIdleCheck(idleChecks, carCloseChecks = carCloseChecks + 1)
+			} else {
+				app.notificationHelper.removeNotifications(false)
 				RestartActivity.exitApp()
 			}
 		}
 	}
 
-	private fun scheduleIdleCheck(idleChecks: Int, delayMs: Long = CHECK_INTERVAL_MS) {
-		app.runInUIThread({ endProcessWhenIdle(idleChecks) }, delayMs)
+	private fun activeCarSessions(): List<Session> {
+		return buildList {
+			app.carNavigationSession?.let(::add)
+			addAll(app.carClusterSessions)
+		}.filter { it.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED) }
+	}
+
+	private fun finishCarSessions(sessions: List<Session>) {
+		sessions.forEach { session ->
+			if (session !in closedCarSessions) {
+				try {
+					session.carContext.finishCarApp()
+					closedCarSessions.add(session)
+				} catch (e: HostException) {
+					LOG.error("Failed to close car session", e)
+				} catch (e: SecurityException) {
+					LOG.error("Failed to close car session", e)
+				}
+			}
+		}
+	}
+
+	private fun scheduleIdleCheck(
+		idleChecks: Int,
+		delayMs: Long = CHECK_INTERVAL_MS,
+		carCloseChecks: Int = 0
+	) {
+		app.runInUIThread({ endProcessWhenIdle(idleChecks, carCloseChecks) }, delayMs)
 	}
 
 	companion object {
-		// ProcessLifecycleOwner reports that the app left the screen after 700 ms
+		private val LOG = PlatformUtil.getLog(AppExit::class.java)
 		private const val FIRST_CHECK_DELAY_MS = 1000L
 		private const val CHECK_INTERVAL_MS = 100L
-		// Covers the pauses between tasks and the notification refresh 500 ms after NavigationService stops
 		private const val REQUIRED_IDLE_CHECKS = 10
+		private const val CAR_CLOSE_TIMEOUT_CHECKS = 30
 	}
 }

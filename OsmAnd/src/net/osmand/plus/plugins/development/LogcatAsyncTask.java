@@ -59,14 +59,15 @@ public class LogcatAsyncTask extends AsyncTask<Void, String, Void> {
 
 	@Override
 	protected void onProgressUpdate(String... values) {
-		if (values.length > 0 && !isCancelled()) {
-			mListener.onLogcatLogs(mFilterLevel, Arrays.asList(values));
+		LogcatMessageListener listener = mListener;
+		if (values.length > 0 && !isCancelled() && listener != null) {
+			listener.onLogcatLogs(mFilterLevel, Arrays.asList(values));
 		}
 	}
 
 	public void stop() {
-		if (getStatus() == AsyncTask.Status.RUNNING) {
-			cancel(false);
+		if (getStatus() != AsyncTask.Status.FINISHED) {
+			cancel(true);
 			stopLogging();
 			mListener = null;
 		}
