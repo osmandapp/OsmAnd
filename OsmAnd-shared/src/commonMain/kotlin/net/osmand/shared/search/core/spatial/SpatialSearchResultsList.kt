@@ -378,6 +378,7 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 		val blds = ArrayList<NameIndexAtom>()
 		var searchKey = ""
 		var noBldStreet: NameIndexAtom? = null
+		var numbers = 0
 		for (i in 0 until tCount) {
 			val bld = linearResults[indx * tCount + i]
 			if (bld.buildingOrRefInd >= 0 && !bld.isPOI() && !bld.isPoiCategory()) {
@@ -402,6 +403,9 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 					return
 				}
 				blds.add(bld)
+				if (KSearchAlgorithms.isNumber2Letters(tokens[i].word)) {
+					numbers++
+				}
 				searchKey += tokens[i].word + " "
 			} else if (bld.isStreet() && bld.isCityStreetName()) {
 				noBldStreet = bld
@@ -425,14 +429,14 @@ class SpatialSearchResultsList : Comparable<SpatialSearchResultsList> {
 				if (bldres != null) {
 					loc = if (bldres.isInterpolation()) bldres.getLocation(bldres.interpolation(bldName)) else null
 				}
-				val maxExtraWords = max(1, blds.size - 1)
+				val maxExtraWords = max(1, numbers - 1)
 				bldObj = BuildingCache(bldres, indx, loc, max(matchExtraWord[0], -maxExtraWords))
 				bldCheckCache[cacheKey] = bldObj
 			}
 			val bld = bldObj.bld
 			if (bld == null) {
 				// no such house in the map: offer the street under the houses found, as 18 for 18 B
-				surplusWords[indx] = -blds.size
+				surplusWords[indx] = -max(1, numbers)
 			} else if (!checkBuildingPoiLocation(ctx, indx, bld, loc)) {
 				skipResults.put(indx, true)
 			} else {

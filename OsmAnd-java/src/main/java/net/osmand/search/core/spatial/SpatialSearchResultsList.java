@@ -400,6 +400,7 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 		List<NameIndexAtom> blds = new ArrayList<>();
 		String searchKey = "";
 		NameIndexAtom noBldStreet = null; 
+		int numbers = 0;
 		for (int i = 0; i < tCount; i++) {
 			NameIndexAtom bld = linearResults.get(indx * tCount + i);
 			if (bld.buildingOrRefInd >= 0 && !bld.isPOI() && !bld.isPoiCategory()) {
@@ -426,6 +427,9 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 					return;
 				}
 				blds.add(bld);
+				if (SearchAlgorithms.isNumber2Letters(tokens[i].word)) {
+					numbers++;
+				}
 				searchKey += tokens[i].word + " ";
 			} else if (bld.isStreet() && bld.isCityStreetName()) {
 				noBldStreet = bld;
@@ -454,13 +458,13 @@ public class SpatialSearchResultsList implements Comparable<SpatialSearchResults
 				} else {
 //					System.out.printf("%d No building '%s': %s\n", indx, bldName, bldRefObj.object + " " + ((Street) bldRefObj.object).getBuildings());
 				}
-				int maxExtraWords = Math.max(1, blds.size() - 1);
+				int maxExtraWords = Math.max(1, numbers - 1);
 				bldObj = new BuildingCache(bldres, indx, loc, Math.max(matchExtraWord[0], -maxExtraWords));
 				bldCheckCache.put(cacheKey, bldObj);
 			}
 			if (bldObj.bld == null) {
 				// no such house in the map: offer the street under the houses found, as 18 for 18 B
-				surplusWords.put(indx, -blds.size());
+				surplusWords.put(indx, -Math.max(1, numbers));
 			} else if (!checkBuildingPoiLocation(ctx, indx, bldObj.bld, loc)) {
 				skipResults.put(indx, true);
 			} else {
