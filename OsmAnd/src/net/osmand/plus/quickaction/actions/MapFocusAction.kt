@@ -122,7 +122,7 @@ class MapFocusAction : MapValueAction {
 			"map_focus.switch", MapFocusAction::class.java)
 			.nameActionRes(R.string.shared_string_change)
 			.nameRes(R.string.map_focus)
-			.iconRes(R.drawable.ic_action_camera_focus)
+			.iconRes(R.drawable.ic_action_map_focus)
 			.category(QuickActionType.CONFIGURE_MAP)
 	}
 }

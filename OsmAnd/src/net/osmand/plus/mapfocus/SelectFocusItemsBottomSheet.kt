@@ -17,22 +17,23 @@ import net.osmand.plus.widgets.ui.SegmentedList
 
 class SelectFocusItemsBottomSheet : BaseMapFocusBottomSheet() {
 
-	private lateinit var type: MapFocusItemType
-	private var selected = LinkedHashSet<String>()
+	private val selected = LinkedHashMap<MapFocusItemType, LinkedHashSet<String>>()
 	private var items: List<MapFocusItem> = emptyList()
 	private var query = ""
 
-	override fun getTitleRes(): Int = type.titleId
+	override fun getTitleRes(): Int = selected.keys.first().titleId
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		type = MapFocusItemType.valueOf(requireArguments().getString(TYPE_KEY)!!)
-		(savedInstanceState ?: requireArguments()).getStringArrayList(SELECTED_KEY)?.let { selected.addAll(it) }
+		val state = savedInstanceState ?: requireArguments()
+		for (type in MapFocusItemType.entries) {
+			state.getStringArrayList(type.name)?.let { selected[type] = LinkedHashSet(it) }
+		}
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
 		super.onSaveInstanceState(outState)
-		outState.putStringArrayList(SELECTED_KEY, ArrayList(selected))
+		selected.forEach { (type, ids) -> outState.putStringArrayList(type.name, ArrayList(ids)) }
 	}
 
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -40,7 +41,7 @@ class SelectFocusItemsBottomSheet : BaseMapFocusBottomSheet() {
 		mainView.findViewById<View>(R.id.secondary_button).setOnClickListener { dismiss() }
 		mainView.findViewById<View>(R.id.primary_button).setOnClickListener {
 			val editor = parentFragmentManager.findFragmentByTag(EditMapFocusFragment.TAG)
-			(editor as? EditMapFocusFragment)?.onItemsSelected(type, selected.toList())
+			(editor as? EditMapFocusFragment)?.onItemsSelected(selected.mapValues { it.value.toList() })
 			dismiss()
 		}
 		mainView.findViewById<EditText>(R.id.search_edit).doAfterTextChanged {
@@ -48,7 +49,7 @@ class SelectFocusItemsBottomSheet : BaseMapFocusBottomSheet() {
 			updateRows()
 		}
 		showItems()
-		if (type == MapFocusItemType.SMART_FOLDERS) {
+		if (MapFocusItemType.SMART_FOLDERS in selected) {
 			manager.loadSmartFolders { if (isAdded) showItems() }
 		}
 		return view
@@ -63,7 +64,7 @@ class SelectFocusItemsBottomSheet : BaseMapFocusBottomSheet() {
 	}
 
 	private fun showItems() {
-		items = manager.getAvailableItems(type)
+		items = manager.getAvailableItems(selected.keys.toList())
 		mainView.findViewById<View>(R.id.search_layout).isVisible = items.size > MIN_ITEMS_TO_SEARCH
 		updateRows()
 	}
@@ -82,6 +83,7 @@ class SelectFocusItemsBottomSheet : BaseMapFocusBottomSheet() {
 	}
 
 	private fun addRow(item: MapFocusItem) {
+		val ids = selected.getValue(item.type)
 		val row = createRow()
 		val container = row.view as LinearLayout
 		row.setIcon(item.iconId, item.color)
@@ -89,7 +91,7 @@ class SelectFocusItemsBottomSheet : BaseMapFocusBottomSheet() {
 		row.setSubtitle(item.description)
 
 		val checkBox = MaterialCheckBox(container.context).apply {
-			isChecked = item.id in selected
+			isChecked = item.id in ids
 			isClickable = false
 			isFocusable = false
 			minWidth = 0
@@ -97,26 +99,23 @@ class SelectFocusItemsBottomSheet : BaseMapFocusBottomSheet() {
 		}
 		container.addView(checkBox)
 		row.setOnClickListener {
-			if (!selected.remove(item.id)) {
-				selected.add(item.id)
+			if (!ids.remove(item.id)) {
+				ids.add(item.id)
 			}
-			checkBox.isChecked = item.id in selected
+			checkBox.isChecked = item.id in ids
 		}
 		rows.addView(container)
 	}
 
 	companion object {
 		private val TAG: String = SelectFocusItemsBottomSheet::class.java.simpleName
-		private const val TYPE_KEY = "type"
-		private const val SELECTED_KEY = "selected"
 		private const val MIN_ITEMS_TO_SEARCH = 8
 
-		fun showInstance(manager: FragmentManager, type: MapFocusItemType, selected: List<String>) {
+		fun showInstance(manager: FragmentManager, selected: Map<MapFocusItemType, List<String>>) {
 			if (AndroidUtils.isFragmentCanBeAdded(manager, TAG)) {
 				val fragment = SelectFocusItemsBottomSheet()
 				fragment.arguments = Bundle().apply {
-					putString(TYPE_KEY, type.name)
-					putStringArrayList(SELECTED_KEY, ArrayList(selected))
+					selected.forEach { (type, ids) -> putStringArrayList(type.name, ArrayList(ids)) }
 				}
 				fragment.show(manager, TAG)
 			}

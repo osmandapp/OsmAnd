@@ -56,7 +56,7 @@ class MapFocusBottomSheet : BaseMapFocusBottomSheet() {
 		row.setSubtitle(description)
 		row.setOnClickListener {
 			manager.activate(focus)
-			updateRows()
+			dismiss()
 		}
 		val radioButton = MaterialRadioButton(container.context).apply {
 			isChecked = selected

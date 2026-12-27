@@ -17,11 +17,19 @@
 		android:text="@string/shared_string_hide" />
 
 	<com.google.android.material.button.MaterialButton
-		android:id="@+id/keep_button"
+		android:id="@+id/selected_button"
 		android:layout_width="0dp"
 		android:layout_height="wrap_content"
 		android:layout_weight="1"
 		android:saveEnabled="false"
-		android:text="@string/map_focus_keep" />
+		android:text="@string/shared_string_selected" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/no_change_button"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:saveEnabled="false"
+		android:text="@string/map_focus_no_change" />
 
 </com.google.android.material.button.MaterialButtonToggleGroup>

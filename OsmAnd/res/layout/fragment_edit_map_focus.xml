@@ -46,33 +46,35 @@
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:layout_marginTop="@dimen/content_padding_half"
-				app:groupHeaderTitle="@string/shared_string_show_on_map" />
+				app:groupHeaderTitle="@string/shared_string_favorites" />
+
+			<include
+				android:id="@+id/favorites_toggle"
+				layout="@layout/map_focus_toggle" />
 
 			<LinearLayout
-				android:id="@+id/content_rows"
+				android:id="@+id/favorites_rows"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
+				android:layout_marginTop="@dimen/content_padding_half"
 				android:orientation="vertical" />
 
 			<net.osmand.plus.widgets.ui.GroupHeaderView
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:layout_marginTop="@dimen/content_padding"
-				app:groupHeaderTitle="@string/map_focus_other_favorites" />
-
-			<include
-				android:id="@+id/favorites_toggle"
-				layout="@layout/map_focus_toggle" />
-
-			<net.osmand.plus.widgets.ui.GroupHeaderView
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginTop="@dimen/content_padding"
-				app:groupHeaderTitle="@string/map_focus_other_tracks" />
+				app:groupHeaderTitle="@string/shared_string_tracks" />
 
 			<include
 				android:id="@+id/tracks_toggle"
 				layout="@layout/map_focus_toggle" />
+
+			<LinearLayout
+				android:id="@+id/tracks_rows"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="@dimen/content_padding_half"
+				android:orientation="vertical" />
 
 		</LinearLayout>
 

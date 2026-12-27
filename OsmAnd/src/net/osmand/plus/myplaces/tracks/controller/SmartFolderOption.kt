@@ -18,7 +18,7 @@ internal enum class SmartFolderOption(
 		R.drawable.ic_show_on_map),
 	SHOW_ONLY_THIS(
 		R.string.map_focus_on_folder,
-		R.drawable.ic_action_camera_focus),
+		R.drawable.ic_action_map_focus),
 	shared_string_rename(
 		R.string.shared_string_rename,
 		R.drawable.ic_action_edit_dark),

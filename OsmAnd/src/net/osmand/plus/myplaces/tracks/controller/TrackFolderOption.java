@@ -10,7 +10,7 @@ import net.osmand.util.CollectionUtils;
 enum TrackFolderOption {
 	DETAILS(R.string.shared_string_details, R.drawable.ic_action_info_dark),
 	SHOW_ALL_TRACKS(R.string.show_all_tracks_on_the_map, R.drawable.ic_show_on_map),
-	SHOW_ONLY_THIS(R.string.map_focus_on_folder, R.drawable.ic_action_camera_focus),
+	SHOW_ONLY_THIS(R.string.map_focus_on_folder, R.drawable.ic_action_map_focus),
 	shared_string_rename(R.string.shared_string_rename, R.drawable.ic_action_edit_dark),
 	CHANGE_APPEARANCE(R.string.change_default_appearance, R.drawable.ic_action_appearance),
 	EXPORT(R.string.shared_string_export, R.drawable.ic_action_upload),

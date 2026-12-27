@@ -76,13 +76,13 @@ class MapFocusManager(private val app: OsmandApplication) {
 	}
 
 	fun showOnlyTrackFolder(dir: File) =
-		showOnly(MapFocus(createId(), "", trackFolders = listOf(dir.relativeTo(getTracksDir()).path)))
+		showOnly(MapFocus(createId(), "", trackFolders = listOf(dir.relativeTo(getTracksDir()).path), tracksMode = MapFocusMode.SELECTED))
 
 	fun showOnlySmartFolder(name: String) =
-		showOnly(MapFocus(createId(), "", smartFolders = listOf(name)))
+		showOnly(MapFocus(createId(), "", smartFolders = listOf(name), tracksMode = MapFocusMode.SELECTED))
 
 	fun showOnlyFavoriteGroup(path: String) =
-		showOnly(MapFocus(createId(), "", favoriteGroups = listOf(path)))
+		showOnly(MapFocus(createId(), "", favoriteGroups = listOf(path), favoritesMode = MapFocusMode.SELECTED))
 
 	private fun showOnly(focus: MapFocus) = activate(focus.copy(name = getDefaultName(focus)))
 
@@ -125,8 +125,11 @@ class MapFocusManager(private val app: OsmandApplication) {
 
 	fun isFavoriteVisible(point: FavouritePoint, shown: Boolean): Boolean {
 		val focus = active ?: return shown
-		return focus.favoriteGroups.any { isInGroup(point.category, it) }
-				|| shown && !focus.hideOtherFavorites && app.settings.SHOW_FAVORITES.get()
+		return when (focus.favoritesMode) {
+			MapFocusMode.HIDE -> false
+			MapFocusMode.SELECTED -> focus.favoriteGroups.any { isInGroup(point.category, it) }
+			MapFocusMode.NO_CHANGE -> shown
+		}
 	}
 
 	private fun isInGroup(category: String, group: String): Boolean =
@@ -136,27 +139,27 @@ class MapFocusManager(private val app: OsmandApplication) {
 		active != null && path in focusPaths
 
 	fun getVisibleTracks(selected: List<SelectedGpxFile>): List<SelectedGpxFile> {
-		val focus = active ?: return selected
+		val focus = active?.takeIf { it.tracksMode != MapFocusMode.NO_CHANGE } ?: return selected
 		val tracks = focusTracks
 		val paths = focusPaths
 		val navigationPath = app.routingHelper.currentGPX?.path
 		val others = selected.filter {
 			val path = it.gpxFile.path
-			it.isShowCurrentTrack || path !in paths
-					&& (!focus.hideOtherTracks || isInFocus(focus, path) || path == navigationPath)
+			it.isShowCurrentTrack || path !in paths && (isInFocus(focus, path) || path == navigationPath)
 		}
 		return others + tracks.filterNot { it.isShowCurrentTrack && it in others }
 	}
 
 	fun getDescription(focus: MapFocus): String {
 		val names = getItemNames(focus).joinToString(", ")
-		val rest = when {
-			focus.hideOtherFavorites && focus.hideOtherTracks -> R.string.map_focus_hides_other
-			focus.hideOtherFavorites -> R.string.map_focus_hides_other_favorites
-			focus.hideOtherTracks -> R.string.map_focus_hides_other_tracks
-			else -> R.string.map_focus_keeps_other
+		val unchangedId = when (MapFocusMode.NO_CHANGE) {
+			focus.favoritesMode -> R.string.shared_string_favorites
+			focus.tracksMode -> R.string.shared_string_tracks
+			else -> return names
 		}
-		return app.getString(R.string.ltr_or_rtl_combine_via_bold_point, names, app.getString(rest))
+		return app.getString(R.string.ltr_or_rtl_combine_via_bold_point, names,
+			app.getString(R.string.ltr_or_rtl_combine_via_colon,
+				app.getString(unchangedId), app.getString(R.string.map_focus_no_change)))
 	}
 
 	fun getItemNames(focus: MapFocus): List<String> =
@@ -172,11 +175,16 @@ class MapFocusManager(private val app: OsmandApplication) {
 			}
 		}
 
-	fun getAvailableItems(type: MapFocusItemType): List<MapFocusItem> = when (type) {
+	fun getAvailableItems(types: List<MapFocusItemType>): List<MapFocusItem> {
+		val items = types.flatMap { getAvailableItems(it) }
+		return if (types.size > 1) items.sortedBy { it.id.lowercase() } else items
+	}
+
+	private fun getAvailableItems(type: MapFocusItemType): List<MapFocusItem> = when (type) {
 		MapFocusItemType.FAVORITES -> app.favoritesHelper.favoriteGroups.map { createFavoritesItem(it) }
 		MapFocusItemType.TRACK_FOLDERS -> getTrackFolders().map { createFolderItem(it) }
 		MapFocusItemType.SMART_FOLDERS -> app.smartFolderHelper.getSmartFolders().map {
-			MapFocusItem(it.folderName, it.folderName, getTracksCountText(it.getTrackItems().size),
+			MapFocusItem(type, it.folderName, it.folderName, getTracksCountText(it.getTrackItems().size),
 				R.drawable.ic_action_folder_smart, ColorUtilities.getActiveColor(app, isNightMode()))
 		}
 		MapFocusItemType.TRACKS -> emptyList()
@@ -184,7 +192,7 @@ class MapFocusManager(private val app: OsmandApplication) {
 
 	private fun createFavoritesItem(group: FavoriteGroup): MapFocusItem {
 		val count = group.points.size
-		return MapFocusItem(group.name, group.getDisplayName(app),
+		return MapFocusItem(MapFocusItemType.FAVORITES, group.name, group.getDisplayName(app),
 			app.resources.getQuantityString(R.plurals.map_focus_favorites_count, count, count),
 			R.drawable.ic_action_folder,
 			if (group.color == 0) app.getColor(R.color.color_favorite) else group.color)
@@ -194,7 +202,7 @@ class MapFocusManager(private val app: OsmandApplication) {
 		val dir = File(getTracksDir(), path)
 		val count = getTracksCountText(listTracks(path).size)
 		val parent = File(path).parent
-		return MapFocusItem(path, dir.name,
+		return MapFocusItem(MapFocusItemType.TRACK_FOLDERS, path, dir.name,
 			if (parent == null) count else app.getString(R.string.ltr_or_rtl_combine_via_bold_point, parent, count),
 			R.drawable.ic_action_folder, TrackFolder(KFile(dir.path), null).color)
 	}
@@ -317,7 +325,7 @@ class MapFocusManager(private val app: OsmandApplication) {
 		}
 		return try {
 			val array = JSONArray(json)
-			(0 until array.length()).map { fromJson(array.getJSONObject(it)) }
+			(0 until array.length()).map { fromJson(array.getJSONObject(it)).normalized() }
 		} catch (e: JSONException) {
 			LOG.error("Failed to read focus list", e)
 			emptyList()
@@ -331,8 +339,8 @@ class MapFocusManager(private val app: OsmandApplication) {
 		.put("trackFolders", JSONArray(focus.trackFolders))
 		.put("smartFolders", JSONArray(focus.smartFolders))
 		.put("tracks", JSONArray(focus.tracks))
-		.put("hideOtherFavorites", focus.hideOtherFavorites)
-		.put("hideOtherTracks", focus.hideOtherTracks)
+		.put("favoritesMode", focus.favoritesMode.name)
+		.put("tracksMode", focus.tracksMode.name)
 
 	fun fromJson(json: JSONObject): MapFocus = MapFocus(
 		id = json.getString("id"),
@@ -341,9 +349,12 @@ class MapFocusManager(private val app: OsmandApplication) {
 		trackFolders = readStrings(json, "trackFolders"),
 		smartFolders = readStrings(json, "smartFolders"),
 		tracks = readStrings(json, "tracks"),
-		hideOtherFavorites = json.optBoolean("hideOtherFavorites", true),
-		hideOtherTracks = json.optBoolean("hideOtherTracks", true)
+		favoritesMode = readMode(json, "favoritesMode"),
+		tracksMode = readMode(json, "tracksMode")
 	)
+
+	private fun readMode(json: JSONObject, key: String): MapFocusMode =
+		MapFocusMode.entries.firstOrNull { it.name == json.optString(key) } ?: MapFocusMode.SELECTED
 
 	private fun readStrings(json: JSONObject, key: String): List<String> {
 		val array = json.optJSONArray(key) ?: return emptyList()

@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.appbar.MaterialToolbar
@@ -50,7 +51,8 @@ class EditMapFocusFragment : BaseFullScreenDialogFragment(), TracksSelectionList
 			manager.fromJson(JSONObject(saved))
 		} else {
 			val id = arguments?.getString(FOCUS_ID_KEY)
-			manager.getItem(id) ?: manager.getActive()?.takeIf { it.id == id } ?: MapFocus(manager.createId(), "")
+			manager.getItem(id) ?: manager.getActive()?.takeIf { it.id == id } ?: MapFocus(manager.createId(), "",
+				favoritesMode = MapFocusMode.SELECTED, tracksMode = MapFocusMode.SELECTED)
 		}
 		autoName = savedInstanceState?.getBoolean(AUTO_NAME_KEY)
 			?: (draft.name.isEmpty() || draft.name == manager.getDefaultName(draft))
@@ -67,11 +69,11 @@ class EditMapFocusFragment : BaseFullScreenDialogFragment(), TracksSelectionList
 		val view = materialInflater.inflate(R.layout.fragment_edit_map_focus, container, false)
 		setupToolbar(view)
 		setupName(view)
-		setupToggle(view.findViewById(R.id.favorites_toggle), draft.hideOtherFavorites) {
-			draft = draft.copy(hideOtherFavorites = it)
+		setupToggle(view.findViewById(R.id.favorites_toggle), draft.favoritesMode) {
+			draft = draft.copy(favoritesMode = it)
 		}
-		setupToggle(view.findViewById(R.id.tracks_toggle), draft.hideOtherTracks) {
-			draft = draft.copy(hideOtherTracks = it)
+		setupToggle(view.findViewById(R.id.tracks_toggle), draft.tracksMode) {
+			draft = draft.copy(tracksMode = it)
 		}
 		view.findViewById<View>(R.id.save_button).setOnClickListener { save() }
 		updateRows(view)
@@ -112,49 +114,60 @@ class EditMapFocusFragment : BaseFullScreenDialogFragment(), TracksSelectionList
 		}
 	}
 
-	private fun setupToggle(group: MaterialButtonToggleGroup, hide: Boolean, onChanged: (Boolean) -> Unit) {
-		group.check(if (hide) R.id.hide_button else R.id.keep_button)
+	private fun setupToggle(group: MaterialButtonToggleGroup, mode: MapFocusMode, onChanged: (MapFocusMode) -> Unit) {
+		group.check(mode.buttonId)
 		group.addOnButtonCheckedListener { _, checkedId, isChecked ->
 			if (isChecked) {
-				onChanged(checkedId == R.id.hide_button)
+				onChanged(MapFocusMode.entries.first { it.buttonId == checkedId })
+				onDraftChanged()
 			}
 		}
 	}
 
 	private fun updateRows(view: View) {
-		val container = view.findViewById<LinearLayout>(R.id.content_rows)
+		updateRows(view.findViewById(R.id.favorites_rows), draft.favoritesMode, listOf(FAVORITES_ROW))
+		updateRows(view.findViewById(R.id.tracks_rows), draft.tracksMode, listOf(FOLDERS_ROW, TRACKS_ROW))
+		view.findViewById<View>(R.id.save_button).isEnabled = !draft.normalized().isEmpty()
+	}
+
+	private fun updateRows(container: LinearLayout, mode: MapFocusMode, rows: List<List<MapFocusItemType>>) {
+		container.isVisible = mode == MapFocusMode.SELECTED
 		val activeColor = MaterialColors.getColor(container, androidx.appcompat.R.attr.colorPrimary)
 		val iconColor = MaterialColors.getColor(container, com.google.android.material.R.attr.colorOnSurfaceVariant)
 		container.removeAllViews()
-		for (type in MapFocusItemType.entries) {
-			val names = manager.getItemNames(draft, type)
+		for (types in rows) {
+			val type = types.first()
+			val names = types.flatMap { manager.getItemNames(draft, it) }
 			val row = SettingRow(materialInflater.inflate(R.layout.item_ui_setting_row, container, false))
 			row.setIcon(type.iconId, if (names.isEmpty()) iconColor else activeColor)
 			row.setTitle(type.titleId)
 			row.setSubtitle(names.joinToString(", ").ifEmpty { getString(R.string.shared_string_none) })
-			row.setOnClickListener { selectItems(type) }
+			row.setOnClickListener { selectItems(types) }
 			container.addView(row.view)
 		}
 		SegmentedList.apply(container)
-		view.findViewById<View>(R.id.save_button).isEnabled = !draft.isEmpty()
 	}
 
-	private fun selectItems(type: MapFocusItemType) {
-		if (type == MapFocusItemType.TRACKS) {
+	private fun selectItems(types: List<MapFocusItemType>) {
+		if (types == TRACKS_ROW) {
 			TracksTabsFragment.showSelectTracksInstance(requireActivity(), draft.tracks, TAG)
 		} else {
-			SelectFocusItemsBottomSheet.showInstance(parentFragmentManager, type, draft.getItems(type))
+			SelectFocusItemsBottomSheet.showInstance(parentFragmentManager, types.associateWith { draft.getItems(it) })
 		}
 	}
 
 	override fun onTracksSelected(paths: List<String>) {
-		onItemsSelected(MapFocusItemType.TRACKS, paths.toList())
+		onItemsSelected(mapOf(MapFocusItemType.TRACKS to paths.toList()))
 	}
 
-	fun onItemsSelected(type: MapFocusItemType, ids: List<String>) {
-		draft = draft.withItems(type, ids)
+	fun onItemsSelected(items: Map<MapFocusItemType, List<String>>) {
+		draft = items.entries.fold(draft) { focus, (type, ids) -> focus.withItems(type, ids) }
+		onDraftChanged()
+	}
+
+	private fun onDraftChanged() {
 		if (autoName) {
-			draft = draft.copy(name = manager.getDefaultName(draft))
+			draft = draft.copy(name = manager.getDefaultName(draft.normalized()))
 		}
 		view?.let {
 			if (autoName) {
@@ -167,7 +180,8 @@ class EditMapFocusFragment : BaseFullScreenDialogFragment(), TracksSelectionList
 	}
 
 	private fun save() {
-		val focus = draft.copy(name = draft.name.trim().ifEmpty { manager.getDefaultName(draft) })
+		val normalized = draft.normalized()
+		val focus = normalized.copy(name = draft.name.trim().ifEmpty { manager.getDefaultName(normalized) })
 		manager.save(focus)
 		onSaved?.invoke(focus)
 		close()
@@ -193,6 +207,9 @@ class EditMapFocusFragment : BaseFullScreenDialogFragment(), TracksSelectionList
 
 	companion object {
 		val TAG: String = EditMapFocusFragment::class.java.simpleName
+		private val FAVORITES_ROW = listOf(MapFocusItemType.FAVORITES)
+		private val FOLDERS_ROW = listOf(MapFocusItemType.TRACK_FOLDERS, MapFocusItemType.SMART_FOLDERS)
+		private val TRACKS_ROW = listOf(MapFocusItemType.TRACKS)
 		private const val FOCUS_ID_KEY = "focus_id"
 		private const val DRAFT_KEY = "draft"
 		private const val AUTO_NAME_KEY = "auto_name"

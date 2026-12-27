@@ -144,7 +144,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 
 		String focusPath = folderPath;
 		BaseBottomSheetItem focusItem = new SimpleBottomSheetItem.Builder()
-				.setIcon(getContentIcon(R.drawable.ic_action_camera_focus))
+				.setIcon(getContentIcon(R.drawable.ic_action_map_focus))
 				.setTitle(getString(R.string.map_focus_on_group))
 				.setLayoutId(R.layout.bottom_sheet_item_simple)
 				.setOnClickListener(v -> {

@@ -7,11 +7,25 @@ data class MapFocus(
 	val trackFolders: List<String> = emptyList(),
 	val smartFolders: List<String> = emptyList(),
 	val tracks: List<String> = emptyList(),
-	val hideOtherFavorites: Boolean = true,
-	val hideOtherTracks: Boolean = true
+	val favoritesMode: MapFocusMode = MapFocusMode.HIDE,
+	val tracksMode: MapFocusMode = MapFocusMode.HIDE
 ) {
 
 	fun isEmpty(): Boolean = MapFocusItemType.entries.all { getItems(it).isEmpty() }
+
+	fun normalized(): MapFocus {
+		val focusFavorites = favoritesMode == MapFocusMode.SELECTED
+		val focusTracks = tracksMode == MapFocusMode.SELECTED
+		val hasTracks = trackFolders.isNotEmpty() || smartFolders.isNotEmpty() || tracks.isNotEmpty()
+		return copy(
+			favoriteGroups = if (focusFavorites) favoriteGroups else emptyList(),
+			trackFolders = if (focusTracks) trackFolders else emptyList(),
+			smartFolders = if (focusTracks) smartFolders else emptyList(),
+			tracks = if (focusTracks) tracks else emptyList(),
+			favoritesMode = if (focusFavorites && favoriteGroups.isEmpty()) MapFocusMode.HIDE else favoritesMode,
+			tracksMode = if (focusTracks && !hasTracks) MapFocusMode.HIDE else tracksMode
+		)
+	}
 
 	fun getItems(type: MapFocusItemType): List<String> = when (type) {
 		MapFocusItemType.FAVORITES -> favoriteGroups

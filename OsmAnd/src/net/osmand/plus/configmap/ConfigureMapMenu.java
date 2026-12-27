@@ -60,6 +60,7 @@ import net.osmand.plus.transport.TransportLinesMenu;
 import net.osmand.plus.mapfocus.MapFocus;
 import net.osmand.plus.mapfocus.MapFocusBottomSheet;
 import net.osmand.plus.mapfocus.MapFocusManager;
+import net.osmand.plus.mapfocus.MapFocusMode;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.layers.CoordinatesGridSettings;
 import net.osmand.plus.widgets.ctxmenu.ContextMenuAdapter;
@@ -137,7 +138,7 @@ public class ConfigureMapMenu {
 		if (!focusManager.getAvailableFocuses().isEmpty()) {
 			adapter.addItem(new ContextMenuItem(MAP_FOCUS_ID)
 					.setTitleId(R.string.map_focus, activity)
-					.setIcon(R.drawable.ic_action_camera_focus)
+					.setIcon(R.drawable.ic_action_map_focus)
 					.setRefreshCallback(item -> {
 						MapFocus focus = focusManager.getActive();
 						item.setDescription(focus != null ? focus.getName() : app.getString(R.string.shared_string_off));
@@ -156,8 +157,7 @@ public class ConfigureMapMenu {
 				.setSelected(settings.SHOW_FAVORITES.get())
 				.setRefreshCallback(item -> {
 					MapFocus focus = focusManager.getActive();
-					item.setDescription(focus != null && focus.getHideOtherFavorites()
-							? app.getString(R.string.map_focus_others_hidden) : null);
+					item.setDescription(getFocusDescription(app, focus != null ? focus.getFavoritesMode() : null, null));
 				})
 				.setColor(app, selected ? R.color.osmand_orange : INVALID_ID)
 				.setIcon(R.drawable.ic_action_favorite)
@@ -207,8 +207,7 @@ public class ConfigureMapMenu {
 					boolean hasSelectedGpx = gpxHelper.isAnyGpxFileSelected();
 					item.setSelected(hasSelectedGpx);
 					MapFocus focus = focusManager.getActive();
-					item.setDescription(focus != null && focus.getHideOtherTracks()
-							? app.getString(R.string.map_focus_others_hidden) : gpxHelper.getGpxDescription());
+					item.setDescription(getFocusDescription(app, focus != null ? focus.getTracksMode() : null, gpxHelper.getGpxDescription()));
 					item.setColor(app, hasSelectedGpx ? R.color.osmand_orange : INVALID_ID);
 				})
 				.setListener(listener));
@@ -254,6 +253,14 @@ public class ConfigureMapMenu {
 					.setItemDeleteAction(settings.SHOW_COORDINATES_GRID)
 					.setListener(listener));
 		}
+	}
+
+	@Nullable
+	private String getFocusDescription(@NonNull OsmandApplication app, @Nullable MapFocusMode mode, @Nullable String description) {
+		if (mode == MapFocusMode.HIDE) {
+			return app.getString(R.string.map_focus_hidden);
+		}
+		return mode == MapFocusMode.SELECTED ? app.getString(R.string.map_focus_others_hidden) : description;
 	}
 
 	private void createRouteAttributeItems(@NonNull List<RenderingRuleProperty> customRules,
