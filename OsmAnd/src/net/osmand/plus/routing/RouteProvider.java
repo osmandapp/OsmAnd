@@ -944,6 +944,7 @@ public class RouteProvider {
 			for (LatLon l : params.intermediates) {
 				points.add(new Location(params.extraIntermediates ? "" : "pnt", l.getLatitude(), l.getLongitude()));
 			}
+			params.straightRoutePoints = params.intermediates;
 			if (params.extraIntermediates) {
 				params.intermediates = null;
 			}

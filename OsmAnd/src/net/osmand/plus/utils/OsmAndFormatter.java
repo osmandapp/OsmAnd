@@ -41,6 +41,7 @@ import net.osmand.shared.settings.enums.MetricsConstants;
 import net.osmand.shared.settings.enums.SpeedConstants;
 import net.osmand.shared.util.PhoneNumberFormatter;
 import net.osmand.util.Algorithms;
+import net.osmand.util.MapUtils;
 import net.osmand.util.TextDirectionUtil;
 
 import org.apache.commons.logging.Log;
@@ -420,6 +421,26 @@ public class OsmAndFormatter {
 
 	public static String getFormattedAzimuth(float bearing, OsmandApplication app) {
 		return getFormattedAzimuth(bearing, app.getSettings().ANGULAR_UNITS.get());
+	}
+
+	@NonNull
+	public static String getFormattedCompassAzimuth(double bearing, @NonNull OsmandApplication app) {
+		int azimuth = (int) Math.round(MapUtils.normalizeDegrees360((float) bearing)) % 360;
+		return getFormattedAzimuth(azimuth, app);
+	}
+
+	@StringRes
+	public static int getCardinalDirectionNameId(double degrees) {
+		return switch (getCardinalDirectionIndex(degrees)) {
+			case 0 -> R.string.north;
+			case 1 -> R.string.north_east;
+			case 2 -> R.string.east;
+			case 3 -> R.string.south_east;
+			case 4 -> R.string.south;
+			case 5 -> R.string.south_west;
+			case 6 -> R.string.west;
+			default -> R.string.north_west;
+		};
 	}
 
 	public static int getCardinalDirectionIndex(double degrees) {

@@ -29,6 +29,7 @@ public class RouteCalculationParams {
 	public boolean targetTransportStop;
 	public boolean inPublicTransportMode;
 	public boolean extraIntermediates;
+	public List<LatLon> straightRoutePoints;
 	public boolean initialCalculation;
 	public GpxFile gpxFile;
 

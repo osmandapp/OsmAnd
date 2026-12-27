@@ -396,6 +396,8 @@ public enum WidgetType {
 			return new RouteInfoWidgetInfoFragment();
 		} else if (this == STREET_NAME) {
 			return new StreetNameWidgetInfoFragment();
+		} else if (this == RELATIVE_BEARING || this == MAGNETIC_BEARING || this == TRUE_BEARING) {
+			return new BearingWidgetSettingFragment();
 		}
 
 		if (widgetInfo instanceof SimpleWidgetInfo) {

@@ -25,6 +25,7 @@ import net.osmand.router.RouteSegmentResult;
 import net.osmand.router.RoutingContext;
 import net.osmand.router.TurnType;
 import net.osmand.shared.gpx.GpxFile;
+import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
@@ -33,13 +34,18 @@ import org.apache.commons.logging.Log;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class RouteCalculationResult {
 	private static final Log log = PlatformUtil.getLog(RouteCalculationResult.class);
 
 	private static final double DISTANCE_THRESHOLD_TO_INTERMEDIATE = 25;
 	private static final double DISTANCE_THRESHOLD_TO_INTRODUCE_FIRST_AND_LAST_POINTS = 15;
+
+	private static final double ROUTE_POINT_MATCH_DISTANCE = 1;
+	private static final long STRAIGHT_LINE_ROAD_ID = -1;
 
 	public static final String FIRST_LAST_LOCATION_PROVIDER = "FirstLastLocationProvider";
 
@@ -51,6 +57,8 @@ public class RouteCalculationResult {
 	private final String errorMessage;
 	private final int[] listDistance;
 	private final int[] intermediatePoints;
+	private final boolean straightRoute;
+	private final Set<Integer> routePointIndexes;
 
 	// Route information
 	private final float routingTime;
@@ -98,6 +106,8 @@ public class RouteCalculationResult {
 		this.routeRecalcDistance = 0;
 		this.routeVisibleAngle = 0;
 		this.initialCalculation = false;
+		this.straightRoute = false;
+		this.routePointIndexes = Collections.emptySet();
 	}
 
 	public RouteCalculationResult(List<Location> list, List<RouteDirectionInfo> directions,
@@ -133,6 +143,8 @@ public class RouteCalculationResult {
 		this.directions = Collections.unmodifiableList(localDirections);
 		updateDirectionsTime(this.directions, this.listDistance);
 		this.routeService = params.mode.getRouteService();
+		this.straightRoute = isStraightRoute(params);
+		this.routePointIndexes = collectRoutePointIndexes(params);
 		if (params.ctx != null) {
 			this.routeRecalcDistance = params.ctx.getSettings().ROUTE_RECALCULATION_DISTANCE.getModeValue(params.mode);
 			this.routeVisibleAngle = routeService == RouteService.STRAIGHT ?
@@ -190,6 +202,8 @@ public class RouteCalculationResult {
 
 		this.directions = Collections.unmodifiableList(computeDirections);
 		updateDirectionsTime(this.directions, this.listDistance);
+		this.straightRoute = isStraightRoute(params);
+		this.routePointIndexes = collectRoutePointIndexes(params);
 		this.alarmInfo = Collections.unmodifiableList(alarms);
 		this.routeRecalcDistance = ctx.getSettings().ROUTE_RECALCULATION_DISTANCE.getModeValue(mode);
 		this.routeVisibleAngle = routeService == RouteService.STRAIGHT ?
@@ -1547,6 +1561,62 @@ public class RouteCalculationResult {
 
 	private int getListDistance(int index) {
 		return listDistance.length > index ? listDistance[index] : 0;
+	}
+
+	@Nullable
+	public Location getNextStraightRoutePoint() {
+		int index = Math.max(currentRoute, 1);
+		return index < locations.size() && isStraightLine(index) ? locations.get(getStraightLineEnd(index)) : null;
+	}
+
+	private static boolean isStraightRoute(@NonNull RouteCalculationParams params) {
+		RouteService service = params.mode.getRouteService();
+		return service == RouteService.STRAIGHT || service == RouteService.DIRECT_TO || params.straightRoutePoints != null;
+	}
+
+	private boolean isStraightLine(int locationIndex) {
+		return straightRoute || locationIndex < segments.size() && segments.get(locationIndex).getObject().getId() == STRAIGHT_LINE_ROAD_ID;
+	}
+
+	private int getStraightLineEnd(int locationIndex) {
+		int last = locations.size() - 1;
+		for (int i = locationIndex; i < last; i++) {
+			if (routePointIndexes.contains(i)) {
+				return i;
+			}
+		}
+		return last;
+	}
+
+	@NonNull
+	private Set<Integer> collectRoutePointIndexes(@NonNull RouteCalculationParams params) {
+		Set<Integer> indexes = new HashSet<>();
+		for (RouteDirectionInfo direction : directions) {
+			indexes.add(direction.routePointOffset);
+		}
+		List<LatLon> points = new ArrayList<>();
+		if (params.straightRoutePoints != null) {
+			points.addAll(params.straightRoutePoints);
+		} else if (params.gpxRoute != null) {
+			for (WptPt point : params.gpxRoute.gpxFile.getRoutePoints()) {
+				points.add(new LatLon(point.getLat(), point.getLon()));
+			}
+		}
+		for (int i = 0; i < locations.size() && !points.isEmpty(); i++) {
+			if (isStraightLine(i) && isNearAnyPoint(i, points)) {
+				indexes.add(i);
+			}
+		}
+		return indexes;
+	}
+
+	private boolean isNearAnyPoint(int locationIndex, @NonNull List<LatLon> points) {
+		for (LatLon point : points) {
+			if (getDistanceToLocation(locations, point, locationIndex) < ROUTE_POINT_MATCH_DISTANCE) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public int getCurrentStraightAngleRoute() {
