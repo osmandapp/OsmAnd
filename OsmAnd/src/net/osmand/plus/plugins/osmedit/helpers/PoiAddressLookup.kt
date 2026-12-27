@@ -33,7 +33,8 @@ class PoiAddressLookup(private val app: OsmandApplication) {
 	companion object {
 		private const val NEARBY_STREET_RADIUS_METERS = 25.0
 		private const val MAX_DISTANCE_GAP_METERS = 10.0
-		private const val MAX_STREET_DISTANCE_METERS = 50.0
+		private const val MAX_STREET_DISTANCE_METERS = 150.0
+		internal const val MAX_AUTO_FILL_DISTANCE_METERS = 50.0
 
 		internal fun findStreetCandidates(
 			roads: List<GeocodingResult>,
@@ -59,13 +60,27 @@ class PoiAddressLookup(private val app: OsmandApplication) {
 
 		private fun getHouseNumber(name: String, addresses: List<GeocodingResult>): String? {
 			// If the closest building is uncertain, don't substitute a more distant one.
-			val address = addresses.firstOrNull { it.building != null } ?: return null
-			val building = address.building
-			if (address.street?.name != name || address.buildingInterpolation != null
+			val nearest = addresses.firstOrNull { it.building != null } ?: return null
+			if (getRecordedNumber(name, nearest) == null) return null
+			// Buildings can share one point on the map, and nothing tells which number is meant.
+			return addresses.filter { it.building?.location == nearest.building.location }
+				.mapNotNull { getRecordedNumber(name, it) }
+				.distinct()
+				.singleOrNull()
+		}
+
+		private fun getRecordedNumber(name: String, address: GeocodingResult): String? {
+			val building = address.building ?: return null
+			if (!isSameStreet(name, address.street?.name) || address.buildingInterpolation != null
 				|| building.isInterpolation || building.latLon2 != null) {
 				return null
 			}
 			return building.name.takeUnless { it.isNullOrBlank() }
 		}
+
+		// The address index appends the district to the road name, e.g. "Main Street (Old Town)".
+		private fun isSameStreet(roadName: String, indexedName: String?): Boolean =
+			indexedName == roadName ||
+				indexedName != null && indexedName.startsWith("$roadName (") && indexedName.endsWith(")")
 	}
 }

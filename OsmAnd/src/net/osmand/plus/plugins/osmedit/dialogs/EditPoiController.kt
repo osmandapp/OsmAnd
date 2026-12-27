@@ -8,6 +8,7 @@ import net.osmand.plus.R
 import net.osmand.plus.base.dialog.BaseDialogController
 import net.osmand.plus.plugins.osmedit.data.EditPoiData
 import net.osmand.plus.plugins.osmedit.helpers.PoiAddressLookup
+import net.osmand.plus.plugins.osmedit.helpers.PoiAddressLookup.Companion.MAX_AUTO_FILL_DISTANCE_METERS
 import net.osmand.plus.plugins.osmedit.helpers.StreetCandidate
 import net.osmand.plus.utils.AndroidUtils
 import java.io.Serializable
@@ -106,12 +107,14 @@ class EditPoiController internal constructor(
 		val screen = view ?: return
 		val candidates = current.result ?: return
 		screen.renderLookup(false, includeHouseNumber)
-		when (candidates.size) {
-			0 -> {
+		val single = candidates.singleOrNull()
+		when {
+			candidates.isEmpty() -> {
 				request = null
 				app.showShortToastMessage(R.string.street_name_not_found_nearby)
 			}
-			1 -> applyAddress(candidates.single())
+			// A distant street is only a guess: show its distance and let the user confirm it.
+			single != null && single.distanceMeters <= MAX_AUTO_FILL_DISTANCE_METERS -> applyAddress(single)
 			else -> screen.showCandidates(candidates) { candidate ->
 				if (request === current && view === screen) applyAddress(candidate)
 			}
