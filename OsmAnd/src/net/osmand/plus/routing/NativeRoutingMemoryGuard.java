@@ -66,19 +66,32 @@ public class NativeRoutingMemoryGuard {
 
 	/**
 	 * A limit set in the Development plugin replaces the automatic budget, but stays within
-	 * MIN_BUDGET and device RAM minus RESERVED_RAM.
+	 * MIN_BUDGET and getMaxBudget(totalMem).
 	 */
 	private static long getBudget(@NonNull OsmandApplication app) {
 		long totalMem = getTotalMemory(app);
-		int limitMb = app.getSettings().ROUTING_MEMORY_GUARD_LIMIT.get();
+		int limitMb = getLimitMb(app, totalMem);
 		if (limitMb > 0) {
-			return Math.max(MIN_BUDGET, Math.min(limitMb * MB, getMaxBudget(totalMem)));
+			return limitMb * MB;
 		}
 		return getAutoBudget(totalMem);
 	}
 
 	private static long getMaxBudget(long totalMem) {
-		return Math.max(MIN_BUDGET, totalMem - RESERVED_RAM);
+		return Math.max(getAutoBudget(totalMem), totalMem - RESERVED_RAM);
+	}
+
+	private static int getLimitMb(@NonNull OsmandApplication app, long totalMem) {
+		int limitMb = app.getSettings().ROUTING_MEMORY_GUARD_LIMIT.get();
+		if (limitMb <= 0) {
+			return 0;
+		}
+		int maxMb = (int) (getMaxBudget(totalMem) / MB);
+		return Math.max((int) (MIN_BUDGET / MB), Math.min(limitMb, maxMb));
+	}
+
+	public static int getLimitMb(@NonNull OsmandApplication app) {
+		return getLimitMb(app, getTotalMemory(app));
 	}
 
 	private static long getTotalMemory(@NonNull Context ctx) {

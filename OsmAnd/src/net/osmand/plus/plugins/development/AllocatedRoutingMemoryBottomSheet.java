@@ -70,7 +70,7 @@ public class AllocatedRoutingMemoryBottomSheet extends BasePreferenceBottomSheet
 			minValue = range[0];
 			maxValue = range[range.length - 1];
 		}
-		initialValue = preference.get();
+		initialValue = guardLimit ? NativeRoutingMemoryGuard.getLimitMb(app) : preference.get();
 		currentValue = initialValue;
 		defaultValue = preference.getDefaultValue();
 	}
@@ -174,7 +174,7 @@ public class AllocatedRoutingMemoryBottomSheet extends BasePreferenceBottomSheet
 	}
 
 	/**
-	 * 0 (automatic budget), then 512 MB steps up to device RAM minus 1 GB, the most the guard accepts.
+	 * 0 (automatic budget), then 512 MB steps up to getMaxBudgetMb, plus getMaxBudgetMb itself if not a multiple of 512 MB.
 	 */
 	private List<Integer> getGuardLimitRange() {
 		autoGuardLimitMb = NativeRoutingMemoryGuard.getAutoBudgetMb(requireActivity());
@@ -183,6 +183,9 @@ public class AllocatedRoutingMemoryBottomSheet extends BasePreferenceBottomSheet
 		range.add(0);
 		for (int mb = GUARD_LIMIT_STEP_MB; mb <= maxLimitMb; mb += GUARD_LIMIT_STEP_MB) {
 			range.add(mb);
+		}
+		if (maxLimitMb > 0 && maxLimitMb % GUARD_LIMIT_STEP_MB != 0) {
+			range.add(maxLimitMb);
 		}
 		return range;
 	}
@@ -212,8 +215,11 @@ public class AllocatedRoutingMemoryBottomSheet extends BasePreferenceBottomSheet
 	}
 
 	private int getRangeIndex(float value) {
+		if (guardLimit && value <= 0) {
+			return 0;
+		}
 		for (int i = 0; i < range.length; i++) {
-			if (value == range[i]) {
+			if (guardLimit ? value <= range[i] : value == range[i]) {
 				return i;
 			}
 		}

@@ -277,7 +277,7 @@ public class DevelopmentSettingsFragment extends BaseSettingsFragment implements
 	}
 
 	private void setupRoutingMemoryGuardLimitPref() {
-		int value = settings.ROUTING_MEMORY_GUARD_LIMIT.get();
+		int value = NativeRoutingMemoryGuard.getLimitMb(app);
 		Preference preference = findPreference(settings.ROUTING_MEMORY_GUARD_LIMIT.getId());
 		if (value == 0) {
 			preference.setSummary(AllocatedRoutingMemoryBottomSheet.getAutoGuardLimitText(this,
