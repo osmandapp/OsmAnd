@@ -2901,6 +2901,12 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="routing_attr_allow_intermittent_description">Allow intermittent water ways</string>
     <string name="routing_attr_allow_streams_name">Allow streams and drains</string>
     <string name="routing_attr_allow_streams_description">Allow streams and drains</string>
+    <string name="routing_attr_boat_type_name">Boat type</string>
+    <string name="routing_attr_boat_type_description">Select the boat type to apply type-specific access restrictions.</string>
+    <string name="routing_attr_boat_type_motorboat_name">Motorboat</string>
+    <string name="routing_attr_boat_type_sailboat_name">Sailboat</string>
+    <string name="routing_attr_boat_type_canoe_name">Canoe</string>
+    <string name="routing_attr_boat_type_ship_name">Ship</string>
     <string name="routing_attr_prefer_hiking_routes_name">Prefer hiking routes</string>
     <string name="routing_attr_prefer_hiking_routes_description">Prefer hiking routes</string>
     <string name="shared_string_last_used">Last used</string>
@@ -3086,6 +3092,7 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="quick_action_showhide_mapillary_descr">A toggle to show or hide the Mapillary layer on the map.</string>
     <string name="vessel_width_limit_description">Set vessel width to avoid narrow bridges</string>
     <string name="vessel_height_limit_description">Set vessel height to avoid low bridges. Keep in mind, if the bridge is movable, we will use its height in the open state.</string>
+    <string name="vessel_length_limit_description">Set vessel length to avoid length restrictions on locks and waterways.</string>
     <string name="vessel_height_warning">Set a vessel height to avoid low bridges. If the bridge is movable, the height when open is used.</string>
     <string name="vessel_height_warning_link">Set vessel height</string>
     <string name="clear_tiles_warning">Applying these changes will clear the cached data for this tile source</string>
