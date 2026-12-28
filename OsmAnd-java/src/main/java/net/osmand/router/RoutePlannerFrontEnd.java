@@ -143,6 +143,11 @@ public class RoutePlannerFrontEnd {
 	
 	public RouteSegmentPoint findRouteSegment(double lat, double lon, RoutingContext ctx, List<RouteSegmentPoint> list, boolean transportStop, 
 			boolean allowDuplications) throws IOException {
+		return findRouteSegment(lat, lon, ctx, list, transportStop, allowDuplications, false, null);
+	}
+
+	public RouteSegmentPoint findRouteSegment(double lat, double lon, RoutingContext ctx, List<RouteSegmentPoint> list, boolean transportStop,
+			boolean allowDuplications, boolean destination, String finishAddress) throws IOException {
 		long now = System.nanoTime();
 		int px = MapUtils.get31TileNumberX(lon);
 		int py = MapUtils.get31TileNumberY(lat);
@@ -171,8 +176,8 @@ public class RoutePlannerFrontEnd {
 				if (road != null) {
 					if (!transportStop) {
 						float prio = ctx.getRouter().defineDestinationPriority(road.road);
-						if (ctx.isFinishPoint(px, py)) {
-							prio *= ctx.getRouter().defineFinishPriority(road.road);
+						if (!destination && prio > 0) {
+							prio = 1;
 						}
 						if (prio > 0) {
 							road.distToProj = (road.distToProj + GPS_POSSIBLE_ERROR * GPS_POSSIBLE_ERROR)
@@ -185,8 +190,8 @@ public class RoutePlannerFrontEnd {
 				}
 			}
 		}
-		if (!transportStop && ctx.isFinishPoint(px, py) && !Algorithms.isEmpty(ctx.finishAddress)) {
-			preferFinishStreet(list, ctx.finishAddress);
+		if (!transportStop && !Algorithms.isEmpty(finishAddress)) {
+			preferFinishStreet(list, finishAddress);
 		}
 		Collections.sort(list, new Comparator<RouteSegmentPoint>() {
 
@@ -450,8 +455,10 @@ public class RoutePlannerFrontEnd {
 				mp.put(allowPrivateKey, "true");
 				mp.put(GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED, "true");
 				ctx.setRouter(new GeneralRouter(router.getProfile(), mp));
-				for (LatLon latLon : points) {
-					RouteSegmentPoint rp = findRouteSegment(latLon.getLatitude(), latLon.getLongitude(), ctx, null);
+				for (int i = 0; i < points.size(); i++) {
+					LatLon latLon = points.get(i);
+					String finishAddress = i == points.size() - 1 ? ctx.finishAddress : null;
+					RouteSegmentPoint rp = findRouteSegment(latLon.getLatitude(), latLon.getLongitude(), ctx, null, false, false, true, finishAddress);
 					if (rp != null && rp.road != null) {
 						if (rp.road.hasPrivateAccess(ctx.config.router.getProfile())) {
 							res = true;
@@ -489,7 +496,6 @@ public class RoutePlannerFrontEnd {
 				}
 			}
 		}
-		ctx.setFinishPoint(MapUtils.get31TileNumberX(end.getLongitude()), MapUtils.get31TileNumberY(end.getLatitude()));
 		if (needRequestPrivateAccessRouting(ctx, targets)) {
 			ctx.calculationProgress.requestPrivateAccessRouting = true;
 		}
@@ -554,18 +560,18 @@ public class RoutePlannerFrontEnd {
 		} else {
 			int indexNotFound = 0;
 			List<RouteSegmentPoint> points = new ArrayList<RouteSegmentPoint>();
-			if (!addSegment(start, ctx, indexNotFound++, points, ctx.startTransportStop)) {
+			if (!addSegment(start, ctx, indexNotFound++, points, ctx.startTransportStop, false, null)) {
 				return new RouteCalcResult("Start point is not located");
 			}
 			if (intermediates != null) {
 				for (LatLon l : intermediates) {
-					if (!addSegment(l, ctx, indexNotFound++, points, false)) {
+					if (!addSegment(l, ctx, indexNotFound++, points, false, true, null)) {
 						System.out.println(points.get(points.size() - 1).getRoad().toString());
 						return new RouteCalcResult("Intermediate point is not located");
 					}
 				}
 			}
-			if (!addSegment(end, ctx, indexNotFound++, points, ctx.targetTransportStop)) {
+			if (!addSegment(end, ctx, indexNotFound++, points, ctx.targetTransportStop, true, ctx.finishAddress)) {
 				return new RouteCalcResult("End point is not located");
 			}
 			ctx.calculationProgress.nextIteration();
@@ -637,7 +643,8 @@ public class RoutePlannerFrontEnd {
 			}
 			ctx.calculationProgress.hhTargetsProgress(i, targets.size());
 			HHNetworkRouteRes res = calculateHHRoute(routePlanner, ctx, i == 0 ? start : targets.get(i - 1),
-					targets.get(i), dir);
+					targets.get(i), dir, i > 0,
+					i == targets.size() - 1 ? ctx.finishAddress : null);
 			ctx.config.penaltyForReverseDirection = initialPenalty;
 			if (r == null) {
 				r = res;
@@ -657,12 +664,14 @@ public class RoutePlannerFrontEnd {
 	}
 
 	private HHNetworkRouteRes calculateHHRoute(HHRoutePlanner<NetworkDBPoint> routePlanner, RoutingContext ctx,
-			LatLon start, LatLon end, Double dir) throws InterruptedException, IOException {
+			LatLon start, LatLon end, Double dir, boolean intermediateStart, String finishAddress) throws InterruptedException, IOException {
 		NativeLibrary nativeLib = ctx.nativeLib;
 		ctx.nativeLib = null; // keep null to interfere with detailed 
 		try {
 			HHRoutingConfig cfg = HHRoutePlanner.prepareDefaultRoutingConfig(hhRoutingConfig);
 			cfg.INITIAL_DIRECTION = dir;
+			cfg.INTERMEDIATE_START = intermediateStart;
+			cfg.FINISH_ADDRESS = finishAddress;
 			HHNetworkRouteRes res = routePlanner.runRouting(start, end, cfg);
 			if (res != null && res.error == null) {
 				ctx.calculationProgress.hhIteration(HHIteration.DONE);
@@ -764,8 +773,9 @@ public class RoutePlannerFrontEnd {
 		}
 	}
 
-	private boolean addSegment(LatLon s, RoutingContext ctx, int indexNotFound, List<RouteSegmentPoint> res, boolean transportStop) throws IOException {
-		RouteSegmentPoint f = findRouteSegment(s.getLatitude(), s.getLongitude(), ctx, null, transportStop);
+	private boolean addSegment(LatLon s, RoutingContext ctx, int indexNotFound, List<RouteSegmentPoint> res, boolean transportStop, boolean destination,
+			String finishAddress) throws IOException {
+		RouteSegmentPoint f = findRouteSegment(s.getLatitude(), s.getLongitude(), ctx, null, false, false, destination, finishAddress);
 		if (f == null) {
 			ctx.calculationProgress.segmentNotFound = indexNotFound;
 			return false;
