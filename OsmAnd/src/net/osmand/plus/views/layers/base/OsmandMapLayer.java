@@ -480,9 +480,8 @@ public abstract class OsmandMapLayer implements MapRendererViewListener {
 		return (int) textScale * radiusPoi;
 	}
 
-	public static void setMapButtonIcon(@NonNull ImageView imageView, @Nullable Drawable icon, @NonNull ScaleType scaleType) {
+	public static void setMapButtonIcon(@NonNull ImageView imageView, @Nullable Drawable icon, int iconSizePx, @NonNull ScaleType scaleType) {
 		int btnSizePx = imageView.getLayoutParams().height;
-		int iconSizePx = imageView.getContext().getResources().getDimensionPixelSize(R.dimen.map_widget_icon);
 		int iconPadding = (btnSizePx - iconSizePx) / 2;
 		imageView.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
 		imageView.setScaleType(scaleType);
