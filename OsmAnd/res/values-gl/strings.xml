@@ -3467,7 +3467,6 @@
     <string name="storage_unavailable_cloud_description">A sincronización coa nube está en pausa porque o teu cartafol de datos non estaba dispoñible durante o inicio. Repón o acceso ao cartafol e reinicia OsmAnd.</string>
     <string name="download_complete_with_errors">Descargar completo con erros</string>
     <string name="tiles_server_not_responding">O servidor non responde, tentando de novo…</string>
-    <string name="route_calculation_fast_mixed_maps_warning">Os mapas teñen datas distintas: %1$s. A ruta rápida pode estar incompleta, actualiza os mapas.</string>
     <string name="sun_light_manual">Manual</string>
     <string name="fullscreen_mode_also_hide">Agochar tamén</string>
     <string name="fullscreen_mode_status_bar_descr">Reloxo, notificacións, batería</string>

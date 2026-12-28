@@ -11,6 +11,7 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="route_calculation_fast_mixed_maps_update">Update maps for a complete fast route: %1$s</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
@@ -34,7 +35,6 @@
 	<string name="tiles_failed">Failed</string>
 	<string name="download_complete_with_errors">Download complete with errors</string>
 	<string name="tiles_server_not_responding">Server is not responding, retrying…</string>
-	<string name="route_calculation_fast_mixed_maps_warning">Maps have different dates: %1$s. The fast route may be incomplete, update the maps.</string>
 	<string name="shadows_hillshade_description">Shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.</string>
 	<string name="sun_light_manual">Manual</string>
 	<string name="fullscreen_mode_also_hide">Also hide</string>

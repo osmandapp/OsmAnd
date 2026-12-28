@@ -5503,7 +5503,6 @@
     <string name="route_calculation_out_of_memory">La kurso estas pro longa por esti kalkulita per tiu ĉi aparato. Aldonu intercelojn aŭ elektu pli proksiman celon.</string>
     <string name="release_5_5">• 🗺️ senpaga versio: ĉiuj mapoj de unu regiono (ŝtato aŭ subŝtato)\n\n• 🚗 Android Auto nun estas senpaga; antaŭaj celoj, Asistanto Google kaj Gemini\n\n• 🔍 eblo serĉi ĉirkaŭ loko, pli bonaj prioritatoj, sinonimoj, tolerema la liter-eraroj\n\n• 🏙️ 3-dmensiaj konstruaĵoj ĵetas ombrojn, kun alĝustigebla direkto de Suno\n\n• 📷 Panoramax: strat-nivela fotaro sur la mapo\n\n• 🖼️ biblioteko de aŭdvidaĵoj: ĉiuj fotoj, sonaj kaj filmaj notoj en unu loko\n\n• 🛤️ streketaj kaj punktitaj linioj de spuroj; agordebla vojaĝa rapido por kurs-difinado</string>
     <string name="gpx_line_style_desc_unavailable_for_3d">La stiloj de linioj “streketa” kaj “punkta” ne estas disponeblaj por 3-dimensiaj spuroj.</string>
-    <string name="route_calculation_fast_mixed_maps_warning">Mapoj havas malsamajn datojn: %1$s. Rapida kalkulado povas esti nekompleta, ĝisdatigu la mapojn.</string>
     <string name="shadows_hillshade_description">Ombroj estas nedisponeblaj, kiam “Tereno” estas agordita por bildigi nivelombrumon. Nivelombrumo jam ombras map-reliefon.</string>
     <string name="sun_light_manual">Permana</string>
     <string name="fullscreen_mode_also_hide">Ankaŭ kaŝi</string>

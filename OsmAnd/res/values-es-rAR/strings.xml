@@ -5147,7 +5147,6 @@
     <string name="tiles_failed">Error</string>
     <string name="download_complete_with_errors">Descarga completada con errores</string>
     <string name="tiles_server_not_responding">El servidor no está respondiendo, reintentando…</string>
-    <string name="route_calculation_fast_mixed_maps_warning">Los mapas tienen fechas diferentes: %1$s. La ruta rápida puede estar incompleta, actualizá los mapas.</string>
     <string name="shadows_hillshade_description">Las sombras están desactivadas mientras que el terreno muestra el sombreado: el sombreado de relieve ya sombrea el relieve.</string>
     <string name="sun_light_manual">Manual</string>
     <string name="fullscreen_mode_also_hide">También ocultar</string>
