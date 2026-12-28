@@ -29,6 +29,8 @@ import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.layers.ContextMenuLayer.ApplyMovedObjectCallback;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
+import net.osmand.router.RouteStretchesAhead.RoadPart;
+import net.osmand.router.RouteStretchesAhead.Stretch;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
@@ -48,6 +50,7 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 
 	//OpenGL
 	private int impassibleRoadsCount;
+	private List<Stretch> blockedStretches;
 
 	public ImpassableRoadsLayer(@NonNull Context ctx) {
 		super(ctx);
@@ -93,11 +96,14 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 		if (tileBox.getZoom() >= START_ZOOM) {
 			MapRendererView mapRenderer = getMapRenderer();
 			if (mapRenderer != null) {
-				if (impassibleRoadsCount != avoidRoadsHelper.getImpassableRoads().size() || mapActivityInvalidated) {
+				List<Stretch> stretches = avoidRoadsHelper.getRoadAheadBlocker().getBlockedStretches();
+				if (impassibleRoadsCount != avoidRoadsHelper.getImpassableRoads().size()
+						|| blockedStretches != stretches || mapActivityInvalidated) {
 					clearMapMarkersCollections();
 				}
 				initMarkersCollection();
 				impassibleRoadsCount = avoidRoadsHelper.getImpassableRoads().size();
+				blockedStretches = stretches;
 				mapActivityInvalidated = false;
 				return;
 			}
@@ -109,6 +115,14 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 				}
 				if (tileBox.containsLatLon(road.getLatLon())) {
 					drawPoint(canvas, tileBox, road.getLatitude(), road.getLongitude(), true);
+				}
+			}
+			for (Stretch stretch : avoidRoadsHelper.getRoadAheadBlocker().getBlockedStretches()) {
+				RoadPart part = stretch.getMiddlePart();
+				double latitude = MapUtils.get31LatitudeY(part.getMiddleY31());
+				double longitude = MapUtils.get31LongitudeX(part.getMiddleX31());
+				if (tileBox.containsLatLon(latitude, longitude)) {
+					drawPoint(canvas, tileBox, latitude, longitude, true);
 				}
 			}
 		} else {
@@ -243,23 +257,28 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 					isMoveable = true;
 				}
 			}
-			Bitmap bitmap = getMergedBitmap(true);
 			LatLon latLon = road.getLatLon();
-			int x = MapUtils.get31TileNumberX(latLon.getLongitude());
-			int y = MapUtils.get31TileNumberY(latLon.getLatitude());
-
-			MapMarkerBuilder mapMarkerBuilder = new MapMarkerBuilder();
-			mapMarkerBuilder
-					.setPosition(new PointI(x, y))
-					.setIsHidden(isMoveable)
-					.setBaseOrder(getPointsOrder())
-					.setIsAccuracyCircleSupported(false)
-					.setPinIcon(NativeUtilities.createSkImageFromBitmap(bitmap))
-					.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.CenterHorizontal)
-					.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.Top)
-					.buildAndAddToCollection(mapMarkersCollection);
+			addMarker(MapUtils.get31TileNumberX(latLon.getLongitude()), MapUtils.get31TileNumberY(latLon.getLatitude()), isMoveable);
+		}
+		for (Stretch stretch : avoidRoadsHelper.getRoadAheadBlocker().getBlockedStretches()) {
+			RoadPart part = stretch.getMiddlePart();
+			addMarker(part.getMiddleX31(), part.getMiddleY31(), false);
 		}
 		mapRenderer.addSymbolsProvider(mapMarkersCollection);
+	}
+
+	/**OpenGL*/
+	private void addMarker(int x, int y, boolean hidden) {
+		MapMarkerBuilder mapMarkerBuilder = new MapMarkerBuilder();
+		mapMarkerBuilder
+				.setPosition(new PointI(x, y))
+				.setIsHidden(hidden)
+				.setBaseOrder(getPointsOrder())
+				.setIsAccuracyCircleSupported(false)
+				.setPinIcon(NativeUtilities.createSkImageFromBitmap(getMergedBitmap(true)))
+				.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.CenterHorizontal)
+				.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.Top)
+				.buildAndAddToCollection(mapMarkersCollection);
 	}
 
 	/**OpenGL*/

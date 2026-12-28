@@ -65,6 +65,14 @@ public final class SettingsScreen extends BaseAndroidAutoScreen {
 								.build())
 				.build()
 		);
+		if (getApp().getRoutingHelper().isFollowingMode() && getApp().getRoutingHelper().isRouteCalculated()) {
+			sectionABuilder.addItem(new Row.Builder()
+					.setTitle(getApp().getString(R.string.avoid_road_ahead))
+					.setBrowsable(true)
+					.setOnClickListener(() -> getScreenManager().push(new AvoidRoadAheadScreen(getCarContext())))
+					.build()
+			);
+		}
 		sectionABuilder.addItem(new Row.Builder()
 				.setTitle(getApp().getString(R.string.display_distance_to_first_intermediate))
 				.addText(getApp().getString(R.string.display_distance_to_first_intermediate_summary))

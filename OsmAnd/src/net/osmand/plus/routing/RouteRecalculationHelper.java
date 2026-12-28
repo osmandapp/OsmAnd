@@ -12,6 +12,7 @@ import net.osmand.PlatformUtil;
 import net.osmand.data.LatLon;
 import net.osmand.map.WorldRegion;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.avoidroads.RoadAheadBlocker;
 import net.osmand.plus.R;
 import net.osmand.plus.onlinerouting.engine.OnlineRoutingEngine;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
@@ -490,7 +491,12 @@ class RouteRecalculationHelper {
 						routeCalcErrorShort = app.getString(R.string.empty_route_calculated);
 					}
 					app.getSettings().IGNORE_MISSING_MAPS = false; // reset on routing error
-					app.showToastMessage(routeCalcError);
+					RoadAheadBlocker roadAheadBlocker = app.getAvoidSpecificRoads().getRoadAheadBlocker();
+					if (params.alternateResultListener == null && roadAheadBlocker.isActive()) {
+						app.runInUIThread(roadAheadBlocker::onDetourNotFound);
+					} else {
+						app.showToastMessage(routeCalcError);
+					}
 				}
 			}
 			if (!updateProgress) {

@@ -11,6 +11,10 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="avoid_road_ahead">Avoid road ahead</string>
+	<string name="avoid_road_ahead_unblock">Unblock %1$s</string>
+	<string name="avoid_road_ahead_no_detour">No detour found, the road ahead is unblocked</string>
+	<string name="avoid_road_ahead_no_junctions">No junctions ahead</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
