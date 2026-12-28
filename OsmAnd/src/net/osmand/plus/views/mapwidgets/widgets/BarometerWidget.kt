@@ -15,7 +15,6 @@ import net.osmand.plus.views.mapwidgets.WidgetType
 import net.osmand.plus.views.mapwidgets.WidgetsPanel
 import net.osmand.plus.views.mapwidgets.utils.Barometer.BarometerListener
 import net.osmand.plus.views.mapwidgets.widgetstates.BarometerWidgetState
-import kotlin.math.roundToInt
 
 class BarometerWidget(
 	mapActivity: MapActivity,
@@ -87,19 +86,8 @@ class BarometerWidget(
 		}
 	}
 
-	private fun formatVerticalSpeed(): FormattedValue? {
-		val metersPerSecond = barometer.verticalSpeed ?: return null
-		val imperial = settings.SPEED_SYSTEM.get().imperial
-		val speed = if (imperial) metersPerSecond * OsmAndFormatter.FEET_IN_ONE_METER else metersPerSecond
-		val unit = if (imperial) {
-			getString(R.string.ltr_or_rtl_combine_via_slash, getString(R.string.foot), getString(R.string.shared_string_sec))
-		} else {
-			getString(R.string.m_s)
-		}
-		val tenths = (speed * 10).roundToInt()
-		val formatted = OsmAndFormatter.formatValue(tenths / 10f, unit, true, 1, app)
-		return if (tenths > 0) FormattedValue(formatted.valueSrc, "+" + formatted.value, unit) else formatted
-	}
+	private fun formatVerticalSpeed(): FormattedValue? =
+		barometer.verticalSpeed?.let { OsmAndFormatter.getFormattedVerticalSpeed(it, app) }
 
 	private fun formatAirPressure(): FormattedValue? {
 		val hpa = barometer.pressureHpa ?: return null

@@ -112,21 +112,7 @@ public class GlideAverageWidget extends GlideBaseWidget {
 
 	@Nullable
 	private FormattedValue formatVerticalSpeed(@Nullable Double metersPerSecond) {
-		if (metersPerSecond == null) {
-			return null;
-		}
-		String unit;
-		float speed;
-		if (settings.SPEED_SYSTEM.get().getImperial()) {
-			speed = (float) (metersPerSecond * OsmAndFormatter.FEET_IN_ONE_METER);
-			unit = getString(R.string.ltr_or_rtl_combine_via_slash, getString(R.string.foot), getString(R.string.shared_string_sec));
-		} else {
-			speed = metersPerSecond.floatValue();
-			unit = getString(R.string.m_s);
-		}
-		// round first, so that a slight sink is shown as "0.0" and not as "-0.0"
-		speed = Math.round(speed * 10) / 10f;
-		return OsmAndFormatter.formatValue(speed, unit, true, 1, app);
+		return metersPerSecond != null ? OsmAndFormatter.getFormattedVerticalSpeed(metersPerSecond, app) : null;
 	}
 
 	private void updateModeViews() {
