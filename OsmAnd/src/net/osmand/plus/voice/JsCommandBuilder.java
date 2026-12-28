@@ -1,7 +1,9 @@
 package net.osmand.plus.voice;
 
 import net.osmand.PlatformUtil;
+import net.osmand.plus.routing.VoiceRouter;
 import net.osmand.plus.routing.data.StreetName;
+import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
 import org.json.JSONObject;
@@ -244,6 +246,10 @@ public class JsCommandBuilder extends CommandBuilder{
 	}
 
 	private Object convertStreetName(StreetName streetName) {
+		String name = streetName.toMap().get(VoiceRouter.TO_STREET_NAME);
+		if (streetName.getVoiceLanguage() != null && !Algorithms.isEmpty(name)) {
+			nameVoiceLanguages.put(name, streetName.getVoiceLanguage());
+		}
 		String jsonText = new JSONObject(streetName.toMap()).toString();
 		return NativeJSON.parse(jsContext, jsScope, jsonText, new NullCallable());
 	}

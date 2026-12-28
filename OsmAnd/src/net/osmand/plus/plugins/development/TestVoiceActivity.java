@@ -240,6 +240,7 @@ public class TestVoiceActivity extends OsmandActionBarActivity {
 		addButton(ll, "\u25BA (9.7)  Attention, stop sign", builder(p).attention("STOP"));
 		addButton(ll, "\u25BA (9.8)  Attention, pedestrian crosswalk", builder(p).attention("PEDESTRIAN"));
 		addButton(ll, "\u25BA (9.9)  Attention, tunnel", builder(p).attention("TUNNEL"));
+		addButton(ll, "\u25BA (9.10) Attention, tram crossing", builder(p).attention("TRAM"));
 
 		addButton(ll, "Other prompts:", builder(p));
 		addButton(ll, "\u25BA (10.1) GPS signal lost", builder(p).gpsLocationLost());
@@ -255,6 +256,18 @@ public class TestVoiceActivity extends OsmandActionBarActivity {
 				"\u00A0ms\n (Avoids car stereo cutting off prompts. Default is 1500\u00A0ms for Phone call audio, or else 0\u00A0ms.)", builder(p).attention(""));
 		addButton(ll, "\u25BA (11.3) (TAP TO TOGGLE)\n \u25CF Display each TTS utterance on screen: " +
 				settings.DISPLAY_TTS_UTTERANCE.get().toString(), builder(p).attention(""));
+
+		addButton(ll, "Street names in the local voice (needs the TTS voice of that language):", builder(p));
+		String[][] names = {{"de", "Bahnhofstraße"}, {"fr", "Avenue Jean Jaurès"}, {"it", "Corso della Libertà"}, {"es", "Calle de Alcalá"},
+				{"pl", "Świętojańska"}, {"nl", "Nieuwezijds Voorburgwal"}, {"uk", "вулиця Хрещатик"}, {"ja", "明治通り"}};
+		for (int i = 0; i < names.length; i++) {
+			String language = names[i][0];
+			String name = names[i][1];
+			addButton(ll, "\u25BA (12." + (i + 1) + "a)  In 200m turn right onto '" + name + "', then turn left: local voice (" + language + ")",
+					builder(p).turn(CommandPlayer.A_RIGHT, 200, street(p, "", name).setVoiceLanguage(language)).then().turn(CommandPlayer.A_LEFT, street(p, "")));
+			addButton(ll, "\u25BA (12." + (i + 1) + "b)  The same in one voice",
+					builder(p).turn(CommandPlayer.A_RIGHT, 200, street(p, "", name)).then().turn(CommandPlayer.A_LEFT, street(p, "")));
+		}
 		ll.forceLayout();
 	}
 

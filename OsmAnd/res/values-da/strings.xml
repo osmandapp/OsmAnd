@@ -5556,4 +5556,8 @@
     <string name="plan_route_cut_from">Klip fra dette punkt</string>
     <string name="plan_route_cut">Klip</string>
     <string name="plan_route_cut_hint">Tryk på det sidste punkt for at fjerne det</string>
+    <string name="delete_cache">Slet cache</string>
+    <string name="delete_weather_cache_warning">Dette vil også slette eventuelle offline-prognoser fra %1$s.</string>
+    <string name="media_export_to_gpx">Eksporter til GPX</string>
+    <string name="media_locations_export_empty">Ingen af de valgte filer har en placering.</string>
 </resources>

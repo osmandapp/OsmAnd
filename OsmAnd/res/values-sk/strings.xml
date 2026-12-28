@@ -5459,4 +5459,17 @@
     <string name="aidl_permissions_descr">Čo môže %1$s (%2$s) robiť v OsmAnde.</string>
     <string name="aidl_permissions_request_title">Povoliť %1$s použiť OsmAnd?</string>
     <string name="poi_saved_to_osm_edits_upload_later">Bod záujmu bol uložený do úprav OSM. Môžete ho odoslať neskôr.</string>
+    <string name="traffic_warning_tram">Priechod cez električku</string>
+    <string name="speak_street_names_by_local_voice">Názvy ulíc v lokálnom hlase</string>
+    <string name="speak_street_names_by_local_voice_descr">Hlasové pokyny prečítajú názvy ulíc pomocou TTS hlasu v jazyku regiónu mapy. Funguje keď je jazyk mapy nastavený na \"Lokálne názvy\" a tento hlas je nainštalovaný.</string>
+    <string name="delete_cache">Vymazať vyrovnávaciu pamäť</string>
+    <string name="delete_weather_cache_warning">Toto vymaže aj offline predpovede počasia z %1$s.</string>
+    <string name="media_export_to_gpx">Exportovať do GPX</string>
+    <string name="media_locations_export_empty">Žiadny z vybraných súborov nemá polohu.</string>
+    <string name="copy_poi">Kopírovať bod záujmu</string>
+    <string name="paste_poi">Prilepiť bod záujmu</string>
+    <string name="poi_copied_paste_hint">Bod záujmu skopírovaný. Stlačte iné miesto na mape a zvoľte \"Prilepiť bod záujmu\".</string>
+    <string name="plan_route_cut_from">Odrezať od tohto bodu</string>
+    <string name="plan_route_cut">Odrezať</string>
+    <string name="plan_route_cut_hint">Stlačte posledný bod na vymazanie</string>
 </resources>

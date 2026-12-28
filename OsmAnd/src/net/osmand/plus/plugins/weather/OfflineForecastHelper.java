@@ -418,6 +418,22 @@ public class OfflineForecastHelper implements ResetTotalWeatherCacheSizeListener
 		runInUiThread(this::updateWeatherLayers);
 	}
 
+	public void stopForecastDownloads() {
+		for (String regionId : getTempForecastsWithDownloadStates(IN_PROGRESS)) {
+			prepareToStopDownloading(regionId);
+		}
+	}
+
+	public void onCacheCleared() {
+		// Keep the region preferences shared between weather sources.
+		for (OfflineForecastInfo info : offlineForecastInfo.values()) {
+			info.put(LOCAL_SIZE, 0L);
+			info.put(SIZE_CALCULATED, false);
+		}
+		totalCacheSize.reset();
+		runInUiThread(this::updateWeatherLayers);
+	}
+
 	public boolean canClearOnlineCache() {
 		if (!isClearOnlineCacheInProgress()) {
 			return totalCacheSize.isCalculated(false) && totalCacheSize.get(false) > 0;

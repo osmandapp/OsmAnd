@@ -131,7 +131,7 @@ public class WidgetsVisibilityHelper {
 				|| isContextMenuFragmentVisible()
 				|| isInTrackMenuMode()
 				|| isInAddGpxPointMode()
-				|| (isRecMenuVisible() && !isPortrait());
+				|| isRecMenuVisible();
 	}
 
 	public boolean shouldShowBottomMenuButtons() {

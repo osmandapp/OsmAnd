@@ -37,6 +37,7 @@ public final class NavigationCarAppService extends CarAppService implements Acti
 
 	private static final org.apache.commons.logging.Log LOG = PlatformUtil.getLog(NavigationCarAppService.class);
 	private boolean foreground = false;
+	private int sessions;
 
 	private OsmandApplication getApp() {
 		return (OsmandApplication) getApplication();
@@ -74,7 +75,7 @@ public final class NavigationCarAppService extends CarAppService implements Acti
 	@NonNull
 	public Session onCreateSession(@NonNull SessionInfo sessionInfo) {
 		if (sessionInfo.getDisplayType() == SessionInfo.DISPLAY_TYPE_CLUSTER) {
-			return new ClusterSession();
+			return observeSession(new ClusterSession());
 		}
 		return onCreateSession();
 	}
@@ -82,17 +83,34 @@ public final class NavigationCarAppService extends CarAppService implements Acti
 	@Override
 	@NonNull
 	public Session onCreateSession() {
-		startForegroundWithPermission();
-		NavigationSession session = new NavigationSession();
-		session.getLifecycle()
-				.addObserver(new DefaultLifecycleObserver() {
-					@Override
-					public void onDestroy(@NonNull LifecycleOwner owner) {
-						foreground = false;
-						stopForeground(STOP_FOREGROUND_REMOVE);
-					}
-				});
+		return observeSession(new NavigationSession());
+	}
 
+	/**
+	 * Keeps the service in the foreground and takes locations while any session lives:
+	 * the cluster may show the map while the main car screen and the phone show something else.
+	 */
+	@NonNull
+	private Session observeSession(@NonNull Session session) {
+		session.getLifecycle().addObserver(new DefaultLifecycleObserver() {
+			@Override
+			public void onCreate(@NonNull LifecycleOwner owner) {
+				sessions++;
+				// Every session tries again: the start may be refused while the app is in the background
+				startForegroundWithPermission();
+				getApp().getCarLocationUpdates().start();
+			}
+
+			@Override
+			public void onDestroy(@NonNull LifecycleOwner owner) {
+				sessions--;
+				if (sessions == 0) {
+					getApp().getCarLocationUpdates().stop();
+					foreground = false;
+					stopForeground(STOP_FOREGROUND_REMOVE);
+				}
+			}
+		});
 		return session;
 	}
 
@@ -113,6 +131,9 @@ public final class NavigationCarAppService extends CarAppService implements Acti
 				} catch (SecurityException e2) {
 					LOG.error("Can't startForegroundWithPermission");
 				}
+			} catch (IllegalStateException e) {
+				// ForegroundServiceStartNotAllowedException from the background, the next session tries again
+				LOG.error("Can't start the foreground service", e);
 			}
 		}
 	}

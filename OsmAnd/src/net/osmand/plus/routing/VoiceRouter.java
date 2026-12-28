@@ -13,11 +13,13 @@ import android.media.AudioAttributes;
 import android.media.SoundPool;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.StateChangedListener;
 import net.osmand.binary.RouteDataObject;
 import net.osmand.data.PointDescription;
+import net.osmand.map.WorldRegion;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.helpers.LocationPointWrapper;
 import net.osmand.plus.routing.data.AnnounceTimeDistances;
@@ -36,6 +38,7 @@ import net.osmand.util.MapUtils;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -633,7 +636,23 @@ public class VoiceRouter {
 				result.put(FROM_REF, fromRef + refDelimiter);
 			}
 		}
-		return new StreetName(result);
+		return new StreetName(result).setVoiceLanguage(getLocalVoiceLanguage());
+	}
+
+	@Nullable
+	private String getLocalVoiceLanguage() {
+		RouteSegmentResult segment = router.getRoute().getCurrentSegmentResult();
+		if (segment == null || player == null || !settings.SPEAK_STREET_NAMES_BY_LOCAL_VOICE.get()
+				|| !settings.MAP_PREFERRED_LOCALE.get().isEmpty()) {
+			return null;
+		}
+		WorldRegion region = app.getRegions().getRegionDataByDownloadName(segment.getObject().region.getName());
+		String languages = region != null ? region.getParams().getRegionLang() : null;
+		if (languages == null || Arrays.asList(languages.split(",")).contains(player.getLanguage().split("-")[0])) {
+			return null;
+		}
+		String language = languages.split(",")[0];
+		return player.canSpeakLanguage(language) ? language : null;
 	}
 
 	private StreetName getSpeakableExitName(RouteDirectionInfo routeInfo, ExitInfo exitInfo, boolean includeDest) {
