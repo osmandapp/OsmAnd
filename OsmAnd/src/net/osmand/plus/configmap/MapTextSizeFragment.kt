@@ -4,8 +4,11 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CompoundButton
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.FragmentManager
 import net.osmand.plus.R
 import net.osmand.plus.dashboard.DashboardType
@@ -22,6 +25,7 @@ class MapTextSizeFragment : ConfigureMapOptionFragment() {
 	private var originalIconScale: Float? = null
 	private lateinit var textCard: IconScaleCard
 	private var iconCard: IconScaleCard? = null
+	private var iconCardView: View? = null
 	private var syncSwitch: CompoundButton? = null
 
 	private val synced: Boolean
@@ -32,6 +36,9 @@ class MapTextSizeFragment : ConfigureMapOptionFragment() {
 
 	private val iconScale: IconScale
 		get() = if (synced) textScale else IconScale.forMap(settings.ICON_SCALE.get())
+
+	private val textCardTitleId: Int
+		get() = if (synced && app.useOpenGlRenderer()) R.string.map_text_and_icons else R.string.rendering_attr_hideText_name
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -69,20 +76,25 @@ class MapTextSizeFragment : ConfigureMapOptionFragment() {
 
 	override fun setupMainContent(container: ViewGroup) {
 		val activity = requireMapActivity()
-		textCard = IconScaleCard(activity, textScale, R.string.rendering_attr_hideText_name) {
+		val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+		textCard = IconScaleCard(activity, textScale, textCardTitleId) {
 			saveScale(settings.TEXT_SCALE, it.scale)
 			onScalesChanged()
 		}
-		container.addView(textCard.build())
+		content.addView(textCard.build())
 		if (app.useOpenGlRenderer()) {
 			val card = IconScaleCard(activity, iconScale, R.string.map_icons_size) {
-				saveScale(if (synced) settings.TEXT_SCALE else settings.ICON_SCALE, it.scale)
+				saveScale(settings.ICON_SCALE, it.scale)
 				onScalesChanged()
 			}
 			iconCard = card
-			container.addView(card.build())
-			container.addView(createSyncRow(container))
+			val cardView = card.build()
+			cardView.isVisible = !synced
+			iconCardView = cardView
+			content.addView(cardView)
+			content.addView(createSyncRow(content))
 		}
+		container.addView(NestedScrollView(activity).apply { addView(content) })
 		updateApplyButton(hasChanges())
 	}
 
@@ -101,8 +113,10 @@ class MapTextSizeFragment : ConfigureMapOptionFragment() {
 	}
 
 	private fun onScalesChanged() {
+		textCard.setTitle(textCardTitleId)
 		textCard.setIconScale(textScale)
 		iconCard?.setIconScale(iconScale)
+		iconCardView?.isVisible = !synced
 		syncSwitch?.isChecked = synced
 		updateApplyButton(hasChanges())
 		mapActivity?.refreshMapComplete()

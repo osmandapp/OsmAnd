@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 class IconScaleCard(
 	activity: MapActivity,
 	private var iconScale: IconScale,
-	@StringRes private val titleId: Int = R.string.shared_string_size,
+	@StringRes private var titleId: Int = R.string.shared_string_size,
 	private val onScaleChanged: (IconScale) -> Unit
 ) : SliderButtonsCard(activity, false) {
 
@@ -40,6 +40,11 @@ class IconScaleCard(
 	fun setIconScale(iconScale: IconScale) {
 		this.iconScale = iconScale
 		showScale()
+	}
+
+	fun setTitle(@StringRes titleId: Int) {
+		this.titleId = titleId
+		title.setText(titleId)
 	}
 
 	private fun showScale() {
