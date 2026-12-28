@@ -12,6 +12,7 @@ import net.osmand.plus.Version;
 import net.osmand.plus.base.BasicProgressAsyncTask;
 import net.osmand.plus.download.DownloadActivity;
 import net.osmand.plus.download.DownloadIndexesThread;
+import net.osmand.plus.download.DownloadQueueProgress;
 import net.osmand.plus.download.DownloadService;
 import net.osmand.plus.download.IndexItem;
 
@@ -68,6 +69,15 @@ public class DownloadNotification extends OsmandNotification {
 		String msg = Version.getAppName(app);
 		if (!isFinished) {
 			msg = task.getDescription();
+		}
+		DownloadQueueProgress queueProgress = downloadThread.getQueueProgress();
+		if (!isFinished && queueProgress.isMultiple()) {
+			int percent = (int) queueProgress.getPercent();
+			return notificationBuilder.setContentTitle(msg)
+					.setContentText(queueProgress.getSummary(app))
+					.setOnlyAlertOnce(true)
+					.setOngoing(true)
+					.setProgress(100, percent, false);
 		}
 		StringBuilder contentText = new StringBuilder();
 		List<IndexItem> ii = downloadThread.getCurrentDownloadingItems();

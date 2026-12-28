@@ -24,6 +24,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             android:layout_weight="1"
+            android:layout_marginEnd="8dp"
             android:textColor="?android:textColorSecondary"
             tools:text="@string/device_memory"/>
 
@@ -35,6 +36,17 @@
             android:textColor="?android:textColorSecondary"
             tools:text="@string/free"/>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/queueTextView"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="-4dp"
+        android:layout_marginBottom="8dp"
+        android:textColor="?android:textColorSecondary"
+        android:visibility="gone"
+        tools:text="2 of 5 • 74.1 MB / 199 MB • 2 min"
+        tools:visibility="visible"/>
 
     <ProgressBar
         android:id="@+id/progressBar"

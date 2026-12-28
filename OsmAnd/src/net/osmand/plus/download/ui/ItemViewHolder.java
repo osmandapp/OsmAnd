@@ -193,8 +193,14 @@ public class ItemViewHolder {
 		boolean isDownloading = downloadItem.isDownloading(context.getDownloadThread());
 		float progress = -1;
 		DownloadIndexesThread downloadThread = context.getDownloadThread();
+		DownloadQueueProgress.Part groupProgress = null;
 		if (downloadThread.isCurrentDownloading(downloadItem)) {
 			progress = downloadThread.getCurrentDownloadProgress();
+		} else if (downloadItem instanceof MultipleDownloadItem multipleItem) {
+			groupProgress = downloadThread.getQueueProgress().getProgress(multipleItem.getAllIndexes());
+			if (groupProgress != null) {
+				progress = groupProgress.getPercent();
+			}
 		}
 		boolean disabled = checkDisabledAndClickAction(downloadItem);
 		/// name and left item
@@ -275,7 +281,9 @@ public class ItemViewHolder {
 			pbProgress.setProgress((int) progress);
 
 			if (showProgressInDesc) {
-				double mb = downloadItem.getArchiveSizeMB();
+				double mb = groupProgress != null
+						? (double) groupProgress.getTotalBytes() / (1 << 20)
+						: downloadItem.getArchiveSizeMB();
 				String v;
 				if (progress != -1) {
 					v = context.getString(R.string.value_downloaded_of_max, mb * progress / 100, mb);
