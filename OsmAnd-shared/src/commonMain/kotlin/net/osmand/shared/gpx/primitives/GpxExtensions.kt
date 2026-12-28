@@ -3,6 +3,7 @@ package net.osmand.shared.gpx.primitives
 import net.osmand.shared.gpx.GpxUtilities
 import net.osmand.shared.gpx.GpxUtilities.COLOR_NAME_EXTENSION
 import net.osmand.shared.gpx.GpxUtilities.GpxExtensionsWriter
+import net.osmand.shared.gpx.GpxUtilities.LINE_STYLE_EXTENSION
 import net.osmand.shared.gpx.GpxUtilities.LINE_WIDTH_EXTENSION
 import net.osmand.shared.util.KAlgorithms
 
@@ -104,6 +105,14 @@ open class GpxExtensions {
 	fun setWidth(width: String?) {
 		width?.let {
 			getExtensionsToWrite()[LINE_WIDTH_EXTENSION] = it
+		}
+	}
+
+	fun getLineStyle(defaultLineStyle: String?) = getExtension(LINE_STYLE_EXTENSION) ?: defaultLineStyle
+
+	fun setLineStyle(lineStyle: String?) {
+		lineStyle?.let {
+			getExtensionsToWrite()[LINE_STYLE_EXTENSION] = it
 		}
 	}
 }

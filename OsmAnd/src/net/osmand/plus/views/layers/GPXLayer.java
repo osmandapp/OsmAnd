@@ -1443,7 +1443,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 				boolean lineStyleAvailable = selected && coloringType.isTrackSolid()
 						&& !track3DStyle.getVisualizationType().is3dType();
 				GpxLineStyleType lineStyleType = lineStyleAvailable
-						? appearanceHelper.getLineStyleTypeForTrack(gpxFile, gpxItem, dirItem)
+						? appearanceHelper.getLineStyleTypeForSegment(gpxFile, ts, gpxItem, dirItem)
 						: GpxLineStyleType.SOLID;
 				boolean showArrows = appearanceHelper.isShowArrowsForTrack(gpxFile, gpxItem, dirItem, selected);
 				updated |= renderableSegment.setDrawArrows(showArrows);

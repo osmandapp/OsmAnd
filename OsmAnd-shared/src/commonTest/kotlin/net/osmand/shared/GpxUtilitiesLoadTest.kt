@@ -33,6 +33,30 @@ class GpxUtilitiesLoadTest {
 	}
 
 	@Test
+	fun testProcessPointsKeepsLineStyleOfEachTrack() {
+		fun segment(extensions: String = "") =
+			"<trkseg>$extensions<trkpt lat=\"10.0\" lon=\"20.0\"/><trkpt lat=\"10.1\" lon=\"20.1\"/></trkseg>"
+
+		fun lineStyle(style: String) = "<extensions><osmand:line_style>$style</osmand:line_style></extensions>"
+
+		val gpxFile = loadGpx(
+			"""
+			<gpx version="1.1" creator="test" xmlns:osmand="https://osmand.net">
+			  <trk><name>Track 1</name>${segment()}</trk>
+			  <trk><name>Track 2</name>${lineStyle("dashed")}${segment()}${segment(lineStyle("dotted"))}</trk>
+			</gpx>
+			""".trimIndent(),
+			addGeneralTrack = false
+		)
+
+		assertNull(gpxFile.error)
+		// the style of a track is not the one of the file
+		assertFalse(gpxFile.isLineStyleSet())
+		// a segment takes the style of its track, unless it has its own one
+		assertEquals(listOf(null, "dashed", "dotted"), gpxFile.processPoints().map { it.getLineStyle(null) })
+	}
+
+	@Test
 	fun testLoadGpxFileReadsPointExtensionsWithoutLosingValues() {
 		val gpxFile = loadGpx(
 			"""
