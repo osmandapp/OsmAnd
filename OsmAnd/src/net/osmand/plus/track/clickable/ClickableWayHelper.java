@@ -25,6 +25,8 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.track.helpers.GpxUiHelper;
 import net.osmand.plus.utils.FileUtils;
 import net.osmand.plus.views.layers.ContextMenuLayer;
+import net.osmand.render.RenderingClass;
+import net.osmand.render.RenderingRulesStorage;
 import net.osmand.search.AmenitySearcher;
 import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
@@ -38,12 +40,16 @@ import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
 import java.io.File;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import gnu.trove.list.array.TIntArrayList;
 
 public class ClickableWayHelper {
+    private static final String MTB_SCALE_TAG = "mtb:scale";
+    private static final String MTB_SCALE_CLASS = ".route.mtb.mtb_scale";
+
     private final OsmandApplication app;
     private final ClickableWayMenuProvider activator;
 
@@ -59,12 +65,29 @@ public class ClickableWayHelper {
 
     public boolean isClickableWay(@NonNull RenderedObject renderedObject) {
         String name = renderedObject.getName();
-        return renderedObject.getX().size() > 1 && isClickableWayTags(name, renderedObject.getTags()); // v1
+        return renderedObject.getX().size() > 1 && isClickableWayTags(name, getVisibleTags(renderedObject.getTags())); // v1
     }
 
     public boolean isClickableWay(@NonNull ObfMapObject obfMapObject, @NonNull Map<String, String> tags) {
         String name = obfMapObject.getCaptionInNativeLanguage();
-        return obfMapObject.getPoints31().size() > 1 && isClickableWayTags(name, tags); // v2 with prefetched tags
+        return obfMapObject.getPoints31().size() > 1 && isClickableWayTags(name, getVisibleTags(tags)); // v2 with prefetched tags
+    }
+
+    @NonNull
+    private Map<String, String> getVisibleTags(@NonNull Map<String, String> tags) {
+        String scale = tags.get(MTB_SCALE_TAG);
+        if (scale == null || isClassEnabled(MTB_SCALE_CLASS) && isClassEnabled(MTB_SCALE_CLASS + "." + scale)) {
+            return tags;
+        }
+        Map<String, String> visibleTags = new HashMap<>(tags);
+        visibleTags.remove(MTB_SCALE_TAG);
+        return visibleTags;
+    }
+
+    private boolean isClassEnabled(@NonNull String name) {
+        RenderingRulesStorage renderer = app.getRendererRegistry().getCurrentSelectedRenderer();
+        RenderingClass renderingClass = renderer != null ? renderer.getRenderingClass(name) : null;
+        return renderingClass == null || app.getSettings().getBooleanRenderClassProperty(renderingClass).get();
     }
 
     @Nullable
