@@ -28,10 +28,12 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class JsTtsCommandPlayer extends CommandPlayer {
 
@@ -249,7 +251,9 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 			return mTts.speak(text, TextToSpeech.QUEUE_ADD, params);
 		}
 		for (String name : nameLanguages.keySet()) {
-			text = text.replace(" " + name + " ", "\n" + name + "\n");
+			if (canSpeakLanguage(nameLanguages.get(name))) {
+				text = text.replace(" " + name + " ", "\n" + name + "\n");
+			}
 		}
 		List<String> parts = new ArrayList<>(Arrays.asList(text.split("\n")));
 		parts.removeIf(part -> part.codePoints().noneMatch(Character::isLetterOrDigit));
@@ -257,8 +261,9 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 		int result = TextToSpeech.SUCCESS;
 		for (String part : parts) {
 			String language = nameLanguages.get(part);
-			if (language != null && canSpeakLanguage(language)) {
-				mTts.setLanguage(Locale.forLanguageTag(language));
+			Voice nameVoice = language != null ? getInstalledVoice(language) : null;
+			if (nameVoice != null) {
+				mTts.setVoice(nameVoice);
 			}
 			result = Math.min(result, mTts.speak(part, TextToSpeech.QUEUE_ADD, params));
 			mTts.setVoice(commandVoice);
@@ -268,8 +273,22 @@ public class JsTtsCommandPlayer extends CommandPlayer {
 
 	@Override
 	public boolean canSpeakLanguage(@NonNull String language) {
-		return mTts != null && speechAllowed
-				&& mTts.isLanguageAvailable(Locale.forLanguageTag(language)) >= TextToSpeech.LANG_AVAILABLE;
+		return mTts != null && speechAllowed && getInstalledVoice(language) != null;
+	}
+
+	@Nullable
+	private Voice getInstalledVoice(@NonNull String language) {
+		Set<Voice> voices = mTts.getVoices();
+		Voice result = null;
+		for (Voice voice : voices != null ? voices : Collections.<Voice>emptySet()) {
+			if (voice.getLocale().getLanguage().equals(Locale.forLanguageTag(language).getLanguage())
+					&& !voice.isNetworkConnectionRequired()
+					&& !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+					&& (result == null || voice.getName().compareTo(result.getName()) < 0)) {
+				result = voice;
+			}
+		}
+		return result;
 	}
 
 	private void sendAlertToPebble(@NonNull String bld) {
