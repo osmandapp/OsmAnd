@@ -96,4 +96,90 @@
 
 	</LinearLayout>
 
+	<LinearLayout
+		android:id="@+id/widget_interval_card"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:background="?attr/selectableItemBackground"
+		android:orientation="horizontal"
+		android:visibility="gone">
+
+		<androidx.appcompat.widget.AppCompatImageView
+			android:id="@+id/interval_icon"
+			android:layout_width="@dimen/standard_icon_size"
+			android:layout_height="@dimen/standard_icon_size"
+			android:layout_gravity="center"
+			android:layout_marginHorizontal="@dimen/content_padding"
+			android:layout_marginVertical="@dimen/content_padding_small"
+			android:src="@drawable/ic_action_time_span" />
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center_vertical"
+			android:layout_marginVertical="@dimen/content_padding"
+			android:orientation="vertical">
+
+			<net.osmand.plus.widgets.TextViewEx
+				style="@style/TitleStyle"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:text="@string/shared_string_interval"
+				android:textColor="?android:textColorPrimary" />
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@+id/interval"
+				style="@style/DescStyle"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:textColor="?android:textColorSecondary"
+				tools:text="Description" />
+
+		</LinearLayout>
+
+	</LinearLayout>
+
+	<LinearLayout
+		android:id="@+id/widget_ftp_card"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:background="?attr/selectableItemBackground"
+		android:orientation="horizontal"
+		android:visibility="gone">
+
+		<androidx.appcompat.widget.AppCompatImageView
+			android:id="@+id/ftp_icon"
+			android:layout_width="@dimen/standard_icon_size"
+			android:layout_height="@dimen/standard_icon_size"
+			android:layout_gravity="center"
+			android:layout_marginHorizontal="@dimen/content_padding"
+			android:layout_marginVertical="@dimen/content_padding_small"
+			android:src="@drawable/ic_action_sensor_bicycle_power_outlined" />
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center_vertical"
+			android:layout_marginVertical="@dimen/content_padding"
+			android:orientation="vertical">
+
+			<net.osmand.plus.widgets.TextViewEx
+				style="@style/TitleStyle"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:text="@string/functional_threshold_power"
+				android:textColor="?android:textColorPrimary" />
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@+id/ftp"
+				style="@style/DescStyle"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:textColor="?android:textColorSecondary"
+				tools:text="Description" />
+
+		</LinearLayout>
+
+	</LinearLayout>
+
 </LinearLayout>

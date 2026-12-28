@@ -8,6 +8,7 @@ import static net.osmand.plus.mapcontextmenu.other.TrackDetailsMenu.ChartPointLa
 import static net.osmand.plus.myplaces.tracks.GPXTabItemType.GPX_TAB_ITEM_ALTITUDE;
 import static net.osmand.plus.myplaces.tracks.GPXTabItemType.GPX_TAB_ITEM_GENERAL;
 import static net.osmand.plus.myplaces.tracks.GPXTabItemType.GPX_TAB_ITEM_NO_ALTITUDE;
+import static net.osmand.plus.myplaces.tracks.GPXTabItemType.GPX_TAB_ITEM_POWER;
 import static net.osmand.plus.myplaces.tracks.GPXTabItemType.GPX_TAB_ITEM_SPEED;
 import static net.osmand.plus.myplaces.tracks.tasks.OpenGpxDetailsTask.getDefaultTypes;
 import static net.osmand.plus.myplaces.tracks.tasks.OpenGpxDetailsTask.getSavedSupportedTypes;
@@ -17,6 +18,7 @@ import static net.osmand.shared.gpx.GpxParameter.JOIN_SEGMENTS;
 
 import android.content.Context;
 import android.graphics.Matrix;
+import android.graphics.drawable.Drawable;
 import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -50,6 +52,8 @@ import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.mapcontextmenu.other.TrackDetailsMenu;
 import net.osmand.plus.myplaces.tracks.GPXTabItemType;
 import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.plugins.externalsensors.SensorAttributesUtils;
+import net.osmand.plus.plugins.externalsensors.power.TrackPowerTab;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.backend.preferences.ListStringPreference;
@@ -222,6 +226,9 @@ public class GPXItemPagerAdapter extends PagerAdapter implements CustomTabProvid
 			if (analysis.isSpeedSpecified()) {
 				tabTypeList.add(GPX_TAB_ITEM_SPEED);
 			}
+			if (SensorAttributesUtils.hasBikePowerData(analysis)) {
+				tabTypeList.add(GPX_TAB_ITEM_POWER);
+			}
 		}
 		tabTypes = tabTypeList.toArray(new GPXTabItemType[0]);
 	}
@@ -313,6 +320,9 @@ public class GPXItemPagerAdapter extends PagerAdapter implements CustomTabProvid
 				case GPX_TAB_ITEM_SPEED:
 					setupSpeedTab(view, chart, position);
 					break;
+				case GPX_TAB_ITEM_POWER:
+					setupPowerTab(view, chart);
+					break;
 				case GPX_TAB_ITEM_NO_ALTITUDE:
 					setupNoAltitudeTab(view);
 					break;
@@ -366,6 +376,14 @@ public class GPXItemPagerAdapter extends PagerAdapter implements CustomTabProvid
 			updateJoinGapsInfo(view, position);
 			updateActionButtonsRow(view, GPX_TAB_ITEM_SPEED, false);
 		}
+	}
+
+	private void setupPowerTab(@NonNull View view, @NonNull ElevationChart chart) {
+		setupChartWithAppearance(chart);
+		chart.setData(new LineData(getDataSets(chart, GPX_TAB_ITEM_POWER, GPXDataSetType.SENSOR_BIKE_POWER, null)));
+		updateChart(chart);
+		view.setTag(R.id.ftp_row, new TrackPowerTab(app, mapActivity, view, analysis));
+		updateActionButtonsRow(view, GPX_TAB_ITEM_POWER, false);
 	}
 
 	public static void setupSpeedStatisticsIcons(@NonNull View container, @NonNull UiUtilities iconsCache) {
@@ -743,7 +761,7 @@ public class GPXItemPagerAdapter extends PagerAdapter implements CustomTabProvid
 		} else if (count == 2) {
 			layoutId = DOUBLE_TABS_LAYOUT_IDS[position];
 		} else {
-			layoutId = TRIPLE_TABS_LAYOUT_IDS[position];
+			layoutId = TRIPLE_TABS_LAYOUT_IDS[position == 0 ? 0 : position == count - 1 ? 2 : 1];
 		}
 		ViewGroup tab = (ViewGroup) UiUtilities.getInflater(parent.getContext(), nightMode).inflate(layoutId, parent, false);
 		tab.setTag(tabTypes[position].name());
@@ -759,7 +777,7 @@ public class GPXItemPagerAdapter extends PagerAdapter implements CustomTabProvid
 		GPXTabItemType tabType = GPXTabItemType.valueOf((String) tab.getTag());
 		int index = Arrays.asList(tabTypes).indexOf(tabType);
 		View parent = (View) tab.getParent();
-		UiUtilities.updateCustomRadioButtons(app, parent, nightMode, getCustomRadioButtonType(index));
+		updateTabButtons(parent, index);
 	}
 
 	@Override
@@ -774,7 +792,24 @@ public class GPXItemPagerAdapter extends PagerAdapter implements CustomTabProvid
 			int dimenId = hideStatistics ? R.dimen.context_menu_buttons_bottom_height : R.dimen.dialog_button_height;
 			params.height = app.getResources().getDimensionPixelSize(dimenId);
 			tabsContainer.setLayoutParams(params);
-			UiUtilities.updateCustomRadioButtons(app, tabsContainer, nightMode, getCustomRadioButtonType(currentPosition));
+			updateTabButtons(tabsContainer, currentPosition);
+		}
+	}
+
+	private void updateTabButtons(@NonNull View tabsContainer, int selectedIndex) {
+		CustomRadioButtonType type = getCustomRadioButtonType(selectedIndex);
+		UiUtilities.updateCustomRadioButtons(app, tabsContainer, nightMode, type);
+
+		int count = getCount();
+		if (count > 3 && tabsContainer instanceof ViewGroup tabs && tabs.getChildCount() == count) {
+			Drawable selectedBackground = type == CustomRadioButtonType.CENTER ? tabs.getChildAt(1).getBackground() : null;
+			for (int i = 1; i < count - 1; i++) {
+				View tab = tabs.getChildAt(i);
+				boolean selected = i == selectedIndex;
+				tab.setBackground(selected ? selectedBackground : null);
+				TextView title = tab.findViewById(R.id.center_button);
+				title.setTextColor(selected ? ColorUtilities.getPrimaryTextColor(app, nightMode) : ColorUtilities.getActiveColor(app, nightMode));
+			}
 		}
 	}
 
@@ -783,10 +818,10 @@ public class GPXItemPagerAdapter extends PagerAdapter implements CustomTabProvid
 		CustomRadioButtonType type = CustomRadioButtonType.CENTER;
 		if (count == 2) {
 			type = index > 0 ? CustomRadioButtonType.END : CustomRadioButtonType.START;
-		} else if (count == 3) {
+		} else if (count >= 3) {
 			if (index == 0) {
 				type = CustomRadioButtonType.START;
-			} else if (index == 2) {
+			} else if (index == count - 1) {
 				type = CustomRadioButtonType.END;
 			}
 		}
@@ -964,7 +999,9 @@ public class GPXItemPagerAdapter extends PagerAdapter implements CustomTabProvid
 			}
 		} else {
 			firstType = tabTypes[position] == GPX_TAB_ITEM_SPEED ? SPEED : ALTITUDE;
-			if (tabTypes[position] == GPX_TAB_ITEM_ALTITUDE) {
+			if (tabTypes[position] == GPX_TAB_ITEM_POWER) {
+				firstType = GPXDataSetType.SENSOR_BIKE_POWER;
+			} else if (tabTypes[position] == GPX_TAB_ITEM_ALTITUDE) {
 				secondType = SLOPE;
 			} else if (tabTypes[position] == GPX_TAB_ITEM_GENERAL) {
 				secondType = SPEED;
