@@ -32,7 +32,6 @@ import net.osmand.plus.search.listitems.QuickSearchListItem;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.HistorySource;
-import net.osmand.search.SearchUICore;
 import net.osmand.search.core.ObjectType;
 import net.osmand.search.core.SearchPhrase;
 import net.osmand.search.core.SearchResult;
@@ -48,32 +47,27 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 		AppInitializeListener, SearchHelperListener {
 
 	private static final Log LOG = PlatformUtil.getLog(SearchScreen.class);
-	private static final long TYPING_PAUSE_MS = 1000;
 	private static final int MAP_MARKERS_LIMIT = 3;
 
 	@NonNull
 	private final Action settingsAction;
 
-	private ItemList itemList = withNoResults(new ItemList.Builder()).build();
+	private final ItemList searchingList = new ItemList.Builder()
+			.setNoItemsMessage(getCarContext().getString(R.string.searching)).build();
+	private ItemList itemList = createRecentsList().build();
 
-	private String searchText;
+	private String searchText = "";
 	private boolean loading;
 	private boolean destroyed;
 	private List<SearchResult> recentResults;
-	private boolean showResult;
-	private boolean typing;
-	private int textChangeId;
+	@Nullable
+	private SearchHelper parentSearch;
 
 	public SearchScreen(@NonNull CarContext carContext, @NonNull Action settingsAction) {
 		super(carContext);
 		this.settingsAction = settingsAction;
 
 		getLifecycle().addObserver(this);
-	}
-
-	@NonNull
-	public SearchUICore getSearchUICore() {
-		return getApp().getSearchUICore().getCore();
 	}
 
 	@Override
@@ -99,66 +93,52 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 		SearchTemplate.Builder builder = new SearchTemplate.Builder(new SearchCallback() {
 			@Override
 			public void onSearchTextChanged(@NonNull String searchText) {
-				if (searchText.equals(SearchScreen.this.searchText)) {
-					return;
-				}
-				SearchScreen.this.searchText = searchText;
-				int changeId = ++textChangeId;
-				if (searchText.isEmpty()) {
-					startSearch(searchText, true);
-				} else {
-					getApp().runInUIThread(() -> {
-						if (changeId == textChangeId && !destroyed) {
-							startSearch(searchText, true);
-						}
-					}, TYPING_PAUSE_MS);
-				}
+				updateQuery(searchText);
 			}
 
 			@Override
 			public void onSearchSubmitted(@NonNull String searchTerm) {
-				textChangeId++;
-				SearchScreen.this.searchText = searchTerm;
-				SearchHelper helper = getSearchHelper();
-				if (helper.isSearching() && searchTerm.equals(helper.getSearchQuery())) {
-					typing = false;
-					invalidate();
-				} else {
-					startSearch(searchTerm, false);
-				}
+				updateQuery(searchTerm);
 			}
 		});
 
 		builder.setHeaderAction(Action.BACK)
 				.setShowKeyboardByDefault(false)
-				.setInitialSearchText(searchQuery == null ? "" : searchQuery);
+				.setInitialSearchText(searchQuery != null ? searchQuery : searchText);
 		if (!Algorithms.isEmpty(searchHint)) {
 			builder.setSearchHint(searchHint);
 		}
-		if (loading || (getSearchHelper().isSearching() && !typing)) {
-			builder.setLoading(true);
-		} else {
-			builder.setLoading(false);
-			if (itemList != null) {
-				builder.setItemList(itemList);
-			}
+		// Full-screen loading can restore stale text on the host, even after selecting a street.
+		builder.setLoading(loading);
+		if (!loading) {
+			builder.setItemList(getSearchHelper().isSearching() ? searchingList : itemList);
 		}
 
 		return builder.build();
 	}
 
-	private void startSearch(@NonNull String searchText, boolean typing) {
-		this.typing = typing;
-		getSearchHelper().resetSearchRadius();
-		doSearch(searchText);
+	private void updateQuery(@NonNull String text) {
+		if (!destroyed && !text.equals(searchText)) {
+			searchText = text;
+			parentSearch = null;
+			if (!getApp().isApplicationInitializing()) {
+				startSearch();
+			}
+		}
 	}
 
-	private void doSearch(String searchText) {
-		if (!getApp().isApplicationInitializing()) {
-			if (searchText.isEmpty()) {
-				showRecents();
-			} else {
-				getSearchHelper().runSearch(searchText);
+	private void startSearch() {
+		SearchHelper helper = getSearchHelper();
+		helper.resetSearchRadius();
+		if (searchText.isEmpty()) {
+			helper.clearSearch();
+			showRecents();
+		} else {
+			// SearchUICore already waits for typing to pause.
+			boolean alreadySearching = helper.isSearching();
+			helper.runSearch(searchText);
+			if (alreadySearching) {
+				return;
 			}
 		}
 		invalidate();
@@ -178,12 +158,14 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 
 			showResult(sr);
 		} else {
-			if (sr.objectType == ObjectType.CITY || sr.objectType == ObjectType.VILLAGE || sr.objectType == ObjectType.STREET) {
-				showResult = true;
+			if (sr.objectType == ObjectType.CITY || sr.objectType == ObjectType.VILLAGE
+					|| sr.objectType == ObjectType.STREET) {
+				parentSearch = getSearchHelper();
+				setSearchHelper(new SearchHelper(parentSearch));
 			}
-			typing = false;
-			textChangeId++;
 			getSearchHelper().completeQueryWithObject(sr);
+			// The selected phrase replaces the prefix that the user may type again.
+			searchText = Algorithms.emptyIfNull(getSearchHelper().getSearchQuery());
 			if (sr.object instanceof AbstractPoiType || sr.object instanceof PoiUIFilter) {
 				reloadHistory();
 			}
@@ -192,13 +174,11 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 	}
 
 	private void showResult(SearchResult sr) {
-		showResult = false;
 		openRoutePreview(settingsAction, sr);
 	}
 
 	@Override
 	public void onClickSearchMore() {
-		typing = false;
 		invalidate();
 	}
 
@@ -206,20 +186,24 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 	public void onSearchDone(@NonNull SearchPhrase phrase, @Nullable List<SearchResult> searchResults,
 	                         @Nullable ItemList itemList, int resultsCount) {
 		SearchWord lastSelectedWord = phrase.getLastSelectedWord();
-		if (showResult && resultsCount == 0 && lastSelectedWord != null) {
+		SearchHelper parent = parentSearch;
+		parentSearch = null;
+		if (parent != null && resultsCount == 0 && lastSelectedWord != null) {
+			// Back from the preview must restore the same rows, phrase and search radius.
+			getSearchHelper().setListener(null);
+			setSearchHelper(parent);
+			parent.setListener(this);
+			searchText = Algorithms.emptyIfNull(parent.getSearchQuery());
 			showResult(lastSelectedWord.getResult());
 		} else {
-			if (resultsCount > 0) {
-				showResult = false;
-			}
-			this.itemList = itemList;
+			this.itemList = itemList != null ? itemList : createRecentsList().build();
 			invalidate();
 		}
 	}
 
 	@NonNull
-	private ItemList.Builder withNoResults(@NonNull ItemList.Builder builder) {
-		return builder.setNoItemsMessage(getCarContext().getString(R.string.search_nothing_found));
+	private ItemList.Builder createRecentsList() {
+		return new ItemList.Builder().setNoItemsMessage(getCarContext().getString(R.string.search_hint));
 	}
 
 	public void reloadHistory() {
@@ -287,7 +271,7 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 					recentResults.addAll(results);
 				}
 				this.recentResults = recentResults;
-				if (!getSearchHelper().isSearching() && Algorithms.isEmpty(getSearchHelper().getSearchQuery())) {
+				if (searchText.isEmpty() && !getSearchHelper().isSearching() && Algorithms.isEmpty(getSearchHelper().getSearchQuery())) {
 					showRecents();
 					invalidate();
 				}
@@ -300,7 +284,7 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 
 	private void showRecents() {
 		OsmandApplication app = getApp();
-		ItemList.Builder itemList = withNoResults(new ItemList.Builder());
+		ItemList.Builder itemList = createRecentsList();
 
 		if (Algorithms.isEmpty(recentResults)) {
 			this.itemList = itemList.build();
@@ -318,7 +302,7 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 				String description = helper.addAddress(QuickSearchListItem.getTypeName(app, result), result);
 				Row.Builder builder = helper.buildSearchRow(helper.getSearchLocation(), result.location, name, icon, description);
 				if (builder != null) {
-					builder.setOnClickListener(() -> onClickSearchResult(result));
+					helper.setResultClickListener(builder, result);
 					itemList.addItem(builder.build());
 					count++;
 					if (count >= helper.getContentLimit()) {
@@ -335,10 +319,11 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 		loading = false;
 		if (!destroyed) {
 			reloadHistoryInternal();
-			if (!Algorithms.isEmpty(searchText)) {
-				getSearchHelper().runSearch(searchText);
+			if (!searchText.isEmpty() && !searchText.equals(getSearchHelper().getSearchQuery())) {
+				startSearch();
+			} else {
+				invalidate();
 			}
-			invalidate();
 		}
 	}
 

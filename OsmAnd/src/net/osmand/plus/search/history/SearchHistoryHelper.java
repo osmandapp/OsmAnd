@@ -470,12 +470,15 @@ public class SearchHistoryHelper {
 	}
 
 	public void selectSearchResult(@NonNull SearchResult result) {
+		selectSearchResult(result, app.getSearchUICore().getCore());
+	}
+
+	public void selectSearchResult(@NonNull SearchResult result, @NonNull SearchUICore searchUICore) {
 		if (result.object instanceof AbstractPoiType) {
 			addNewItemToHistory((AbstractPoiType) result.object, SEARCH);
 		} else if (result.object instanceof PoiUIFilter) {
 			addNewItemToHistory((PoiUIFilter) result.object, SEARCH);
 		}
-		SearchUICore searchUICore = app.getSearchUICore().getCore();
 		if (result.object instanceof PoiType && ((PoiType) result.object).isAdditional()) {
 			PoiType additional = (PoiType) result.object;
 			AbstractPoiType parent = additional.getParentType();

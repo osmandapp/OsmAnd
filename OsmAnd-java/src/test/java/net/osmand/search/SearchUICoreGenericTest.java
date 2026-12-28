@@ -37,6 +37,45 @@ public class SearchUICoreGenericTest {
 	}
 
 	@Test
+	public void testSearchSessionsFinishIndependently() throws InterruptedException {
+		SearchUICore phone = new SearchUICore(MapPoiTypes.getDefault(), "en", false);
+		phone.init(true);
+		phone.updateSettings(phone.getSearchSettings().setOriginalLocation(new LatLon(48.85837, 2.29448)));
+		SearchUICore car = phone.createSearchSession(false);
+		SearchUICore poi = phone.createSearchSession(false);
+		CountDownLatch finished = new CountDownLatch(3);
+		phone.setOnResultsComplete(finished::countDown);
+		car.setOnResultsComplete(finished::countDown);
+		poi.setOnResultsComplete(finished::countDown);
+
+		car.search("Debilly", true, null);
+		phone.search("Paris", false, null);
+		poi.search("Branly", false, null);
+
+		Assert.assertTrue("A request on another screen must not cancel an active search",
+				finished.await(10, TimeUnit.SECONDS));
+		Assert.assertEquals("Debilly", car.getCurrentSearchResult().getPhrase().getText(true));
+		Assert.assertEquals("Paris", phone.getCurrentSearchResult().getPhrase().getText(true));
+		Assert.assertEquals("Branly", poi.getCurrentSearchResult().getPhrase().getText(true));
+	}
+
+	@Test
+	public void testNestedAddressSelectionKeepsParentPhrase() {
+		SearchUICore parent = new SearchUICore(MapPoiTypes.getDefault(), "en", false);
+		SearchResult city = selectCity(parent, createCity());
+		SearchUICore child = parent.createSearchSession(true);
+		Assert.assertNull(parent.createSearchSession(false).getPhrase().getLastSelectedWord());
+		SearchResult street = new SearchResult(child.getPhrase());
+		street.objectType = ObjectType.STREET;
+		street.localeName = "Khreshchatyk";
+		child.selectSearchResult(street);
+
+		Assert.assertSame(city, parent.getPhrase().getLastSelectedWord().getResult());
+		Assert.assertEquals(2, child.getPhrase().getWords().size());
+		Assert.assertSame(street, child.getPhrase().getLastSelectedWord().getResult());
+	}
+
+	@Test
 	public void testSpatialPoiSearchAfterSelectingCity() {
 		SearchUICore core = new SearchUICore(MapPoiTypes.getDefault(), "en", false);
 		core.init(true);
