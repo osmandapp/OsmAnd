@@ -16,6 +16,7 @@ import net.osmand.plus.views.mapwidgets.widgets.DistanceToPointWidget.DistanceTo
 import net.osmand.plus.views.mapwidgets.widgets.routeinfo.RouteInfoWidget;
 import net.osmand.plus.views.mapwidgets.widgetstates.GlideAverageWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.GlideTargetWidgetState;
+import net.osmand.plus.views.mapwidgets.widgetstates.VerticalSpeedWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.MapMarkerSideWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.SunriseSunsetWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.TimeToNavigationPointWidgetState;
@@ -83,6 +84,9 @@ public class MapWidgetsFactory {
 				return new AltitudeWidget(mapActivity, ALTITUDE_MY_LOCATION, customId, panel);
 			case ALTITUDE_MAP_CENTER:
 				return new AltitudeWidget(mapActivity, ALTITUDE_MAP_CENTER, customId, panel);
+			case VERTICAL_SPEED:
+				VerticalSpeedWidgetState verticalSpeedWidgetState = new VerticalSpeedWidgetState(app, customId);
+				return new VerticalSpeedWidget(mapActivity, verticalSpeedWidgetState, customId, panel);
 			case GPS_INFO:
 				return new GpsInfoWidget(mapActivity, customId, panel);
 			case CURRENT_TIME:

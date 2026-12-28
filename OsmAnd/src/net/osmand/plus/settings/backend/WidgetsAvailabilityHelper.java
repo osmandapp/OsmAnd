@@ -42,6 +42,7 @@ import static net.osmand.plus.views.mapwidgets.WidgetType.SUN_POSITION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.TIME_TO_DESTINATION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.TIME_TO_INTERMEDIATE;
 import static net.osmand.plus.views.mapwidgets.WidgetType.TRUE_BEARING;
+import static net.osmand.plus.views.mapwidgets.WidgetType.VERTICAL_SPEED;
 
 import android.content.res.Configuration;
 
@@ -72,6 +73,9 @@ public class WidgetsAvailabilityHelper {
 			return app.getAppCustomization().isWidgetAvailable(widgetId, appMode);
 		}
 		String defaultWidgetId = WidgetType.getDefaultWidgetId(widgetId);
+		if (VERTICAL_SPEED.id.equals(defaultWidgetId) && !app.getBarometer().isAvailable()) {
+			return false;
+		}
 		Set<ApplicationMode> availableForModes = widgetsAvailabilityMap.get(defaultWidgetId);
 		return availableForModes == null || availableForModes.contains(appMode);
 	}

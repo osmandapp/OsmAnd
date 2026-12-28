@@ -124,6 +124,7 @@ import net.osmand.plus.views.PointImageUtils;
 import net.osmand.plus.views.corenative.NativeCoreContext;
 import net.osmand.plus.views.mapwidgets.configure.appearance.PanelAppearanceSettingsManager;
 import net.osmand.plus.views.mapwidgets.utils.AverageGlideComputer;
+import net.osmand.plus.views.mapwidgets.utils.Barometer;
 import net.osmand.plus.views.mapwidgets.utils.AverageSpeedComputer;
 import net.osmand.plus.voice.CommandPlayer;
 import net.osmand.plus.voice.VoiceProviderDialog;
@@ -232,6 +233,7 @@ public class OsmandApplication extends MultiDexApplication {
 	DownloadTilesHelper downloadTilesHelper;
 	AverageSpeedComputer averageSpeedComputer;
 	AverageGlideComputer averageGlideComputer;
+	Barometer barometer;
 	WeatherHelper weatherHelper;
 	DialogManager dialogManager;
 	SmartFolderHelper smartFolderHelper;
@@ -766,6 +768,11 @@ public class OsmandApplication extends MultiDexApplication {
 	@NonNull
 	public AverageGlideComputer getAverageGlideComputer() {
 		return averageGlideComputer;
+	}
+
+	@NonNull
+	public Barometer getBarometer() {
+		return barometer;
 	}
 
 	@NonNull

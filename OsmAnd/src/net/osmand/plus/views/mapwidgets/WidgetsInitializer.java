@@ -33,6 +33,7 @@ import static net.osmand.plus.views.mapwidgets.WidgetType.SUN_POSITION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.TIME_TO_DESTINATION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.TIME_TO_INTERMEDIATE;
 import static net.osmand.plus.views.mapwidgets.WidgetType.TRUE_BEARING;
+import static net.osmand.plus.views.mapwidgets.WidgetType.VERTICAL_SPEED;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -116,6 +117,9 @@ public class WidgetsInitializer {
 		addWidgetInfo(MAX_SPEED);
 		addWidgetInfo(ALTITUDE_MAP_CENTER);
 		addWidgetInfo(ALTITUDE_MY_LOCATION);
+		if (app.getBarometer().isAvailable()) {
+			addWidgetInfo(VERTICAL_SPEED);
+		}
 		addWidgetInfo(GPS_INFO);
 		addWidgetInfo(CURRENT_TIME);
 		addWidgetInfo(BATTERY);
