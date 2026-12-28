@@ -1,8 +1,5 @@
 package net.osmand.core.android;
 
-import static net.osmand.plus.plugins.mapillary.MapillaryImage.CAPTURED_AT_KEY;
-import static net.osmand.plus.plugins.mapillary.MapillaryImage.IS_PANORAMIC_KEY;
-
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -30,6 +27,7 @@ import net.osmand.map.TileSourceManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.plugins.mapillary.MapillaryDateRanges;
 import net.osmand.plus.plugins.mapillary.MapillaryImage;
 import net.osmand.plus.plugins.mapillary.MapillaryPlugin;
 import net.osmand.plus.plugins.mapillary.MapillaryVectorLayer;
@@ -62,8 +60,8 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 	private final ResourceManager rm;
 	private final OsmandSettings settings;
 	private final MapillaryPlugin plugin;
-	private final Paint paintLine;
-	private final Paint paintPoint;
+	private final Paint[] linePaints;
+	private final Paint[] pointPaints;
 	private final Bitmap bitmapPoint;
 	private final float density;
 	private final OsmandApplication app;
@@ -86,7 +84,6 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 		this.geometryTilesCache = rm.getMapillaryVectorTilesCache();
 		this.plugin = PluginsHelper.getPlugin(MapillaryPlugin.class);
 		this.mapillaryBitmapTileCache = new MapillaryBitmapTileCache();
-		this.paintPoint = new Paint();
 		this.density = density;
 		this.storedEnlargedBBox31 = null;
 		this.pointsMap = new ConcurrentHashMap<>();
@@ -98,12 +95,25 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 		} else {
 			bitmapPoint = UiUtilities.decodeResource(app.getResources(), R.drawable.map_mapillary_photo_dot);
 		}
-		paintLine = new Paint();
-		paintLine.setStyle(Paint.Style.STROKE);
-		paintLine.setAntiAlias(true);
-		paintLine.setColor(ContextCompat.getColor(app.getApplicationContext(), R.color.mapillary_color));
-		paintLine.setStrokeWidth(AndroidUtils.dpToPxAuto(app.getApplicationContext(), 2.0f));
-		paintLine.setStrokeCap(Paint.Cap.ROUND);
+		int rangesCount = MapillaryDateRanges.RANGE_COLORS.length;
+		linePaints = new Paint[rangesCount];
+		pointPaints = new Paint[rangesCount];
+		float strokeWidth = AndroidUtils.dpToPxAuto(app.getApplicationContext(), 2.0f);
+		for (int i = 0; i < rangesCount; i++) {
+			int color = ContextCompat.getColor(app.getApplicationContext(), MapillaryDateRanges.RANGE_COLORS[i]);
+			Paint linePaint = new Paint();
+			linePaint.setStyle(Paint.Style.STROKE);
+			linePaint.setAntiAlias(true);
+			linePaint.setColor(color);
+			linePaint.setStrokeWidth(strokeWidth);
+			linePaint.setStrokeCap(Paint.Cap.ROUND);
+			linePaints[i] = linePaint;
+
+			Paint pointPaint = new Paint();
+			pointPaint.setAntiAlias(true);
+			pointPaint.setColor(color);
+			pointPaints[i] = pointPaint;
+		}
 	}
 
 	@Override
@@ -214,15 +224,16 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 				int zoomShift = ZoomLevel.MaxZoomLevel.swigValue() - requestZoom;
 				AreaI tileBBox31 = Utilities.tileBoundingBox31(swigTileId, swigZoom);
 				double px31Size = (double)tileSize31 / (double)tileSize;
+				MapillaryDateRanges dateRanges = new MapillaryDateRanges(plugin);
 				if (requestZoom < MIN_POINTS_ZOOM || geometries.size() < MAX_GEOMETRY_SIZE) {
-					int strokeHalfWidth31 = (int) Math.ceil(paintLine.getStrokeWidth() * px31Size / 2.0);
+					int strokeHalfWidth31 = (int) Math.ceil(linePaints[0].getStrokeWidth() * px31Size / 2.0);
 					AreaI enlargedBBox31 = tileBBox31.getEnlargedBy(strokeHalfWidth31);
-					isDrawLines = drawLines(canvas, shiftedTile, queryController, geometries, tileBBox31, enlargedBBox31, mult, zoomShift, tileSize, tileSize31);
+					isDrawLines = drawLines(canvas, shiftedTile, queryController, geometries, dateRanges, tileBBox31, enlargedBBox31, mult, zoomShift, tileSize, tileSize31);
 				}
 				if (requestZoom >= MIN_POINTS_ZOOM) {
 					int pointHalfSize31 = (int) Math.ceil(bitmapPoint.getWidth() * px31Size / 2.0);
 					AreaI enlargedBBox31 = tileBBox31.getEnlargedBy(pointHalfSize31);
-					isDrawPoints = drawPoints(canvas, shiftedTile, queryController, geometries, tileBBox31, enlargedBBox31, mult, zoomShift, tileSize, tileSize31);
+					isDrawPoints = drawPoints(canvas, shiftedTile, queryController, geometries, dateRanges, tileBBox31, enlargedBBox31, mult, zoomShift, tileSize, tileSize31);
 				}
 				if (isDrawLines || isDrawPoints) {
 					mapillaryBitmapTileCache.saveTile(resultTileBitmap, swigTileId, requestZoom);
@@ -240,25 +251,41 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 	}
 
 	private boolean drawLines(Canvas canvas, TileId tileId, IQueryController queryController, List<Geometry> geometries,
+	                       @NonNull MapillaryDateRanges dateRanges,
 	                       AreaI tileBBox31, AreaI tileBBox31Enlarged, int mult, int zoomShift, int tileSize, double tileSize31) {
+		int[] rangeIndexes = getRangeIndexes(geometries, dateRanges);
 		boolean isDraw = false;
-		for (Geometry geometry : geometries) {
-			if (geometry.isEmpty() || filtered(geometry.getUserData())) {
-				continue;
-			}
-			if (geometry instanceof MultiLineString) {
-				if (drawMultiLineString(canvas, tileId, queryController, (MultiLineString) geometry, paintLine,
-						tileBBox31, tileBBox31Enlarged, mult, zoomShift, tileSize, tileSize31)) {
-					isDraw = true;
+		// Bottom to top: red -> yellow -> green, so the main range stays visible above the splits.
+		for (int targetRangeIndex : MapillaryDateRanges.DRAW_ORDER) {
+			Paint paintLine = linePaints[targetRangeIndex];
+			for (int i = 0; i < geometries.size(); i++) {
+				Geometry geometry = geometries.get(i);
+				if (rangeIndexes[i] != targetRangeIndex || geometry.isEmpty()) {
+					continue;
 				}
-			} else if (geometry instanceof LineString) {
-				if (drawLine(canvas, tileId, queryController, (LineString) geometry, paintLine,
-						tileBBox31, tileBBox31Enlarged, mult, zoomShift, tileSize, tileSize31)) {
-					isDraw = true;
+				if (geometry instanceof MultiLineString) {
+					if (drawMultiLineString(canvas, tileId, queryController, (MultiLineString) geometry, paintLine,
+							tileBBox31, tileBBox31Enlarged, mult, zoomShift, tileSize, tileSize31)) {
+						isDraw = true;
+					}
+				} else if (geometry instanceof LineString) {
+					if (drawLine(canvas, tileId, queryController, (LineString) geometry, paintLine,
+							tileBBox31, tileBBox31Enlarged, mult, zoomShift, tileSize, tileSize31)) {
+						isDraw = true;
+					}
 				}
 			}
 		}
 		return isDraw;
+	}
+
+	@NonNull
+	private int[] getRangeIndexes(@NonNull List<Geometry> geometries, @NonNull MapillaryDateRanges dateRanges) {
+		int[] rangeIndexes = new int[geometries.size()];
+		for (int i = 0; i < rangeIndexes.length; i++) {
+			rangeIndexes[i] = dateRanges.getRangeIndex(geometries.get(i).getUserData());
+		}
+		return rangeIndexes;
 	}
 
 	private boolean drawMultiLineString(Canvas canvas, TileId tileId, IQueryController queryController,
@@ -336,33 +363,6 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 		}
 	}
 
-	private boolean filtered(Object data) {
-		if (data == null) {
-			return true;
-		}
-		HashMap<String, Object> userData = (HashMap<String, Object>) data;
-		boolean shouldFilter = plugin.USE_MAPILLARY_FILTER.get();
-		if (shouldFilter) {
-			long from = plugin.MAPILLARY_FILTER_FROM_DATE.get();
-			long to = plugin.MAPILLARY_FILTER_TO_DATE.get();
-			long capturedAt = ((Number) userData.get(CAPTURED_AT_KEY)).longValue();
-			if (from != 0 && to != 0) {
-				if (capturedAt < from || capturedAt > to) {
-					return true;
-				}
-			} else if ((from != 0 && capturedAt < from) || (to != 0 && capturedAt > to)) {
-				return true;
-			}
-		}
-		// Always filter by image type
-		boolean pano = plugin.MAPILLARY_FILTER_PANO.get();
-		if (pano) {
-			boolean isPanoramicImage = (boolean) userData.get(IS_PANORAMIC_KEY);
-			return !isPanoramicImage;
-		}
-		return false;
-	}
-
 	private boolean drawLine(Canvas canvas, TileId tileId, IQueryController queryController, LineString line, Paint paintLine,
 	                      AreaI tileBBox31, AreaI tileBBox31Enlarged, int mult, int zoomShift, int tileSize, double tileSize31) {
 		if (line.getCoordinateSequence().size() == 0
@@ -437,12 +437,14 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 	}
 
 	private boolean drawPoints(Canvas canvas, TileId tileId, IQueryController queryController, List<Geometry> geometries,
+	                        @NonNull MapillaryDateRanges dateRanges,
 	                        AreaI tileBBox31, AreaI tileBBox31Enlarged, int mult, int zoomShift, int tileSize, double tileSize31) {
 		if (queryController != null && queryController.isAborted()) {
 			return false;
 		}
 		boolean isDraw = false;
-		double bitmapHalfSize = bitmapPoint.getWidth() / 2.0d;
+		float pointRadius = Math.min(bitmapPoint.getWidth(), bitmapPoint.getHeight()) / 2f;
+		int[] rangeIndexes = getRangeIndexes(geometries, dateRanges);
 		PointI topLeft = tileBBox31.getTopLeft();
 		PointI bottomRight = tileBBox31.getBottomRight();
 		int tileBBox31Left = topLeft.getX();
@@ -455,32 +457,39 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 		QuadTree<MapillaryImage> tileQuadTree = new QuadTree<>(new QuadRect(leftLon, topLat, rightLon, bottomLat), 8, 0.55f);
 		boolean arePointsInTile = false;
 
-		for (int i = 0; i < geometries.size(); i++) {
-			Geometry g = geometries.get(i);
-			if (queryController != null && i % 100 == 0 && queryController.isAborted()) {
-				break;
-			}
-			Map<?, ?> userData = g.getUserData() instanceof HashMap ? ((HashMap<?, ?>) g.getUserData()) : null;
-			if (g instanceof Point && !g.isEmpty() && userData != null) {
-				double px, py;
-				Point p = (Point) g;
-				px = p.getCoordinate().x / EXTENT;
-				py = p.getCoordinate().y / EXTENT;
+		// Bottom to top: red -> yellow -> green, so the main range stays visible above the splits.
+		for (int targetRangeIndex : MapillaryDateRanges.DRAW_ORDER) {
+			Paint pointPaint = pointPaints[targetRangeIndex];
+			for (int i = 0; i < geometries.size(); i++) {
+				Geometry g = geometries.get(i);
+				if (queryController != null && i % 100 == 0 && queryController.isAborted()) {
+					break;
+				}
+				if (rangeIndexes[i] != targetRangeIndex) {
+					continue;
+				}
+				Map<?, ?> userData = g.getUserData() instanceof HashMap ? ((HashMap<?, ?>) g.getUserData()) : null;
+				if (g instanceof Point && !g.isEmpty() && userData != null) {
+					double px, py;
+					Point p = (Point) g;
+					px = p.getCoordinate().x / EXTENT;
+					py = p.getCoordinate().y / EXTENT;
 
-				double tileX = ((tileId.getX() << zoomShift) + (tileSize31 * px)) * mult;
-				double tileY = ((tileId.getY() << zoomShift) + (tileSize31 * py)) * mult;
-				double lat = MapUtils.get31LatitudeY((int) tileY);
-				double lon = MapUtils.get31LongitudeX((int) tileX);
+					double tileX = ((tileId.getX() << zoomShift) + (tileSize31 * px)) * mult;
+					double tileY = ((tileId.getY() << zoomShift) + (tileSize31 * py)) * mult;
+					double lat = MapUtils.get31LatitudeY((int) tileY);
+					double lon = MapUtils.get31LongitudeX((int) tileX);
 
-				if (tileBBox31Enlarged.contains((int) tileX, (int) tileY) && !filtered(userData)) {
-					double x = ((tileX - tileBBox31Left) / tileSize31) * tileSize - bitmapHalfSize;
-					double y = ((tileY - tileBBox31Top) / tileSize31) * tileSize - bitmapHalfSize;
-					canvas.drawBitmap(bitmapPoint, (float) x, (float) y, paintPoint);
-					isDraw = true;
-					MapillaryImage img = new MapillaryImage(lat, lon);
-					if (img.setData(userData)) {
-						tileQuadTree.insert(img, (float) lon, (float) lat);
-						arePointsInTile = true;
+					if (tileBBox31Enlarged.contains((int) tileX, (int) tileY)) {
+						double x = ((tileX - tileBBox31Left) / tileSize31) * tileSize;
+						double y = ((tileY - tileBBox31Top) / tileSize31) * tileSize;
+						canvas.drawCircle((float) x, (float) y, pointRadius, pointPaint);
+						isDraw = true;
+						MapillaryImage img = new MapillaryImage(lat, lon);
+						if (img.setData(userData)) {
+							tileQuadTree.insert(img, (float) lon, (float) lat);
+							arePointsInTile = true;
+						}
 					}
 				}
 			}
@@ -553,6 +562,7 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 				QuadRect rect = new QuadRect(leftLon, topLat, rightLon, bottomLat);
 				QuadTree<MapillaryImage> tileQuadTree = new QuadTree<>(rect, 8, 0.55f);
 				boolean arePointsInTile = false;
+				MapillaryDateRanges dateRanges = new MapillaryDateRanges(plugin);
 
 				for (int i = 0; i < geometries.size(); i++) {
 					Geometry g = geometries.get(i);
@@ -568,7 +578,7 @@ public class MapillaryTilesProvider extends interface_ImageMapLayerProvider {
 						double lat = MapUtils.get31LatitudeY((int) y31);
 						double lon = MapUtils.get31LongitudeX((int) x31);
 
-						if (!filtered(userData)) {
+						if (dateRanges.getRangeIndex(userData) != MapillaryDateRanges.HIDDEN) {
 							MapillaryImage img = new MapillaryImage(lat, lon);
 							if (img.setData(userData)) {
 								tileQuadTree.insert(img, (float) lon, (float) lat);

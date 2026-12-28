@@ -75,9 +75,9 @@ public class ContextMenuCardDialogFragment extends BaseFullScreenFragment implem
 		if (!Algorithms.isEmpty(dialog.getTitle())) {
 			((TextView) view.findViewById(R.id.title)).setText(dialog.getTitle());
 		}
-		if (!Algorithms.isEmpty(dialog.getDescription())) {
-			((TextView) view.findViewById(R.id.description)).setText(dialog.getDescription());
-		}
+		TextView descriptionView = view.findViewById(R.id.description);
+		updateDescription(descriptionView, dialog.getDescription());
+		dialog.setDescriptionListener(description -> updateDescription(descriptionView, description));
 		AppCompatImageView moreButton = view.findViewById(R.id.more_button);
 		if (dialog.haveMenuItems()) {
 			moreButton.setVisibility(View.VISIBLE);
@@ -113,9 +113,16 @@ public class ContextMenuCardDialogFragment extends BaseFullScreenFragment implem
 		updateBoundsChangeListener(false);
 	}
 
+	private void updateDescription(@NonNull TextView descriptionView, @Nullable String description) {
+		boolean visible = !Algorithms.isEmpty(description);
+		descriptionView.setText(visible ? description : null);
+		descriptionView.setVisibility(visible ? View.VISIBLE : View.GONE);
+	}
+
 	@Override
 	public void onDestroyView() {
 		if (dialog != null) {
+			dialog.setDescriptionListener(null);
 			dialog.onDestroyView();
 		}
 		super.onDestroyView();

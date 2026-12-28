@@ -12,7 +12,10 @@ import net.osmand.plus.plugins.mapillary.MapillaryPlugin;
 import net.osmand.plus.plugins.panoramax.PanoramaxImageDialog;
 import net.osmand.plus.plugins.panoramax.PanoramaxPlugin;
 
+import java.util.function.Consumer;
+
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 public abstract class ContextMenuCardDialog {
 
@@ -25,6 +28,8 @@ public abstract class ContextMenuCardDialog {
 	private final CardDialogType type;
 	protected String title;
 	protected String description;
+	@Nullable
+	private Consumer<String> descriptionListener;
 
 	private final boolean portrait;
 
@@ -79,7 +84,19 @@ public abstract class ContextMenuCardDialog {
 
 	protected void restoreFields(Bundle bundle) {
 		this.title = bundle.getString(KEY_CARD_DIALOG_TITLE);
-		this.description = bundle.getString(KEY_CARD_DIALOG_TITLE);
+		this.description = bundle.getString(KEY_CARD_DIALOG_DESCRIPTION);
+	}
+
+	public void setDescriptionListener(@Nullable Consumer<String> descriptionListener) {
+		this.descriptionListener = descriptionListener;
+	}
+
+	/** Updates the description shown under the title, also while the dialog is open. */
+	protected void setDescription(@Nullable String description) {
+		this.description = description;
+		if (descriptionListener != null) {
+			descriptionListener.accept(description);
+		}
 	}
 
 	static ContextMenuCardDialog restoreMenu(@NonNull Bundle bundle, @NonNull MapActivity mapActivity) {

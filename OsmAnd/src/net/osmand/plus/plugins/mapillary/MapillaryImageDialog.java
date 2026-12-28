@@ -29,6 +29,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.util.Pair;
 
 import com.vividsolutions.jts.geom.Geometry;
@@ -42,6 +43,8 @@ import net.osmand.data.RotatedTileBox;
 import net.osmand.map.ITileSource;
 import net.osmand.map.TileSourceManager;
 import net.osmand.plus.OsmAndTaskManager;
+import net.osmand.plus.OsmAndTaskManager.OsmAndTaskRunnable;
+import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.mapcontextmenu.builders.cards.dialogs.ContextMenuCardDialog;
@@ -54,8 +57,12 @@ import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
+import org.json.JSONObject;
+
+import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +99,9 @@ public class MapillaryImageDialog extends ContextMenuCardDialog {
 	private double fetchedTileLon = Double.NaN;
 	private List<MapillaryImage> sequenceImages = new ArrayList<>();
 	private final AtomicInteger downloadRequestNumber = new AtomicInteger();
+	private final AtomicInteger detailsRequestNumber = new AtomicInteger();
+	@Nullable
+	private String detailsImageId;
 	private final UiUtilities iconsCache;
 
 	public MapillaryImageDialog(@NonNull MapActivity mapActivity, @NonNull Bundle bundle) {
@@ -156,6 +166,58 @@ public class MapillaryImageDialog extends ContextMenuCardDialog {
 	public void onResume() {
 		super.onResume();
 		setImageLocation(latLon, compassAngle, true);
+		loadImageDetails();
+	}
+
+	/**
+	 * Shows when the current image was taken and by whom. Vector tiles carry neither the author
+	 * nor always the exact image, so both come from the Graph API for the image on screen.
+	 */
+	private void loadImageDetails() {
+		String imageId = this.imageId;
+		if (Algorithms.isEmpty(imageId) || imageId.equals(detailsImageId)) {
+			return;
+		}
+		detailsImageId = imageId;
+		int request = detailsRequestNumber.incrementAndGet();
+		OsmandApplication app = getMapActivity().getApp();
+		app.getTaskManager().runInBackground(new OsmAndTaskRunnable<Void, Void, JSONObject>() {
+			@Override
+			protected JSONObject doInBackground(Void... params) {
+				return MapillaryOsmTagHelper.getImageByKey(imageId);
+			}
+
+			@Override
+			protected void onPostExecute(JSONObject image) {
+				if (request == detailsRequestNumber.get()) {
+					String description = image != null ? getImageDescription(image) : null;
+					if (description != null) {
+						setDescription(description);
+					} else {
+						// Allow a retry the next time the dialog is resumed.
+						detailsImageId = null;
+					}
+				}
+			}
+		});
+	}
+
+	@Nullable
+	private String getImageDescription(@NonNull JSONObject image) {
+		String date = null;
+		try {
+			long capturedAt = Long.parseLong(image.optString("timestamp"));
+			if (capturedAt > 0) {
+				date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+						.format(new Date(capturedAt));
+			}
+		} catch (NumberFormatException ignored) {
+		}
+		String username = image.optString("username", null);
+		if (!Algorithms.isEmpty(date) && !Algorithms.isEmpty(username)) {
+			return getMapActivity().getString(R.string.ltr_or_rtl_combine_via_bold_point, date, username);
+		}
+		return !Algorithms.isEmpty(date) ? date : Algorithms.isEmpty(username) ? null : username;
 	}
 
 	public void onPause() {
@@ -265,6 +327,8 @@ public class MapillaryImageDialog extends ContextMenuCardDialog {
 				}
 			}
 			setImageLocation(latLon, compassAngle, false);
+			// Called on the WebView JavaScript thread.
+			getMapActivity().getApp().runInUIThread(MapillaryImageDialog.this::loadImageDetails);
 		}
 	}
 
@@ -414,6 +478,7 @@ public class MapillaryImageDialog extends ContextMenuCardDialog {
 		this.viewerUrl = MAPILLARY_VIEWER_URL_TEMPLATE + image.getImageId();
 		OsmAndTaskManager.executeTask(new DownloadImageTask(staticImageView, downloadRequestNumber.incrementAndGet(), downloadRequestNumber));
 		setImageLocation(latLon, compassAngle, false);
+		loadImageDetails();
 	}
 
 	public void fetchTiles() {
