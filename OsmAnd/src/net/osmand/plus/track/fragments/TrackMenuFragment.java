@@ -67,6 +67,7 @@ import net.osmand.CallbackWithObject;
 import net.osmand.IndexConstants;
 import net.osmand.Location;
 import net.osmand.binary.ObfConstants;
+import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
 import net.osmand.plus.settings.enums.MapPosition;
 import net.osmand.plus.shared.SharedUtil;
@@ -112,6 +113,7 @@ import net.osmand.plus.track.cards.DescriptionCard;
 import net.osmand.plus.track.cards.GpxInfoCard;
 import net.osmand.plus.track.cards.OptionsCard;
 import net.osmand.plus.track.cards.OverviewCard;
+import net.osmand.plus.track.cards.RouteMissingMapsCard;
 import net.osmand.plus.track.cards.PointsGroupsCard;
 import net.osmand.plus.track.cards.TrackTagsInfoCard;
 import net.osmand.plus.track.cards.SegmentsCard;
@@ -173,7 +175,7 @@ import java.util.List;
 public class TrackMenuFragment extends ContextMenuScrollFragment implements CardListener,
 		SegmentActionsListener, RenameCallback, OnTrackFileMoveListener, OnPointsDeleteListener,
 		OsmAndLocationListener, OsmAndCompassListener, OnSegmentSelectedListener, GpsFilterFragmentLister,
-		DisplayPointGroupsCallback, CalculateAltitudeListener, OnSaveDescriptionCallback, MapDisplayPositionManager.ICoveredScreenRectProvider, MapDisplayPositionManager.IMapDisplayPositionProvider {
+		DisplayPointGroupsCallback, CalculateAltitudeListener, OnSaveDescriptionCallback, MapDisplayPositionManager.ICoveredScreenRectProvider, MapDisplayPositionManager.IMapDisplayPositionProvider, DownloadEvents {
 
 	public static final String TAG = TrackMenuFragment.class.getName();
 
@@ -201,6 +203,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	private CopyrightCard copyrightCard;
 	private TrackTagsInfoCard trackTagsInfoCard;
 	private OverviewCard overviewCard;
+	private RouteMissingMapsCard missingMapsCard;
 	private TrackPointsCard pointsCard;
 	private PointsGroupsCard groupsCard;
 
@@ -822,6 +825,15 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			}
 		}
 
+		if (RouteMissingMapsCard.isRouteFromMap(gpxFile)) {
+			if (shouldReattachCards && missingMapsCard != null && missingMapsCard.getView() != null) {
+				reattachCard(cardsContainer, missingMapsCard);
+			} else {
+				missingMapsCard = new RouteMissingMapsCard(mapActivity, gpxFile);
+				cardsContainer.addView(missingMapsCard.build(mapActivity));
+			}
+		}
+
 		if (shouldReattachCards && descriptionCard != null && descriptionCard.getView() != null) {
 			reattachCard(cardsContainer, descriptionCard);
 		} else {
@@ -860,6 +872,27 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 		View cardBottomSpace = inflate(R.layout.list_item_divider, cardsContainer, true);
 		cardBottomSpace.findViewById(R.id.topShadowView).setVisibility(View.INVISIBLE);
+	}
+
+	@Override
+	public void onUpdatedIndexesList() {
+		updateMissingMapsCard();
+	}
+
+	@Override
+	public void downloadInProgress() {
+		updateMissingMapsCard();
+	}
+
+	@Override
+	public void downloadHasFinished() {
+		updateMissingMapsCard();
+	}
+
+	private void updateMissingMapsCard() {
+		if (missingMapsCard != null && missingMapsCard.getView() != null) {
+			missingMapsCard.update();
+		}
 	}
 
 	private void reattachCard(@NonNull ViewGroup cardsContainer, @NonNull BaseCard card) {
