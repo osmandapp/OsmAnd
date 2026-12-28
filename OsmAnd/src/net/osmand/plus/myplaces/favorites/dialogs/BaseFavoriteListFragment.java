@@ -249,7 +249,7 @@ public abstract class BaseFavoriteListFragment extends BaseFullScreenFragment
 	}
 
 	@Nullable
-	protected ActionBar getSupportActionBar() {
+	private ActionBar getSupportActionBar() {
 		MyPlacesActivity activity = (MyPlacesActivity) requireMyActivity();
 		return activity.getSupportActionBar();
 	}

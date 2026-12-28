@@ -18,9 +18,11 @@ import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -141,6 +143,28 @@ public class MyPlacesActivity extends TabActivity {
 			actionBar.setTitle(R.string.shared_string_my_places);
 			actionBar.setSubtitle(null);
 			actionBar.setElevation(0);
+		}
+	}
+
+	/**
+	 * Sets the toolbar subtitle and ellipsizes it in the middle, so a long folder path keeps
+	 * its first folder and the nearest parent. Toolbar always creates the subtitle view with
+	 * TruncateAt.END and has no API to change it, so the view is looked up by its text.
+	 */
+	public void setToolbarSubtitle(@Nullable CharSequence subtitle) {
+		ActionBar actionBar = getSupportActionBar();
+		if (actionBar == null) {
+			return;
+		}
+		actionBar.setSubtitle(subtitle);
+		View toolbar = findViewById(androidx.appcompat.R.id.action_bar);
+		if (subtitle != null && toolbar instanceof ViewGroup group) {
+			for (int i = 0; i < group.getChildCount(); i++) {
+				if (group.getChildAt(i) instanceof TextView textView
+						&& TextUtils.equals(subtitle, textView.getText())) {
+					textView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+				}
+			}
 		}
 	}
 

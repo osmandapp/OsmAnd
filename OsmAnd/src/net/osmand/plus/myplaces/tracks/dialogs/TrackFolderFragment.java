@@ -179,7 +179,7 @@ public class TrackFolderFragment extends BaseTrackFolderFragment {
 		ActionBar actionBar = activity != null ? activity.getSupportActionBar() : null;
 		if (actionBar != null && group != null) {
 			actionBar.setTitle(group.getName());
-			actionBar.setSubtitle(getParentFoldersPath(group));
+			activity.setToolbarSubtitle(getParentFoldersPath(group));
 		}
 	}
 
