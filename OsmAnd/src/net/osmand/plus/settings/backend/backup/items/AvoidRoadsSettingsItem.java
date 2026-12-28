@@ -5,7 +5,6 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import net.osmand.data.LatLon;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.avoidroads.AvoidRoadInfo;
@@ -17,6 +16,7 @@ import net.osmand.plus.settings.backend.backup.SettingsHelper;
 import net.osmand.plus.settings.backend.backup.SettingsItemReader;
 import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.settings.backend.backup.SettingsItemWriter;
+import net.osmand.util.Algorithms;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -86,8 +86,7 @@ public class AvoidRoadsSettingsItem extends CollectionSettingsItem<AvoidRoadInfo
 		if (!newItems.isEmpty() || !duplicateItems.isEmpty()) {
 			appliedItems = new ArrayList<>(newItems);
 			for (AvoidRoadInfo duplicate : duplicateItems) {
-				LatLon latLon = duplicate.getLatLon();
-				if (settings.removeImpassableRoad(latLon)) {
+				if (settings.removeImpassableRoad(duplicate)) {
 					settings.addImpassableRoad(duplicate);
 				}
 			}
@@ -107,7 +106,8 @@ public class AvoidRoadsSettingsItem extends CollectionSettingsItem<AvoidRoadInfo
 	@Override
 	public boolean isDuplicate(@NonNull AvoidRoadInfo item) {
 		for (AvoidRoadInfo roadInfo : existingItems) {
-			if (roadInfo.getId() == item.getId()) {
+			if (roadInfo.getId() == item.getId()
+					&& Algorithms.stringsEqual(roadInfo.getAppModeKey(), item.getAppModeKey())) {
 				return true;
 			}
 		}
