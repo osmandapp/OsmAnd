@@ -1474,7 +1474,7 @@
     <string name="add_to_group">新增至群組</string>
     <string name="app_modes_options">選擇應用程式模式</string>
     <string name="shared_string_memory">記憶體</string>
-    <string name="memory_allocated_for_routing_ds">較高的記憶體分配會加速長路線（超過 500 公里）的計算速度，但可能會影響其他應用程式的效能。 \n對短路線的計算速度沒有影響。</string>
+    <string name="memory_allocated_for_routing_ds">較高的記憶體分配會加速長路徑規劃（超過 500 公里）的計算速度，但可能會影響其他應用程式的效能。 \n對短路徑規劃的計算速度沒有影響。</string>
     <string name="memory_allocated_for_routing">為計算路線分配的記憶體</string>
     <string name="reading_files">正在讀取檔案……</string>
     <string name="no_items_selected_warning">請選擇至少一個項目</string>
@@ -2373,7 +2373,7 @@
     <string name="shared_string_memory_kb_desc">%1$s kB</string>
     <string name="app_mode_utv">全地形車</string>
     <string name="rendering_attr_piste_difficulty_aerialway_name">架空索道</string>
-    <string name="rendering_attr_piste_difficulty_connection_name">連線</string>
+    <string name="rendering_attr_piste_difficulty_connection_name">連接道</string>
     <string name="avoid_in_routing_descr_">避開特定路線與道路類型</string>
     <string name="change_data_storage_full_description">移動 OsmAnd 資料檔案到新目的地？ \n%1$s &gt; %2$s</string>
     <string name="data_storage_preference_summary">%1$s • %2$s</string>
@@ -2387,7 +2387,7 @@
     <string name="rendering_attr_piste_type_snow_park_name">雪上技巧園</string>
     <string name="rendering_attr_piste_type_sleigh_name">雪橇路線</string>
     <string name="rendering_attr_piste_type_sled_name">平底雪橇路線</string>
-    <string name="rendering_attr_piste_type_hike_name">雪地遠足</string>
+    <string name="rendering_attr_piste_type_hike_name">雪地爬山</string>
     <string name="rendering_attr_piste_type_connection_name">連接路線</string>
     <string name="rendering_attr_piste_type_skitour_name">滑雪旅遊</string>
     <string name="rendering_attr_piste_type_downhill_name">高山下坡</string>
@@ -2466,7 +2466,7 @@
     <string name="shared_string_default">預設</string>
     <string name="app_mode_camper">露營車</string>
     <string name="app_mode_campervan">房車</string>
-    <string name="rendering_attr_showLez_description">在地圖上顯示低排放區域。不會影響路徑。</string>
+    <string name="rendering_attr_showLez_description">在地圖上顯示低排放區域。不會影響路徑規劃。</string>
     <string name="rendering_attr_showLez_name">顯示低排放區域</string>
     <string name="temporary_conditional_routing">避開已標示的點</string>
     <string name="rendering_attr_winter_road_name">冬季道路</string>
@@ -3537,7 +3537,7 @@
     <string name="online_map">線上地圖</string>
     <string name="free">%1$s 可用</string>
     <string name="device_memory">裝置記憶體</string>
-    <string name="rendering_attr_pisteGrooming_name">滑雪道修整</string>
+    <string name="rendering_attr_pisteGrooming_name">滑雪道壓雪</string>
     <string name="remove_the_tag">移除旗標</string>
     <string name="gps_status">GPS 狀態</string>
     <string name="version_settings">建構</string>
