@@ -31,6 +31,7 @@ class PoiType(
 
 	private var nameTag: String? = null
 	private var iconTags: List<String> = emptyList()
+	private val iconConditions = LinkedHashMap<List<String>, String>()
 	private var text: Boolean = false
 	private var nameOnly: Boolean = false
 	private var relation: Boolean = false
@@ -226,6 +227,12 @@ class PoiType(
 
 	fun setIconTags(iconTags: List<String>) {
 		this.iconTags = iconTags
+	}
+
+	fun getIconConditions(): Map<List<String>, String> = referenceType?.getIconConditions() ?: iconConditions
+
+	fun addIconCondition(additionals: List<String>, iconName: String) {
+		iconConditions[additionals] = iconName
 	}
 
 	fun isNameOnly(): Boolean = nameOnly

@@ -575,6 +575,12 @@ public class MapPoiTypes {
                                 }
                             }
                         }
+                        case "poi_icon" -> {
+                            if (lastType != null) {
+                                lastType.addIconCondition(Arrays.asList(parser.getAttributeValue("", "if").split(",")),
+                                        parser.getAttributeValue("", "icon"));
+                            }
+                        }
                         case "poi_types" -> {
                             // just ignore the root tag of poi_types.xml
                         }
@@ -606,7 +612,7 @@ public class MapPoiTypes {
                         }
                         case "poi_additional_category" -> lastPoiAdditionalCategory = null;
 	                    default -> {
-		                    if (!name.equals("poi_additional") && !name.equals("poi_reference") && !name.equals("poi_types")) {
+		                    if (!name.equals("poi_additional") && !name.equals("poi_reference") && !name.equals("poi_icon") && !name.equals("poi_types")) {
 			                    log.warn("Unknown end tag encountered: " + name);
 		                    }
 	                    }
@@ -908,6 +914,11 @@ public class MapPoiTypes {
 
 	/** Icon by the first {@code icon_tag} with a single value, null if there is none. */
 	public String getIconTagIconName(Amenity amenity, PoiType poiType) {
+		for (Entry<List<String>, String> condition : poiType.getIconConditions().entrySet()) {
+			if (condition.getKey().stream().allMatch(key -> amenity.getAdditionalInfo(key) != null)) {
+				return condition.getValue();
+			}
+		}
 		for (String tag : poiType.getIconTags()) {
 			PoiType found = null;
 			for (PoiType value : getIconTagValues().getOrDefault(tag, Collections.emptyList())) {

@@ -491,6 +491,10 @@ class MapPoiTypes(private var resourceName: String?) {
 								}
 							}
 						}
+						"poi_icon" -> lastType?.addIconCondition(
+							parser.getAttributeValue("", "if")!!.split(","),
+							parser.getAttributeValue("", "icon")!!
+						)
 						"poi_types" -> {
 							// just ignore the root tag of poi_types.xml
 						}
@@ -524,7 +528,7 @@ class MapPoiTypes(private var resourceName: String?) {
 						}
 						"poi_additional_category" -> lastPoiAdditionalCategory = null
 						else -> {
-							if (name != "poi_additional" && name != "poi_reference" && name != "poi_types") {
+							if (name != "poi_additional" && name != "poi_reference" && name != "poi_icon" && name != "poi_types") {
 								log.warn("Unknown end tag encountered: $name")
 							}
 						}
@@ -742,6 +746,11 @@ class MapPoiTypes(private var resourceName: String?) {
 
 	/** Icon by the first `icon_tag` with a single value, null if there is none. */
 	fun getIconTagIconName(amenity: Amenity, poiType: PoiType): String? {
+		for ((additionals, icon) in poiType.getIconConditions()) {
+			if (additionals.all { amenity.getAdditionalInfo(it) != null }) {
+				return icon
+			}
+		}
 		for (tag in poiType.getIconTags()) {
 			val value = getIconTagValues()[tag]
 				?.filter { amenity.getAdditionalInfo(it.getKeyName()) != null }
