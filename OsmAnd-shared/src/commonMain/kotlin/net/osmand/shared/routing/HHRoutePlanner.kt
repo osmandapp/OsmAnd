@@ -297,9 +297,10 @@ class HHRoutePlanner private constructor(ctx: RoutingContext) {
 		var endReiterate = -1
 		var found = false
 		progress.hhIterationProgress(0.00) // %
-		val startPnt = planner.findRouteSegment(start.latitude, start.longitude, rctx, null) ?: return
+		val startPnt = planner.findRouteSegment(start.latitude, start.longitude, rctx, null,
+			destination = hctx.requireConfig().INTERMEDIATE_START) ?: return
 		progress.hhIterationProgress(0.25) // %
-		val endPnt = planner.findRouteSegment(end.latitude, end.longitude, rctx, null) ?: return
+		val endPnt = planner.findRouteSegment(end.latitude, end.longitude, rctx, null, destination = true) ?: return
 		val stOthers = startPnt.others
 		val endOthers = endPnt.others
 		while (!found) {

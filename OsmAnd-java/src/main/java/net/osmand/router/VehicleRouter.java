@@ -63,8 +63,6 @@ public interface VehicleRouter {
 	 */
 	float defineDestinationPriority(RouteDataObject road);
 
-	float defineFinishPriority(RouteDataObject road);
-
 	/**
 	 * Used for A* routing to calculate g(x)
 	 * 

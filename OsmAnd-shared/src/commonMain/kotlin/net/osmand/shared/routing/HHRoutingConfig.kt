@@ -50,6 +50,7 @@ class HHRoutingConfig {
 
 	@JvmField
 	var INITIAL_DIRECTION: Double? = null
+	var INTERMEDIATE_START: Boolean = false
 
 	@JvmField
 	var STRICT_BEST_GROUP_MAPS: Boolean = false // derived from RoutePlannerFrontEnd.CALCULATE_MISSING_MAPS

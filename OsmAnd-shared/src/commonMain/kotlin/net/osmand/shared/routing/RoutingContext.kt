@@ -168,18 +168,6 @@ class RoutingContext : RoutingRequest {
 		startSegmentInd = minOf(start.getSegmentStart().toInt(), start.getSegmentEnd().toInt())
 	}
 
-	private var finishX = 0
-	private var finishY = 0
-
-	internal fun setFinishPoint(x31: Int, y31: Int) {
-		finishX = x31
-		finishY = y31
-	}
-
-	internal fun isFinishPoint(x31: Int, y31: Int): Boolean {
-		return finishX == x31 && finishY == y31
-	}
-
 	fun initTargetPoint(end: RouteSegmentPoint) {
 		targetX = end.preciseX
 		targetY = end.preciseY

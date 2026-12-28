@@ -111,8 +111,7 @@ public class GeneralRouter implements VehicleRouter {
 		ONEWAY("oneway"),
 		PENALTY_TRANSITION("penalty_transition"),
 		OBSTACLE_SRTM_ALT_SPEED("obstacle_srtm_alt_speed"),
-		AREA("area"),
-		FINISH_PRIORITIES("finish_priority");
+		AREA("area");
 		public final String nm; 
 		RouteDataObjectAttribute(String name) {
 			nm = name;
@@ -580,16 +579,6 @@ public class GeneralRouter implements VehicleRouter {
 		if(sp == null) {
 			sp = getObjContext(RouteDataObjectAttribute.DESTINATION_PRIORITIES).evaluateFloat(road, 1f);
 			putCache(RouteDataObjectAttribute.DESTINATION_PRIORITIES, road, sp, false);
-		}
-		return sp;
-	}
-
-	@Override
-	public float defineFinishPriority(RouteDataObject road) {
-		Float sp = getCache(RouteDataObjectAttribute.FINISH_PRIORITIES, road);
-		if (sp == null) {
-			sp = getObjContext(RouteDataObjectAttribute.FINISH_PRIORITIES).evaluateFloat(road, 1f);
-			putCache(RouteDataObjectAttribute.FINISH_PRIORITIES, road, sp, false);
 		}
 		return sp;
 	}

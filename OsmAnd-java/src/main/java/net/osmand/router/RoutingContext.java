@@ -74,8 +74,6 @@ public class RoutingContext {
 	public long targetRoadId;
 	public int targetSegmentInd;
 	public boolean targetTransportStop;
-	private int finishX;
-	private int finishY;
 	public int dijkstraMode;
 	public boolean publicTransport;
 	public HashSet<BinaryMapIndexReader> mapIndexReaderFilter = new HashSet<>();
@@ -200,15 +198,6 @@ public class RoutingContext {
 		startRoadId = start.road.getId();
 		// Native findRouteSegment reconstructs undirected edge [ind, ind + 1].
 		startSegmentInd = Math.min(start.getSegmentStart(), start.getSegmentEnd());
-	}
-
-	void setFinishPoint(int x31, int y31) {
-		finishX = x31;
-		finishY = y31;
-	}
-
-	boolean isFinishPoint(int x31, int y31) {
-		return finishX == x31 && finishY == y31;
 	}
 
 	public void initTargetPoint(RouteSegmentPoint end) {
