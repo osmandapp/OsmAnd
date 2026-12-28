@@ -1,6 +1,7 @@
 package net.osmand.plus.settings.fragments.profileappearance
 
 import android.view.View
+import androidx.annotation.StringRes
 import com.google.android.material.slider.LabelFormatter
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
@@ -13,19 +14,20 @@ import kotlin.math.roundToInt
 class IconScaleCard(
 	activity: MapActivity,
 	private var iconScale: IconScale,
+	@StringRes private val titleId: Int = R.string.shared_string_size,
 	private val onScaleChanged: (IconScale) -> Unit
 ) : SliderButtonsCard(activity, false) {
 
 	override fun setupHeader(view: View) {
 		super.setupHeader(view)
-		title.setText(R.string.shared_string_size)
+		title.setText(titleId)
 	}
 
 	override fun setupSlider(view: View) {
 		super.setupSlider(view)
 		UiUtilities.setupSlider(slider, nightMode, ColorUtilities.getActiveColor(app, nightMode), true)
 		slider.valueFrom = 0f
-		slider.valueTo = IconScale.LAST_STEP.toFloat()
+		slider.valueTo = iconScale.lastStep.toFloat()
 		slider.stepSize = 1f
 		slider.labelBehavior = LabelFormatter.LABEL_GONE
 	}

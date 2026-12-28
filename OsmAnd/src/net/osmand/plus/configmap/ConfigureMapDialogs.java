@@ -134,37 +134,6 @@ public class ConfigureMapDialogs {
 	                                  @NonNull List<String> values, int selectedIndex) {
 	}
 
-	protected static void showTextSizeDialog(
-			@NonNull MapActivity activity, boolean nightMode,
-			@NonNull ContextMenuItem item, @NonNull OnDataChangeUiAdapter uiAdapter
-	) {
-		OsmandApplication app = activity.getApp();
-		int profileColor = ColorUtilities.getAppModeColor(app, nightMode);
-
-		OsmandMapTileView view = activity.getMapView();
-		Float[] txtValues = {0.33f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f};
-		int selected = -1;
-		String[] txtNames = new String[txtValues.length];
-		for (int i = 0; i < txtNames.length; i++) {
-			txtNames[i] = (int) (txtValues[i] * 100) + " %";
-			if (Math.abs(view.getSettings().TEXT_SCALE.get() - txtValues[i]) < 0.1f) {
-				selected = i;
-			}
-		}
-		AlertDialogData dialogData = new AlertDialogData(activity, nightMode)
-				.setTitle(R.string.text_size)
-				.setControlsColor(profileColor)
-				.setNegativeButton(R.string.shared_string_dismiss, null);
-
-		CustomAlert.showSingleSelection(dialogData, txtNames, selected, v -> {
-			int which = (int) v.getTag();
-			view.getSettings().TEXT_SCALE.set(txtValues[which]);
-			activity.refreshMapComplete();
-			item.setDescription(ConfigureMapUtils.getScale(activity));
-			uiAdapter.onDataSetInvalidated();
-		});
-	}
-
 	protected static void showMapLanguageDialog(
 			@NonNull MapActivity activity, boolean nightMode,
 			@NonNull ContextMenuItem item, @NonNull OnDataChangeUiAdapter uiAdapter

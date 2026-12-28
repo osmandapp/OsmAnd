@@ -20,7 +20,7 @@ class PositionIconSizeFragment : ConfigureMapOptionFragment() {
 	private lateinit var card: IconScaleCard
 
 	private val iconScale: IconScale
-		get() = IconScale(size, controller!!.inheritedIconSize, R.string.icon_size_as_map_icons)
+		get() = IconScale(size, controller!!.inheritedIconSize)
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)

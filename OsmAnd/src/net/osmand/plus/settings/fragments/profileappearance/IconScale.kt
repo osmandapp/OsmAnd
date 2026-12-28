@@ -9,16 +9,20 @@ import kotlin.math.roundToInt
 data class IconScale @JvmOverloads constructor(
 	val ownScale: Float?,
 	val inheritedScale: Float,
-	@StringRes val inheritedTitleId: Int = R.string.icon_size_as_text
+	@StringRes val inheritedTitleId: Int = R.string.icon_size_as_map_icons,
+	val steps: List<Float> = POSITION_ICON_STEPS
 ) {
 
 	val scale: Float
 		get() = ownScale ?: inheritedScale
 
 	val step: Int
-		get() = STEPS.indices.minByOrNull { abs(STEPS[it] - scale) } ?: 0
+		get() = steps.indices.minByOrNull { abs(steps[it] - scale) } ?: 0
 
-	fun withStep(step: Int): IconScale = copy(ownScale = STEPS[step])
+	val lastStep: Int
+		get() = steps.lastIndex
+
+	fun withStep(step: Int): IconScale = copy(ownScale = steps[step])
 
 	fun format(context: Context): String {
 		val percent = "${(scale * 100).roundToInt()}%"
@@ -26,7 +30,9 @@ data class IconScale @JvmOverloads constructor(
 	}
 
 	companion object {
-		private val STEPS = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f)
-		val LAST_STEP = STEPS.lastIndex
+		private val POSITION_ICON_STEPS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f)
+		private val MAP_STEPS = listOf(0.33f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f)
+
+		fun forMap(scale: Float) = IconScale(scale, scale, steps = MAP_STEPS)
 	}
 }

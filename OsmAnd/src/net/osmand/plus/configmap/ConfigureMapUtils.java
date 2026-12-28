@@ -201,14 +201,13 @@ public class ConfigureMapUtils {
 	}
 
 	@NonNull
-	protected static String getIconScale(@NonNull MapActivity activity) {
+	protected static String getScale(@NonNull MapActivity activity) {
 		OsmandSettings settings = activity.getSettings();
-		Float ownScale = settings.ICON_SCALE.isSet() ? settings.ICON_SCALE.get() : null;
-		return new IconScale(ownScale, settings.TEXT_SCALE.get()).format(activity);
-	}
-
-	protected static String getScale(MapActivity activity) {
-		int scale = (int) (activity.getSettings().TEXT_SCALE.get() * 100);
-		return scale + " %";
+		String textSize = IconScale.Companion.forMap(settings.TEXT_SCALE.get()).format(activity);
+		if (activity.getApp().useOpenGlRenderer() && settings.ICON_SCALE.isSet()) {
+			String iconSize = IconScale.Companion.forMap(settings.ICON_SCALE.get()).format(activity);
+			return activity.getString(R.string.map_text_and_icons_size, textSize, iconSize);
+		}
+		return textSize;
 	}
 }
