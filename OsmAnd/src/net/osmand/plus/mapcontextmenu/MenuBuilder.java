@@ -1517,7 +1517,7 @@ public class MenuBuilder {
 
 			button.setOnClickListener(v -> {
 				ClickableWayHelper clickableWayHelper = app.getClickableWayHelper();
-				if (poi.isRouteTrack()) {
+				if (TravelGpx.canOpenAsTrack(poi)) {
 					TravelHelper travelHelper = app.getTravelHelper();
 					TravelGpx travelGpx = new TravelGpx(poi);
 					travelHelper.openTrackMenu(travelGpx, getMapActivity(), poi.getGpxFileName(null), poi.getLocation(), true);

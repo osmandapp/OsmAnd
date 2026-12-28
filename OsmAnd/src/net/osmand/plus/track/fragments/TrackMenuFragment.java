@@ -833,6 +833,7 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 			reattachCard(cardsContainer, trackTagsInfoCard);
 		} else {
 			trackTagsInfoCard = new TrackTagsInfoCard(mapActivity, routeKey, gpxFile, activityHelper);
+			trackTagsInfoCard.setListener(this);
 			cardsContainer.addView(trackTagsInfoCard.build(mapActivity));
 		}
 
@@ -1214,6 +1215,10 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 	@Override
 	public void onCardPressed(@NonNull BaseCard card) {
+		if (card instanceof TrackTagsInfoCard) {
+			dismiss();
+			hideSelectedGpx();
+		}
 	}
 
 	@Override

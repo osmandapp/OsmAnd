@@ -283,7 +283,7 @@ public abstract class QuickSearchListFragment extends BaseNestedListFragment {
 		}
 		if (object instanceof Amenity amenity) {
 			ClickableWayHelper clickableWayHelper = app.getClickableWayHelper();
-			if (amenity.isRouteTrack() && !amenity.isSuperRoute()) {
+			if (TravelGpx.canOpenAsTrack(amenity)) {
 				TravelHelper travelHelper = app.getTravelHelper();
 				TravelGpx travelGpx = new TravelGpx(amenity);
 
