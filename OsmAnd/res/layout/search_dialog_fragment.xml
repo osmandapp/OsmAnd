@@ -18,13 +18,16 @@
             android:id="@+id/appbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="?attr/activity_background_color"
             app:elevation="0dp">
 
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
                 android:layout_width="fill_parent"
                 android:layout_height="@dimen/dashboard_map_toolbar"
-                android:background="?attr/bg_color"
+                android:layout_marginStart="@dimen/content_padding_small"
+                android:layout_marginTop="@dimen/content_padding_half"
+                android:layout_marginEnd="@dimen/content_padding_small"
                 android:minHeight="@dimen/dashboard_map_toolbar"
                 android:padding="0dp"
                 android:theme="?attr/toolbar_theme"
@@ -93,29 +96,12 @@
 
             </androidx.appcompat.widget.Toolbar>
 
-            <LinearLayout
+            <!-- search_dialog_tabs is added here with the Material 3 theme -->
+            <FrameLayout
                 android:id="@+id/tab_toolbar_layout"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-	            android:background="?attr/activity_background_color"
-                android:orientation="vertical">
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="?attr/ctx_menu_info_divider"/>
-
-                <com.google.android.material.tabs.TabLayout
-                    android:id="@+id/tab_layout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/activity_background_color"
-                    style="?attr/search_tabbar_layout_theme"
-                    app:tabGravity="fill"
-                    app:tabMaxWidth="0dp"
-                    app:tabMode="fixed"/>
-
-            </LinearLayout>
+                android:layout_height="wrap_content"
+                android:background="?attr/activity_background_color" />
 
 	            <LinearLayout
 	                android:id="@+id/button_toolbar_layout"

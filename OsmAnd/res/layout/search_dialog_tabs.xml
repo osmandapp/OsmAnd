@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explore / Categories / Address of the search screen: Material 3 connected button group.
+     Inflated with OsmandMaterial{Light,Dark}Theme, the search screen itself still has the legacy theme. -->
+<com.google.android.material.button.MaterialButtonToggleGroup xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:id="@+id/tabs_group"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:layout_marginStart="@dimen/content_padding"
+	android:layout_marginTop="@dimen/content_padding_small"
+	android:layout_marginEnd="@dimen/content_padding"
+	android:layout_marginBottom="@dimen/content_padding_half"
+	app:selectionRequired="true"
+	app:singleSelection="true">
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/tab_explore"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:ellipsize="end"
+		android:maxLines="1"
+		tools:text="@string/shared_string_explore" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/tab_categories"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:ellipsize="end"
+		android:maxLines="1"
+		tools:text="@string/search_categories" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/tab_address"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:ellipsize="end"
+		android:maxLines="1"
+		tools:text="@string/address" />
+
+</com.google.android.material.button.MaterialButtonToggleGroup>

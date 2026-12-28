@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -273,15 +273,15 @@ private fun ChipsLayoutContent(
 ) {
 	val activityBackground = colorAttr(R.attr.activity_background_color)
 	val listBackground = colorAttr(R.attr.list_background_color)
-	val chipBackground = colorResource(if (nightMode) R.color.chip_bg_dark else R.color.chip_bg_light)
-	val chipOutlineColor = colorResource(
-		if (nightMode) R.color.btn_outline_secondary_dark else R.color.btn_outline_secondary_light
+	// Material 3 elevated filter chip: Surface Container with a shadow and no border, Secondary Container when selected
+	val chipBackground = colorResource(
+		if (nightMode) R.color.surface_container_dark else R.color.surface_container_light
 	)
 	val dividerColor = colorAttr(R.attr.divider_color_basic)
 	val activeColor = colorAttr(R.attr.active_color_primary)
 	val inActiveColor = colorAttr(R.attr.secondary_icon_color)
 	val chipSelectedBackground = colorResource(
-		if (nightMode) R.color.chip_bg_selected_dark else R.color.chip_bg_selected_light
+		if (nightMode) R.color.secondary_container_dark else R.color.secondary_container_light
 	)
 	val contentPadding = dimensionResource(R.dimen.content_padding)
 	val halfPadding = dimensionResource(R.dimen.content_padding_half)
@@ -319,7 +319,6 @@ private fun ChipsLayoutContent(
 					onDropdownItemClick = onDropdownItemClick,
 					listBackground = listBackground,
 					chipBackground = chipBackground,
-					chipOutlineColor = chipOutlineColor,
 					dividerColor = dividerColor,
 					activeColor = activeColor,
 					inActiveColor = inActiveColor,
@@ -342,7 +341,6 @@ private fun ChipAnchor(
 	onDropdownItemClick: (String, Int) -> Unit,
 	listBackground: Color,
 	chipBackground: Color,
-	chipOutlineColor: Color,
 	dividerColor: Color,
 	activeColor: Color,
 	inActiveColor: Color,
@@ -369,7 +367,6 @@ private fun ChipAnchor(
 				}
 			},
 			chipBackground = chipBackground,
-			chipOutlineColor = chipOutlineColor,
 			activeColor = activeColor,
 			inActiveColor = inActiveColor,
 			chipSelectedBackground = chipSelectedBackground,
@@ -423,7 +420,6 @@ private fun OsmandFilterChip(
 	selected: Boolean,
 	onClick: () -> Unit,
 	chipBackground: Color,
-	chipOutlineColor: Color,
 	activeColor: Color,
 	inActiveColor: Color,
 	chipSelectedBackground: Color,
@@ -442,7 +438,7 @@ private fun OsmandFilterChip(
 	val title = chipData.title
 	val iconOnly = title == null && chipData.iconId != 0
 	val checkmarkVisible = selected && chipData.iconId == 0 && !iconOnly
-	FilterChip(
+	ElevatedFilterChip(
 		selected = selected,
 		onClick = onClick,
 		enabled = enabled,
@@ -511,20 +507,11 @@ private fun OsmandFilterChip(
 			selectedLabelColor = labelColor,
 			selectedLeadingIconColor = leadingIconColor,
 			selectedTrailingIconColor = labelColor
-		),
-		border = FilterChipDefaults.filterChipBorder(
-			enabled = enabled,
-			selected = selected,
-			borderColor = chipOutlineColor,
-			selectedBorderColor = Color.Transparent,
-			disabledBorderColor = chipOutlineColor,
-			borderWidth = 1.dp,
-			selectedBorderWidth = 0.dp
 		)
 	)
 }
 
-private val CHIP_HEIGHT = 36.dp
+private val CHIP_HEIGHT = 32.dp
 private val CHIPS_ROW_HEIGHT = 38.dp
 
 @Composable
