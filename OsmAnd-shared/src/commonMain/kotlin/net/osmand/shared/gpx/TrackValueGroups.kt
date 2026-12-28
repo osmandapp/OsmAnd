@@ -1,6 +1,7 @@
 package net.osmand.shared.gpx
 
 import net.osmand.shared.ColorPalette
+import net.osmand.shared.power.PowerZone
 import net.osmand.shared.util.SharedNumberFormatter
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -125,15 +126,34 @@ class TrackValueGroups private constructor(
 			return build(xs, values, bounds, labels, RANGE_COLORS)
 		}
 
+		fun powerZones(xs: FloatArray, ys: DoubleArray, ftp: Int, zoneColors: IntArray, unit: String,
+		               smoothWindow: Float): TrackValueGroups? {
+			if (xs.size < 2 || xs.size != ys.size || ftp <= 0) {
+				return null
+			}
+			val zones = PowerZone.entries
+			val edges = zones.dropLast(1).map { it.maxFtpShare * ftp }
+			val bounds = listOf(Double.NEGATIVE_INFINITY) + edges + listOf(Double.POSITIVE_INFINITY)
+			val labels = zones.mapIndexed { i, zone ->
+				val range = when (i) {
+					0 -> "< ${edges.first().roundToInt()}"
+					zones.lastIndex -> "> ${edges.last().roundToInt()}"
+					else -> "${edges[i - 1].roundToInt()}–${edges[i].roundToInt()}"
+				}
+				"${zone.number}: $range $unit"
+			}
+			return build(xs, smooth(xs, ys, smoothWindow), bounds, labels, zoneColors, 0f)
+		}
+
 		private fun build(xs: FloatArray, ys: DoubleArray, bounds: List<Double>, labels: List<String>,
-		                  palette: IntArray): TrackValueGroups {
+		                  palette: IntArray, minRunShare: Float = MIN_RUN_SHARE): TrackValueGroups {
 			val count = labels.size
 			val groups = (0 until count).map {
 				Group(it, bounds[it], bounds[it + 1], labels[it], paletteColor(palette, if (count == 1) 0.0 else it / (count - 1.0)))
 			}
 			val inner = bounds.subList(1, bounds.size - 1)
 			val pointGroup = IntArray(xs.size) { i -> inner.count { ys[i] >= it } }
-			mergeShortRuns(xs, pointGroup, abs(xs[xs.size - 1] - xs[0]) * MIN_RUN_SHARE)
+			mergeShortRuns(xs, pointGroup, abs(xs[xs.size - 1] - xs[0]) * minRunShare)
 			for (i in 0 until xs.size - 1) {
 				groups[pointGroup[i]].length += abs(xs[i + 1] - xs[i]).toDouble()
 			}

@@ -191,6 +191,12 @@ public class SensorTextWidget extends SimpleWidget {
 	@Override
 	protected void updateSimpleWidgetInfo(@Nullable DrawSettings drawSettings) {
 		updateAnyConnectedDevice();
+		updateDeviceValue();
+		setImageDrawable(getIconId());
+		forceUpdate = false;
+	}
+
+	protected void updateDeviceValue() {
 		if (isDeviceConnected() && (sensor != null && !Algorithms.isEmpty(sensor.getLastSensorDataList()))) {
 			if (isShowSensorData()) {
 				List<SensorData> dataList = sensor.getLastSensorDataList();
@@ -232,8 +238,10 @@ public class SensorTextWidget extends SimpleWidget {
 		} else {
 			setText(NO_VALUE, null);
 		}
-		setImageDrawable(getIconId());
-		forceUpdate = false;
+	}
+
+	protected boolean hasActualSensorData() {
+		return isDeviceConnected() && sensor.hasActualData();
 	}
 
 	@Override
@@ -315,7 +323,7 @@ public class SensorTextWidget extends SimpleWidget {
 		return fieldType;
 	}
 
-	private boolean isShowSensorData() {
+	protected boolean isShowSensorData() {
 		return getPreference().get() == ExternalDeviceShowMode.SENSOR_DATA;
 	}
 

@@ -836,4 +836,12 @@
 
 
 
+
+	<color name="power_zone_recovery">#9aa0a6</color>
+	<color name="power_zone_endurance">#4a90e2</color>
+	<color name="power_zone_tempo">#43b05c</color>
+	<color name="power_zone_threshold">#f2c230</color>
+	<color name="power_zone_vo2_max">#f28c28</color>
+	<color name="power_zone_anaerobic">#e0453a</color>
+	<color name="power_zone_sprint">#8e44ad</color>
 </resources>

@@ -1,12 +1,14 @@
 package net.osmand.plus.charts
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import androidx.core.graphics.ColorUtils
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.YAxis
 import com.github.mikephil.charting.data.LineDataSet
@@ -19,7 +21,7 @@ import kotlin.math.min
 class ChartColorRun(val start: Float, val end: Float, val color: Int)
 
 /**
- * Colors a line of the chart by runs of values while keeping its usual fill.
+ * Colors a line of the chart and the area under it by runs of values.
  *
  * The chart library skips the segments of a line of several colors on a distance axis (it checks the bounds
  * with values instead of pixels), so the colors go to the paint of the line as a gradient with hard stops.
@@ -28,17 +30,16 @@ class ChartColorRun(val start: Float, val end: Float, val color: Int)
 class ChartLineColors(
 	private val chart: LineChart,
 	private val axis: YAxis.AxisDependency,
-	private val runs: List<ChartColorRun>,
-	fillColor: Int
+	private val runs: List<ChartColorRun>
 ) : Drawable() {
 
-	private val fillPaint = Paint().apply {
-		style = Paint.Style.FILL
-		color = fillColor
-	}
+	private val fill = ChartFillColors(chart, axis, runs.map { run ->
+		ChartColorRun(run.start, run.end, ColorUtils.setAlphaComponent(run.color, min(Color.alpha(run.color), FILL_ALPHA)))
+	})
 
 	override fun draw(canvas: Canvas) {
-		canvas.drawRect(bounds, fillPaint)
+		fill.bounds = bounds
+		fill.draw(canvas)
 		if (runs.isEmpty()) {
 			return
 		}
@@ -58,11 +59,9 @@ class ChartLineColors(
 	}
 
 	override fun setAlpha(alpha: Int) {
-		fillPaint.alpha = alpha
 	}
 
 	override fun setColorFilter(colorFilter: ColorFilter?) {
-		fillPaint.colorFilter = colorFilter
 	}
 
 	@Deprecated("Deprecated in Java")
@@ -70,13 +69,13 @@ class ChartLineColors(
 
 	companion object {
 		const val LINE_WIDTH = 2.5f
+		private const val FILL_ALPHA = 150
 
 		/** Colors the line of [dataSet] by [runs]; [ChartLineColors.clear] gives it back its own color. */
 		fun apply(chart: LineChart, dataSet: LineDataSet, runs: List<ChartColorRun>) {
 			dataSet.lineWidth = LINE_WIDTH
 			dataSet.setDrawFilled(true)
-			dataSet.fillDrawable = ChartLineColors(chart, dataSet.axisDependency, runs,
-				(dataSet.fillAlpha shl 24) or (dataSet.fillColor and 0xFFFFFF))
+			dataSet.fillDrawable = ChartLineColors(chart, dataSet.axisDependency, runs)
 		}
 
 		fun clear(chart: LineChart, dataSet: LineDataSet, lineWidth: Float) {

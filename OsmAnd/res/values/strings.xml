@@ -11,6 +11,24 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="functional_threshold_power">Functional threshold power (FTP)</string>
+	<string name="functional_threshold_power_descr">The power you can hold for about one hour. Used for power zones, Normalized Power and Intensity Factor.</string>
+	<string name="functional_threshold_power_short">FTP</string>
+	<string name="set_ftp">Set FTP</string>
+	<string name="bike_power_needs_ftp">Needs your FTP: Vehicle parameters</string>
+	<string name="bike_power_current">Current power</string>
+	<string name="bike_power_zone">Power zone</string>
+	<string name="bike_power_colored_zone">Colored power zone</string>
+	<string name="bike_power_whole_ride">Whole ride</string>
+	<string name="bike_power_training_stress">Training Stress Score</string>
+	<string name="shared_string_power">Power</string>
+	<string name="bike_power_normalized">Normalized Power</string>
+	<string name="bike_power_intensity">Intensity Factor</string>
+	<string name="bike_power_unit">W</string>
+	<string name="bike_power_average_short">avg</string>
+	<string name="bike_power_max_short">max</string>
+	<string name="bike_power_normalized_short">NP</string>
+	<string name="bike_power_intensity_short">IF</string>
 	<string name="gps_status_reset_app_choice">Reset remembered app</string>
 	<string name="vessel_parameters">Vessel parameters</string>
 	<string name="storage_unavailable_title">Data folder unavailable</string>
