@@ -167,7 +167,7 @@ public class ProfileAppearanceController extends BaseDialogController {
 	}
 
 	public float getInheritedIconSize() {
-		return app.getSettings().TEXT_SCALE.getModeValue(screen.getSelectedAppMode());
+		return app.getOsmandMap().getOriginalIconScale(screen.getSelectedAppMode());
 	}
 
 	@NonNull

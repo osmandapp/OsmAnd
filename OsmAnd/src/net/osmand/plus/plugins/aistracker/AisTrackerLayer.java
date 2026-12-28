@@ -125,7 +125,7 @@ public class AisTrackerLayer extends OsmandMapLayer implements IContextMenuProvi
 		bitmapPaint.setFilterBitmap(true);
 		bitmapPaint.setStrokeWidth(4);
 		bitmapPaint.setColor(Color.DKGRAY);
-		textScale = getTextScale();
+		textScale = getIconScale();
 		aisRestBitmap = createOutlinedRestBitmap();
 	}
 
@@ -348,7 +348,7 @@ public class AisTrackerLayer extends OsmandMapLayer implements IContextMenuProvi
 		super.onPrepareBufferImage(canvas, tileBox, settings);
 		ensureIndexLoaded();
 
-		float currentTextScale = getTextScale();
+		float currentTextScale = getIconScale();
 		boolean scaleChanged = Math.abs(textScale - currentTextScale) > 0.0001f;
 		if (scaleChanged) {
 			textScale = currentTextScale;

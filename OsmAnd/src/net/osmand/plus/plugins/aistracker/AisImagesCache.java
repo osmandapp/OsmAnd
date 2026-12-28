@@ -26,7 +26,7 @@ public class AisImagesCache {
 	public Bitmap getBitmap(@DrawableRes int drawableId) {
 		Bitmap bitmap = null;
 		if (drawableId != 0) {
-			float textScale = OsmandMapLayer.getTextScale(app);
+			float textScale = OsmandMapLayer.getIconScale(app);
 			long key = ((long) drawableId << 32L) + (int)(textScale * 1000);
 			bitmap = bitmapCache.get(key);
 			if (bitmap == null) {

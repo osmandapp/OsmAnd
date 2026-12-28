@@ -70,6 +70,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	private boolean showFavorites;
 	private boolean showHiddenParking;
 	private float textScale = 1f;
+	private float iconScale = 1f;
 	private boolean textVisible;
 	private boolean nightMode;
 	private boolean changeMarkerPositionMode;
@@ -128,8 +129,10 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		boolean nightModeChanged = this.nightMode != nightMode;
 		this.nightMode = nightMode;
 		float textScale = getTextScale();
-		boolean textScaleChanged = this.textScale != textScale;
+		float iconScale = getIconScale();
+		boolean scaleChanged = this.textScale != textScale || this.iconScale != iconScale;
 		this.textScale = textScale;
+		this.iconScale = iconScale;
 		boolean textVisible = isTextVisible();
 		boolean textVisibleChanged = this.textVisible != textVisible;
 		this.textVisible = textVisible;
@@ -143,7 +146,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		cache.clear();
 		if (hasMapRenderer()) {
 			if (mapActivityInvalidated || invalidated || mapRendererChanged || nightModeChanged || showFavoritesChanged
-					|| favoritesChanged || textScaleChanged || textVisibleChanged
+					|| favoritesChanged || scaleChanged || textVisibleChanged
 					|| (customObjectsDelegate != null && customObjectsDelegate.isChanged())) {
 				showFavorites();
 				if (customObjectsDelegate != null) {
@@ -214,7 +217,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 					}
 					PointImageDrawable pointImageDrawable = PointImageUtils.getFromPoint(
 							getContext(), color, true, favoritePoint);
-					pointImageDrawable.drawSmallPoint(canvas, x, y, textScale);
+					pointImageDrawable.drawSmallPoint(canvas, x, y, iconScale);
 					smallObjectsLatLon.add(new LatLon(lat, lon));
 				} else {
 					fullObjects.add(new Pair<>(favoritePoint, marker));
@@ -226,7 +229,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 			FavouritePoint favoritePoint = pair.first;
 			float x = tileBox.getPixXFromLatLon(favoritePoint.getLatitude(), favoritePoint.getLongitude());
 			float y = tileBox.getPixYFromLatLon(favoritePoint.getLatitude(), favoritePoint.getLongitude());
-			drawBigPoint(canvas, favoritePoint, x, y, pair.second, textScale);
+			drawBigPoint(canvas, favoritePoint, x, y, pair.second, iconScale);
 		}
 
 	}
@@ -269,10 +272,10 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	}
 
 	private void drawBigPoint(Canvas canvas, FavouritePoint favoritePoint, float x, float y,
-	                          @Nullable MapMarker marker, float textScale) {
+	                          @Nullable MapMarker marker, float iconScale) {
 		PointImageDrawable drawable = createBigPointIcon(favoritePoint, marker);
 		boolean history = marker != null && marker.history;
-		drawable.drawPoint(canvas, x, y, textScale, history);
+		drawable.drawPoint(canvas, x, y, iconScale, history);
 	}
 
 	@NonNull
@@ -341,15 +344,16 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	@Nullable
 	public FavoritesTileProvider createFavoritesProvider(boolean nightMode, float scale) {
 		float textScale = getTextScale() * scale;
+		float iconScale = getIconScale() * scale;
 		float density = view.getDensity();
 		TextRasterizer.Style textStyle = MapTextLayer.getTextStyle(getContext(), nightMode, textScale, density);
 		FavoritesTileProvider provider = new FavoritesTileProvider(getContext(), getPointsOrder(), isTextVisible(),
 				textStyle, density * scale);
 		if (customObjectsDelegate != null) {
-			showFavoritePoints(provider, textScale, false, customObjectsDelegate.getMapObjects());
+			showFavoritePoints(provider, iconScale, false, customObjectsDelegate.getMapObjects());
 		} else if (settings.SHOW_FAVORITES.get() && favouritesHelper.isFavoritesLoaded()) {
 			for (FavoriteGroup group : getFavoriteGroups()) {
-				showFavoritePoints(provider, textScale, isSynced(group), new ArrayList<>(group.getPoints()));
+				showFavoritePoints(provider, iconScale, isSynced(group), new ArrayList<>(group.getPoints()));
 			}
 		} else {
 			return null;
@@ -357,7 +361,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		return provider;
 	}
 
-	private void showFavoritePoints(@NonNull FavoritesTileProvider provider, float textScale, boolean synced,
+	private void showFavoritePoints(@NonNull FavoritesTileProvider provider, float iconScale, boolean synced,
 	                                @NonNull List<FavouritePoint> points) {
 		for (FavouritePoint favoritePoint : points) {
 			if (isPointVisibleOnMap(favoritePoint) && favoritePoint != contextMenuLayer.getMoveableObject()) {
@@ -374,7 +378,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 				} else {
 					color = favouritesHelper.getColorWithCategory(favoritePoint, defaultColor);
 				}
-				provider.addToData(favoritePoint, color, true, marker != null, textScale);
+				provider.addToData(favoritePoint, color, true, marker != null, iconScale);
 			}
 		}
 	}
@@ -457,7 +461,7 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 
 	@Override
 	public int getTextShift(FavouritePoint o, RotatedTileBox rb) {
-		return (int) (16 * rb.getDensity() * getTextScale());
+		return (int) (16 * rb.getDensity() * getIconScale());
 	}
 
 	@Override

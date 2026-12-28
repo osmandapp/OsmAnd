@@ -54,6 +54,7 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 
 	private boolean carView;
 	private float textScale = 1f;
+	private float iconScale = 1f;
 	private double pointSizePx;
 
 	private Bitmap mStartPoint;
@@ -221,10 +222,12 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 	private void updateBitmaps(boolean forceUpdate) {
 		OsmandApplication app = getApplication();
 		float textScale = getTextScale();
+		float iconScale = getIconScale();
 		boolean carView = app.getOsmandMap().getMapView().isCarView();
 		boolean carViewChanged = this.carView != carView;
-		if (this.textScale != textScale || carViewChanged || forceUpdate) {
+		if (this.textScale != textScale || this.iconScale != iconScale || carViewChanged || forceUpdate) {
 			this.textScale = textScale;
+			this.iconScale = iconScale;
 			this.carView = carView;
 			recreateBitmaps();
 			pointSizePx = Math.sqrt(mTargetPoint.getWidth() * mTargetPoint.getWidth()
@@ -253,7 +256,7 @@ public class PointNavigationLayer extends OsmandMapLayer implements
 	@Nullable
 	@Override
 	protected Bitmap getScaledBitmap(int drawableId) {
-		return getScaledBitmap(drawableId, textScale);
+		return getScaledBitmap(drawableId, iconScale);
 	}
 
 	public boolean isLocationVisible(RotatedTileBox tb, TargetPoint p) {

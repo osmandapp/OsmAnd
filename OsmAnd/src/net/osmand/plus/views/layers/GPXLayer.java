@@ -142,6 +142,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private Bitmap startAndFinishImage;
 	private Bitmap highlightedPointImage;
 	private float textScale = 1f;
+	private float iconScale = 1f;
 	private boolean nightMode;
 	private boolean changeMarkerPositionModeCached;
 
@@ -753,8 +754,10 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private boolean updateBitmaps() {
 		if (hasMapRenderer()) {
 			float textScale = getTextScale();
-			if (this.textScale != textScale || startPointImage == null || mapRendererChanged) {
+			float iconScale = getIconScale();
+			if (this.textScale != textScale || this.iconScale != iconScale || startPointImage == null || mapRendererChanged) {
 				this.textScale = textScale;
+				this.iconScale = iconScale;
 				recreateBitmaps();
 				return true;
 			}
@@ -830,7 +833,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	@Nullable
 	@Override
 	protected Bitmap getScaledBitmap(int drawableId) {
-		return app.getUIUtilities().getScaledBitmap(getMapActivity(), drawableId, textScale);
+		return app.getUIUtilities().getScaledBitmap(getMapActivity(), drawableId, iconScale);
 	}
 
 	private void drawSplitItems(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox,
@@ -979,7 +982,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	private void drawSelectedFilesPoints(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox,
 	                                     @NonNull List<SelectedGpxFile> selectedGPXFiles) {
 		if (tileBox.getZoom() >= START_ZOOM) {
-			float textScale = getTextScale();
+			float iconScale = getIconScale();
 			float iconSize = getIconSize(app);
 			QuadTree<QuadRect> boundIntersections = initBoundIntersections(tileBox);
 
@@ -1027,7 +1030,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 							}
 							PointImageDrawable pointImageDrawable = PointImageUtils.getFromPoint(getContext(), color,
 									true, wpt);
-							pointImageDrawable.drawSmallPoint(canvas, x, y, textScale);
+							pointImageDrawable.drawSmallPoint(canvas, x, y, iconScale);
 							smallObjectsLatLon.add(new LatLon(wpt.getLat(), wpt.getLon()));
 						} else {
 							fullObjects.add(new Pair<>(wpt, marker));
@@ -1043,7 +1046,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 					float x = tileBox.getPixXFromLatLon(wpt.getLat(), wpt.getLon());
 					float y = tileBox.getPixYFromLatLon(wpt.getLat(), wpt.getLon());
 					int pointColor = selected ? getPointColor(wpt, fileColor) : disabledColor;
-					drawBigPoint(canvas, wpt, pointColor, x, y, pair.second, textScale);
+					drawBigPoint(canvas, wpt, pointColor, x, y, pair.second, iconScale);
 				}
 			}
 			this.fullObjectsLatLon = fullObjectsLatLon;
@@ -1090,7 +1093,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 			pointsTileProvider = new WptPtTileProvider(getContext(), getPointsOrder() - 300,
 					textVisible, getTextStyle(), view.getDensity());
 
-			float textScale = getTextScale();
+			float iconScale = getIconScale();
 			Map<WptPt, SelectedGpxFile> pointFileMap = new HashMap<>();
 			Map<WptPt, MapMarker> wptMarkers = null;
 			for (SelectedGpxFile g : selectedGPXFiles) {
@@ -1122,7 +1125,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 						} else {
 							color = disabledColor;
 						}
-						pointsTileProvider.addToData(wpt, color, true, marker != null, history, textScale);
+						pointsTileProvider.addToData(wpt, color, true, marker != null, history, iconScale);
 					}
 					if (wpt == contextMenuLayer.getMoveableObject()) {
 						pointFileMap.put(wpt, g);
@@ -1260,10 +1263,10 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 	}
 
 	private void drawBigPoint(@NonNull Canvas canvas, @Nullable WptPt wpt, int pointColor,
-	                          float x, float y, @Nullable MapMarker marker, float textScale) {
+	                          float x, float y, @Nullable MapMarker marker, float iconScale) {
 		PointImageDrawable drawable = createWaypointIcon(pointColor, wpt, marker);
 		boolean history = marker != null && marker.history;
-		drawable.drawPoint(canvas, x, y, textScale, history);
+		drawable.drawPoint(canvas, x, y, iconScale, history);
 	}
 
 	@NonNull
@@ -1883,7 +1886,7 @@ public class GPXLayer extends OsmandMapLayer implements IContextMenuProvider, IM
 
 	@Override
 	public int getTextShift(WptPt o, RotatedTileBox rb) {
-		return (int) (16 * rb.getDensity() * getTextScale());
+		return (int) (16 * rb.getDensity() * getIconScale());
 	}
 
 	@Override

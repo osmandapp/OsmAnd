@@ -292,9 +292,10 @@ public class MapRendererContext {
 		// stretches the rendered tiles
 		float mapDensity = OsmandMap.getMapDensitySettings(app);
 		float textScale = settings.TEXT_SCALE.get();
+		float iconScale = app.getOsmandMap().getOriginalIconScale();
 		QStringStringHash styleSettings = getMapStyleSettings();
 
-		CachedMapPresentation pres = new CachedMapPresentation(langId, langPref, mapStyle, styleSettings, density, mapDensity, textScale);
+		CachedMapPresentation pres = new CachedMapPresentation(langId, langPref, mapStyle, styleSettings, density, mapDensity, textScale, iconScale);
 		boolean recreateMapPresentation = cachedMapPresentation == null
 				|| cachedMapPresentation.shouldRecreateMapPresentation(pres);
 		boolean languageParamsChanged = cachedMapPresentation != null
@@ -302,7 +303,7 @@ public class MapRendererContext {
 		cachedMapPresentation = pres;
 
 		if (recreateMapPresentation) {
-			mapPresentationEnvironment = new MapPresentationEnvironment(mapStyle, density, mapDensity, textScale);
+			mapPresentationEnvironment = new MapPresentationEnvironment(mapStyle, density, mapDensity, textScale, iconScale);
 		}
 		mapPresentationEnvironment.setLocaleLanguageId(langId);
 		mapPresentationEnvironment.setLanguagePreference(langPref);
@@ -835,6 +836,7 @@ public class MapRendererContext {
 		float displayDensityFactor;
 		float mapScaleFactor;
 		float symbolsScaleFactor;
+		float iconsScaleFactor;
 
 		public CachedMapPresentation(@NonNull String langId,
 		                             @NonNull LanguagePreference langPref,
@@ -842,7 +844,8 @@ public class MapRendererContext {
 		                             QStringStringHash styleSettings,
 		                             float displayDensityFactor,
 		                             float mapScaleFactor,
-		                             float symbolsScaleFactor) {
+		                             float symbolsScaleFactor,
+		                             float iconsScaleFactor) {
 			this.langId = langId;
 			this.langPref = langPref;
 			this.mapStyle = mapStyle;
@@ -850,12 +853,14 @@ public class MapRendererContext {
 			this.displayDensityFactor = displayDensityFactor;
 			this.mapScaleFactor = mapScaleFactor;
 			this.symbolsScaleFactor = symbolsScaleFactor;
+			this.iconsScaleFactor = iconsScaleFactor;
 		}
 
 		public boolean shouldRecreateMapPresentation(@NonNull CachedMapPresentation other) {
 			return Double.compare(displayDensityFactor, other.displayDensityFactor) != 0
 					|| Double.compare(mapScaleFactor, other.mapScaleFactor) != 0
 					|| Double.compare(symbolsScaleFactor, other.symbolsScaleFactor) != 0
+					|| Double.compare(iconsScaleFactor, other.iconsScaleFactor) != 0
 					|| !Algorithms.objectEquals(mapStyle, other.mapStyle)
 					|| styleSettingsChanged(other);
 		}

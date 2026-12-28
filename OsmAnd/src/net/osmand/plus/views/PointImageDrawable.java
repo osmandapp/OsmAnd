@@ -83,7 +83,7 @@ public class PointImageDrawable extends Drawable {
 		dp_12_px = AndroidUtils.dpToPx(context, 12);
 
 		if (withShadow) {
-			setScale(OsmandMapLayer.getTextScale(app));
+			setScale(OsmandMapLayer.getIconScale(app));
 		}
 	}
 

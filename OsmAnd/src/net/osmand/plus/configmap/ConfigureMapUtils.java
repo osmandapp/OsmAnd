@@ -17,6 +17,7 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.render.RendererRegistry;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
+import net.osmand.plus.settings.fragments.profileappearance.IconScale;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.render.RenderingClass;
 import net.osmand.render.RenderingRuleProperty;
@@ -197,6 +198,13 @@ public class ConfigureMapUtils {
 	@DrawableRes
 	protected static int getDayNightIcon(MapActivity activity) {
 		return activity.getSettings().DAYNIGHT_MODE.get().getDefaultIcon();
+	}
+
+	@NonNull
+	protected static String getIconScale(@NonNull MapActivity activity) {
+		OsmandSettings settings = activity.getSettings();
+		Float ownScale = settings.ICON_SCALE.isSet() ? settings.ICON_SCALE.get() : null;
+		return new IconScale(ownScale, settings.TEXT_SCALE.get()).format(activity);
 	}
 
 	protected static String getScale(MapActivity activity) {

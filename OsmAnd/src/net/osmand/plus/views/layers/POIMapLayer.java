@@ -105,6 +105,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 
 	private POITileProvider poiTileProvider;
 	private float textScale = 1f;
+	private float iconScale = 1f;
 	private boolean nightMode;
 	private boolean textVisible;
 
@@ -443,7 +444,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 
 		long tileSize31 = (1L << (31 - zoom));
 		double from31toPixelsScale = 256.0 / tileSize31;
-		double estimatedIconSize = IMAGE_ICON_SIZE_DP * getTextScale();
+		double estimatedIconSize = IMAGE_ICON_SIZE_DP * getIconScale();
 		float iconSize31 = (float) (estimatedIconSize / from31toPixelsScale);
 
 		MapRendererView mapRenderer = getMapRenderer();
@@ -804,7 +805,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 			List<Amenity> objects = data.getDisplayedResults();
 			updateVisiblePlaces(data.getDisplayedResults(), tileBox.getLatLonBounds());
 			if (objects != null) {
-				float textScale = getTextScale();
+				float iconScale = getIconScale();
 				float iconSize = getIconSize(app);
 				QuadTree<QuadRect> boundIntersections = initBoundIntersections(tileBox);
 				WaypointHelper wph = app.getWaypointHelper();
@@ -821,7 +822,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 						boolean shouldShowNearbyPoi = app.getSettings().SHOW_NEARBY_POI.get()
 								&& routingHelper.isFollowingMode();
 						if (intersects || shouldShowNearbyPoi && !wph.isAmenityNoPassed(o)) {
-							pointImageDrawable.drawSmallPoint(canvas, x, y, textScale);
+							pointImageDrawable.drawSmallPoint(canvas, x, y, iconScale);
 							smallObjectsLatLon.add(latLon);
 						} else {
 							fullObjects.add(o);
@@ -843,7 +844,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 							PointImageDrawable pointImageDrawable = PointImageUtils.getOrCreate(
 									getContext(), getColor(o), true, iconId);
 							pointImageDrawable.setAlpha(0.8f);
-							pointImageDrawable.drawPoint(canvas, x, y, textScale, false);
+							pointImageDrawable.drawPoint(canvas, x, y, iconScale, false);
 						}
 					}
 				}
@@ -858,8 +859,10 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 	private boolean updatePoiTileProvider(@NonNull MapRendererView mapRenderer, boolean dataChanged,
 	                                      boolean nightMode) {
 		float textScale = app.getOsmandMap().getTextScale();
-		boolean textScaleChanged = this.textScale != textScale;
+		float iconScale = getIconScale();
+		boolean scaleChanged = this.textScale != textScale || this.iconScale != iconScale;
 		this.textScale = textScale;
+		this.iconScale = iconScale;
 		boolean nightModeChanged = this.nightMode != nightMode;
 		this.nightMode = nightMode;
 		boolean textVisible = isTextVisible();
@@ -867,7 +870,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 		this.textVisible = textVisible;
 		boolean customObjects = customObjectsDelegate != null;
 		boolean customObjectsModeChanged = poiTileProvider != null && poiTileProvider.isCustomObjects() != customObjects;
-		if (poiTileProvider != null && !dataChanged && !textScaleChanged && !nightModeChanged
+		if (poiTileProvider != null && !dataChanged && !scaleChanged && !nightModeChanged
 				&& !textVisibleChanged && !customObjectsModeChanged && !mapActivityInvalidated) {
 			return false;
 		}
@@ -878,7 +881,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 			TextRasterizer.Style textStyle = MapTextLayer.getTextStyle(getContext(),
 					nightMode, textScale, density);
 			poiTileProvider = new POITileProvider(getContext(), data, getPointsOrder(), textVisible,
-					textStyle, textScale, density, customObjects);
+					textStyle, iconScale, density, customObjects);
 			poiTileProvider.drawSymbols(mapRenderer);
 		}
 		return true;
@@ -1122,7 +1125,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 
 	@Override
 	public int getTextShift(Amenity amenity, RotatedTileBox rb) {
-		return (int) (16 * rb.getDensity() * getTextScale());
+		return (int) (16 * rb.getDensity() * getIconScale());
 	}
 
 	@Override
@@ -1277,7 +1280,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 
 	private int getBigIconSize() {
 		int totalSize = IMAGE_ICON_SIZE_DP + IMAGE_ICON_BORDER_DP * 2;
-		return (int) (AndroidUtils.dpToPxAuto(getContext(), totalSize) * getTextScale() / app.getOsmandMap().getCarDensityScaleCoef());
+		return (int) (AndroidUtils.dpToPxAuto(getContext(), totalSize) * getIconScale() / app.getOsmandMap().getCarDensityScaleCoef());
 	}
 
 	@Override

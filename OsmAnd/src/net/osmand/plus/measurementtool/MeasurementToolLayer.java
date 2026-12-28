@@ -698,7 +698,7 @@ public class MeasurementToolLayer extends OsmandMapLayer implements IContextMenu
 								new WptCollectionPoint(point, pointIcon));
 					}
 					pointsProvider = new TilePointsProvider<>(getContext(), tilePoints,
-							getPointsOrder() - 500, false, null, getTextScale(), view.getDensity(),
+							getPointsOrder() - 500, false, null, getIconScale(), view.getDensity(),
 							START_ZOOM, 31);
 					pointsProvider.drawSymbols(mapRenderer);
 				}

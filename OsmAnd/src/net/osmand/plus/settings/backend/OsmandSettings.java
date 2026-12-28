@@ -1544,6 +1544,8 @@ public class OsmandSettings {
 	public final OsmandPreference<Boolean> FIXED_NORTH_MAP = new BooleanPreference(this, "fix_north_map", false).makeProfile().cache();
 
 
+	public final CommonPreference<Float> ICON_SCALE = new FloatPreference(this, "icon_scale", 1f).makeProfile().cache();
+
 	public final CommonPreference<Float> TEXT_SCALE = new FloatPreference(this, "text_scale", 1f).makeProfile().cache();
 
 	{

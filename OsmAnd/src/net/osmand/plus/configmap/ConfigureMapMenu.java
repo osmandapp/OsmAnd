@@ -432,6 +432,22 @@ public class ConfigureMapMenu {
 				})
 				.setItemDeleteAction(settings.TEXT_SCALE));
 
+		if (activity.getApp().useOpenGlRenderer()) {
+			adapter.addItem(new ContextMenuItem(ICON_SIZE_ID)
+					.setTitleId(R.string.icon_size, activity)
+					.setDescription(ConfigureMapUtils.getIconScale(activity))
+					.setLayout(R.layout.list_item_single_line_descrition_narrow)
+					.setIcon(R.drawable.ic_action_item_size_m)
+					.setListener((uiAdapter, view, item, isChecked) -> {
+						if (AndroidUtils.isActivityNotDestroyed(activity)) {
+							activity.getDashboard().hideDashboard();
+							MapIconSizeFragment.showInstance(activity.getSupportFragmentManager());
+						}
+						return false;
+					})
+					.setItemDeleteAction(settings.ICON_SCALE));
+		}
+
 		String localeDescr = settings.MAP_PREFERRED_LOCALE.get();
 		localeDescr = localeDescr == null || localeDescr.isEmpty() ? activity.getString(R.string.local_map_names)
 				: localeDescr;

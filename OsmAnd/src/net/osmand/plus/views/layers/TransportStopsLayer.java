@@ -221,7 +221,7 @@ public class TransportStopsLayer extends OsmandMapLayer implements IContextMenuP
 		MapRendererView mapRenderer = getMapRenderer();
 
 		if (mapRenderer != null) {
-			float textScale = getTextScale();
+			float textScale = getIconScale();
 			int stopRouteDist = stopRoute != null ? stopRoute.distance : 0;
 			TransportStopType stopRouteType = stopRoute != null ? stopRoute.type : null;
 
@@ -299,7 +299,7 @@ public class TransportStopsLayer extends OsmandMapLayer implements IContextMenuP
 
 		if (objects != null) {
 			Context ctx = getContext();
-			float textScale = getTextScale();
+			float textScale = getIconScale();
 			float iconSize = getIconSize(app);
 			QuadTree<QuadRect> boundIntersections = initBoundIntersections(tb);
 			List<TransportStop> fullObjects = new ArrayList<>();
@@ -445,7 +445,7 @@ public class TransportStopsLayer extends OsmandMapLayer implements IContextMenuP
 			IconPixelsCache<PointImageDrawable> bigIconsCache = new IconPixelsCache<>();
 			IconPixelsCache<PointImageDrawable> smallIconsCache = new IconPixelsCache<>();
 			for (TransportStop ts : transportStops) {
-				StopsCollectionPoint collectionPoint = new StopsCollectionPoint(getContext(), ts, getTextScale(),
+				StopsCollectionPoint collectionPoint = new StopsCollectionPoint(getContext(), ts, getIconScale(),
 						transportRouteType, bigIconsCache, smallIconsCache);
 				MapMarkerBuilder mapMarkerBuilder = new MapMarkerBuilder();
 				mapMarkerBuilder
@@ -481,7 +481,7 @@ public class TransportStopsLayer extends OsmandMapLayer implements IContextMenuP
 			return;
 		}
 		if (transportStopsTileProvider == null) {
-			transportStopsTileProvider = new TransportStopsTileProvider(getContext(), data, getPointsOrder(), getTextScale());
+			transportStopsTileProvider = new TransportStopsTileProvider(getContext(), data, getPointsOrder(), getIconScale());
 			transportStopsTileProvider.drawSymbols(mapRenderer);
 		}
 	}

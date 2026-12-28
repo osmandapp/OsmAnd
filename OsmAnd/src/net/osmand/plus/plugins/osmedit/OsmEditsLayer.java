@@ -81,6 +81,7 @@ public class OsmEditsLayer extends OsmandMapLayer implements IContextMenuProvide
 	//OpenGL
 	private boolean nightMode;
 	private float storedTextScale = 1.0f;
+	private float storedIconScale = 1.0f;
 
 	public OsmEditsLayer(@NonNull Context context, @NonNull OsmEditingPlugin plugin) {
 		super(context);
@@ -127,11 +128,13 @@ public class OsmEditsLayer extends OsmandMapLayer implements IContextMenuProvide
 			List<OpenstreetmapPoint> osmPoints = plugin.getDBPOI().getOpenstreetmapPoints();
 			int pointsSize = notesPoints.size() + osmPoints.size();
 			if ((mapMarkersCollection != null && mapMarkersCollection.getMarkers().size() != pointsSize)
-					|| nightMode != settings.isNightMode() || storedTextScale != getTextScale()) {
+					|| nightMode != settings.isNightMode() || storedTextScale != getTextScale()
+					|| storedIconScale != getIconScale()) {
 				clearMapMarkersCollections();
 			}
 			nightMode = settings.isNightMode();
 			storedTextScale = getTextScale();
+			storedIconScale = getIconScale();
 			if (pointsSize > 0 && mapMarkersCollection == null) {
 				mapMarkersCollection = new MapMarkersCollection();
 				List<LatLon> fullObjectsLatLon = new ArrayList<>();
@@ -187,10 +190,10 @@ public class OsmEditsLayer extends OsmandMapLayer implements IContextMenuProvide
 	}
 
 	private void drawPoint(@NonNull Canvas canvas, @NonNull OsmPoint osmPoint, float x, float y) {
-		float textScale = getTextScale();
+		float iconScale = getIconScale();
 		PointImageDrawable pointImageDrawable = createOsmPointIcon(osmPoint);
-		int offsetY = pointImageDrawable.getBackgroundType().getOffsetY(ctx, textScale);
-		pointImageDrawable.drawPoint(canvas, x, y - offsetY, textScale, false);
+		int offsetY = pointImageDrawable.getBackgroundType().getOffsetY(ctx, iconScale);
+		pointImageDrawable.drawPoint(canvas, x, y - offsetY, iconScale, false);
 	}
 
 	@NonNull
@@ -389,7 +392,7 @@ public class OsmEditsLayer extends OsmandMapLayer implements IContextMenuProvide
 
 	@Override
 	public int getTextShift(OpenstreetmapPoint o, RotatedTileBox rb) {
-		return (int) (16 * rb.getDensity() * getTextScale());
+		return (int) (16 * rb.getDensity() * getIconScale());
 	}
 
 	@Override
@@ -424,13 +427,13 @@ public class OsmEditsLayer extends OsmandMapLayer implements IContextMenuProvide
 		if (mapMarkersCollection == null) {
 			return;
 		}
-		float textScale = getTextScale();
+		float iconScale = getIconScale();
 		int x = MapUtils.get31TileNumberX(osmPoint.getLongitude());
 		int y = MapUtils.get31TileNumberY(osmPoint.getLatitude());
 		PointI position = new PointI(x, y);
 
 		PointImageDrawable pointImageDrawable = createOsmPointIcon(osmPoint); //TODO bug with detect icon in getIcon()
-		Bitmap bitmap = pointImageDrawable.getBigMergedBitmap(textScale, false);
+		Bitmap bitmap = pointImageDrawable.getBigMergedBitmap(iconScale, false);
 		if (bitmap == null) {
 			return;
 		}
@@ -444,7 +447,7 @@ public class OsmEditsLayer extends OsmandMapLayer implements IContextMenuProvide
 				.setPinIconHorisontalAlignment(MapMarker.PinIconHorisontalAlignment.CenterHorizontal);
 
 		mapMarkerBuilder.setPinIconVerticalAlignment(MapMarker.PinIconVerticalAlignment.CenterVertical);
-		mapMarkerBuilder.setPinIconOffset(new PointI(0, -pointImageDrawable.getBackgroundType().getOffsetY(ctx, textScale)));
+		mapMarkerBuilder.setPinIconOffset(new PointI(0, -pointImageDrawable.getBackgroundType().getOffsetY(ctx, iconScale)));
 
 		if (isTextVisible() && osmPoint instanceof OpenstreetmapPoint) {
 			mapMarkerBuilder

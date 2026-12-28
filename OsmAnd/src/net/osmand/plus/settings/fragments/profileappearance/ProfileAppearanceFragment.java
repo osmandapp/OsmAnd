@@ -334,7 +334,7 @@ public class ProfileAppearanceFragment extends BaseSettingsFragment implements I
 		Preference preference = requirePreference(key);
 		preference.setIcon(getActiveIcon(R.drawable.ic_action_item_size_m));
 		preference.setSummary(new IconScale(screenController.getIconSize(navigation),
-				screenController.getInheritedIconSize()).format(app));
+				screenController.getInheritedIconSize(), R.string.icon_size_as_map_icons).format(app));
 	}
 
 	private void setupViewAnglePref() {

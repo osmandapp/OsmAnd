@@ -115,7 +115,7 @@ public class PanoramaxVectorLayer extends MapTileLayer implements PanoramaxLayer
 	}
 	private void updateBitmaps(boolean forceUpdate) {
 		OsmandApplication app = getApplication();
-		float textScale = getTextScale();
+		float textScale = getIconScale();
 		boolean carView = app.getOsmandMap().getMapView().isCarView();
 		if (this.textScale != textScale || this.carView != carView || forceUpdate) {
 			this.textScale = textScale;
@@ -129,7 +129,7 @@ public class PanoramaxVectorLayer extends MapTileLayer implements PanoramaxLayer
 		headingImage = getScaledBitmap(R.drawable.map_panoramax_location_view_angle);
 		// The dot is a vector, which BitmapFactory cannot decode, so it is rasterized here.
 		Drawable dot = AppCompatResources.getDrawable(getContext(), R.drawable.map_panoramax_photo_dot);
-		point = dot != null ? AndroidUtils.createScaledBitmap(dot, getTextScale()) : null;
+		point = dot != null ? AndroidUtils.createScaledBitmap(dot, getIconScale()) : null;
 	}
 
 	@Override
