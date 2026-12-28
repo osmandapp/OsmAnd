@@ -42,6 +42,8 @@ interface VehicleRouter {
 
 	fun defineDestinationPriority(road: RouteDataObject): Float
 
+	fun defineFinishPriority(road: RouteDataObject): Float
+
 	/**
 	 * Used for A* routing to calculate g(x).
 	 * @return minimal speed at road in m/s

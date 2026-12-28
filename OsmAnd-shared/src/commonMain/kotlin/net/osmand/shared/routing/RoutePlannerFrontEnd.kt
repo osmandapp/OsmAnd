@@ -65,7 +65,10 @@ class RoutePlannerFrontEnd {
 				val road = calcPreciseRouteSegmentPoint(r, px, py)
 				if (road != null) {
 					if (!transportStop) {
-						val prio = ctx.getRouter().defineDestinationPriority(road.getRoad())
+						var prio = ctx.getRouter().defineDestinationPriority(road.getRoad())
+						if (ctx.isFinishPoint(px, py)) {
+							prio *= ctx.getRouter().defineFinishPriority(road.getRoad())
+						}
 						if (prio > 0) {
 							road.distToProj = (road.distToProj + GPS_POSSIBLE_ERROR * GPS_POSSIBLE_ERROR) / (prio * prio)
 							candidates.add(road)
@@ -291,6 +294,7 @@ class RoutePlannerFrontEnd {
 			targets.addAll(intermediates!!)
 		}
 		targets.add(end)
+		ctx.setFinishPoint(KMapUtils.get31TileNumberX(end.longitude), KMapUtils.get31TileNumberY(end.latitude))
 		if (needRequestPrivateAccessRouting(ctx, targets)) {
 			progress.requestPrivateAccessRouting = true
 		}

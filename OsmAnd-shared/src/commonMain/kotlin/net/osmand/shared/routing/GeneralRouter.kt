@@ -97,7 +97,8 @@ class GeneralRouter : VehicleRouter {
 		ONEWAY("oneway"),
 		PENALTY_TRANSITION("penalty_transition"),
 		OBSTACLE_SRTM_ALT_SPEED("obstacle_srtm_alt_speed"),
-		AREA("area");
+		AREA("area"),
+		FINISH_PRIORITIES("finish_priority");
 
 		companion object {
 			@JvmStatic
@@ -489,6 +490,15 @@ class GeneralRouter : VehicleRouter {
 		if (sp == null) {
 			sp = getObjContext(RouteDataObjectAttribute.ROAD_PRIORITIES).evaluateFloat(road, dir, 1f)
 			putCache(RouteDataObjectAttribute.ROAD_PRIORITIES, road, sp, dir)
+		}
+		return sp
+	}
+
+	override fun defineFinishPriority(road: RouteDataObject): Float {
+		var sp = getCache(RouteDataObjectAttribute.FINISH_PRIORITIES, road)
+		if (sp == null) {
+			sp = getObjContext(RouteDataObjectAttribute.FINISH_PRIORITIES).evaluateFloat(road, 1f)
+			putCache(RouteDataObjectAttribute.FINISH_PRIORITIES, road, sp, false)
 		}
 		return sp
 	}

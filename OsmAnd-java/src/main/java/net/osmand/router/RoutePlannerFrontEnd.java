@@ -168,6 +168,9 @@ public class RoutePlannerFrontEnd {
 				if (road != null) {
 					if (!transportStop) {
 						float prio = ctx.getRouter().defineDestinationPriority(road.road);
+						if (ctx.isFinishPoint(px, py)) {
+							prio *= ctx.getRouter().defineFinishPriority(road.road);
+						}
 						if (prio > 0) {
 							road.distToProj = (road.distToProj + GPS_POSSIBLE_ERROR * GPS_POSSIBLE_ERROR)
 									/ (prio * prio);
@@ -427,6 +430,7 @@ public class RoutePlannerFrontEnd {
 				}
 			}
 		}
+		ctx.setFinishPoint(MapUtils.get31TileNumberX(end.getLongitude()), MapUtils.get31TileNumberY(end.getLatitude()));
 		if (needRequestPrivateAccessRouting(ctx, targets)) {
 			ctx.calculationProgress.requestPrivateAccessRouting = true;
 		}
