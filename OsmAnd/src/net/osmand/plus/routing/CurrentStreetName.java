@@ -141,7 +141,7 @@ public class CurrentStreetName {
 	private String getRouteSegmentStreetName(@NonNull RoutingHelper routingHelper,
 	                                         @NonNull RouteSegmentResult rs, boolean includeRef) {
 		OsmandSettings settings = routingHelper.getSettings();
-		String lang = settings.MAP_PREFERRED_LOCALE.get();
+		String lang = settings.getStreetNamesLocale();
 		boolean transliterate = settings.MAP_TRANSLITERATE_NAMES.get();
 
 		RouteDataObject object = rs.getObject();

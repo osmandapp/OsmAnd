@@ -457,7 +457,7 @@ public class RouteCalculationResult {
 						info.routeEndPointOffset = roundAboutEnd;
 					}
 					RouteSegmentResult current = (routeInd == lind) ? s : list.get(lind);
-					String lang = ctx.getSettings().MAP_PREFERRED_LOCALE.get().toLowerCase();
+					String lang = ctx.getSettings().getStreetNamesLocale();
 					boolean transliterate = ctx.getSettings().MAP_TRANSLITERATE_NAMES.get();
 					info.setStreetName(current.getStreetName(lang, transliterate, list, lind));
 					info.setDestinationName(current.getDestinationName(lang, transliterate, list, lind, false));
@@ -889,7 +889,7 @@ public class RouteCalculationResult {
 				RouteSegmentResult lastSegmentResult = segs.get(segs.size() - 1);
 				RouteDataObject routeDataObject = lastSegmentResult.getObject();
 				info.setRouteDataObject(routeDataObject);
-				String lang = ctx.getSettings().MAP_PREFERRED_LOCALE.get().toLowerCase();
+				String lang = ctx.getSettings().getStreetNamesLocale();
 
 				info.setRef(routeDataObject.getRef(lang,
 						ctx.getSettings().MAP_TRANSLITERATE_NAMES.get(), lastSegmentResult.isForwardDirection()));

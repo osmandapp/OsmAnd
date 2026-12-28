@@ -601,18 +601,18 @@ public class VoiceRouter {
 				// Issue 2377: Play Dest here only if not already previously announced, to avoid repetition
 				if (includeDest == true) {
 					RouteDataObject obj = currentSegment.getObject();
-					result.put(FROM_REF, getNonNullString(getSpeakablePointName(obj.getRef(settings.MAP_PREFERRED_LOCALE.get(),
+					result.put(FROM_REF, getNonNullString(getSpeakablePointName(obj.getRef(settings.getStreetNamesLocale(),
 							settings.MAP_TRANSLITERATE_NAMES.get(), currentSegment.isForwardDirection()))));
-					result.put(FROM_STREET_NAME, getNonNullString(getSpeakablePointName(obj.getName(settings.MAP_PREFERRED_LOCALE.get(),
+					result.put(FROM_STREET_NAME, getNonNullString(getSpeakablePointName(obj.getName(settings.getStreetNamesLocale(),
 							settings.MAP_TRANSLITERATE_NAMES.get()))));
-					String dest = getSpeakablePointName(cutLongDestination(obj.getDestinationName(settings.MAP_PREFERRED_LOCALE.get(),
+					String dest = getSpeakablePointName(cutLongDestination(obj.getDestinationName(settings.getStreetNamesLocale(),
 							settings.MAP_TRANSLITERATE_NAMES.get(), currentSegment.isForwardDirection())));
 					result.put(FROM_DEST, getNonNullString(dest));
 				} else {
 					RouteDataObject obj = currentSegment.getObject();
-					result.put(FROM_REF, getNonNullString(getSpeakablePointName(obj.getRef(settings.MAP_PREFERRED_LOCALE.get(),
+					result.put(FROM_REF, getNonNullString(getSpeakablePointName(obj.getRef(settings.getStreetNamesLocale(),
 							settings.MAP_TRANSLITERATE_NAMES.get(), currentSegment.isForwardDirection()))));
-					result.put(FROM_STREET_NAME, getNonNullString(getSpeakablePointName(obj.getName(settings.MAP_PREFERRED_LOCALE.get(),
+					result.put(FROM_STREET_NAME, getNonNullString(getSpeakablePointName(obj.getName(settings.getStreetNamesLocale(),
 							settings.MAP_TRANSLITERATE_NAMES.get()))));
 					result.put(FROM_DEST, "");
 				}
