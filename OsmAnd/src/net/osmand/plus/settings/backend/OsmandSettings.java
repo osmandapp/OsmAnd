@@ -1306,6 +1306,9 @@ public class OsmandSettings {
 	public final OsmandPreference<Float> FUEL_TANK_CAPACITY = new FloatPreference(this,
 			"fuel_tank_capacity", OBDDataComputer.DEFAULT_FUEL_TANK_CAPACITY).makeProfile();
 
+	public final CommonPreference<Integer> FUNCTIONAL_THRESHOLD_POWER = new IntPreference(this,
+			"functional_threshold_power", 0).makeProfile().cache();
+
 
 	// cache of metrics constants as they are used very often
 	public final OsmandPreference<RelativeDirectionStyle> DIRECTION_STYLE = new EnumStringPreference<RelativeDirectionStyle>(this,
