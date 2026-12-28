@@ -152,6 +152,13 @@ public class OsmandMap {
 		return app.getSettings().TEXT_SCALE.get();
 	}
 
+	public float getPositionIconScale(boolean navigation) {
+		OsmandSettings settings = app.getSettings();
+		ApplicationMode appMode = settings.getApplicationMode();
+		Float size = navigation ? appMode.getNavigationIconSize() : appMode.getLocationIconSize();
+		return size != null ? size * getCarDensityScaleCoef() : getTextScale();
+	}
+
 	/**
 	 * Map magnifier of the surface the map is currently drawn on: Android Auto keeps its own value
 	 * once it was changed on the head unit, otherwise both displays follow the phone setting.

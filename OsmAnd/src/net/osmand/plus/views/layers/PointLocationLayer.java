@@ -80,7 +80,10 @@ public class PointLocationLayer extends OsmandMapLayer
 
 	private ApplicationMode appMode;
 	private boolean carView;
-	private float textScale = 1f;
+	private float locationIconScale = 1f;
+	private float navigationIconScale = 1f;
+	@Nullable
+	private PositionIconPreview preview;
 	@ColorInt
 	private int profileColor;
 
@@ -283,9 +286,9 @@ public class PointLocationLayer extends OsmandMapLayer
 			Location location = getPointLocation();
 			updateMarker(location, mapRenderer.getTarget(), 0);
 		} else if (isUserInterruptingMovingToMyLocation()) {
-			updateMarker(getPointLocation(), null, 0);
+			updateMarker(getMarkerLocation(), null, 0);
 		} else if (isMapLinkedToLocation() && !isMovingToMyLocation()) {
-			updateMarker(getPointLocation(), null, 0);
+			updateMarker(getMarkerLocation(), null, 0);
 		}
 		// Reading the position back from the native marker creates a PointI (an object with a finalizer)
 		// on every frame, and it changes only while the marker is animated or after it was updated
@@ -306,7 +309,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	}
 
 	@Nullable
-	private CoreMapMarker recreateMarker(LayerDrawable icon, Model3D model3d, int id, @ColorInt int profileColor, boolean withHeading) {
+	private CoreMapMarker recreateMarker(LayerDrawable icon, Model3D model3d, int id, float scale, @ColorInt int profileColor, boolean withHeading) {
 		if (view == null || (icon == null && model3d == null)) {
 			return null;
 		}
@@ -315,7 +318,7 @@ public class PointLocationLayer extends OsmandMapLayer
 			mapMarkersCollection.setPriority(Long.MAX_VALUE);
 		}
 		return CoreMapMarker.createAndAddToCollection(getContext(), mapMarkersCollection, id,
-				getPointsOrder(), icon, model3d, headingIconId, getTextScale(), profileColor, withHeading);
+				getPointsOrder(), icon, model3d, headingIconId, scale, profileColor, withHeading);
 	}
 
 	private void setMarkerProvider() {
@@ -338,10 +341,10 @@ public class PointLocationLayer extends OsmandMapLayer
 			return false;
 		}
 		clearMapMarkersCollections();
-		locationMarker = recreateMarker(locationIcon, locationModel, MARKER_ID_MY_LOCATION, profileColor, false);
-		locationMarkerWithHeading = recreateMarker(locationIcon, locationModel, MARKER_ID_MY_LOCATION_HEADING, profileColor, true);
-		navigationMarker = recreateMarker(navigationIcon, navigationModel, MARKER_ID_NAVIGATION, profileColor, false);
-		navigationMarkerWithHeading = recreateMarker(navigationIcon, navigationModel, MARKER_ID_NAVIGATION_HEADING, profileColor, true);
+		locationMarker = recreateMarker(locationIcon, locationModel, MARKER_ID_MY_LOCATION, locationIconScale, profileColor, false);
+		locationMarkerWithHeading = recreateMarker(locationIcon, locationModel, MARKER_ID_MY_LOCATION_HEADING, locationIconScale, profileColor, true);
+		navigationMarker = recreateMarker(navigationIcon, navigationModel, MARKER_ID_NAVIGATION, navigationIconScale, profileColor, false);
+		navigationMarkerWithHeading = recreateMarker(navigationIcon, navigationModel, MARKER_ID_NAVIGATION_HEADING, navigationIconScale, profileColor, true);
 		setMarkerProvider();
 		return true;
 	}
@@ -452,7 +455,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	}
 
 	private boolean isMarkerLinkedToMapTarget() {
-		return isMapLinkedToLocation() && !isMovingToMyLocation()
+		return preview == null && isMapLinkedToLocation() && !isMovingToMyLocation()
 				&& view != null && !view.isUserMapInteractionActive()
 				&& !view.isMapTargetChanged();
 	}
@@ -484,7 +487,7 @@ public class PointLocationLayer extends OsmandMapLayer
 			Float cachedHeading = lastHeadingCached;
 			boolean updateHeading = cachedHeading == null || Math.abs(heading - cachedHeading) > 0.1;
 			if (location == null) {
-				location = getPointLocation();
+				location = getMarkerLocation();
 			}
 			if (updateHeading && location != null && containsLatLon(location.getLatitude(), location.getLongitude())) {
 				lastHeadingCached = heading;
@@ -584,12 +587,12 @@ public class PointLocationLayer extends OsmandMapLayer
 	}
 
 	private boolean shouldShowHeading(@NonNull MarkerState markerState) {
-		return !locationOutdated && mapViewTrackingUtilities.isShowViewAngle() && !isLocationSnappedToRoad()
+		return preview == null && !locationOutdated && mapViewTrackingUtilities.isShowViewAngle() && !isLocationSnappedToRoad()
 				&& settings.VIEW_ANGLE_VISIBILITY.getModeValue(appMode).isVisible(markerState);
 	}
 
 	private boolean shouldShowLocationRadius(@NonNull MarkerState markerState) {
-		return !isLocationSnappedToRoad() && settings.LOCATION_RADIUS_VISIBILITY.getModeValue(appMode).isVisible(markerState);
+		return preview == null && !isLocationSnappedToRoad() && settings.LOCATION_RADIUS_VISIBILITY.getModeValue(appMode).isVisible(markerState);
 	}
 
 	private boolean shouldShowBearing(@Nullable Location location) {
@@ -598,6 +601,9 @@ public class PointLocationLayer extends OsmandMapLayer
 
 	@Nullable
 	private Float getBearingToShow(@Nullable Location location) {
+		if (preview != null) {
+			return preview.getNavigation() ? preview.getLocation().getBearing() : null;
+		}
 		if (!locationOutdated && location != null) {
 			// Issue 5538: Some devices return positives for hasBearing() at rest, hence add 0.0 check:
 			boolean hasBearing = location.hasBearing() && location.getBearing() != 0.0f;
@@ -641,7 +647,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	private void drawMarkers(@NonNull Canvas canvas, @NonNull RotatedTileBox box, @NonNull Location lastKnownLocation) {
 		int locationX;
 		int locationY;
-		if (isMapLinkedToLocation()
+		if (preview == null && isMapLinkedToLocation()
 				&& !MapViewTrackingUtilities.isSmallSpeedForAnimation(lastKnownLocation)
 				&& !isMovingToMyLocation()
 				&& !view.isUserMapInteractionActive()
@@ -664,10 +670,10 @@ public class PointLocationLayer extends OsmandMapLayer
 			if (bearing != null) {
 				canvas.rotate(bearing - 90, locationX, locationY);
 				if (navigationIcon != null) {
-					AndroidUtils.drawScaledLayerDrawable(canvas, navigationIcon, locationX, locationY, textScale);
+					AndroidUtils.drawScaledLayerDrawable(canvas, navigationIcon, locationX, locationY, navigationIconScale);
 				}
 			} else if (locationIcon != null) {
-				AndroidUtils.drawScaledLayerDrawable(canvas, locationIcon, locationX, locationY, textScale);
+				AndroidUtils.drawScaledLayerDrawable(canvas, locationIcon, locationX, locationY, locationIconScale);
 			}
 		}
 	}
@@ -697,7 +703,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	@Override
 	public void onPrepareBufferImage(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
 		super.onPrepareBufferImage(canvas, tileBox, settings);
-		Location lastKnownLocation = locationProvider.getLastStaleKnownLocation();
+		Location lastKnownLocation = preview != null ? preview.getLocation() : locationProvider.getLastStaleKnownLocation();
         MapRendererView mapRenderer = getMapRenderer();
 		if (view == null || (mapRenderer == null && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null) {
 			clearMapMarkersCollections();
@@ -728,12 +734,16 @@ public class PointLocationLayer extends OsmandMapLayer
 			}
 		}
 		boolean nightMode = settings != null && settings.isNightMode();
-		updateParams(view.getSettings().getApplicationMode(), nightMode, locationProvider.getLastKnownLocation() == null);
+		updateParams(view.getSettings().getApplicationMode(), nightMode,
+				preview == null && locationProvider.getLastKnownLocation() == null);
+		if (mapRenderer != null && markersInvalidated) {
+			view.refreshMap();
+		}
 	}
 
 	@Override
 	public void onDraw(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
-		Location lastKnownLocation = locationProvider.getLastStaleKnownLocation();
+		Location lastKnownLocation = preview != null ? preview.getLocation() : locationProvider.getLastStaleKnownLocation();
 		if (view == null || (!hasMapRenderer() && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null) {
 			return;
 		}
@@ -752,7 +762,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	@Override
 	public void updateLocation(Location location) {
         MapRendererView mapRenderer = getMapRenderer();
-		if (view == null || (mapRenderer == null && view.getZoom() < MIN_ZOOM) || location == null) {
+		if (view == null || (mapRenderer == null && view.getZoom() < MIN_ZOOM) || location == null || preview != null) {
 			return;
 		}
 		if (mapRenderer != null && !isMarkerLinkedToMapTarget()) {
@@ -831,10 +841,11 @@ public class PointLocationLayer extends OsmandMapLayer
 		Context ctx = getContext();
 		int profileColor = locationOutdated ?
 				ContextCompat.getColor(ctx, ProfileIconColors.getOutdatedLocationColor(nighMode)) :
-				appMode.getProfileColor(nighMode);
+				preview != null ? preview.getColor() : appMode.getProfileColor(nighMode);
 		String locationIconName = getLocationIconName(appMode);
 		String navigationIconName = getNavigationIconName(appMode);
-		float textScale = getTextScale();
+		float locationIconScale = getIconScale(false);
+		float navigationIconScale = getIconScale(true);
 		boolean carView = getApplication().getOsmandMap().getMapView().isCarView();
 		boolean locationIconChanged = !locationIconName.equals(this.locationIconName);
 		boolean navigationIconChanged = !navigationIconName.equals(this.navigationIconName);
@@ -842,7 +853,8 @@ public class PointLocationLayer extends OsmandMapLayer
 				|| this.profileColor != profileColor
 				|| locationIconChanged
 				|| navigationIconChanged
-				|| this.textScale != textScale
+				|| this.locationIconScale != locationIconScale
+				|| this.navigationIconScale != navigationIconScale
 				|| this.carView != carView) {
 			this.appMode = appMode;
 			this.profileColor = profileColor;
@@ -850,7 +862,8 @@ public class PointLocationLayer extends OsmandMapLayer
 			this.locationOutdated = locationOutdated;
 			this.locationIconName = locationIconName;
 			this.navigationIconName = navigationIconName;
-			this.textScale = textScale;
+			this.locationIconScale = locationIconScale;
+			this.navigationIconScale = navigationIconScale;
 			this.carView = carView;
 
 			if (LocationIcon.isModel(navigationIconName)) {
@@ -892,7 +905,7 @@ public class PointLocationLayer extends OsmandMapLayer
 				locationModel = null;
 			}
 			headingIconId = locationIconType.getHeadingIconId();
-			headingIcon = getScaledBitmap(headingIconId);
+			headingIcon = getScaledBitmap(headingIconId, locationIconScale);
 
 			if (!hasMapRenderer) {
 				headingPaint.setColorFilter(new PorterDuffColorFilter(profileColor, PorterDuff.Mode.SRC_IN));
@@ -956,10 +969,29 @@ public class PointLocationLayer extends OsmandMapLayer
 		}
 	}
 
+	private float getIconScale(boolean navigation) {
+		return preview != null ? preview.getScale() * getApplication().getOsmandMap().getCarDensityScaleCoef()
+				: getApplication().getOsmandMap().getPositionIconScale(navigation);
+	}
+
+	public void setPreview(@Nullable PositionIconPreview preview) {
+		this.preview = preview;
+		lastBearingCached = null;
+		markersInvalidated = true;
+		if (view != null) {
+			view.refreshMap();
+		}
+	}
+
+	@Nullable
+	private Location getMarkerLocation() {
+		return preview != null ? preview.getLocation() : getPointLocation();
+	}
+
 	@NonNull
 	private String getLocationIconName(@NonNull ApplicationMode appMode) {
 		boolean hasMapRenderer = hasMapRenderer();
-		String locationIconName = appMode.getLocationIcon();
+		String locationIconName = preview != null ? preview.getIconName() : appMode.getLocationIcon();
 		if (hasMapRenderer && LocationIcon.isModelRepresented(locationIconName)) {
 			locationIconName = LocationIcon.fromName(locationIconName).getRepresented3DModelKey();
 		}
@@ -976,7 +1008,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	@NonNull
 	private String getNavigationIconName(@NonNull ApplicationMode appMode) {
 		boolean hasMapRenderer = hasMapRenderer();
-		String navigationIconName = appMode.getNavigationIcon();
+		String navigationIconName = preview != null ? preview.getIconName() : appMode.getNavigationIcon();
 		if (hasMapRenderer && LocationIcon.isModelRepresented(navigationIconName)) {
 			navigationIconName = LocationIcon.fromName(navigationIconName).getRepresented3DModelKey();
 		}

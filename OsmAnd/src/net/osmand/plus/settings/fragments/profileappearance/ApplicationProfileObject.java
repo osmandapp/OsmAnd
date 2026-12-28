@@ -26,6 +26,8 @@ class ApplicationProfileObject {
 	RouteService routeService;
 	String navigationIcon;
 	String locationIcon;
+	Float navigationIconSize;
+	Float locationIconSize;
 	MarkerDisplayOption viewAngleVisibility;
 	MarkerDisplayOption locationRadiusVisibility;
 
@@ -56,6 +58,8 @@ class ApplicationProfileObject {
 		this.routeService = sourceMode.getRouteService();
 		this.locationIcon = sourceMode.getLocationIcon();
 		this.navigationIcon = sourceMode.getNavigationIcon();
+		this.locationIconSize = sourceMode.getLocationIconSize();
+		this.navigationIconSize = sourceMode.getNavigationIconSize();
 		this.viewAngleVisibility = sourceMode.getViewAngleVisibility();
 		this.locationRadiusVisibility = sourceMode.getLocationRadiusVisibility();
 	}
@@ -81,6 +85,8 @@ class ApplicationProfileObject {
 			return false;
 		if (routeService != that.routeService) return false;
 		if (!Algorithms.objectEquals(navigationIcon, that.navigationIcon)) return false;
+		if (!Algorithms.objectEquals(navigationIconSize, that.navigationIconSize)) return false;
+		if (!Algorithms.objectEquals(locationIconSize, that.locationIconSize)) return false;
 		return Algorithms.objectEquals(locationIcon, that.locationIcon);
 	}
 
@@ -96,6 +102,8 @@ class ApplicationProfileObject {
 		result = 31 * result + (routeService != null ? routeService.hashCode() : 0);
 		result = 31 * result + (navigationIcon != null ? navigationIcon.hashCode() : 0);
 		result = 31 * result + (locationIcon != null ? locationIcon.hashCode() : 0);
+		result = 31 * result + (navigationIconSize != null ? navigationIconSize.hashCode() : 0);
+		result = 31 * result + (locationIconSize != null ? locationIconSize.hashCode() : 0);
 		result = 31 * result + (viewAngleVisibility != null ? viewAngleVisibility.hashCode() : 0);
 		result = 31 * result + (locationRadiusVisibility != null ? locationRadiusVisibility.hashCode() : 0);
 		return result;

@@ -69,6 +69,8 @@ public class ProfileAppearanceFragment extends BaseSettingsFragment implements I
 	private final static String RESTING_POSITION_ICON_CARD = "resting_position_icon_card";
 	private final static String NAVIGATION_POSITION_ICON_CARD_HEADER = "navigation_position_icon_card_header";
 	private final static String NAVIGATION_POSITION_ICON_CARD = "navigation_position_icon_card";
+	private final static String RESTING_POSITION_ICON_SIZE = "resting_position_icon_size";
+	private final static String NAVIGATION_POSITION_ICON_SIZE = "navigation_position_icon_size";
 	private final static String OPTIONS_CARD_HEADER = "options_card_header";
 	private final static String OPTIONS_CARD = "options_card";
 
@@ -175,6 +177,8 @@ public class ProfileAppearanceFragment extends BaseSettingsFragment implements I
 			requirePreference(PROFILE_ICON_CARD_HEADER).setVisible(false);
 			requirePreference(PROFILE_ICON_CARD_DIVIDER).setVisible(false);
 		}
+		setupIconSizePref(RESTING_POSITION_ICON_SIZE, false);
+		setupIconSizePref(NAVIGATION_POSITION_ICON_SIZE, true);
 		setupViewAnglePref();
 		setupLocationRadiusPref();
 	}
@@ -245,6 +249,10 @@ public class ProfileAppearanceFragment extends BaseSettingsFragment implements I
 			} else if (settings.LOCATION_RADIUS_VISIBILITY.getId().equals(preference.getKey())) {
 				optionsDialogController.showDialog(mapActivity, appMode, app.getString(R.string.location_radius),
 						app.getString(R.string.location_radius_description), settings.LOCATION_RADIUS_VISIBILITY);
+			} else if (RESTING_POSITION_ICON_SIZE.equals(preference.getKey())) {
+				PositionIconSizeFragment.showInstance(mapActivity.getSupportFragmentManager(), false);
+			} else if (NAVIGATION_POSITION_ICON_SIZE.equals(preference.getKey())) {
+				PositionIconSizeFragment.showInstance(mapActivity.getSupportFragmentManager(), true);
 			}
 		}
 		return super.onPreferenceClick(preference);
@@ -320,6 +328,13 @@ public class ProfileAppearanceFragment extends BaseSettingsFragment implements I
 						SettingsScreenType.CONFIGURE_PROFILE, screenController.getChangedAppMode());
 			}
 		}
+	}
+
+	private void setupIconSizePref(@NonNull String key, boolean navigation) {
+		Preference preference = requirePreference(key);
+		preference.setIcon(getActiveIcon(R.drawable.ic_action_item_size_m));
+		preference.setSummary(new IconScale(screenController.getIconSize(navigation),
+				screenController.getInheritedIconSize()).format(app));
 	}
 
 	private void setupViewAnglePref() {

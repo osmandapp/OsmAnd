@@ -1437,6 +1437,9 @@ public class OsmandSettings {
 		NAVIGATION_ICON.setModeDefaultValue(ApplicationMode.HORSE, LocationIcon.MOVEMENT_DEFAULT.name());
 	}
 
+	public final CommonPreference<Float> LOCATION_ICON_SIZE = new FloatPreference(this, "location_icon_size", 1f).makeProfile().makeShared();
+	public final CommonPreference<Float> COURSE_ICON_SIZE = new FloatPreference(this, "course_icon_size", 1f).makeProfile().makeShared();
+
 	public final CommonPreference<String> LOCATION_ICON = new StringPreference(this, "location_icon", LocationIcon.STATIC_DEFAULT.name()).makeProfile().cache();
 
 	{

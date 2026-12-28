@@ -179,7 +179,9 @@ public class ProfileSettingsItem extends OsmandSettingsItem {
 					.setRouteService(modeBean.routeService)
 					.setIconColor(modeBean.iconColor)
 					.setLocationIcon(modeBean.locIcon)
-					.setNavigationIcon(modeBean.navIcon);
+					.setNavigationIcon(modeBean.navIcon)
+					.setLocationIconSize(modeBean.locIconSize)
+					.setNavigationIconSize(modeBean.navIconSize);
 			getSettings().copyPreferencesFromProfile(parent, builder.getApplicationMode(), true);
 			appMode = ApplicationMode.saveProfile(builder, app);
 		} else if (!shouldReplace && exists()) {
