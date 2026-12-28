@@ -138,6 +138,16 @@ public class RenderingClassLegendTest {
 		}
 	}
 
+	@Test
+	public void skiRouteIsIndependentOfPisteDifficulty() {
+		RenderingRulesStorage storage = RenderingRulesStorage.initWithStylesFromResources(
+				"default.render.xml", "routes.addon.render.xml");
+		String route = "route_type=winter_sport;ref=1;route_activity_type=skiing";
+		assertTrue(isDrawn(storage, route, "", null));
+		assertTrue(isDrawn(storage, route, "", ".route.piste.difficulty"));
+		assertFalse(isDrawn(storage, route, "", ".route.piste"));
+	}
+
 	private int getLineColor(RenderingRulesStorage storage, String legendObject, String disabledClass) {
 		RenderingRuleSearchRequest request = createRequest(storage, "", disabledClass, false);
 		BinaryMapDataObject object = createObject(legendObject.split(";"));
