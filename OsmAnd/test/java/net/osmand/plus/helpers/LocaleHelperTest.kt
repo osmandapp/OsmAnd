@@ -7,14 +7,17 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import android.view.View
 import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.LocaleListCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.osmand.plus.OsmandApplication
+import net.osmand.plus.R
 import net.osmand.plus.settings.backend.OsmandSettings
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -101,10 +104,7 @@ class LocaleHelperTest {
 
 	@Test
 	fun systemDefaultInAppInfoResetsLanguageChosenInOsmAnd() {
-		writePreferredLocale("")
-		localeState.edit().clear().commit()
-		setAppLocales(LocaleListCompat.getEmptyLocaleList())
-		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
+		startOnSystemDefault()
 
 		// Display language in OsmAnd settings. Without an activity AppCompat cannot hand the language
 		// to Android, so the test does it before the hand-over runs, the way the hand-over would
@@ -119,10 +119,7 @@ class LocaleHelperTest {
 
 	@Test
 	fun keepsTheLatestOfTwoQuickChoices() {
-		writePreferredLocale("")
-		localeState.edit().clear().commit()
-		setAppLocales(LocaleListCompat.getEmptyLocaleList())
-		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
+		startOnSystemDefault()
 
 		// Android already has the first language when its hand-over runs
 		setAppLocales(LocaleListCompat.forLanguageTags(appLanguage))
@@ -138,16 +135,102 @@ class LocaleHelperTest {
 
 	@Test
 	fun languageInAppInfoReplacesSystemDefaultWhileRunning() {
-		writePreferredLocale("")
-		localeState.edit().clear().commit()
-		setAppLocales(LocaleListCompat.getEmptyLocaleList())
-		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
+		startOnSystemDefault()
 
 		// A language in App info while OsmAnd runs on System default
 		setAppLocales(LocaleListCompat.forLanguageTags(appLanguage))
 
 		assertEquals(appLanguage, app.settings.PREFERRED_LOCALE.get())
 		assertEquals(appLanguage, localeHelper.preferredLocale?.language)
+	}
+
+	@Test
+	fun systemDefaultInAppInfoResetsTheLanguageEachTime() {
+		startOnSystemDefault()
+
+		repeat(2) {
+			setAppLocales(LocaleListCompat.forLanguageTags(appLanguage))
+
+			assertEquals(appLanguage, app.settings.PREFERRED_LOCALE.get())
+			assertEquals(appLanguage, app.resources.configuration.locales[0].language)
+			assertEquals(settingsTitle(Locale.forLanguageTag(appLanguage)), app.getString(R.string.shared_string_settings))
+
+			setAppLocales(LocaleListCompat.getEmptyLocaleList())
+
+			assertEquals("", app.settings.PREFERRED_LOCALE.get())
+			assertNull(localeHelper.preferredLocale)
+			assertEquals(systemLanguage, app.resources.configuration.locales[0].language)
+			assertEquals(systemLanguage, Locale.getDefault().language)
+			assertEquals(settingsTitle(localeHelper.defaultLocale), app.getString(R.string.shared_string_settings))
+		}
+	}
+
+	@Test
+	fun anotherLanguageInAppInfoReplacesTheFirstWhileRunning() {
+		startOnSystemDefault()
+		setAppLocales(LocaleListCompat.forLanguageTags(appLanguage))
+
+		setAppLocales(LocaleListCompat.forLanguageTags("fr"))
+
+		assertEquals("fr", app.settings.PREFERRED_LOCALE.get())
+		assertEquals("fr", localeHelper.preferredLocale?.language)
+		assertEquals("fr", Locale.getDefault().language)
+		assertEquals(settingsTitle(Locale.FRENCH), app.getString(R.string.shared_string_settings))
+	}
+
+	@Test
+	fun systemDefaultInAppInfoResetsRegionalVariant() {
+		startOnSystemDefault()
+		val systemLocale = localeHelper.defaultLocale
+		val region = if (systemLocale.country == "GB") "US" else "GB"
+		setAppLocales(LocaleListCompat.forLanguageTags("$systemLanguage-$region"))
+		assertNotEquals("", app.settings.PREFERRED_LOCALE.get())
+
+		setAppLocales(LocaleListCompat.getEmptyLocaleList())
+
+		assertEquals("", app.settings.PREFERRED_LOCALE.get())
+		assertNull(localeHelper.preferredLocale)
+		assertEquals(systemLocale.stripExtensions(), app.resources.configuration.locales[0].stripExtensions())
+		assertEquals(settingsTitle(systemLocale), app.getString(R.string.shared_string_settings))
+	}
+
+	@Test
+	fun getLocalizedResourcesRebuildsWhenCallerConfigurationChanges() {
+		setAppLocales(LocaleListCompat.getEmptyLocaleList())
+		localeState.edit().clear().commit()
+		writePreferredLocale(appLanguage)
+		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
+
+		for (orientation in listOf(Configuration.ORIENTATION_PORTRAIT, Configuration.ORIENTATION_LANDSCAPE)) {
+			val context = createContext(Locale.forLanguageTag(systemLanguage)) { this.orientation = orientation }
+			val resources = localeHelper.getLocalizedResources(context, context.resources)
+
+			assertEquals(appLanguage, resources!!.configuration.locales[0].language)
+			assertEquals(orientation, resources.configuration.orientation)
+		}
+	}
+
+	@Test
+	fun getLocalizedResourcesOverridesMismatchedContextOnSystemDefault() {
+		startOnSystemDefault()
+
+		val context = createContext(Locale.forLanguageTag(appLanguage))
+		val resources = localeHelper.getLocalizedResources(context, context.resources)
+
+		assertEquals(systemLanguage, resources!!.configuration.locales[0].language)
+	}
+
+	@Test
+	fun getLocalizedResourcesRestoresRtlLayoutDirection() {
+		setAppLocales(LocaleListCompat.getEmptyLocaleList())
+		localeState.edit().clear().commit()
+		writePreferredLocale("ar")
+		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
+
+		val context = createContext(Locale.forLanguageTag("ar")) { setLayoutDirection(Locale.ENGLISH) }
+		val resources = localeHelper.getLocalizedResources(context, context.resources)
+
+		assertEquals(View.LAYOUT_DIRECTION_RTL, resources!!.configuration.layoutDirection)
 	}
 
 	@Test
@@ -174,6 +257,23 @@ class LocaleHelperTest {
 			localeHelper.resolveSystemLocale(LocaleListCompat.forLanguageTags("mt-MT,de-DE")))
 	}
 
+	private fun startOnSystemDefault() {
+		writePreferredLocale("")
+		localeState.edit().clear().commit()
+		setAppLocales(LocaleListCompat.getEmptyLocaleList())
+		instrumentation.runOnMainSync { localeHelper.checkPreferredLocale() }
+	}
+
+	private fun createContext(locale: Locale, change: Configuration.() -> Unit = {}): Context {
+		val config = Configuration(app.baseContext.resources.configuration)
+		config.setLocale(locale)
+		config.change()
+		return app.createConfigurationContext(config)
+	}
+
+	private fun settingsTitle(locale: Locale): String =
+		createContext(locale).getString(R.string.shared_string_settings)
+
 	// Writes the file as a backup restore does, without the listener that hands the language to Android
 	private fun writePreferredLocale(value: String?) {
 		val editor = settingsPrefs.edit()
@@ -188,11 +288,12 @@ class LocaleHelperTest {
 		val systemLocale = LocaleManagerCompat.getSystemLocales(app)[0]
 		val appLocale = { list: LocaleListCompat -> if (list.isEmpty) systemLocale else list[0] }
 		val changes = appLocale(locales) != appLocale(LocaleManagerCompat.getApplicationLocales(app))
-		val language = appLocale(locales)!!.language
+		// Android may add the system regional preferences to the app language as extensions
+		val expectedLocale = appLocale(locales)!!.stripExtensions()
 		val delivered = CountDownLatch(1)
 		val callbacks = object : ComponentCallbacks {
 			override fun onConfigurationChanged(newConfig: Configuration) {
-				if (newConfig.locales[0].language == language) {
+				if (newConfig.locales[0].stripExtensions() == expectedLocale) {
 					delivered.countDown()
 				}
 			}
