@@ -3,6 +3,7 @@ package net.osmand.aidl
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.osmand.data.FavouritePoint
+import net.osmand.data.LatLon
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.myplaces.favorites.FavouritesHelper
 import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions
@@ -43,6 +44,8 @@ class OsmandAidlApiFavoriteGroupTest {
 		if (!::helper.isInitialized) {
 			return
 		}
+		app.geocodingLookupService.cancel(LatLon(50.0, 30.0))
+		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 		for (group in helper.favoriteGroups.toList()) {
 			if (group.name.startsWith(prefix)) {
 				group.points.toList().forEach { helper.deleteFavourite(it, false) }

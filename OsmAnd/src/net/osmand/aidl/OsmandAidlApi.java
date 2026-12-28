@@ -1076,7 +1076,6 @@ public class OsmandAidlApi {
 			FavoriteGroup group = favoritesHelper.getGroup(prevGroupName);
 			if (group != null) {
 				favoritesHelper.updateGroupColor(group, color, true, false);
-				// Rename first: showing a folder shows its parents, and those of the new path are meant.
 				favoritesHelper.updateGroupName(group, newGroupName, false);
 				favoritesHelper.updateGroupVisibility(group, visible, false);
 				updated[0] = true;
@@ -1098,7 +1097,7 @@ public class OsmandAidlApi {
 		}
 		point.setColor(color);
 		point.setVisible(visible);
-		favoritesHelper.addFavourite(point);
+		favoritesHelper.runBulkUpdate(() -> favoritesHelper.addFavourite(point));
 		refreshMap();
 		return true;
 	}
