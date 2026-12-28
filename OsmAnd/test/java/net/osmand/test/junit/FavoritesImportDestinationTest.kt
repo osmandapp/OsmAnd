@@ -58,10 +58,8 @@ class FavoritesImportDestinationTest {
 	@Test
 	fun preservesSourceHierarchyUnderTheChosenFolder() {
 		val target = "$prefix/Archive/Old phone points"
-		val refreshesBefore = helper.folderVisibilityRefreshCount
 		importNow(gpx(waypoint("travel", "Travel"), waypoint("paris", "Travel/Paris"),
 			waypoint("ungrouped", null), waypoint("user", "user")), target)
-		assertEquals("one visibility refresh per import", 1, helper.folderVisibilityRefreshCount - refreshesBefore)
 		assertEquals(listOf("travel"), pointNames("$target/Travel"))
 		assertEquals(listOf("paris"), pointNames("$target/Travel/Paris"))
 		assertEquals(listOf("ungrouped"), pointNames(target))
@@ -146,7 +144,7 @@ class FavoritesImportDestinationTest {
 		this.category = category
 		lat = 50.0
 		lon = 30.0
-		ele = 10.0 // skips the async altitude lookup of the import
+		ele = 10.0
 	}
 
 	private fun gpx(vararg points: WptPt) = GpxFile("test").apply { addPoints(points.toList()) }

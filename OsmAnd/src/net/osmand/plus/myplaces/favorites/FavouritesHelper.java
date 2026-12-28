@@ -11,7 +11,6 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 
 import net.osmand.Location;
@@ -81,9 +80,7 @@ public class FavouritesHelper {
 	private volatile int folderTreeVersion;
 
 	private final Object bulkUpdateLock = new Object();
-	// Groups whose map markers wait for the end of runWithDeferredSync on this thread.
 	private final ThreadLocal<Set<FavoriteGroup>> deferredSync = new ThreadLocal<>();
-	private volatile int folderVisibilityRefreshCount;
 
 	private List<FavoritesListener> listeners = new ArrayList<>();
 	private final Map<FavouritePoint, AddressLookupRequest> addressRequestMap = new ConcurrentHashMap<>();
@@ -313,7 +310,6 @@ public class FavouritesHelper {
 	 * Runs a read-modify-write-save sequence over the groups exclusively. Callers that add or
 	 * replace whole groups must use it: favoriteGroups and flatGroups are updated by
 	 * copy-on-write, so concurrent sequences overwrite each other's groups.
-	 * The folder visibility is refreshed and the map markers are synced once at the end.
 	 */
 	public void runBulkUpdate(@NonNull Runnable action) {
 		synchronized (bulkUpdateLock) {
@@ -336,11 +332,6 @@ public class FavouritesHelper {
 		}
 	}
 
-	@VisibleForTesting
-	public int getFolderVisibilityRefreshCount() {
-		return folderVisibilityRefreshCount;
-	}
-
 	void deferSyncWithMarkers(@NonNull FavoriteGroup favGroup) {
 		Set<FavoriteGroup> groups = deferredSync.get();
 		if (groups != null) {
@@ -354,7 +345,6 @@ public class FavouritesHelper {
 		boolean changed = false;
 		if (folderVisibility.isTreeChangedSinceLastRefresh() || !syncGroups.isEmpty()) {
 			folderVisibility.refresh(syncGroups);
-			folderVisibilityRefreshCount++;
 			changed = true;
 		}
 		if (!syncGroups.isEmpty()) {
@@ -429,7 +419,7 @@ public class FavouritesHelper {
 		}
 	}
 
-	void updateLastModifiedTime() {
+	private void updateLastModifiedTime() {
 		lastModifiedTime = System.currentTimeMillis();
 	}
 
@@ -534,7 +524,7 @@ public class FavouritesHelper {
 		return changed;
 	}
 
-	void runSyncWithMarkers(@NonNull FavoriteGroup favGroup) {
+	private void runSyncWithMarkers(@NonNull FavoriteGroup favGroup) {
 		deferSyncWithMarkers(favGroup);
 	}
 
@@ -705,11 +695,6 @@ public class FavouritesHelper {
 		}
 	}
 
-	/**
-	 * Adds imported favorites: an imported point replaces an equal local one, a point whose name is already
-	 * in its folder is skipped, and a folder takes the look and flag of its {@link PointsGroup} when one is
-	 * given and the folder is new or gets at least one point.
-	 */
 	public void importFavourites(@NonNull List<FavouritePoint> favourites,
 	                             @NonNull Map<String, PointsGroup> pointsGroups) {
 		if (favourites.isEmpty()) {
@@ -723,7 +708,6 @@ public class FavouritesHelper {
 		for (String category : pointsByCategory.keySet()) {
 			FavoriteFolderVisibility.addParentPaths(parentPaths, category);
 		}
-		// new FavoriteGroup(point) looks the icon name up among all map icons, so new groups are built before the lock.
 		Map<String, FavoriteGroup> newGroups = new HashMap<>();
 		for (Entry<String, List<FavouritePoint>> entry : pointsByCategory.entrySet()) {
 			if (!flatGroups.containsKey(entry.getKey())) {
@@ -747,15 +731,13 @@ public class FavouritesHelper {
 	                                                     @NonNull Set<String> parentPaths) {
 		Collator collator = getCollator();
 		Comparator<FavouritePoint> comparator = new FavouritePointComparator(collator);
-		Map<String, FavoriteGroup> tmpFlatGroups = new LinkedHashMap<>(flatGroups);
-		List<FavoriteGroup> tmpFavoriteGroups = new ArrayList<>(favoriteGroups);
+		Map<String, FavoriteGroup> createdGroups = new LinkedHashMap<>();
 		Set<FavouritePoint> replacedPoints = Collections.newSetFromMap(new IdentityHashMap<>());
 		List<FavouritePoint> addedPoints = new ArrayList<>();
-		boolean groupCreated = false;
 		for (Entry<String, List<FavouritePoint>> entry : pointsByCategory.entrySet()) {
 			String category = entry.getKey();
 			PointsGroup pointsGroup = pointsGroups.get(category);
-			FavoriteGroup group = tmpFlatGroups.get(category);
+			FavoriteGroup group = flatGroups.get(category);
 			boolean newGroup = group == null;
 			if (newGroup) {
 				FavouritePoint firstPoint = entry.getValue().get(0);
@@ -769,9 +751,7 @@ public class FavouritesHelper {
 				} else {
 					group.setVisible(folderVisibility.getOwnFlagForNewFolder(category, firstPoint.isVisible(), parentPaths));
 				}
-				tmpFlatGroups.put(category, group);
-				tmpFavoriteGroups.add(group);
-				groupCreated = true;
+				createdGroups.put(category, group);
 			}
 			List<FavouritePoint> groupAddedPoints = new ArrayList<>();
 			List<FavouritePoint> points = mergeImportedPoints(group, entry.getValue(), replacedPoints, groupAddedPoints);
@@ -795,17 +775,25 @@ public class FavouritesHelper {
 			}
 			addedPoints.addAll(groupAddedPoints);
 		}
-		tmpFavoriteGroups.sort(getFavoriteGroupComparator(collator));
+		if (createdGroups.isEmpty() && replacedPoints.isEmpty() && addedPoints.isEmpty()) {
+			return addedPoints;
+		}
+		if (!createdGroups.isEmpty()) {
+			Map<String, FavoriteGroup> tmpFlatGroups = new LinkedHashMap<>(flatGroups);
+			tmpFlatGroups.putAll(createdGroups);
+			flatGroups = tmpFlatGroups;
+			List<FavoriteGroup> tmpFavoriteGroups = new ArrayList<>(favoriteGroups);
+			tmpFavoriteGroups.addAll(createdGroups.values());
+			tmpFavoriteGroups.sort(getFavoriteGroupComparator(collator));
+			favoriteGroups = tmpFavoriteGroups;
+		}
 		List<FavouritePoint> tmpCachedPoints = new ArrayList<>(cachedFavoritePoints);
 		tmpCachedPoints.removeIf(replacedPoints::contains);
 		tmpCachedPoints.addAll(addedPoints);
 		tmpCachedPoints.sort(comparator);
-
-		flatGroups = tmpFlatGroups;
-		favoriteGroups = tmpFavoriteGroups;
 		cachedFavoritePoints = tmpCachedPoints;
 		invalidateFavoriteFolderCache();
-		if (groupCreated || !addedPoints.isEmpty()) {
+		if (!createdGroups.isEmpty() || !addedPoints.isEmpty()) {
 			app.getSettings().SHOW_FAVORITES.set(true);
 		}
 		if (hasHomeOrWork(replacedPoints) || hasHomeOrWork(addedPoints)) {
@@ -814,17 +802,13 @@ public class FavouritesHelper {
 		return addedPoints;
 	}
 
-	/**
-	 * Applies the rules of adding one point at a time, in import order: an imported point first replaces
-	 * an equal point of the folder, then it is skipped when its name is empty or already in the folder.
-	 * Returns the folder's points after the import; the group itself is not changed.
-	 */
 	@NonNull
 	private static List<FavouritePoint> mergeImportedPoints(@NonNull FavoriteGroup group,
 	                                                       @NonNull List<FavouritePoint> importedPoints,
 	                                                       @NonNull Set<FavouritePoint> replacedPoints,
 	                                                       @NonNull List<FavouritePoint> addedPoints) {
-		Set<FavouritePoint> imported = new HashSet<>(importedPoints);
+		Set<FavouritePoint> imported = Algorithms.isEmpty(group.getPoints())
+				? Collections.emptySet() : new HashSet<>(importedPoints);
 		Map<FavouritePoint, ArrayDeque<FavouritePoint>> equalPoints = new HashMap<>();
 		Map<String, Integer> names = new HashMap<>();
 		for (FavouritePoint point : group.getPoints()) {
@@ -1376,11 +1360,6 @@ public class FavouritesHelper {
 		return shownParent[0];
 	}
 
-	/**
-	 * Sets the "Show on map" flag of a folder. Showing a folder inside a hidden one shows the hidden parents too.
-	 *
-	 * @return the topmost parent folder that was shown too, or null
-	 */
 	@Nullable
 	public String updateFolderVisibility(@NonNull String fullPath, boolean visible, boolean saveImmediately) {
 		String[] shownParent = new String[1];
