@@ -44,14 +44,14 @@ import kotlin.math.roundToInt
 
 /**
  * Colors of the "Analyze on map" graph. Chips above the chart pick what colors the first line:
- * a numeric track value (slope, speed, heart rate, altitude, sensor and OBD values) colors the line itself by
- * [TrackValueGroups]; bicycle power zones (when FTP is set) and road attributes (road type, surface, smoothness,
- * steepness) of a track attached to roads color the area under it. The legend under the chart is a
+ * a numeric track value (slope, speed, heart rate, altitude, sensor and OBD values) colors the line and the
+ * area under it by [TrackValueGroups] (bicycle power by the power zones when FTP is set), a road attribute (road type,
+ * surface, smoothness, steepness) of a track attached to roads colors the area under it. The legend under the chart is a
  * [OneLineLegendView]. A value tapped in the legend stays in color and the rest turns grey. The track on the map is colored the same way while the screen is open.
  */
 class TrackRoadAttributes(private val app: OsmandApplication) {
 
-	private class Numeric(val type: GPXDataSetType, val groups: TrackValueGroups, val divX: Float, val zones: Boolean)
+	private class Numeric(val type: GPXDataSetType, val groups: TrackValueGroups, val divX: Float)
 
 	private var statistics: List<RouteStatistics> = emptyList()
 	private var lineWidth: Float? = null
@@ -224,8 +224,8 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	}
 
 	/**
-	 * Colors the first line of the chart by the selected chip: a numeric value colors the line itself,
-	 * power zones and a road attribute color the fill under it.
+	 * Colors the first line of the chart by the selected chip: a numeric value colors the line and
+	 * the fill under it, a road attribute colors only the fill.
 	 */
 	fun applyFill(chart: LineChart) {
 		val dataSet = chart.lineData?.dataSets?.firstOrNull { (it as? OrderedLineDataSet)?.isLeftAxis != false } as? LineDataSet
@@ -234,21 +234,14 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		val stat = selectedStatistics()
 		numeric = if (numericType != null) calculateNumeric(chart, numericType) else null
 		val result = numeric
-		val runs = when {
-			result != null && result.zones -> result.groups.runs().map { run ->
-				val color = if (isDimmed(run.group.index.toString())) DIMMED_COLOR else ColorUtils.setAlphaComponent(run.group.color, FILL_ALPHA)
-				ChartColorRun(run.start, run.end, color)
-			}
-			numericType == null && stat != null -> attributeRuns(dataSet, stat)
-			else -> null
-		}
+		val runs = if (numericType == null && stat != null) attributeRuns(dataSet, stat) else null
 		if (numericType != null) {
 			legendItems = if (result != null) numericLegend(result) else emptyList()
 		}
 		if (dataSet.fillDrawable is ChartFillColors && (runs == null || dataSet.xMax <= dataSet.xMin)) {
 			dataSet.fillDrawable = null
 		}
-		if (result != null && !result.zones) {
+		if (result != null) {
 			if (dataSet.fillDrawable !is ChartLineColors) {
 				lineWidth = dataSet.lineWidth
 			}
@@ -341,7 +334,7 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 			}
 			else -> TrackValueGroups.ranges(xs, ys, dataSet.units ?: "", window)
 		} ?: return null
-		return Numeric(type, groups, divX, zones).also { numericCache = it }
+		return Numeric(type, groups, divX).also { numericCache = it }
 	}
 
 	/** Makes the value under the chart cursor bold in the legend. */
