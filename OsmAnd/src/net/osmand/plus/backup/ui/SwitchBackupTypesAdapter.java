@@ -54,7 +54,7 @@ public class SwitchBackupTypesAdapter extends BackupTypesAdapter {
 		List<ExportType> selectedTypes = controller.getSelectedTypes(items.getVisibleTypes());
 		CompoundButton compoundButton = view.findViewById(R.id.switch_widget);
 		boolean available = controller.isBackupAvailable();
-		compoundButton.setChecked(available && selectedTypes.size() == items.getVisibleTypes().size());
+		compoundButton.setChecked(available && !selectedTypes.isEmpty());
 		compoundButton.setEnabled(available);
 		UiUtilities.setupCompoundButton(compoundButton, nightMode, CompoundButtonType.GLOBAL);
 		View switchContainer = view.findViewById(R.id.switch_container);
