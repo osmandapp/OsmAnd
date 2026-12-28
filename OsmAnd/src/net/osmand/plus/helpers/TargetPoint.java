@@ -78,6 +78,13 @@ public class TargetPoint implements LocationPoint {
 		return pointDescription == null ? "" : pointDescription.getName();
 	}
 
+	@Nullable
+	public String getSearchedAddress() {
+		boolean searched = pointDescription != null && pointDescription.isAddress()
+				&& !Algorithms.isEmpty(pointDescription.getTypeName());
+		return searched ? pointDescription.getName() : null;
+	}
+
 	public boolean isSearchingAddress(@NonNull Context ctx) {
 		return pointDescription != null && pointDescription.isSearchingAddress(ctx);
 	}

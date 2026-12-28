@@ -10,6 +10,7 @@ import net.osmand.map.OsmandRegions;
 import org.apache.commons.logging.Log;
 
 import gnu.trove.list.array.TIntArrayList;
+import gnu.trove.set.hash.TLongHashSet;
 import net.osmand.LocationsHolder;
 import net.osmand.NativeLibrary;
 import net.osmand.PlatformUtil;
@@ -28,6 +29,7 @@ import net.osmand.router.HHRouteDataStructure.NetworkDBPoint;
 import net.osmand.router.RouteCalculationProgress.HHIteration;
 import net.osmand.router.RouteResultPreparation.RouteCalcResult;
 import net.osmand.shared.routing.GeneralRouterProfile;
+import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
 
@@ -36,6 +38,7 @@ public class RoutePlannerFrontEnd {
 	protected static final Log log = PlatformUtil.getLog(RoutePlannerFrontEnd.class);
 	// Check issue #8649
 	protected static final double GPS_POSSIBLE_ERROR = 7;
+	private static final double FINISH_STREET_PRIORITY = 2;
 	public static boolean CALCULATE_MISSING_MAPS = true;
 	public static boolean CONTINUE_ON_MISSING_MAPS = true;
 	static boolean TRACE_ROUTING = false;
@@ -182,6 +185,9 @@ public class RoutePlannerFrontEnd {
 				}
 			}
 		}
+		if (!transportStop && ctx.isFinishPoint(px, py) && !Algorithms.isEmpty(ctx.finishAddress)) {
+			preferFinishStreet(list, ctx.finishAddress);
+		}
 		Collections.sort(list, new Comparator<RouteSegmentPoint>() {
 
 			@Override
@@ -218,6 +224,59 @@ public class RoutePlannerFrontEnd {
 			return ps;
 		}
 		return null;
+	}
+
+	// the street of the address and unnamed service roads that start from it
+	private void preferFinishStreet(List<RouteSegmentPoint> list, String address) {
+		TLongHashSet streetPoints = new TLongHashSet();
+		List<RouteSegmentPoint> serviceRoads = new ArrayList<>();
+		for (RouteSegmentPoint p : list) {
+			RouteDataObject road = p.road;
+			if (isStreetOfAddress(road, address)) {
+				p.distToProj /= FINISH_STREET_PRIORITY * FINISH_STREET_PRIORITY;
+				for (int i = 0; i < road.getPointsLength(); i++) {
+					streetPoints.add(((long) road.getPoint31XTile(i) << 31) + road.getPoint31YTile(i));
+				}
+			} else if (Algorithms.isEmpty(road.getName()) && "service".equals(road.getHighway())) {
+				serviceRoads.add(p);
+			}
+		}
+		for (RouteSegmentPoint p : serviceRoads) {
+			for (int i = 0; i < p.road.getPointsLength(); i++) {
+				if (streetPoints.contains(((long) p.road.getPoint31XTile(i) << 31) + p.road.getPoint31YTile(i))) {
+					p.distToProj /= FINISH_STREET_PRIORITY * FINISH_STREET_PRIORITY;
+					break;
+				}
+			}
+		}
+	}
+
+	private boolean isStreetOfAddress(RouteDataObject road, String address) {
+		if (road.getNames() == null) {
+			return false;
+		}
+		for (int k : road.getNames().keys()) {
+			String tag = k < road.region.routeEncodingRules.size() ? road.region.routeEncodingRules.get(k).getTag() : "";
+			boolean name = tag.equals("name") || tag.startsWith("name:");
+			if (name && containsWords(address, road.getNames().get(k))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private boolean containsWords(String text, String words) {
+		if (Algorithms.isEmpty(words)) {
+			return false;
+		}
+		for (int i = text.indexOf(words); i >= 0; i = text.indexOf(words, i + 1)) {
+			int end = i + words.length();
+			if ((i == 0 || !Character.isLetterOrDigit(text.charAt(i - 1)))
+					&& (end == text.length() || !Character.isLetterOrDigit(text.charAt(end)))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public RouteSegmentPoint calcPreciseRouteSegmentPoint(RouteDataObject r, int x, int y) {
@@ -469,6 +528,7 @@ public class RoutePlannerFrontEnd {
 			ctx.calculationProgress.totalIterations++;
 			RoutingContext nctx = buildRoutingContext(ctx.config, ctx.nativeLib, ctx.getMaps(), RouteCalculationMode.BASE);
 			nctx.calculationProgress = ctx.calculationProgress;
+			nctx.finishAddress = ctx.finishAddress;
 			RouteCalcResult baseRes = searchRoute(nctx, start, end, intermediates);
 			if (baseRes == null || !baseRes.isCorrect()) {
 				return baseRes;

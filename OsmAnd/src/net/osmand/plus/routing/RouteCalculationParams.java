@@ -14,6 +14,7 @@ public class RouteCalculationParams {
 
 	public Location start;
 	public LatLon end;
+	public String endAddress;
 	public List<LatLon> intermediates;
 	public Location currentLocation;
 

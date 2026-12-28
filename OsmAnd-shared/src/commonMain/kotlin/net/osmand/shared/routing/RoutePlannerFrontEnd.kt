@@ -79,6 +79,10 @@ class RoutePlannerFrontEnd {
 				}
 			}
 		}
+		val finishAddress = ctx.finishAddress
+		if (!transportStop && ctx.isFinishPoint(px, py) && !finishAddress.isNullOrEmpty()) {
+			preferFinishStreet(candidates, finishAddress)
+		}
 		candidates.sortWith { o1, o2 -> o1.distToProj.compareTo(o2.distToProj) }
 		ctx.calculationProgress?.let { it.timeToFindInitialSegments += (nanoTime() - now) }
 		if (candidates.size > 0) {
@@ -107,6 +111,60 @@ class RoutePlannerFrontEnd {
 			return ps
 		}
 		return null
+	}
+
+	// the street of the address and unnamed service roads that start from it
+	private fun preferFinishStreet(list: List<RouteSegmentPoint>, address: String) {
+		val streetPoints = HashSet<Long>()
+		val serviceRoads = ArrayList<RouteSegmentPoint>()
+		for (p in list) {
+			val road = p.getRoad()
+			if (isStreetOfAddress(road, address)) {
+				p.distToProj /= FINISH_STREET_PRIORITY * FINISH_STREET_PRIORITY
+				for (i in 0 until road.getPointsLength()) {
+					streetPoints.add((road.getPoint31XTile(i).toLong() shl 31) + road.getPoint31YTile(i))
+				}
+			} else if (road.getName().isNullOrEmpty() && road.getHighway() == "service") {
+				serviceRoads.add(p)
+			}
+		}
+		for (p in serviceRoads) {
+			val road = p.getRoad()
+			val connected = (0 until road.getPointsLength()).any {
+				streetPoints.contains((road.getPoint31XTile(it).toLong() shl 31) + road.getPoint31YTile(it))
+			}
+			if (connected) {
+				p.distToProj /= FINISH_STREET_PRIORITY * FINISH_STREET_PRIORITY
+			}
+		}
+	}
+
+	private fun isStreetOfAddress(road: RouteDataObject, address: String): Boolean {
+		val names = road.getNames() ?: return false
+		val region = road.region ?: return false
+		for (k in names.keys()) {
+			val name = k == region.nameTypeRule
+					|| (k < region.routeEncodingRules.size && region.routeEncodingRules[k]?.getTag()?.startsWith("name:") == true)
+			if (name && containsWords(address, names[k])) {
+				return true
+			}
+		}
+		return false
+	}
+
+	private fun containsWords(text: String, words: String?): Boolean {
+		if (words.isNullOrEmpty()) {
+			return false
+		}
+		var i = text.indexOf(words)
+		while (i >= 0) {
+			val end = i + words.length
+			if ((i == 0 || !text[i - 1].isLetterOrDigit()) && (end == text.length || !text[end].isLetterOrDigit())) {
+				return true
+			}
+			i = text.indexOf(words, i + 1)
+		}
+		return false
 	}
 
 	fun calcPreciseRouteSegmentPoint(r: RouteDataObject, x: Int, y: Int): RouteSegmentPoint? {
@@ -321,6 +379,7 @@ class RoutePlannerFrontEnd {
 			progress.totalIterations++
 			val nctx = buildRoutingContext(ctx.config, ctx.getMaps(), RouteCalculationMode.BASE)
 			nctx.calculationProgress = progress
+			nctx.finishAddress = ctx.finishAddress
 			val baseRes = searchRoute(nctx, start, end, intermediates)
 			if (!baseRes.isCorrect()) {
 				return baseRes
@@ -684,6 +743,7 @@ class RoutePlannerFrontEnd {
 
 		// Check issue #8649
 		const val GPS_POSSIBLE_ERROR = 7.0
+		private const val FINISH_STREET_PRIORITY = 2.0
 
 		/** Read by the HH config: with the missing maps check on, only the best group of HH files is routed over. */
 		@JvmField
