@@ -1402,7 +1402,7 @@
     <string name="poi_shop_craft">Toko perlengkapan seni dan kerajinan</string>
     <string name="poi_shelter_filter">Tempat berlindung</string>
     <string name="poi_agrarian_type">Masukan pertanian</string>
-    <string name="poi_fabric">Toko Kain;Drapery</string>
+    <string name="poi_fabric">Toko kain;Drapery</string>
     <string name="poi_authentication_phone_call">Otentikasi dengan telepon ponsel</string>
     <string name="poi_authentication_short_message">Otentikasi dengan pesan pendek</string>
     <string name="poi_authentication_none">Otentikasi tidak dibutuhkan</string>
