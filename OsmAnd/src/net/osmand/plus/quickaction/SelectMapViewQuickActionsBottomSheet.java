@@ -29,7 +29,7 @@ import net.osmand.plus.base.bottomsheetmenu.simpleitems.TitleItem;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.plugins.srtm.TerrainColorSchemeAction;
 import net.osmand.plus.quickaction.actions.ChangeMapOrientationAction;
-import net.osmand.plus.quickaction.actions.MapStyleAction;
+import net.osmand.plus.quickaction.actions.MapValueAction;
 import net.osmand.plus.quickaction.actions.SwitchProfileAction;
 import net.osmand.plus.quickaction.controller.AddQuickActionController;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -156,20 +156,18 @@ public class SelectMapViewQuickActionsBottomSheet extends MenuBottomSheetDialogF
 
 	private void populateItemsList() {
 		int counter = 0;
-		if (action instanceof MapStyleAction mapStyleAction) {
-			List<String> stylesList = mapStyleAction.getFilteredStyles();
-			for (String entry : stylesList) {
-				boolean selected = entry.equals(selectedItem);
-				createItemRow(selected, counter, getContentIcon(action.getIconRes()),
-						mapStyleAction.getTranslatedItemName(app, entry), entry);
-				counter++;
-			}
-		} else if (action instanceof TerrainColorSchemeAction terrainColorSchemeAction) {
+		if (action instanceof TerrainColorSchemeAction terrainColorSchemeAction) {
 			List<String> terrainModes = terrainColorSchemeAction.getFilteredStyles();
 			for (String entry : terrainModes) {
 				boolean selected = entry.equals(selectedItem);
 				createItemRow(selected, counter, getContentIcon(action.getIconRes()),
 						terrainColorSchemeAction.getTranslatedItemName(app, entry), entry);
+				counter++;
+			}
+		} else if (action instanceof MapValueAction mapValueAction) {
+			for (String entry : mapValueAction.getSupportedValues(app)) {
+				createItemRow(entry.equals(selectedItem), counter, getContentIcon(action.getIconRes()),
+						mapValueAction.getTranslatedItemName(app, entry), entry);
 				counter++;
 			}
 		} else if (action instanceof SwitchProfileAction switchProfileAction) {

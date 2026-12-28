@@ -1,5 +1,6 @@
 package net.osmand.plus.quickaction;
 
+import static net.osmand.plus.quickaction.AddQuickActionsAdapter.CATEGORY_MODE;
 import static net.osmand.plus.quickaction.AddQuickActionsAdapter.DEFAULT_MODE;
 
 import android.os.Build;
@@ -16,6 +17,7 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -42,6 +44,9 @@ import net.osmand.plus.utils.InsetsUtils.InsetSide;
 import net.osmand.plus.widgets.tools.SimpleTextWatcher;
 import net.osmand.util.Algorithms;
 
+import java.util.List;
+import java.util.Map;
+
 public class AddQuickActionFragment extends BaseFullScreenFragment implements ItemClickListener, IAskDismissDialog {
 
 	public static final String TAG = AddQuickActionFragment.class.getSimpleName();
@@ -59,7 +64,7 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 	private ImageView searchButton;
 	private RecyclerView recyclerView;
 
-	private AddQuickActionController controller;
+	protected AddQuickActionController controller;
 	private boolean searchMode = false;
 	private OnBackPressedCallback backPressedCallback;
 
@@ -81,7 +86,7 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 		if (controller == null) {
 			dismiss();
 		} else {
-			controller.registerDialog(TAG, this);
+			controller.registerDialog(getDialogTag(), this);
 			if (savedInstanceState != null) {
 				searchMode = savedInstanceState.getBoolean(QUICK_ACTION_SEARCH_MODE_KEY, false);
 			}
@@ -124,6 +129,25 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 		return targetsCollection;
 	}
 
+	@NonNull
+	protected String getDialogTag() {
+		return TAG;
+	}
+
+	protected boolean isRootScreen() {
+		return true;
+	}
+
+	@StringRes
+	protected int getTitleRes() {
+		return R.string.dialog_add_action_title;
+	}
+
+	@NonNull
+	protected Map<QuickActionType, List<QuickActionType>> getAdapterItems() {
+		return controller.getAdapterItems();
+	}
+
 	private void setupOnBackPressedCallback() {
 		backPressedCallback = new OnBackPressedCallback(true) {
 			@Override
@@ -142,7 +166,7 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 	private void setupToolbar(@NonNull View view) {
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		title = toolbar.findViewById(R.id.toolbar_title);
-		title.setText(R.string.dialog_add_action_title);
+		title.setText(getTitleRes());
 
 		backButton = toolbar.findViewById(R.id.back_button);
 		backButton.setOnClickListener(v -> backPressedCallback.handleOnBackPressed());
@@ -191,8 +215,9 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 	}
 
 	private void updateToolbar() {
-		backButton.setImageDrawable(getContentIcon(searchMode ? AndroidUtils.getNavigationIconResId(app) : R.drawable.ic_action_close));
-		backButton.setContentDescription(app.getString(searchMode ? R.string.access_shared_string_navigate_up : R.string.shared_string_close));
+		boolean navigateUp = searchMode || !isRootScreen();
+		backButton.setImageDrawable(getContentIcon(navigateUp ? AndroidUtils.getNavigationIconResId(app) : R.drawable.ic_action_close));
+		backButton.setContentDescription(app.getString(navigateUp ? R.string.access_shared_string_navigate_up : R.string.shared_string_close));
 		AndroidUiHelper.setVisibility(searchMode ? View.GONE : View.VISIBLE, searchButton, title);
 		AndroidUiHelper.setVisibility(searchMode ? View.VISIBLE : View.GONE, searchEditText);
 		if (searchMode) {
@@ -206,8 +231,8 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 
 	private void setupContent(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		adapter = new AddQuickActionsAdapter(app, requireActivity(), this, nightMode);
-		adapter.setAdapterMode(DEFAULT_MODE);
-		adapter.setMap(controller.getAdapterItems());
+		adapter.setAdapterMode(isRootScreen() ? DEFAULT_MODE : CATEGORY_MODE);
+		adapter.setMap(getAdapterItems());
 		recyclerView = view.findViewById(R.id.content_list);
 		recyclerView.setLayoutManager(new LinearLayoutManager(app));
 		recyclerView.setAdapter(adapter);
@@ -224,10 +249,12 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 	}
 
 	private void dismiss() {
-		FragmentManager fragmentManager = requireActivity().getSupportFragmentManager();
-		if (!fragmentManager.isStateSaved()) {
-			fragmentManager.popBackStackImmediate(TAG, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-		}
+		callActivity(activity -> {
+			FragmentManager fragmentManager = activity.getSupportFragmentManager();
+			if (!fragmentManager.isStateSaved()) {
+				fragmentManager.popBackStackImmediate(TAG, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+			}
+		});
 	}
 
 	@Override
@@ -235,7 +262,7 @@ public class AddQuickActionFragment extends BaseFullScreenFragment implements It
 		super.onDestroy();
 		FragmentActivity activity = getActivity();
 		if (activity != null && !activity.isChangingConfigurations()) {
-			controller.unregisterDialog(TAG);
+			controller.unregisterDialog(getDialogTag());
 		}
 	}
 

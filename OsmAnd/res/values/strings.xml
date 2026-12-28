@@ -11,6 +11,11 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="quick_action_map_objects">Map objects</string>
+	<string name="quick_action_map_objects_descr">A button to hide the selected objects on the map or show them again.</string>
+	<string name="quick_action_map_details_descr">A button to show or hide the selected details on the map.</string>
+	<string name="quick_action_map_mode_descr">A button to page through the list below. With an empty list it switches between day and night.</string>
+	<string name="quick_action_map_options_not_supported">Not supported by the current map style</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
