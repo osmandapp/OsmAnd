@@ -129,7 +129,7 @@ public class ParkingMapWidget extends SimpleWidget {
 
 	private void updateDistance() {
 		LatLon point = plugin.getParkingPosition();
-		if (point != null && !app.getRoutingHelper().isFollowingMode()) {
+		if (point != null) {
 			OsmandMapTileView view = mapActivity.getMapView();
 			Location.distanceBetween(view.getLatitude(), view.getLongitude(), point.getLatitude(), point.getLongitude(), calculations);
 			int d = (int) calculations[0];
