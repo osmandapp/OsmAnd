@@ -2448,7 +2448,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		} else if (actionCode == MotionEvent.ACTION_UP && pinchZoomInertia.isTracking()) {
 			// Both fingers are up and the renderer has restored the original target pixel.
 			PinchZoomInertia.Glide glide = pinchZoomInertia.pendingGlide(event.getEventTime(), event.getX(), event.getY());
-			if (glide != null && multiTouchSupport != null && !settings.ACCESSIBILITY_PINCH_ZOOM_MAGNIFICATION.get()) {
+			if (glide != null && multiTouchSupport != null && (!MapTileViewMultiTouchZoomListener.isPinchZoomMagnificationEnabled
+                || glide.getVelocity() < 0)) {
 				animatedDraggingThread.startPinchZoom(glide, multiTouchSupport.getCenterPoint());
 			}
 			cancelPinchZoomInertia();
@@ -2692,6 +2693,11 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 				relAngle = 0;
 			}
 
+			// Prevent zoom-out inertia surviving a reversal into zoom-in magnification.
+			if (isPinchZoomMagnificationEnabled && deltaZoom > 0) {
+				pinchZoomInertia.reset();
+			}
+			
 			if (deltaZoom != 0 || relAngle != 0) {
 				if (isPinchZoomMagnificationEnabled && relativeToStart > 1.0 && mapRenderer != null ) {
                     int multiTouchFirstX;
@@ -2733,7 +2739,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 						mapRenderer.setViewportShift(0, 0, false);
 					}
 					changeZoomPosition((float) deltaZoom, relAngle);
-					if (mapRenderer != null && startZooming && !isPinchZoomMagnificationEnabled
+					if (mapRenderer != null && startZooming && (!isPinchZoomMagnificationEnabled || deltaZoom < 0)
 							&& !settings.DO_NOT_USE_ANIMATIONS.get() && settings.PINCH_ZOOM_INERTIA_DURATION_MS.get() > 0) {
 						// A quick pinch can produce just one zoom update after gesture recognition.
 						if (!pinchZoomInertia.isTracking()) {
