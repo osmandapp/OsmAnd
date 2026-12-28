@@ -33,6 +33,7 @@ public class PageViewHolder extends RecyclerView.ViewHolder {
 		super(itemView);
 		page = itemView.findViewById(R.id.page);
 		deleteButton = itemView.findViewById(R.id.delete_page_button);
+		deleteButton.setContentDescription(itemView.getContext().getString(R.string.shared_string_delete));
 		moveButton = itemView.findViewById(R.id.move_button);
 
 		boolean disableAnimation = app.getSettings().DO_NOT_USE_ANIMATIONS.getModeValue(selectedAppMode);
