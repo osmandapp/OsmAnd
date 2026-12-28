@@ -233,7 +233,6 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 
 	private QuickSearchType searchType = QuickSearchType.REGULAR;
 
-	private static final double DISTANCE_THRESHOLD = 70000; // 70km
 	private static final double MY_LOCATION_THRESHOLD = 50; // 50m
 	private static final int EXPIRATION_TIME_MIN = 10; // 10 minutes
 
@@ -1160,6 +1159,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		SearchAroundOption searchAroundOption = getSelectedSearchAroundOption();
 		searchAroundChip.iconId = searchAroundOption.iconId;
 		searchAroundChip.title = getSearchAroundOptionTitle(searchAroundOption);
+		// Read by TalkBack with the chip title: "Search around, Map center" rather than "Map center" alone
+		searchAroundChip.contentDescription = getString(R.string.search_around);
 		searchAroundChip.visible = searchVisible && isSearchAroundChipVisible();
 		searchAroundChip.dropdownItems = getSearchAroundOptions();
 
@@ -1372,12 +1373,14 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		if (location == null) {
 			return false;
 		}
-		LatLon mapCenter = getCurrentMapCenter();
-		if (mapCenter == null) {
-			return false;
+		if (useMapCenter) {
+			return true;
 		}
-		double distance = MapUtils.getDistance(mapCenter, location.getLatitude(), location.getLongitude());
-		return distance >= DISTANCE_THRESHOLD;
+		// Offered as soon as the two places differ, both ways: once a query is typed, the chip is the only way back
+		// to the user's position (the button next to the field then clears it), and after choosing the user's
+		// position, the only way back to the map center, which a screen reader user cannot see moved away
+		LatLon mapCenter = getCurrentMapCenter();
+		return mapCenter != null && !isMapCenterAtMyLocation(mapCenter);
 	}
 
 	private SearchAroundOption getSelectedSearchAroundOption() {
@@ -1919,9 +1922,14 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			LatLon latLon = searchUICore.getSearchSettings().getOriginalLocation();
 			double d = MapUtils.getDistance(latLon, location.getLatitude(), location.getLongitude());
 			String dist = OsmAndFormatter.getFormattedDistance((float) d, app);
-			searchEditText.setHint(getString(R.string.dist_away_from_my_location, dist));
+			// The map center icon is not seen with a screen reader: the hint says where the search is done,
+			// and the button, which now searches around the user, gets a matching description
+			searchEditText.setHint(useMapCenter ? getString(R.string.search_around_map_center_hint)
+					: getString(R.string.dist_away_from_my_location, dist));
 			clearButton.setImageDrawable(getIcon(R.drawable.ic_action_get_my_location, R.color.color_myloc_distance));
+			clearButton.setContentDescription(getString(R.string.search_around_my_location_description));
 		} else {
+			clearButton.setContentDescription(getString(R.string.shared_string_clear));
 			if (addressSearch) {
 				searchEditText.setHint(R.string.type_address);
 			} else {
