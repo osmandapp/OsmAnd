@@ -65,7 +65,7 @@ public final class SettingsScreen extends BaseAndroidAutoScreen {
 								.build())
 				.build()
 		);
-		if (getApp().getRoutingHelper().isFollowingMode() && getApp().getRoutingHelper().isRouteCalculated()) {
+		if (getApp().getRoutingHelper().isFollowingMode()) {
 			sectionABuilder.addItem(new Row.Builder()
 					.setTitle(getApp().getString(R.string.avoid_road_ahead))
 					.setBrowsable(true)

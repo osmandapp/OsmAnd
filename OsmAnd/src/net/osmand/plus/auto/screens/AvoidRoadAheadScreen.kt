@@ -11,7 +11,9 @@ import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.core.graphics.drawable.IconCompat
 import net.osmand.binary.RouteDataObject
+import net.osmand.data.LatLon
 import net.osmand.plus.R
+import net.osmand.plus.avoidroads.AvoidRoadInfo
 import net.osmand.plus.utils.OsmAndFormatter
 import net.osmand.plus.utils.OsmAndFormatterParams
 import net.osmand.router.RouteStretchesAhead
@@ -21,8 +23,8 @@ import kotlin.math.roundToInt
 
 class AvoidRoadAheadScreen(carContext: CarContext) : BaseAndroidAutoScreen(carContext) {
 
-	private val blocker = app.avoidSpecificRoads.roadAheadBlocker
-	private lateinit var ahead: RouteStretchesAhead
+	private val avoidRoadsHelper = app.avoidSpecificRoads
+	private lateinit var stretches: List<RouteStretchesAhead.Stretch>
 
 	init {
 		lifecycle.addObserver(this)
@@ -30,33 +32,34 @@ class AvoidRoadAheadScreen(carContext: CarContext) : BaseAndroidAutoScreen(carCo
 
 	override fun onFirstGetTemplate() {
 		super.onFirstGetTemplate()
-		ahead = blocker.calculateStretches()
+		stretches = calculateStretches()
 	}
 
 	override fun getTemplate(): Template {
 		val listBuilder = ItemList.Builder()
-		val blocked = blocker.blockedStretches.takeLast(MAX_UNBLOCK_ROWS)
-		for (stretch in ahead.stretches.take(contentLimit - blocked.size)) {
+		val blocked = avoidRoadsHelper.impassableRoads.sortedBy { getDistanceTo(it) }.take(MAX_UNBLOCK_ROWS)
+		for (stretch in stretches.take(contentLimit - blocked.size)) {
 			listBuilder.addItem(
 				Row.Builder()
 					.setTitle(getBlockedRoadName(stretch))
 					.addText(formatInterval(stretch.start, stretch.end))
 					.setOnClickListener {
-						blocker.block(stretch)
+						avoidRoadsHelper.addImpassableRoad(null, getMiddlePoint(stretch), false, false, null)
 						screenManager.popToRoot()
 					}
 					.build()
 			)
 		}
 		val icon = CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_action_remove_dark)).build()
-		for (stretch in blocked) {
+		for (road in blocked) {
 			listBuilder.addItem(
 				Row.Builder()
-					.setTitle(app.getString(R.string.avoid_road_ahead_unblock, getBlockedRoadName(stretch)))
-					.addText(formatDistance(getDistanceTo(stretch)))
+					.setTitle(app.getString(R.string.avoid_road_ahead_unblock, road.getName(app)))
+					.addText(formatDistance(getDistanceTo(road)))
 					.setImage(icon)
 					.setOnClickListener {
-						blocker.unblock(stretch)
+						avoidRoadsHelper.removeImpassableRoad(road)
+						app.routingHelper.onSettingsChanged(true)
 						screenManager.popToRoot()
 					}
 					.build()
@@ -78,6 +81,24 @@ class AvoidRoadAheadScreen(carContext: CarContext) : BaseAndroidAutoScreen(carCo
 		return MapWithContentTemplate.Builder().setContentTemplate(listTemplate).build()
 	}
 
+	private fun calculateStretches(): List<RouteStretchesAhead.Stretch> {
+		val routingHelper = app.routingHelper
+		val route = routingHelper.route
+		val index = max(0, route.currentRoute - 1)
+		val location = routingHelper.lastProjection ?: routingHelper.lastFixedLocation
+		if (location == null || index >= route.immutableAllSegments.size) {
+			return emptyList()
+		}
+		val segments = route.getOriginalRoute(index, true) ?: return emptyList()
+		val speed = routingHelper.lastFixedLocation?.speed ?: 0f
+		val ahead = RouteStretchesAhead(segments)
+		ahead.calculate(
+			MapUtils.get31TileNumberX(location.longitude), MapUtils.get31TileNumberY(location.latitude),
+			max(MIN_DISTANCE_TO_JUNCTION, speed * SECONDS_TO_REACT)
+		)
+		return ahead.stretches
+	}
+
 	private fun getBlockedRoadName(stretch: RouteStretchesAhead.Stretch): String {
 		return stretch.parts
 			.groupBy { getRoadName(it.road) }
@@ -94,13 +115,13 @@ class AvoidRoadAheadScreen(carContext: CarContext) : BaseAndroidAutoScreen(carCo
 		).firstOrNull { !it.isNullOrEmpty() } ?: app.getString(R.string.shared_string_road)
 	}
 
-	private fun getDistanceTo(stretch: RouteStretchesAhead.Stretch): Double {
-		val location = app.mapViewTrackingUtilities.defaultLocation
-		return stretch.parts.minOf {
-			MapUtils.getDistance(
-				location, MapUtils.get31LatitudeY(it.middleY31), MapUtils.get31LongitudeX(it.middleX31)
-			)
-		}
+	private fun getMiddlePoint(stretch: RouteStretchesAhead.Stretch): LatLon {
+		val part = stretch.middlePart
+		return LatLon(MapUtils.get31LatitudeY(part.middleY31), MapUtils.get31LongitudeX(part.middleX31))
+	}
+
+	private fun getDistanceTo(road: AvoidRoadInfo): Double {
+		return MapUtils.getDistance(app.mapViewTrackingUtilities.defaultLocation, road.latLon)
 	}
 
 	private fun formatInterval(start: Double, end: Double): String {
@@ -125,6 +146,8 @@ class AvoidRoadAheadScreen(carContext: CarContext) : BaseAndroidAutoScreen(carCo
 	companion object {
 		private const val MAP_WITH_CONTENT_API_LEVEL = 7
 		private const val MAX_UNBLOCK_ROWS = 2
+		private const val MIN_DISTANCE_TO_JUNCTION = 50.0
+		private const val SECONDS_TO_REACT = 5.0
 		private const val ROUND_NEAR = 50.0
 		private const val ROUND_FAR = 100.0
 	}
