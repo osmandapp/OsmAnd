@@ -23,6 +23,8 @@ public class Map3DButton extends MapButton {
 	private final ElevationListener elevationListener;
 	private final AnimateDraggingMapThread animateDraggingMapThread;
 
+	private boolean disable3DWhenFlat;
+
 	public Map3DButton(@NonNull Context context) {
 		this(context, null);
 	}
@@ -52,6 +54,10 @@ public class Map3DButton extends MapButton {
 		super.update();
 
 		boolean flatMode = buttonState.isFlatMapMode();
+		if (flatMode && disable3DWhenFlat) {
+			disable3DWhenFlat = false;
+			buttonState.setAuto3DEnabled(false);
+		}
 		setContentDescription(app.getString(flatMode ? R.string.map_3d_mode_action : R.string.map_2d_mode_action));
 	}
 
@@ -63,6 +69,10 @@ public class Map3DButton extends MapButton {
 			float tiltAngle = mapView.normalizeElevationAngle(
 					flatMode ? getElevationAngle(mapView.getZoom()) : DEFAULT_ELEVATION_ANGLE);
 			settings.setLastKnownMapElevation(tiltAngle);
+			disable3DWhenFlat = !flatMode;
+			if (flatMode) {
+				buttonState.setAuto3DEnabled(true);
+			}
 			animateDraggingMapThread.startTilting(tiltAngle, 0.0f);
 			mapView.refreshMap();
 		};
@@ -82,6 +92,9 @@ public class Map3DButton extends MapButton {
 		return new ElevationListener() {
 			@Override
 			public void onElevationChanging(float angle) {
+				if (angle != DEFAULT_ELEVATION_ANGLE) {
+					disable3DWhenFlat = false;
+				}
 				setInvalidated(true);
 			}
 

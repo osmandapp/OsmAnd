@@ -11,6 +11,10 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="shared_string_auto">Auto</string>
+	<string name="map_3d_mode_auto_descr">Changed by this action</string>
+	<string name="map_3d_mode_manual_descr">Not changed</string>
+	<string name="map_3d_mode_button_descr">Switches the map between 2D and 3D mode.</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>

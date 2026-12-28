@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.enums.Map3DModeVisibility;
@@ -24,12 +25,17 @@ public class Map3DButtonState extends MapButtonState {
 
 	private final CommonPreference<Map3DModeVisibility> visibilityPref;
 
+	private final CommonPreference<Boolean> autoReliefPref;
+	private final CommonPreference<Boolean> autoBuildingsPref;
+
 	private float elevationAngle = DEFAULT_ELEVATION_ANGLE;
 
 
 	public Map3DButtonState(@NonNull OsmandApplication app) {
 		super(app, MAP_3D_HUD_ID);
 		this.visibilityPref = addPreference(settings.registerEnumStringPreference("map_3d_mode_visibility", VISIBLE, Map3DModeVisibility.values(), Map3DModeVisibility.class)).makeProfile().cache();
+		this.autoReliefPref = addPreference(settings.registerBooleanPreference("map_3d_mode_auto_relief", false)).makeProfile().cache();
+		this.autoBuildingsPref = addPreference(settings.registerBooleanPreference("map_3d_mode_auto_buildings", false)).makeProfile().cache();
 	}
 
 	@NonNull
@@ -41,7 +47,7 @@ public class Map3DButtonState extends MapButtonState {
 	@NonNull
 	@Override
 	public String getDescription() {
-		return app.getString(R.string.map_3d_mode_action_descr);
+		return app.getString(R.string.map_3d_mode_button_descr);
 	}
 
 	@Override
@@ -76,6 +82,39 @@ public class Map3DButtonState extends MapButtonState {
 	@Override
 	public CommonPreference<Map3DModeVisibility> getVisibilityPref() {
 		return visibilityPref;
+	}
+
+	@NonNull
+	public CommonPreference<Boolean> getAutoReliefPref() {
+		return autoReliefPref;
+	}
+
+	@NonNull
+	public CommonPreference<Boolean> getAutoBuildingsPref() {
+		return autoBuildingsPref;
+	}
+
+	public void setAuto3DEnabled(boolean enabled) {
+		if (autoReliefPref.get() && InAppPurchaseUtils.is3dMapsAvailable(app)) {
+			settings.ENABLE_3D_MAPS.set(enabled);
+		}
+		if (autoBuildingsPref.get()) {
+			settings.ENABLE_3D_MAP_OBJECTS.set(enabled);
+		}
+	}
+
+	@Override
+	public void resetToDefault(@NonNull ApplicationMode appMode) {
+		super.resetToDefault(appMode);
+		autoReliefPref.resetModeToDefault(appMode);
+		autoBuildingsPref.resetModeToDefault(appMode);
+	}
+
+	@Override
+	public void copyForMode(@NonNull ApplicationMode fromMode, @NonNull ApplicationMode toMode) {
+		super.copyForMode(fromMode, toMode);
+		autoReliefPref.setModeValue(toMode, autoReliefPref.getModeValue(fromMode));
+		autoBuildingsPref.setModeValue(toMode, autoBuildingsPref.getModeValue(fromMode));
 	}
 
 	@NonNull
