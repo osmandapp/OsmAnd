@@ -44,6 +44,17 @@ class TrackValueGroupsTest {
 	}
 
 	@Test
+	fun powerZonesUseFtp() {
+		val ys = DoubleArray(xs.size) { if (it < 25) 100.0 else if (it < 50) 200.0 else 400.0 }
+		val groups = assertNotNull(TrackValueGroups.powerZones(xs, ys, 250, IntArray(7) { it }, "W", 0f))
+		assertEquals("1: < 138 W", groups.groupAt(100f).label)
+		assertEquals("3: 188–225 W", groups.groupAt(300f).label)
+		assertEquals("7: > 375 W", groups.groupAt(900f).label)
+		assertEquals(500.0, groups.groups[6].length, 1e-6)
+		assertEquals(6, groups.groups[6].color)
+	}
+
+	@Test
 	fun flatValuesHaveNoGroups() {
 		assertEquals(null, TrackValueGroups.ranges(xs, DoubleArray(xs.size) { 100.0 }, "", 0f))
 	}

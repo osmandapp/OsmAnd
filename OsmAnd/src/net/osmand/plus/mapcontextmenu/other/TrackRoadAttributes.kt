@@ -19,7 +19,9 @@ import net.osmand.plus.charts.GPXDataSetAxisType
 import net.osmand.plus.charts.GPXDataSetType
 import net.osmand.plus.charts.OrderedLineDataSet
 import net.osmand.plus.inapp.InAppPurchaseUtils
+import net.osmand.plus.plugins.externalsensors.power.colorId
 import net.osmand.plus.routepreparationmenu.RouteDetailsFragment
+import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.shared.SharedUtil
 import net.osmand.plus.track.TrackDrawInfo
 import net.osmand.plus.utils.AndroidUtils
@@ -35,6 +37,7 @@ import net.osmand.shared.gpx.GpxTrackAnalysis
 import net.osmand.shared.gpx.TrackValueGroups
 import net.osmand.shared.gpx.primitives.TrkSegment
 import net.osmand.shared.io.KFile
+import net.osmand.shared.power.PowerZone
 import net.osmand.shared.routing.ColoringType
 import net.osmand.util.Algorithms
 import kotlin.math.roundToInt
@@ -42,13 +45,13 @@ import kotlin.math.roundToInt
 /**
  * Colors of the "Analyze on map" graph. Chips above the chart pick what colors the first line:
  * a numeric track value (slope, speed, heart rate, altitude, sensor and OBD values) colors the line itself by
- * [TrackValueGroups], a road attribute (road type, surface, smoothness, steepness) of a track attached to roads
- * colors the area under it. The legend under the chart is a [OneLineLegendView]. A value tapped in the legend stays
- * in color and the rest turns grey. The track on the map is colored the same way while the screen is open.
+ * [TrackValueGroups]; bicycle power zones (when FTP is set) and road attributes (road type, surface, smoothness,
+ * steepness) of a track attached to roads color the area under it. The legend under the chart is a
+ * [OneLineLegendView]. A value tapped in the legend stays in color and the rest turns grey. The track on the map is colored the same way while the screen is open.
  */
 class TrackRoadAttributes(private val app: OsmandApplication) {
 
-	private class Numeric(val type: GPXDataSetType, val groups: TrackValueGroups, val divX: Float)
+	private class Numeric(val type: GPXDataSetType, val groups: TrackValueGroups, val divX: Float, val zones: Boolean)
 
 	private var statistics: List<RouteStatistics> = emptyList()
 	private var lineWidth: Float? = null
@@ -222,7 +225,7 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 
 	/**
 	 * Colors the first line of the chart by the selected chip: a numeric value colors the line itself,
-	 * a road attribute colors the fill under it.
+	 * power zones and a road attribute color the fill under it.
 	 */
 	fun applyFill(chart: LineChart) {
 		val dataSet = chart.lineData?.dataSets?.firstOrNull { (it as? OrderedLineDataSet)?.isLeftAxis != false } as? LineDataSet
@@ -231,14 +234,21 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		val stat = selectedStatistics()
 		numeric = if (numericType != null) calculateNumeric(chart, numericType) else null
 		val result = numeric
-		val runs = if (numericType == null && stat != null) attributeRuns(dataSet, stat) else null
+		val runs = when {
+			result != null && result.zones -> result.groups.runs().map { run ->
+				val color = if (isDimmed(run.group.index.toString())) DIMMED_COLOR else ColorUtils.setAlphaComponent(run.group.color, FILL_ALPHA)
+				ChartColorRun(run.start, run.end, color)
+			}
+			numericType == null && stat != null -> attributeRuns(dataSet, stat)
+			else -> null
+		}
 		if (numericType != null) {
 			legendItems = if (result != null) numericLegend(result) else emptyList()
 		}
 		if (dataSet.fillDrawable is ChartFillColors && (runs == null || dataSet.xMax <= dataSet.xMin)) {
 			dataSet.fillDrawable = null
 		}
-		if (result != null) {
+		if (result != null && !result.zones) {
 			if (dataSet.fillDrawable !is ChartLineColors) {
 				lineWidth = dataSet.lineWidth
 			}
@@ -292,6 +302,13 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		}
 	}
 
+	private val ftp: Int
+		get() {
+			val preference = app.settings.FUNCTIONAL_THRESHOLD_POWER
+			val current = preference.get()
+			return if (current > 0) current else preference.getModeValue(ApplicationMode.BICYCLE)
+		}
+
 	/** The values of [type] as the chart shows them, split into [TrackValueGroups]. */
 	private fun calculateNumeric(chart: LineChart, type: GPXDataSetType): Numeric? {
 		val analysis = analysis ?: return null
@@ -315,12 +332,16 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		val divX = dataSet.divX
 		// recorded values are noisy: without averaging, groups break into hundreds of thin stripes
 		val window = if (axisType == GPXDataSetAxisType.DISTANCE && divX > 0) SMOOTH_WINDOW_METERS / divX else 0f
-		val groups = if (type == GPXDataSetType.SLOPE) {
-			TrackValueGroups.slope(xs, ys, window)
-		} else {
-			TrackValueGroups.ranges(xs, ys, dataSet.units ?: "", window)
+		val zones = type == GPXDataSetType.SENSOR_BIKE_POWER && ftp > 0
+		val groups = when {
+			type == GPXDataSetType.SLOPE -> TrackValueGroups.slope(xs, ys, window)
+			zones -> {
+				val zoneColors = PowerZone.entries.map { app.getColor(it.colorId) }.toIntArray()
+				TrackValueGroups.powerZones(xs, ys, ftp, zoneColors, app.getString(R.string.bike_power_unit), window)
+			}
+			else -> TrackValueGroups.ranges(xs, ys, dataSet.units ?: "", window)
 		} ?: return null
-		return Numeric(type, groups, divX).also { numericCache = it }
+		return Numeric(type, groups, divX, zones).also { numericCache = it }
 	}
 
 	/** Makes the value under the chart cursor bold in the legend. */

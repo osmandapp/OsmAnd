@@ -1,6 +1,6 @@
 package net.osmand.shared.power
 
-enum class PowerZone(val number: Int, private val maxFtpShare: Double) {
+enum class PowerZone(val number: Int, val maxFtpShare: Double) {
 	RECOVERY(1, 0.55),
 	ENDURANCE(2, 0.75),
 	TEMPO(3, 0.90),
