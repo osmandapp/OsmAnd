@@ -8,28 +8,28 @@ import androidx.annotation.StringRes
 import net.osmand.plus.R
 import net.osmand.plus.utils.ColorUtilities
 import net.osmand.plus.views.mapwidgets.WidgetType
-import net.osmand.plus.views.mapwidgets.widgets.VerticalSpeedWidget
+import net.osmand.plus.views.mapwidgets.widgets.BarometerWidget
 import net.osmand.plus.widgets.alert.AlertDialogData
 import net.osmand.plus.widgets.alert.SingleSelectionDialogFragment
 
-class VerticalSpeedWidgetInfoFragment : BaseSimpleWidgetInfoFragment() {
+class BarometerWidgetInfoFragment : BaseSimpleWidgetInfoFragment() {
 
-	private var widget: VerticalSpeedWidget? = null
-	private var airPressureMode = false
+	private var widget: BarometerWidget? = null
+	private var verticalSpeedMode = false
 	private lateinit var modeDescription: TextView
 
-	override fun getWidget(): WidgetType = WidgetType.VERTICAL_SPEED
+	override fun getWidget(): WidgetType = WidgetType.BAROMETER
 
 	override fun initParams(bundle: Bundle) {
 		super.initParams(bundle)
-		val verticalSpeedWidget = widgetInfo?.widget as? VerticalSpeedWidget
-		if (verticalSpeedWidget == null) {
+		val barometerWidget = widgetInfo?.widget as? BarometerWidget
+		if (barometerWidget == null) {
 			dismiss()
 			return
 		}
-		widget = verticalSpeedWidget
-		val savedMode = verticalSpeedWidget.widgetState.airPressureMode.getModeValue(appMode)
-		airPressureMode = bundle.getBoolean(KEY_AIR_PRESSURE_MODE, savedMode)
+		widget = barometerWidget
+		val savedMode = barometerWidget.widgetState.verticalSpeedMode.getModeValue(appMode)
+		verticalSpeedMode = bundle.getBoolean(KEY_VERTICAL_SPEED_MODE, savedMode)
 	}
 
 	override fun setupMainContent(container: ViewGroup) {
@@ -41,7 +41,7 @@ class VerticalSpeedWidgetInfoFragment : BaseSimpleWidgetInfoFragment() {
 		modeDescription = container.findViewById(R.id.mode_description)
 		updateModeDescription()
 		SingleSelectionDialogFragment.setResultListener(this, MODE_REQUEST_KEY) { index ->
-			airPressureMode = index == 1
+			verticalSpeedMode = index == 1
 			updateModeDescription()
 		}
 	}
@@ -51,31 +51,31 @@ class VerticalSpeedWidgetInfoFragment : BaseSimpleWidgetInfoFragment() {
 		val dialogData = AlertDialogData(modeDescription.context, nightMode)
 			.setTitle(R.string.shared_string_mode)
 			.setControlsColor(ColorUtilities.getActiveColor(app, nightMode))
-		SingleSelectionDialogFragment.showInstance(this, MODE_REQUEST_KEY, dialogData, items, if (airPressureMode) 1 else 0)
+		SingleSelectionDialogFragment.showInstance(this, MODE_REQUEST_KEY, dialogData, items, if (verticalSpeedMode) 1 else 0)
 	}
 
 	private fun updateModeDescription() {
-		modeDescription.setText(getModeTitleId(airPressureMode))
+		modeDescription.setText(getModeTitleId(verticalSpeedMode))
 	}
 
 	@StringRes
-	private fun getModeTitleId(airPressure: Boolean): Int =
-		if (airPressure) R.string.map_settings_weather_air_pressure else R.string.vertical_speed
+	private fun getModeTitleId(verticalSpeed: Boolean): Int =
+		if (verticalSpeed) R.string.vertical_speed else R.string.map_settings_weather_air_pressure
 
 	override fun onSaveInstanceState(outState: Bundle) {
 		super.onSaveInstanceState(outState)
-		outState.putBoolean(KEY_AIR_PRESSURE_MODE, airPressureMode)
+		outState.putBoolean(KEY_VERTICAL_SPEED_MODE, verticalSpeedMode)
 	}
 
 	override fun applySettings() {
 		super.applySettings()
-		widget?.widgetState?.airPressureMode?.setModeValue(appMode, airPressureMode)
+		widget?.widgetState?.verticalSpeedMode?.setModeValue(appMode, verticalSpeedMode)
 	}
 
-	override fun getAnalyticsScreen(): String = "vertical_speed_widget_info"
+	override fun getAnalyticsScreen(): String = "barometer_widget_info"
 
 	companion object {
-		private const val KEY_AIR_PRESSURE_MODE = "air_pressure_mode"
+		private const val KEY_VERTICAL_SPEED_MODE = "vertical_speed_mode"
 		private const val MODE_REQUEST_KEY = "mode_request_key"
 	}
 }

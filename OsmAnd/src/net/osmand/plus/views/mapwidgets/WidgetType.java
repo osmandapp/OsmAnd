@@ -76,7 +76,7 @@ public enum WidgetType {
 	MAX_SPEED("max_speed", R.string.map_widget_max_speed, R.string.max_speed_widget_desc, R.drawable.widget_max_speed_day, R.drawable.widget_max_speed_night, R.string.docs_widget_max_speed, null, RIGHT),
 	ALTITUDE_MY_LOCATION("altitude", R.string.map_widget_altitude_current_location, R.string.altitude_widget_desc, R.drawable.widget_altitude_location_day, R.drawable.widget_altitude_location_night, R.string.docs_widget_altitude, WidgetGroup.ALTITUDE, RIGHT),
 	ALTITUDE_MAP_CENTER("altitude_map_center", R.string.map_widget_altitude_map_center, R.string.map_widget_altitude_map_center_desc, R.drawable.widget_altitude_map_center_day, R.drawable.widget_altitude_map_center_night, 0, WidgetGroup.ALTITUDE, RIGHT),
-	VERTICAL_SPEED("vertical_speed", R.string.vertical_speed, R.string.vertical_speed_widget_desc, R.drawable.widget_vertical_average_speed_day, R.drawable.widget_vertical_average_speed_night, 0, WidgetGroup.ALTITUDE, RIGHT),
+	BAROMETER("barometer", R.string.barometer_vertical_speed, R.string.barometer_widget_desc, R.drawable.widget_weather_air_pressure_day, R.drawable.widget_weather_air_pressure_night, 0, WidgetGroup.ALTITUDE, RIGHT),
 	GPS_INFO("gps_info", R.string.map_widget_gps_info, R.string.gps_info_widget_desc, R.drawable.widget_gps_info_day, R.drawable.widget_gps_info_night, R.string.docs_widget_gps_info, null, RIGHT),
 
 	TRIP_RECORDING_DISTANCE("monitoring", R.string.map_widget_distance, R.string.trip_recording_distance_widget_desc, R.drawable.widget_trip_recording_day, R.drawable.widget_trip_recording_night, 0, WidgetGroup.TRIP_RECORDING, RIGHT),
@@ -385,8 +385,8 @@ public enum WidgetType {
 			return new SensorWidgetSettingFragment();
 		} else if (this == GLIDE_AVERAGE) {
 			return new AverageGlideWidgetInfoFragment();
-		} else if (this == VERTICAL_SPEED) {
-			return new VerticalSpeedWidgetInfoFragment();
+		} else if (this == BAROMETER) {
+			return new BarometerWidgetInfoFragment();
 		} else if (this == GLIDE_TARGET) {
 			return new GlideTargetWidgetInfoFragment();
 		} else if (this == DEV_ZOOM_LEVEL) {

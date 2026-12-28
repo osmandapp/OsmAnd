@@ -14,24 +14,24 @@ import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings
 import net.osmand.plus.views.mapwidgets.WidgetType
 import net.osmand.plus.views.mapwidgets.WidgetsPanel
 import net.osmand.plus.views.mapwidgets.utils.Barometer.BarometerListener
-import net.osmand.plus.views.mapwidgets.widgetstates.VerticalSpeedWidgetState
+import net.osmand.plus.views.mapwidgets.widgetstates.BarometerWidgetState
 import kotlin.math.roundToInt
 
-class VerticalSpeedWidget(
+class BarometerWidget(
 	mapActivity: MapActivity,
-	private val widgetState: VerticalSpeedWidgetState,
+	private val widgetState: BarometerWidgetState,
 	customId: String?,
 	widgetsPanel: WidgetsPanel?
-) : SimpleWidget(mapActivity, WidgetType.VERTICAL_SPEED, customId, widgetsPanel),
+) : SimpleWidget(mapActivity, WidgetType.BAROMETER, customId, widgetsPanel),
 	BarometerListener, DefaultLifecycleObserver, View.OnAttachStateChangeListener {
 
 	private val barometer = app.barometer
 	private var cachedText: String? = null
-	private var cachedAirPressureMode = false
+	private var cachedVerticalSpeedMode = false
 	private var lastUpdateTime = 0L
 
-	val isAirPressureMode: Boolean
-		get() = widgetState.airPressureMode.get()
+	val isVerticalSpeedMode: Boolean
+		get() = widgetState.verticalSpeedMode.get()
 
 	override fun setupView(view: View) {
 		super.setupView(view)
@@ -70,16 +70,16 @@ class VerticalSpeedWidget(
 		updateInfo(null)
 	}
 
-	override fun getWidgetState(): VerticalSpeedWidgetState = widgetState
+	override fun getWidgetState(): BarometerWidgetState = widgetState
 
 	override fun getWidgetName(): String =
-		getString(if (isAirPressureMode) R.string.map_settings_weather_air_pressure else R.string.vertical_speed)
+		getString(if (isVerticalSpeedMode) R.string.vertical_speed else R.string.map_settings_weather_air_pressure)
 
 	override fun updateSimpleWidgetInfo(drawSettings: DrawSettings?) {
-		if (cachedAirPressureMode != isAirPressureMode) {
+		if (cachedVerticalSpeedMode != isVerticalSpeedMode) {
 			updateModeViews()
 		}
-		val value = if (isAirPressureMode) formatAirPressure() else formatVerticalSpeed()
+		val value = if (isVerticalSpeedMode) formatVerticalSpeed() else formatAirPressure()
 		val text = value?.let { "${it.value} ${it.unit}" }
 		if (text != cachedText) {
 			cachedText = text
@@ -103,7 +103,8 @@ class VerticalSpeedWidget(
 
 	private fun formatAirPressure(): FormattedValue? {
 		val hpa = barometer.pressureHpa ?: return null
-		val unit = app.weatherHelper.weatherSettings.weatherPressureUnit.get()
+		val unitPref = app.weatherHelper.weatherSettings.weatherPressureUnit
+		val unit = if (unitPref.isSet) unitPref.get() else PressureUnit.HECTOPASCALS
 		return when (unit) {
 			PressureUnit.MILLIMETERS_OF_MERCURY -> formatPressure(hpa * MMHG_IN_HPA, unit, 1)
 			PressureUnit.INCHES_OF_MERCURY -> formatPressure(hpa * INHG_IN_HPA, unit, 2)
@@ -115,9 +116,9 @@ class VerticalSpeedWidget(
 		OsmAndFormatter.formatValue(value, getString(unit.unitId), true, decimals, app)
 
 	private fun updateModeViews() {
-		cachedAirPressureMode = isAirPressureMode
-		if (cachedAirPressureMode) {
-			setIcons(R.drawable.widget_weather_air_pressure_day, R.drawable.widget_weather_air_pressure_night)
+		cachedVerticalSpeedMode = isVerticalSpeedMode
+		if (cachedVerticalSpeedMode) {
+			setIcons(R.drawable.widget_vertical_average_speed_day, R.drawable.widget_vertical_average_speed_night)
 		} else {
 			setIcons(widgetType)
 		}

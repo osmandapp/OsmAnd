@@ -5,16 +5,16 @@ import net.osmand.plus.settings.backend.ApplicationMode
 import net.osmand.plus.settings.backend.preferences.OsmandPreference
 import net.osmand.plus.views.mapwidgets.WidgetType
 
-class VerticalSpeedWidgetState(app: OsmandApplication, customId: String?) : WidgetState(app) {
+class BarometerWidgetState(app: OsmandApplication, customId: String?) : WidgetState(app) {
 
-	val airPressureMode: OsmandPreference<Boolean> = registerPreference(customId)
+	val verticalSpeedMode: OsmandPreference<Boolean> = registerPreference(customId)
 
-	override fun getTitle(): String = app.getString(WidgetType.VERTICAL_SPEED.titleId)
+	override fun getTitle(): String = app.getString(WidgetType.BAROMETER.titleId)
 
-	override fun getSettingsIconId(nightMode: Boolean): Int = WidgetType.VERTICAL_SPEED.getIconId(nightMode)
+	override fun getSettingsIconId(nightMode: Boolean): Int = WidgetType.BAROMETER.getIconId(nightMode)
 
 	override fun changeToNextState() {
-		airPressureMode.set(!airPressureMode.get())
+		verticalSpeedMode.set(!verticalSpeedMode.get())
 	}
 
 	override fun copyPrefs(appMode: ApplicationMode, customId: String?) {
@@ -22,7 +22,7 @@ class VerticalSpeedWidgetState(app: OsmandApplication, customId: String?) : Widg
 	}
 
 	override fun copyPrefsFromMode(sourceAppMode: ApplicationMode, appMode: ApplicationMode, customId: String?) {
-		registerPreference(customId).setModeValue(appMode, airPressureMode.getModeValue(sourceAppMode))
+		registerPreference(customId).setModeValue(appMode, verticalSpeedMode.getModeValue(sourceAppMode))
 	}
 
 	private fun registerPreference(customId: String?): OsmandPreference<Boolean> {
@@ -31,6 +31,6 @@ class VerticalSpeedWidgetState(app: OsmandApplication, customId: String?) : Widg
 	}
 
 	companion object {
-		private const val PREF_BASE_ID = "vertical_speed_widget_show_air_pressure"
+		private const val PREF_BASE_ID = "barometer_widget_show_vertical_speed"
 	}
 }
