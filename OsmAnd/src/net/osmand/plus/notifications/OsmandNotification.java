@@ -20,6 +20,7 @@ import net.osmand.plus.OsmandApplication;
 import org.apache.commons.logging.Log;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public abstract class OsmandNotification {
@@ -53,6 +54,9 @@ public abstract class OsmandNotification {
 
 	private Notification currentNotification;
 	protected boolean stateChanged;
+	protected List<?> event;
+	private List<?> postedEvent;
+	private int postedId;
 
 	private final NotificationManagerCompat notificationManager;
 
@@ -105,8 +109,11 @@ public abstract class OsmandNotification {
 				.setOnlyAlertOnce(true) // Many devices still don't treat that flag correct and keep spamming
 				.setOngoing(ongoing && !wearable)
 				.setContentIntent(contentPendingIntent)
-				.setDeleteIntent(NotificationDismissReceiver.createIntent(app, getType()))
-				.setGroup(groupName).setGroupSummary(!wearable);
+				.setDeleteIntent(NotificationDismissReceiver.createIntent(app, getType()));
+
+		if (hasWearableCopy()) {
+			builder.setGroup(groupName).setGroupSummary(!wearable);
+		}
 
 		if (color != 0) {
 			builder.setColor(color);
@@ -125,6 +132,18 @@ public abstract class OsmandNotification {
 	public abstract int getOsmandWearableNotificationId();
 
 	public abstract int getPriority();
+
+	protected boolean hasWearableCopy() {
+		return false;
+	}
+
+	protected boolean canBeSeen() {
+		return app.getNotificationHelper().canBeSeen();
+	}
+
+	boolean isPosted() {
+		return postedEvent != null;
+	}
 
 	public abstract boolean isActive();
 
@@ -161,14 +180,7 @@ public abstract class OsmandNotification {
 		if (isEnabled()) {
 			Builder notificationBuilder = buildNotification(null, false);
 			if (notificationBuilder != null) {
-				Notification notification = getNotification(notificationBuilder, false);
-				setupNotification(notification);
-				int notificationId = top ? TOP_NOTIFICATION_SERVICE_ID : getOsmandNotificationId();
-				if (stateChanged && CLEAR_NOTIFICATION_IF_CHANGED) {
-					notificationManager.cancel(notificationId);
-				}
-				notifySafely(notificationManager, notification, notificationId);
-				notifyWearable(notificationManager, stateChanged);
+				post(notificationBuilder, false);
 				return true;
 			}
 		}
@@ -179,22 +191,34 @@ public abstract class OsmandNotification {
 		if (isEnabled()) {
 			Builder notificationBuilder = buildNotification(null, false);
 			if (notificationBuilder != null) {
-				Notification notification = getNotification(notificationBuilder, true);
-				setupNotification(notification);
-				int notificationId = top ? TOP_NOTIFICATION_SERVICE_ID : getOsmandNotificationId();
-				if (stateChanged && CLEAR_NOTIFICATION_IF_CHANGED) {
-					notificationManager.cancel(notificationId);
-				}
-				notifySafely(notificationManager, notification, notificationId);
-				notifyWearable(notificationManager, stateChanged);
+				post(notificationBuilder, true);
 				return true;
-			} else {
-				notificationManager.cancel(getOsmandNotificationId());
 			}
-		} else {
-			notificationManager.cancel(getOsmandNotificationId());
 		}
+		postedEvent = null;
+		notificationManager.cancel(getOsmandNotificationId());
 		return false;
+	}
+
+	private void post(@NonNull Builder builder, boolean forceBuild) {
+		int id = top ? TOP_NOTIFICATION_SERVICE_ID : getOsmandNotificationId();
+		boolean posted = postedEvent != null && postedId == id;
+		if (posted && postedEvent.equals(event)) {
+			return;
+		}
+		if (canBeSeen() || !posted || !hasWearableCopy()) {
+			Notification notification = getNotification(builder, forceBuild);
+			setupNotification(notification);
+			if (stateChanged && CLEAR_NOTIFICATION_IF_CHANGED) {
+				notificationManager.cancel(id);
+			}
+			notifySafely(notificationManager, notification, id);
+		}
+		if (hasWearableCopy()) {
+			notifyWearable(notificationManager, stateChanged);
+		}
+		postedEvent = notificationManager.areNotificationsEnabled() ? event : null;
+		postedId = id;
 	}
 
 	private final Set<Integer> failedNotificationIds = new HashSet<>();
@@ -222,6 +246,7 @@ public abstract class OsmandNotification {
 
 	public void removeNotification() {
 		currentNotification = null;
+		postedEvent = null;
 		notificationManager.cancel(getOsmandNotificationId());
 		notificationManager.cancel(getOsmandWearableNotificationId());
 	}

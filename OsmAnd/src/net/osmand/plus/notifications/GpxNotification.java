@@ -27,6 +27,8 @@ import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
 
+import java.util.Arrays;
+
 public class GpxNotification extends OsmandNotification {
 
 	public static final Log LOG = PlatformUtil.getLog(GpxNotification.class);
@@ -190,6 +192,8 @@ public class GpxNotification extends OsmandNotification {
 			}
 		}
 		stateChanged = prevState != state;
+		long minutes = canBeSeen() ? app.getSavingTrackHelper().getDuration() / 60_000 : 0;
+		event = Arrays.asList(isGpxRecording, app.getSavingTrackHelper().getTrkPoints() > 0, minutes);
 		return notificationBuilder;
 	}
 
