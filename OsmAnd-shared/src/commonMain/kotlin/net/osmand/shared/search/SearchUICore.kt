@@ -22,6 +22,7 @@ import net.osmand.shared.search.core.CustomSearchPoiFilter
 import net.osmand.shared.search.core.ObjectType
 import net.osmand.shared.search.core.SearchCoreAPI
 import net.osmand.shared.search.core.SearchCoreFactory
+import net.osmand.shared.search.core.SearchOnlineAPI
 import net.osmand.shared.search.core.SearchPhrase
 import net.osmand.shared.search.core.SearchResult
 import net.osmand.shared.search.core.SearchSettings
@@ -662,6 +663,7 @@ class SearchUICore(
 			apis.add(SearchCoreFactory.SearchAddressByNameAPI(streetsApi, cityApi, false, townCitiesCache))
 			apis.add(SearchCoreFactory.SearchAddressByNameAPI(streetsApi, cityApi, true, townCitiesCache))
 		}
+		apis.add(SearchOnlineAPI(poiTypes, internetConnectionAvailable))
 	}
 
 	// nearest cities, and the lists of the address tab filtered by the typed text as in the classic search
