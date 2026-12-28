@@ -129,7 +129,9 @@ public class GpxNotification extends OsmandNotification {
 			notificationTitle = app.getString(R.string.shared_string_trip) + " • "
 					+ Algorithms.formatDuration((int) (app.getSavingTrackHelper().getDuration() / 1000), true) + " • "
 					+ OsmAndFormatter.getFormattedDistance(recordedDistance, app);
-			notificationText = app.getString(R.string.shared_string_recorded)
+			OsmandMonitoringPlugin plugin = PluginsHelper.getActivePlugin(OsmandMonitoringPlugin.class);
+			boolean batterySaver = plugin != null && plugin.getBatterySaverWarning().isRecordingAffected();
+			notificationText = app.getString(batterySaver ? R.string.battery_saver_is_on : R.string.shared_string_recorded)
 					+ ": " + OsmAndFormatter.getFormattedDistance(recordedDistance, app);
 		} else {
 			if (app.getSavingTrackHelper().getTrkPoints() > 0) {
