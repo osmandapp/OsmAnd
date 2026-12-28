@@ -226,7 +226,7 @@ public class MapHudLayout extends FrameLayout {
 		return Math.max(0, getWidth() - getPaddingLeft() - getPaddingRight());
 	}
 
-	private int getContentHeight() {
+	public int getContentHeight() {
 		return Math.max(0, getHeight() - getPaddingTop() - getPaddingBottom());
 	}
 

@@ -14,8 +14,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.graphics.Insets;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
 
 import net.osmand.plus.utils.AndroidUtils;
@@ -23,6 +21,7 @@ import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.views.controls.MapHudLayout;
 import net.osmand.util.Algorithms;
 
 import java.util.Timer;
@@ -42,10 +41,7 @@ public class AudioVideoNoteRecordingMenu {
 	protected double lat;
 	protected double lon;
 
-	private int screenHeight;
 	private int buttonsHeight;
-	private int topInset;
-	private int bottomInset;
 	private final boolean showInDialog;
 	@Nullable
 	private AudioRecordingBottomSheet recordingBottomSheet;
@@ -99,7 +95,6 @@ public class AudioVideoNoteRecordingMenu {
 		viewfinder = view.findViewById(R.id.viewfinder);
 		showViewfinder = true;
 
-		screenHeight = AndroidUtils.getScreenHeight(mapActivity);
 		buttonsHeight = mapActivity.getResources().getDimensionPixelSize(R.dimen.map_route_buttons_height);
 		update();
 	}
@@ -184,9 +179,12 @@ public class AudioVideoNoteRecordingMenu {
 		return view.getVisibility() == View.VISIBLE;
 	}
 
+	void updateAfterLayout() {
+		view.post(this::update);
+	}
+
 	public void update() {
 		if (!plugin.isRecording()) return;
-		setupWindowInsets();
 		CurrentRecording recording = plugin.getCurrentRecording();
 		UiUtilities iconsCache = requireMapActivity().getApp().getUIUtilities();
 
@@ -258,9 +256,7 @@ public class AudioVideoNoteRecordingMenu {
 		CurrentRecording recording = plugin.getCurrentRecording();
 		boolean show = showViewfinder && recording != null && recording.getType() != REC_AUDIO;
 		if (recordingBottomSheet == null && isLandscapeLayout() && mapActivity != null) {
-			int buttonsHeight = (int) view.getResources().getDimension(R.dimen.map_route_buttons_height);
-			int tileBoxHeight = mapActivity.getMapView().getCurrentRotatedTileBox().getPixHeight() - topInset - bottomInset;
-			int h = show ? tileBoxHeight : buttonsHeight;
+			int h = show ? getAvailableHeight(mapActivity) : buttonsHeight;
 			view.setLayoutParams(new LinearLayout.LayoutParams(AndroidUtils.dpToPx(mapActivity, 320f), h));
 			view.requestLayout();
 		}
@@ -302,7 +298,7 @@ public class AudioVideoNoteRecordingMenu {
 			res = dm.heightPixels;
 		} else {
 			if (isLandscapeLayout()) {
-				res = screenHeight - topInset - buttonsHeight - bottomInset;
+				res = getAvailableHeight(mapActivity) - buttonsHeight;
 			} else {
 				res = AndroidUtils.dpToPx(mapActivity, 240f);
 			}
@@ -379,13 +375,9 @@ public class AudioVideoNoteRecordingMenu {
 	public void hideFinalPhoto() {
 	}
 
-	private void setupWindowInsets() {
-		WindowInsetsCompat insets = plugin.getAudioNotesLayer().getWindowInsets();
-		if (insets != null) {
-			Insets inset = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-			topInset = inset.top;
-			bottomInset = inset.bottom;
-		}
+	private int getAvailableHeight(@NonNull MapActivity mapActivity) {
+		MapHudLayout mapHudLayout = mapActivity.findViewById(R.id.map_hud_layout);
+		return mapHudLayout.getContentHeight();
 	}
 
 	public static boolean isVisible(@NonNull FragmentActivity activity) {
