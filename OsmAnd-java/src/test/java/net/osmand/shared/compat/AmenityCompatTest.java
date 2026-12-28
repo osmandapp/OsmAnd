@@ -86,6 +86,23 @@ public class AmenityCompatTest {
 		assertEquals("Amenity:Bakery: null:null", amenity.toStringEn());
 	}
 
+	@Test
+	public void iconTagPicksTheHeaderIcon() {
+		assertIcon("board_type_nature", "tourism", "information", "information_board", "board_type_nature");
+		assertIcon("information_board", "tourism", "information", "information_board", "board_type_notice");
+		assertIcon("information_board", "tourism", "information",
+				"information_board", "board_type_plants", "board_type_wildlife");
+	}
+
+	private static void assertIcon(String icon, String type, String subType, String... tags) {
+		Sample sample = new Sample(icon, type, subType, 1L, "", null, null, null);
+		for (String tag : tags) {
+			sample.tag(tag, "yes");
+		}
+		assertEquals("Java", icon, sample.java().getIcon());
+		assertEquals("shared", icon, sample.copy().getIcon());
+	}
+
 	private static class RenamedAmenity extends Amenity {
 	}
 

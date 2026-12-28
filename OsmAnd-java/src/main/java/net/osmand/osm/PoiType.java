@@ -1,5 +1,6 @@
 package net.osmand.osm;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,6 +29,8 @@ public class PoiType extends AbstractPoiType {
 	private boolean filterOnly;
 
 	private String nameTag;
+	private List<String> iconTags = Collections.emptyList();
+	private final Map<List<String>, String> iconConditions = new LinkedHashMap<>();
 	private boolean text;
 	private boolean nameOnly;
 	private boolean relation;
@@ -250,6 +253,23 @@ public class PoiType extends AbstractPoiType {
     
     public void setNameTag(String nameTag) {
 		this.nameTag = nameTag;
+	}
+
+	/** Tags whose value picks the icon of the POI ({@code icon_tag} in poi_types.xml). */
+	public List<String> getIconTags() {
+		return isReference() ? referenceType.getIconTags() : iconTags;
+	}
+
+	public void setIconTags(List<String> iconTags) {
+		this.iconTags = iconTags;
+	}
+
+	public Map<List<String>, String> getIconConditions() {
+		return isReference() ? referenceType.getIconConditions() : iconConditions;
+	}
+
+	public void addIconCondition(List<String> additionals, String iconName) {
+		iconConditions.put(additionals, iconName);
 	}
 
 	public boolean isNameOnly() {
