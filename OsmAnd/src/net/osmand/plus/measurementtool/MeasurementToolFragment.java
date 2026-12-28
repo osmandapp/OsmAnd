@@ -2047,7 +2047,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			}
 		}
 		if (gpxData == null || displayedName == null) {
-			String suggestedName = new SimpleDateFormat("EEE dd MMM yyyy", Locale.US).format(new Date());
+			String suggestedName = new SimpleDateFormat("yyyy-MM-dd EEE", Locale.US).format(new Date());
 			displayedName = FileUtils.createUniqueFileName(app, suggestedName, GPX_INDEX_DIR, GPX_FILE_EXT);
 		} else {
 			displayedName = Algorithms.getFileNameWithoutExtension(new File(gpxData.getGpxFile().getPath()).getName());
