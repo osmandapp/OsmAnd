@@ -2926,6 +2926,12 @@ public class OsmandAidlApi {
 		}
 	}
 
+	public void stopLogcatTasks() {
+		for (Long id : logcatAsyncTasks.keySet()) {
+			stopLogcatTask(id);
+		}
+	}
+
 	public Map<String, AidlContextMenuButtonsWrapper> getContextMenuButtonsParams() {
 		return contextMenuButtonsParams;
 	}

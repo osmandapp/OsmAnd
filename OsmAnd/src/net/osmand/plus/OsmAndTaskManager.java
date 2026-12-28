@@ -13,10 +13,13 @@ import net.osmand.plus.plugins.PluginsHelper;
 import org.apache.commons.logging.Log;
 
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class OsmAndTaskManager {
 
 	private static final Log LOG = PlatformUtil.getLog(OsmAndTaskManager.class);
+
+	private static final AtomicInteger UNFINISHED_TASKS = new AtomicInteger();
 
 	private final OsmandApplication app;
 
@@ -103,6 +106,26 @@ public class OsmAndTaskManager {
 		if (PluginsHelper.isDevelopment()) {
 			LOG.info("Submitting task: " + task.getClass().getName());
 		}
-		return (T) task.executeOnExecutor(executor, params);
+		return (T) task.executeOnExecutor(command -> executeCounted(command, executor), params);
+	}
+
+	private static void executeCounted(@NonNull Runnable command, @NonNull Executor executor) {
+		UNFINISHED_TASKS.incrementAndGet();
+		try {
+			executor.execute(() -> {
+				try {
+					command.run();
+				} finally {
+					UNFINISHED_TASKS.decrementAndGet();
+				}
+			});
+		} catch (RuntimeException e) {
+			UNFINISHED_TASKS.decrementAndGet();
+			throw e;
+		}
+	}
+
+	public static boolean hasUnfinishedTasks() {
+		return UNFINISHED_TASKS.get() > 0;
 	}
 }

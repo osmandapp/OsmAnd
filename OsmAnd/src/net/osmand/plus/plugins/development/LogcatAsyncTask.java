@@ -21,7 +21,7 @@ public class LogcatAsyncTask extends AsyncTask<Void, String, Void> {
 
 	private LogcatMessageListener mListener;
 	private final String mFilterLevel;
-	private Process mLogcat;
+	private volatile Process mLogcat;
 
 	public LogcatAsyncTask(@NonNull LogcatMessageListener listener, @NonNull String filterLevel) {
 		mListener = listener;
@@ -34,6 +34,10 @@ public class LogcatAsyncTask extends AsyncTask<Void, String, Void> {
 			String pid = String.valueOf(android.os.Process.myPid());
 			String[] command = {"logcat", mFilterLevel, "--pid=" + pid, "-T", String.valueOf(MAX_BUFFER_LOG)};
 			mLogcat = Runtime.getRuntime().exec(command);
+			if (isCancelled()) {
+				stopLogging();
+				return null;
+			}
 			BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(mLogcat.getInputStream()));
 
 			String line;
@@ -55,14 +59,15 @@ public class LogcatAsyncTask extends AsyncTask<Void, String, Void> {
 
 	@Override
 	protected void onProgressUpdate(String... values) {
-		if (values.length > 0 && !isCancelled()) {
-			mListener.onLogcatLogs(mFilterLevel, Arrays.asList(values));
+		LogcatMessageListener listener = mListener;
+		if (values.length > 0 && !isCancelled() && listener != null) {
+			listener.onLogcatLogs(mFilterLevel, Arrays.asList(values));
 		}
 	}
 
 	public void stop() {
-		if (getStatus() == AsyncTask.Status.RUNNING) {
-			cancel(false);
+		if (getStatus() != AsyncTask.Status.FINISHED) {
+			cancel(true);
 			stopLogging();
 			mListener = null;
 		}

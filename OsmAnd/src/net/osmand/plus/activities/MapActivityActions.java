@@ -608,6 +608,15 @@ public class MapActivityActions extends MapActions {
 					return true;
 				}));
 
+		adapter.addItem(new ContextMenuItem(DRAWER_EXIT_ID)
+				.setTitleId(R.string.shared_string_exit, activity)
+				.setIcon(R.drawable.ic_action_logout)
+				.setListener((uiAdapter, view, item, isChecked) -> {
+					app.logEvent("drawer_exit");
+					new AppExit(app).request(activity, nightMode);
+					return true;
+				}));
+
 		//////////// Others
 		PluginsHelper.registerOptionsMenu(activity, adapter);
 

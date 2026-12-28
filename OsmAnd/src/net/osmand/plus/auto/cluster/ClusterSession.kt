@@ -97,12 +97,12 @@ class ClusterSession : Session(), DefaultLifecycleObserver {
 	}
 
 	override fun onCreate(owner: LifecycleOwner) {
-		app.onCarClusterSessionCreated()
+		app.onCarClusterSessionCreated(this)
 	}
 
 	override fun onDestroy(owner: LifecycleOwner) {
 		releaseMap()
-		app.onCarClusterSessionDestroyed()
+		app.onCarClusterSessionDestroyed(this)
 	}
 
 	private fun createMap(container: SurfaceContainer) {
