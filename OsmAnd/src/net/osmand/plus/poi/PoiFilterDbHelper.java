@@ -63,7 +63,7 @@ public class PoiFilterDbHelper {
 	private static final String FILTER_COL_TOP_INDEX_TAG = "top_index_tag";
 	private static final String FILTER_COL_TOP_INDEX_VALUE = "top_index_value";
 
-	private static final String FILTER_TABLE_CREATE = "CREATE TABLE " +
+	private static final String FILTER_TABLE_CREATE = "CREATE TABLE IF NOT EXISTS " +
 			FILTER_NAME + " (" +
 			FILTER_COL_NAME + ", " +
 			FILTER_COL_ID + ", " +
@@ -78,7 +78,7 @@ public class PoiFilterDbHelper {
 	private static final String CATEGORIES_COL_CATEGORY = "category";
 	private static final String CATEGORIES_COL_SUBCATEGORY = "subcategory";
 
-	private static final String CATEGORIES_TABLE_CREATE = "CREATE TABLE " +
+	private static final String CATEGORIES_TABLE_CREATE = "CREATE TABLE IF NOT EXISTS " +
 			CATEGORIES_NAME + " (" +
 			CATEGORIES_FILTER_ID + ", " +
 			CATEGORIES_COL_CATEGORY + ", " +
@@ -89,7 +89,7 @@ public class PoiFilterDbHelper {
 	private static final String MAP_FILE_DATE = "map_date";
 	private static final String CACHED_POI_CATEGORIES = "cached_categories";
 
-	private static final String POI_CACHE_TABLE_CREATE = "CREATE TABLE " +
+	private static final String POI_CACHE_TABLE_CREATE = "CREATE TABLE IF NOT EXISTS " +
 			POI_TYPES_CACHE_NAME + " (" +
 			MAP_FILE_NAME + ", " +
 			MAP_FILE_DATE + ", " +
@@ -127,7 +127,7 @@ public class PoiFilterDbHelper {
 
 	private SQLiteConnection openConnection(boolean readonly) {
 		conn = app.getSQLiteAPI().getOrCreateDatabase(DATABASE_NAME, readonly);
-		if (conn != null && (conn.getVersion() < DATABASE_VERSION || isTopIndexColumnMissing(conn))) {
+		if (conn != null && conn.getVersion() < DATABASE_VERSION) {
 			if (readonly) {
 				conn.close();
 				conn = app.getSQLiteAPI().getOrCreateDatabase(DATABASE_NAME, false);
@@ -167,7 +167,6 @@ public class PoiFilterDbHelper {
 			conn.execSQL(POI_CACHE_TABLE_CREATE);
 			upgraded = true;
 		}
-		// also on a v8 database without them: the version is written before onUpgrade(), an app stop in between leaves it so
 		if (addMissingTopIndexColumns(conn)) {
 			upgraded = true;
 		}
@@ -176,9 +175,12 @@ public class PoiFilterDbHelper {
 		}
 	}
 
-	private boolean isTopIndexColumnMissing(@NonNull SQLiteConnection conn) {
-		List<String> columns = getFilterColumns(conn);
-		return !columns.isEmpty() && (!columns.contains(FILTER_COL_TOP_INDEX_TAG) || !columns.contains(FILTER_COL_TOP_INDEX_VALUE));
+	// the version is written before onCreate() and onUpgrade(), an app stop in between leaves tables or top index columns missing
+	private void repairSchema(@NonNull SQLiteConnection conn) {
+		onCreate(conn);
+		if (addMissingTopIndexColumns(conn)) {
+			updateLastModifiedTime();
+		}
 	}
 
 	private boolean addMissingTopIndexColumns(@NonNull SQLiteConnection conn) {
@@ -238,6 +240,7 @@ public class PoiFilterDbHelper {
 	void doDeletion() {
 		SQLiteConnection conn = getWritableDatabase();
 		if (conn != null) {
+			repairSchema(conn);
 			String query = "SELECT " + FILTER_COL_ID + ", " + FILTER_COL_HISTORY + ", " + FILTER_COL_DELETED + " FROM " + FILTER_NAME;
 			SQLiteCursor cursor = conn.rawQuery(query, null);
 			if (cursor != null) {
