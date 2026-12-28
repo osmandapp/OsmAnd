@@ -161,7 +161,7 @@ class RouteRecalculationHelper {
 		return routingHelper.getLastProjection();
 	}
 
-	private void setNewRoute(RouteCalculationResult prevRoute, RouteCalculationResult res, Location start) {
+	private void setNewRoute(RouteCalculationResult prevRoute, RouteCalculationResult res, Location start, boolean silent) {
 		boolean newRoute = !prevRoute.isCalculated();
 		if (isFollowingMode()) {
 			Location lastFixedLocation = getLastFixedLocation();
@@ -183,7 +183,7 @@ class RouteRecalculationHelper {
 			}
 			// trigger voice prompt only if new route is in forward direction
 			// If route is in wrong direction after one more setLocation it will be recalculated
-			if (shouldAnnounceNewRoute(res)) {
+			if (!silent && shouldAnnounceNewRoute(res)) {
 				if (newRoute) {
 					suppressedRecalculationPrompt.reset();
 					getVoiceRouter().newRouteIsCalculated(true);
@@ -239,6 +239,12 @@ class RouteRecalculationHelper {
 	public void recalculateRouteInBackground(Location start, LatLon end, List<LatLon> intermediates,
 	                                         GPXRouteParamsBuilder gpxRoute, RouteCalculationResult previousRoute,
 	                                         boolean paramsChanged, boolean onlyStartPointChanged) {
+		recalculateRouteInBackground(start, end, intermediates, gpxRoute, previousRoute, paramsChanged, onlyStartPointChanged, false);
+	}
+
+	public void recalculateRouteInBackground(Location start, LatLon end, List<LatLon> intermediates,
+	                                         GPXRouteParamsBuilder gpxRoute, RouteCalculationResult previousRoute,
+	                                         boolean paramsChanged, boolean onlyStartPointChanged, boolean silent) {
 		if (start == null || end == null) {
 			return;
 		}
@@ -271,6 +277,7 @@ class RouteRecalculationHelper {
 				params.gpxRoute = null;
 			}
 			params.onlyStartPointChanged = onlyStartPointChanged;
+			params.silent = silent;
 			if (recalculateCountInInterval < RECALCULATE_THRESHOLD_COUNT_CAUSING_FULL_RECALCULATE
 					|| (gpxRoute != null && isDeviatedFromRoute())) {
 				params.previousToRecalculate = previousRoute;
@@ -467,7 +474,7 @@ class RouteRecalculationHelper {
 					if (!routingHelper.setRoute(res, params.calculationProgress)) {
 						return; // stopped while waiting for a location update, e.g. one that reached the destination
 					}
-					routingThreadHelper.setNewRoute(prev, res, params.start);
+					routingThreadHelper.setNewRoute(prev, res, params.start, params.silent);
 					showMixedMapsWarning(app, prev, res);
 				}
 			} else {
