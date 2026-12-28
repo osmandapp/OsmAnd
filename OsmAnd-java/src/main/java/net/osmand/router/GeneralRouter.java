@@ -356,6 +356,21 @@ public class GeneralRouter implements VehicleRouter {
 		return ids.toArray();
 	}
 
+	// pairs of road id and blocked point, called from native code
+	public long[] getImpassableRoadPoints() {
+		TLongArrayList pairs = new TLongArrayList();
+		if (impassableRoadPoints != null) {
+			for (long id : impassableRoadPoints.keys()) {
+				TLongArrayList points = impassableRoadPoints.get(id);
+				for (int i = 0; i < points.size(); i++) {
+					pairs.add(id);
+					pairs.add(points.get(i));
+				}
+			}
+		}
+		return pairs.toArray();
+	}
+
 	@Override
 	public boolean isImpassableSegment(RouteDataObject road, int segStart, int segEnd) {
 		if (impassableRoadPoints == null || impassableRoadPoints.isEmpty()) {

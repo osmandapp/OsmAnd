@@ -297,9 +297,7 @@ public class RouteProvider {
 			router.setHHRoutingConfig(null);
 		}
 
-		boolean javaRouting = settings.SAFE_MODE.get()
-				|| params.ctx.getAvoidSpecificRoads().getRoadAheadBlocker().isActive();
-		router.setHHRouteCpp(!javaRouting);
+		router.setHHRouteCpp(!settings.SAFE_MODE.get());
 		router.setUseOnlyHHRouting(method.isFastRoutingOnly(params.mode));
 
 		ApproximationType approximationType = settings.APPROXIMATION_TYPE.getModeValue(params.mode);
@@ -328,7 +326,7 @@ public class RouteProvider {
 			//cf.planRoadDirection = 1;
 		}
 		// BUILD context
-		NativeOsmandLibrary lib = javaRouting ? null : NativeOsmandLibrary.getLoadedLibrary();
+		NativeOsmandLibrary lib = settings.SAFE_MODE.get() ? null : NativeOsmandLibrary.getLoadedLibrary();
 		// check loaded files
 		int leftX = MapUtils.get31TileNumberX(params.start.getLongitude());
 		int rightX = leftX;

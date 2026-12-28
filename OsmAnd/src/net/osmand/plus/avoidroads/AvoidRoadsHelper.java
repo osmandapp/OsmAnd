@@ -36,25 +36,18 @@ public class AvoidRoadsHelper {
 	private final OsmandApplication app;
 	private final OsmandSettings settings;
 	private final DirectionPointsHelper pointsHelper;
-	private final RoadAheadBlocker roadAheadBlocker;
 	private List<AvoidRoadInfo> impassableRoads = new LinkedList<>();
 
 	public AvoidRoadsHelper(@NonNull OsmandApplication app) {
 		this.app = app;
 		this.settings = app.getSettings();
 		this.pointsHelper = new DirectionPointsHelper(app);
-		this.roadAheadBlocker = new RoadAheadBlocker(app);
 		loadImpassableRoads();
 	}
 
 	@NonNull
 	public DirectionPointsHelper getPointsHelper() {
 		return pointsHelper;
-	}
-
-	@NonNull
-	public RoadAheadBlocker getRoadAheadBlocker() {
-		return roadAheadBlocker;
 	}
 
 	@NonNull
@@ -75,7 +68,6 @@ public class AvoidRoadsHelper {
 			builder.clearImpassableRoadLocations();
 		}
 		updateImpassableRoads(settings.getImpassableRoadPoints());
-		roadAheadBlocker.addToRoutingConfigs();
 	}
 
 	@NonNull
