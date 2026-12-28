@@ -14,8 +14,13 @@ import java.util.Objects
 class MapillaryDateRanges(plugin: MapillaryPlugin) {
 
 	private val usePrimaryFilter = plugin.USE_MAPILLARY_FILTER.get()
-	private val mainFrom = plugin.MAPILLARY_FILTER_MAIN_SPLIT_FROM_DATE.get()
-	private val mainTo = plugin.MAPILLARY_FILTER_MAIN_SPLIT_TO_DATE.get()
+	private val storedMainFrom = plugin.MAPILLARY_FILTER_MAIN_SPLIT_FROM_DATE.get()
+	private val storedMainTo = plugin.MAPILLARY_FILTER_MAIN_SPLIT_TO_DATE.get()
+
+	// Filters saved (or exported) before the splits were added have only the From/To dates.
+	private val hasStoredMainRange = storedMainFrom != 0L || storedMainTo != 0L
+	private val mainFrom = if (hasStoredMainRange) storedMainFrom else plugin.MAPILLARY_FILTER_FROM_DATE.get()
+	private val mainTo = if (hasStoredMainRange) storedMainTo else plugin.MAPILLARY_FILTER_TO_DATE.get()
 
 	private val firstSplitActive = plugin.MAPILLARY_FILTER_SPLIT_FIRST.get()
 	private val firstSplitFrom = plugin.MAPILLARY_FILTER_FIRST_SPLIT_FROM_DATE.get()
