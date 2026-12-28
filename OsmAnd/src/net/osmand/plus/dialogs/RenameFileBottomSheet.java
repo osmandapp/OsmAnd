@@ -18,7 +18,6 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
-import net.osmand.plus.shared.SharedUtil;
 import net.osmand.plus.R;
 import net.osmand.plus.base.MenuBottomSheetDialogFragment;
 import net.osmand.plus.base.bottomsheetmenu.BaseBottomSheetItem;
@@ -127,7 +126,7 @@ public class RenameFileBottomSheet extends MenuBottomSheetDialogFragment {
 
 		File dest = renameFile();
 		if (dest != null) {
-			app.getSmartFolderHelper().onTrackRenamed(SharedUtil.kFile(srcFile), SharedUtil.kFile(dest));
+			app.getSmartFolderHelper().notifyUpdateListeners();
 			if (getTargetFragment() instanceof RenameCallback callback) {
 				callback.fileRenamed(srcFile, dest);
 			}
