@@ -499,6 +499,11 @@ public class PoiFiltersHelper {
 		overwrittenPoiFilters = new TreeSet<>(Set.of(filter));
 	}
 
+	@Nullable
+	public Set<PoiUIFilter> getOverwrittenPoiFilters() {
+		return overwrittenPoiFilters;
+	}
+
 	public void restoreSelectedPoiFilters() {
 		overwrittenPoiFilters = null;
 	}

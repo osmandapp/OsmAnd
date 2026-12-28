@@ -1557,8 +1557,7 @@ public class MenuBuilder {
 		buttonShowAll.setText(app.getString(R.string.shared_string_show_on_map));
 		buttonShowAll.setOnClickListener(v -> {
 			PoiFiltersHelper poiFiltersHelper = app.getPoiFilters();
-			poiFiltersHelper.clearGeneralSelectedPoiFilters();
-			poiFiltersHelper.addSelectedPoiFilter(filter);
+			poiFiltersHelper.replaceSelectedPoiFilters(filter);
 			QuickSearchToolbarController controller = new QuickSearchToolbarController(mapActivity);
 			controller.setTitle(filter.getName());
 
@@ -1567,11 +1566,14 @@ public class MenuBuilder {
 					mapContextMenu.show();
 				}
 			});
-			controller.setOnTitleClickListener(v2 ->
-					mapActivity.getFragmentsHelper().showQuickSearch(filter));
+			controller.setOnTitleClickListener(v2 -> {
+				poiFiltersHelper.restoreSelectedPoiFilters();
+				mapActivity.hideTopToolbar(controller);
+				mapActivity.getFragmentsHelper().showQuickSearch(filter);
+			});
 
 			controller.setOnCloseButtonClickListener(v3 -> {
-				poiFiltersHelper.clearGeneralSelectedPoiFilters();
+				poiFiltersHelper.restoreSelectedPoiFilters();
 				mapActivity.hideTopToolbar(controller);
 				mapActivity.refreshMap();
 			});
