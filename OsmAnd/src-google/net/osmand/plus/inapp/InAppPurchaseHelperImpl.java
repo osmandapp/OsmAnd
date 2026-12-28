@@ -21,6 +21,7 @@ import com.android.billingclient.api.QueryProductDetailsResult;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.Version;
 import net.osmand.plus.inapp.InAppPurchases.InAppPurchase;
 import net.osmand.plus.inapp.InAppPurchases.InAppPurchase.PurchaseState;
 import net.osmand.plus.inapp.InAppPurchases.InAppSubscription;
@@ -46,6 +47,7 @@ public class InAppPurchaseHelperImpl extends InAppPurchaseHelper {
 
 	// The helper object
 	private BillingManager billingManager;
+	private final SubscriptionMessages subscriptionMessages;
 	private List<ProductDetails> productDetailsList;
 
 	private boolean purchasedLocalFullVersion = false;
@@ -75,6 +77,14 @@ public class InAppPurchaseHelperImpl extends InAppPurchaseHelper {
 	public InAppPurchaseHelperImpl(OsmandApplication ctx) {
 		super(ctx);
 		purchases = new InAppPurchasesImpl(ctx);
+		subscriptionMessages = new SubscriptionMessages(ctx, this);
+	}
+
+	@Override
+	public void showInAppMessages(@NonNull Activity activity) {
+		if (!isDeveloperVersion && Version.isGooglePlayEnabled()) {
+			subscriptionMessages.show(activity);
+		}
 	}
 
 	@Override
