@@ -9,29 +9,41 @@ import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.data.LatLon;
+import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.plugins.parking.ParkingWidgetState.ParkingWidgetMode;
+import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
 import net.osmand.plus.views.mapwidgets.widgets.SimpleWidget;
+import net.osmand.util.Algorithms;
+
+import java.util.concurrent.TimeUnit;
 
 /**
  * control that shows a distance between
  * the current position on the map
- * and the location of the parked car
+ * and the location of the parked car,
+ * or the time left / end time of a time-limited parking
  */
 public class ParkingMapWidget extends SimpleWidget {
 
 	private final ParkingPositionPlugin plugin;
+	private final ParkingWidgetState widgetState;
 
 	private final float[] calculations = new float[1];
 	private int cachedMeters;
+	private ParkingWidgetMode cachedMode;
+	private Long cachedTime;
 
-	public ParkingMapWidget(@NonNull ParkingPositionPlugin plugin, @NonNull MapActivity mapActivity, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+	public ParkingMapWidget(@NonNull ParkingPositionPlugin plugin, @NonNull MapActivity mapActivity,
+	                        @NonNull ParkingWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		super(mapActivity, PARKING, customId, widgetsPanel);
 		this.plugin = plugin;
+		this.widgetState = widgetState;
 	}
 
 	@Override
@@ -55,8 +67,67 @@ public class ParkingMapWidget extends SimpleWidget {
 		};
 	}
 
+	@NonNull
+	@Override
+	public ParkingWidgetState getWidgetState() {
+		return widgetState;
+	}
+
+	@Override
+	public void copySettingsFromMode(@NonNull ApplicationMode sourceAppMode, @NonNull ApplicationMode appMode, @Nullable String customId) {
+		super.copySettingsFromMode(sourceAppMode, appMode, customId);
+		widgetState.copyPrefsFromMode(sourceAppMode, appMode, customId);
+	}
+
+	@Nullable
+	@Override
+	protected String getAdditionalWidgetName() {
+		if (widgetState != null) {
+			ParkingWidgetMode mode = getDisplayedMode();
+			return mode == ParkingWidgetMode.DISTANCE ? null : getString(mode.titleId);
+		}
+		return null;
+	}
+
 	@Override
 	protected void updateSimpleWidgetInfo(@Nullable DrawSettings drawSettings) {
+		ParkingWidgetMode mode = getDisplayedMode();
+		if (cachedMode != mode) {
+			cachedMode = mode;
+			cachedMeters = 0;
+			cachedTime = null;
+			setText(null, null);
+			updateWidgetName();
+		}
+		if (mode == ParkingWidgetMode.DISTANCE) {
+			updateDistance();
+		} else {
+			updateTime(mode);
+		}
+	}
+
+	@NonNull
+	private ParkingWidgetMode getDisplayedMode() {
+		boolean timeLimited = plugin.getParkingPosition() != null && plugin.getParkingType() && plugin.getParkingTime() > 0;
+		return timeLimited ? widgetState.getModePreference().get() : ParkingWidgetMode.DISTANCE;
+	}
+
+	private void updateTime(@NonNull ParkingWidgetMode mode) {
+		long endTime = plugin.getParkingTime();
+		boolean showEndTime = mode == ParkingWidgetMode.END_TIME;
+		long time = showEndTime ? endTime : TimeUnit.MILLISECONDS.toMinutes(endTime - System.currentTimeMillis());
+		if (cachedTime == null || cachedTime != time) {
+			cachedTime = time;
+			if (showEndTime) {
+				setTimeText(time);
+			} else {
+				String duration = Algorithms.formatMinutesDuration((int) Math.abs(time), true);
+				setText(time < 0 ? "-" + duration : duration, app.getString(R.string.int_hour));
+			}
+		}
+	}
+
+	private void updateDistance() {
 		LatLon point = plugin.getParkingPosition();
 		if (point != null && !app.getRoutingHelper().isFollowingMode()) {
 			OsmandMapTileView view = mapActivity.getMapView();

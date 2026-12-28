@@ -34,6 +34,7 @@ import net.osmand.plus.plugins.odb.OBDFuelConsumptionWidget;
 import net.osmand.plus.plugins.odb.OBDTextWidget;
 import net.osmand.plus.plugins.odb.dialogs.RemainingFuelSettingFragment;
 import net.osmand.plus.plugins.parking.ParkingPositionPlugin;
+import net.osmand.plus.plugins.parking.ParkingWidgetInfoFragment;
 import net.osmand.plus.plugins.srtm.SRTMPlugin;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
@@ -396,6 +397,8 @@ public enum WidgetType {
 			return new RouteInfoWidgetInfoFragment();
 		} else if (this == STREET_NAME) {
 			return new StreetNameWidgetInfoFragment();
+		} else if (this == PARKING) {
+			return new ParkingWidgetInfoFragment();
 		}
 
 		if (widgetInfo instanceof SimpleWidgetInfo) {
