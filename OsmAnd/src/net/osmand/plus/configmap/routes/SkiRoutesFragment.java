@@ -1,5 +1,7 @@
 package net.osmand.plus.configmap.routes;
 
+import static net.osmand.osm.OsmRouteType.SKI_ROUTES;
+
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -59,6 +61,12 @@ public class SkiRoutesFragment extends MapRoutesFragment {
 			});
 			addCard(skiRoutesCard);
 		}
+		addRenderingClassCards(SKI_ROUTES.getRenderingPropertyAttr());
+	}
+
+	@Override
+	protected String getAttrName() {
+		return SKI_ROUTES.getRenderingPropertyAttr();
 	}
 
 	private void updateFragment() {
