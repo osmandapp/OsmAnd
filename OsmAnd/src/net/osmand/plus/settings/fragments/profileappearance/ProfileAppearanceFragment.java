@@ -17,8 +17,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.ColorRes;
@@ -30,13 +28,13 @@ import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.appcompat.widget.Toolbar;
 
 import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.card.color.palette.solid.ColorsPaletteCard;
 import net.osmand.plus.card.icon.IconsPaletteCard;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
@@ -150,17 +148,16 @@ public class ProfileAppearanceFragment extends BaseSettingsFragment implements I
 	}
 
 	@Override
+	protected boolean isProfileSubtitleVisible() {
+		return false;
+	}
+
+	@Override
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
-		ImageView closeButton = view.findViewById(R.id.close_button);
-		if (closeButton != null) {
-			closeButton.setImageResource(R.drawable.ic_action_close);
-		}
-		TextView toolbarTitle = view.findViewById(R.id.toolbar_title);
-		if (toolbarTitle != null) {
-			toolbarTitle.setText(screenController.getToolbarTitle());
-		}
-		AndroidUiHelper.updateVisibility(view.findViewById(R.id.toolbar_subtitle), false);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setNavigationIcon(R.drawable.ic_action_close);
+		toolbar.setTitle(screenController.getToolbarTitle());
 	}
 
 	@Override

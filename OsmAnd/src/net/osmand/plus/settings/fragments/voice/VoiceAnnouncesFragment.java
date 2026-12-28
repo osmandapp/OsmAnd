@@ -6,7 +6,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -60,6 +59,13 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
+		addToolbarAction(view.findViewById(R.id.toolbar), R.string.shared_string_help,
+				getIcon(R.drawable.ic_action_help_online, ColorUtilities.getDefaultIconColorId(isNightMode())), () -> {
+					if (getContext() != null) {
+						AndroidUtils.openUrl(getContext(), R.string.docs_troubleshooting_voice_navigation, isNightMode());
+					}
+				});
+
 		view.findViewById(R.id.toolbar_switch_container).setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View view) {
@@ -77,14 +83,7 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 	@Override
 	protected void updateToolbar() {
 		super.updateToolbar();
-		View view = getView();
-		ImageView profileIcon = view.findViewById(R.id.profile_icon);
-		profileIcon.setImageDrawable(app.getUIUtilities().getIcon(R.drawable.ic_action_help_online, ColorUtilities.getDefaultIconColorId(isNightMode())));
-		profileIcon.setOnClickListener(v -> {
-			if (getContext() != null) {
-				AndroidUtils.openUrl(getContext(), R.string.docs_troubleshooting_voice_navigation, isNightMode());
-			}
-		});
+		setProfileButtonVisible(false);
 		updateToolbarSwitch();
 	}
 

@@ -36,7 +36,6 @@ import androidx.preference.PreferenceViewHolder;
 import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.media.AudioRecorder;
 import net.osmand.plus.media.CameraRecorder;
 import net.osmand.plus.media.MediaCaptureHelper;
@@ -97,10 +96,7 @@ public class MultimediaNotesFragment extends BaseSettingsFragment implements Cop
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
-		View switchProfile = view.findViewById(R.id.profile_button);
-		if (switchProfile != null) {
-			AndroidUiHelper.updateVisibility(switchProfile, showSwitchProfile);
-		}
+		setProfileButtonVisible(showSwitchProfile);
 	}
 
 	@Override

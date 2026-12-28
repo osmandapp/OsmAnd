@@ -19,10 +19,10 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
+import androidx.appcompat.widget.Toolbar;
 
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
-import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.measurementtool.LoginBottomSheetFragment;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.osmedit.OsmEditingPlugin;
@@ -86,9 +86,8 @@ public class OsmEditingFragment extends BaseSettingsFragment implements Validate
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
-		TextView toolbarSubtitle = view.findViewById(R.id.toolbar_subtitle);
-		toolbarSubtitle.setText(getPreferenceScreen().getSummary());
-		AndroidUiHelper.updateVisibility(toolbarSubtitle, true);
+		Toolbar toolbar = view.findViewById(R.id.toolbar);
+		toolbar.setSubtitle(getPreferenceScreen().getSummary());
 	}
 
 	@Override

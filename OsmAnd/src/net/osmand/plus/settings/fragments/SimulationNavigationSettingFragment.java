@@ -12,7 +12,6 @@ import android.text.style.BulletSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
@@ -48,6 +47,11 @@ public class SimulationNavigationSettingFragment extends BaseSettingsFragment {
 	}
 
 	@Override
+	protected boolean isProfileSubtitleVisible() {
+		return false;
+	}
+
+	@Override
 	protected void createToolbar(@NonNull LayoutInflater inflater, @NonNull View view) {
 		super.createToolbar(inflater, view);
 
@@ -63,10 +67,7 @@ public class SimulationNavigationSettingFragment extends BaseSettingsFragment {
 		if (view == null) {
 			return;
 		}
-		ImageView profileIcon = view.findViewById(R.id.profile_icon);
-		profileIcon.setVisibility(View.GONE);
-		TextView profileTitle = view.findViewById(R.id.toolbar_subtitle);
-		profileTitle.setVisibility(View.GONE);
+		setProfileButtonVisible(false);
 		updateToolbarSwitch(view);
 	}
 
