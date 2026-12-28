@@ -733,14 +733,15 @@ public class TransportRoutingHelper {
 				log.error(e);
 			}
 			OsmandApplication app = routingHelper.getApplication();
-			if (params.calculationProgress.isCancelled) {
-				if (!params.calculationProgress.memoryLimitExceeded) {
-					return; // stopped by stopCalculation(); a stop by NativeRoutingMemoryGuard is an error to show
-				}
-				res = null;
-				error = app.getString(R.string.public_transport_route_out_of_memory);
-			}
 			synchronized (transportRoutingHelper) {
+				// checked under the lock that clearCurrentRoute() holds while it cancels, so cleared routes are not set back
+				if (params.calculationProgress.isCancelled) {
+					if (!params.calculationProgress.memoryLimitExceeded) {
+						return; // stopped by stopCalculation(); a stop by NativeRoutingMemoryGuard is an error to show
+					}
+					res = null;
+					error = app.getString(R.string.public_transport_route_out_of_memory);
+				}
 				transportRoutingHelper.routes = res;
 				transportRoutingHelper.walkingRouteSegments = walkingRouteSegments;
 				if (res != null) {
