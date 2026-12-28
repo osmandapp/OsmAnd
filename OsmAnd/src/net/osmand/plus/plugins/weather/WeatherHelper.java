@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -67,6 +68,8 @@ public class WeatherHelper {
 	private WeatherWebClient webClient;
 
 	private WeatherTileResourcesManager weatherTileResourcesManager;
+	@Nullable
+	private Set<Short> temporaryForecastBands;
 
 	public WeatherHelper(@NonNull OsmandApplication app) {
 		this.app = app;
@@ -118,6 +121,15 @@ public class WeatherHelper {
 			}
 		}
 		return bands;
+	}
+
+	@Nullable
+	public Set<Short> getTemporaryForecastBands() {
+		return temporaryForecastBands;
+	}
+
+	public void setTemporaryForecastBands(@Nullable Set<Short> bands) {
+		temporaryForecastBands = bands;
 	}
 
 	@Nullable
