@@ -837,7 +837,7 @@
     <string name="poi_rwn_ref">地區性登山健行網路節點</string>
     <string name="poi_lwn_ref">本地登山健行網路節點</string>
     <string name="poi_opening_hours">營業時間</string>
-    <string name="poi_collection_times">採收時間</string>
+    <string name="poi_collection_times">收集時間</string>
     <string name="poi_description">說明</string>
     <string name="poi_phone">電話</string>
     <string name="poi_website">網站</string>
@@ -1649,7 +1649,7 @@
     <string name="poi_shelter_type_lean_to">棚屋</string>
     <string name="poi_shelter_type_basic_hut">簡陋小屋</string>
     <string name="poi_shelter_type_building">涼亭類型：建築物</string>
-    <string name="poi_shelter_type_wildlife_hide">涼亭類型：狩獵小屋</string>
+    <string name="poi_shelter_type_wildlife_hide">涼亭類型：野生動物觀賞</string>
     <string name="poi_shelter_type_rock_shelter">涼亭類型：石亭</string>
     <string name="poi_shelter_type_sun_shelter">涼亭類型：遮陽亭</string>
     <string name="poi_shelter_type_field_shelter">牧場遮蓋屋</string>
@@ -3777,9 +3777,9 @@
     <string name="poi_seamark_water_level_above_mwl">水位：高於平均水位</string>
     <string name="poi_seamark_water_level_below_mwl">水位：低於平均水位</string>
     <string name="poi_seamark_obstruction">障礙物</string>
-    <string name="poi_drinking_water_refill_yes">飲用水填充: 是;填充</string>
-    <string name="poi_drinking_water_refill_no">飲用水填充：否</string>
-    <string name="poi_drinking_water_refill_network">飲用水填充網路</string>
+    <string name="poi_drinking_water_refill_yes">盛裝飲用水: 是;盛裝</string>
+    <string name="poi_drinking_water_refill_no">盛裝飲用水：否</string>
+    <string name="poi_drinking_water_refill_network">盛裝飲用水網路</string>
     <string name="poi_fire_hydrant_pressure_suction">吸力</string>
     <string name="poi_fire_hydrant_pressure_pressurized">加壓</string>
     <string name="poi_water_source_groundwater">地下水</string>
@@ -3802,7 +3802,7 @@
     <string name="poi_departures_board_yes">時刻表: 是</string>
     <string name="poi_departures_board_no">時刻表：否</string>
     <string name="poi_departures_board">時刻表</string>
-    <string name="poi_drinking_water_refill">飲用水補充</string>
+    <string name="poi_drinking_water_refill">盛裝飲用水</string>
     <string name="poi_recycling_small_electrical_appliances">小電器</string>
     <string name="poi_beehive">蜂箱</string>
     <string name="poi_nuts">堅果店</string>
@@ -4811,7 +4811,7 @@
     <string name="poi_us_maps_recreation_area_open_season_end">開放季節結束</string>
     <string name="poi_nfs_yes">由美國林務服務管理</string>
     <string name="poi_blm_yes">由土地管理局管理</string>
-    <string name="poi_impromptu">即興</string>
+    <string name="poi_impromptu">野營紮營點</string>
     <string name="poi_reservation">預訂</string>
     <string name="poi_us_maps_recreation_area_facility">遊憩區設施</string>
     <string name="poi_us_maps_recreation_area_activity_poi">興趣點</string>
