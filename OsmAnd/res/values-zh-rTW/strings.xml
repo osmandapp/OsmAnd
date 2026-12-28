@@ -848,7 +848,7 @@
     <string name="shared_string_get">下載</string>
     <string name="plugin_ski_name">滑雪視圖</string>
     <string name="plugin_nautical_name">海圖視圖</string>
-    <string name="rendering_attr_pisteGrooming_name">滑雪道修整</string>
+    <string name="rendering_attr_pisteGrooming_name">滑雪道壓雪</string>
     <string name="free">%1$s 可用</string>
     <string name="device_memory">裝置記憶體</string>
     <string name="notes">音訊與視訊註記</string>
@@ -2106,7 +2106,7 @@
     <string name="shared_string_open_track">開啟軌跡</string>
     <string name="app_mode_camper">露營車</string>
     <string name="app_mode_campervan">露營車 (RV)</string>
-    <string name="rendering_attr_showLez_description">在地圖上顯示低排放區域。不會影響路徑。</string>
+    <string name="rendering_attr_showLez_description">在地圖上顯示低排放區域。不會影響路線規劃。</string>
     <string name="rendering_attr_showLez_name">顯示低排放區域</string>
     <string name="temporary_conditional_routing">避開已標示的點</string>
     <string name="shared_string_default">預設</string>
@@ -2201,7 +2201,7 @@
     <string name="avoid_in_routing_descr_">避開特定路徑與道路類型</string>
     <string name="app_mode_utv">並排車</string>
     <string name="rendering_attr_piste_difficulty_aerialway_name">空中纜車</string>
-    <string name="rendering_attr_piste_difficulty_connection_name">連線</string>
+    <string name="rendering_attr_piste_difficulty_connection_name">連接道</string>
     <string name="shared_string_calculate">計算</string>
     <string name="shared_string_osmand_usage">OsmAnd 空間使用</string>
     <string name="shared_string_tiles">圖磚</string>
