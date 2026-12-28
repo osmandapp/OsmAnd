@@ -1112,13 +1112,18 @@ public class MapPoiTypes {
 			if (!otag.equals(tag) && !otag.equals("name")) {
 				PoiType pat = poiTypesByTag.get(otag + "/" + e.getValue());
 				if (pat == null) {
+					boolean allValuesKnown = true;
 					for(String splValue : e.getValue().split(";")) {
 						PoiType ps = poiTypesByTag.get(otag + "/" + splValue.trim());
 						if(ps != null) {
 							a.setAdditionalInfo(ps.getKeyName(), splValue.trim());
+						} else {
+							allValuesKnown = false;
 						}
 					}
-					pat = poiTypesByTag.get(otag);
+					if (!allValuesKnown) {
+						pat = poiTypesByTag.get(otag);
+					}
 				}
 				if (pat != null) {
 					a.setAdditionalInfo(pat.getKeyName(), e.getValue());
