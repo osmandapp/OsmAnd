@@ -16,6 +16,7 @@ import net.osmand.OsmAndCollator;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.configmap.routes.actions.*;
+import net.osmand.plus.extensions.OpenExtensionAction;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.mapillary.ShowHideMapillaryAction;
 import net.osmand.plus.plugins.panoramax.ShowHidePanoramaxAction;
@@ -401,6 +402,7 @@ public class MapButtonsHelper {
 		allTypes.add(ShowHideDrawerAction.TYPE);
 		allTypes.add(NavigatePreviousScreenAction.TYPE);
 		allTypes.add(LockScreenAction.TYPE);
+		allTypes.add(OpenExtensionAction.TYPE);
 
 		List<QuickActionType> enabledTypes = new ArrayList<>(allTypes);
 		PluginsHelper.registerQuickActionTypesPlugins(allTypes, enabledTypes);
