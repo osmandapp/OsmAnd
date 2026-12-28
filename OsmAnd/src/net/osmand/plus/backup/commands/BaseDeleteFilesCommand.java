@@ -18,9 +18,11 @@ import net.osmand.plus.backup.ThreadPoolTaskExecutor;
 import net.osmand.plus.backup.ThreadPoolTaskExecutor.OnThreadPoolTaskExecutorListener;
 import net.osmand.util.Algorithms;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.net.HttpURLConnection;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,11 +31,15 @@ import java.util.Map;
 import java.util.Set;
 
 import static net.osmand.plus.backup.BackupHelper.DELETE_FILE_URL;
+import static net.osmand.plus.backup.BackupHelper.DELETE_FILE_VERSIONS_URL;
 import static net.osmand.plus.backup.BackupHelper.DELETE_FILE_VERSION_URL;
 
 public abstract class BaseDeleteFilesCommand extends BackupCommand {
 
+	private static final int VERSIONS_CHUNK_SIZE = 100;
+
 	private final boolean byVersion;
+	private final Map<RemoteFile, String> versionErrors = new HashMap<>();
 	private OnDeleteFilesListener listener;
 	private List<DeleteRemoteFileTask> tasks = new ArrayList<>();
 	private final Set<Object> itemsProgress = new HashSet<>();
@@ -55,6 +61,9 @@ public abstract class BaseDeleteFilesCommand extends BackupCommand {
 	}
 
 	protected void deleteFiles(@NonNull List<RemoteFile> remoteFiles) {
+		if (byVersion && deleteFileVersions(remoteFiles)) {
+			return;
+		}
 		Map<String, String> commonParameters = new HashMap<>();
 		commonParameters.put("deviceid", getHelper().getDeviceId());
 		commonParameters.put("accessToken", getHelper().getAccessToken());
@@ -90,6 +99,86 @@ public abstract class BaseDeleteFilesCommand extends BackupCommand {
 		executor.run(tasks);
 	}
 
+	private boolean deleteFileVersions(@NonNull List<RemoteFile> remoteFiles) {
+		Map<String, String> parameters = new HashMap<>();
+		parameters.put("deviceid", getHelper().getDeviceId());
+		parameters.put("accessToken", getHelper().getAccessToken());
+		String query = AndroidNetworkUtils.getParameters(getApp(), parameters, null, null, false);
+		if (Algorithms.isEmpty(query)) {
+			return false;
+		}
+		String url = DELETE_FILE_VERSIONS_URL + "?" + query;
+		for (int start = 0; start < remoteFiles.size(); start += VERSIONS_CHUNK_SIZE) {
+			List<RemoteFile> chunk = remoteFiles.subList(start, Math.min(start + VERSIONS_CHUNK_SIZE, remoteFiles.size()));
+			boolean firstChunk = start == 0;
+			boolean[] notSupported = new boolean[1];
+			try {
+				AndroidNetworkUtils.sendRequest(getApp(), url, createFilesJson(chunk).toString(), null,
+						"application/json", false, true, (result, error, resultCode) -> {
+							if (firstChunk && resultCode != null && resultCode == HttpURLConnection.HTTP_NOT_FOUND) {
+								notSupported[0] = true;
+							} else {
+								processVersionsResponse(chunk, result, error);
+							}
+						});
+			} catch (JSONException e) {
+				for (RemoteFile file : chunk) {
+					versionErrors.put(file, "Json creation error");
+				}
+			}
+			if (notSupported[0]) {
+				return false;
+			}
+			for (RemoteFile file : chunk) {
+				publishProgress(file);
+			}
+		}
+		return true;
+	}
+
+	@NonNull
+	private JSONArray createFilesJson(@NonNull List<RemoteFile> files) throws JSONException {
+		JSONArray json = new JSONArray();
+		for (RemoteFile file : files) {
+			JSONObject fileJson = new JSONObject();
+			fileJson.put("name", file.getName());
+			fileJson.put("type", file.getType());
+			fileJson.put("updatetime", file.getUpdatetimems());
+			json.put(fileJson);
+		}
+		return json;
+	}
+
+	private void processVersionsResponse(@NonNull List<RemoteFile> chunk, @Nullable String result,
+	                                     @Nullable String error) {
+		String message = null;
+		JSONArray results = null;
+		if (!Algorithms.isEmpty(error)) {
+			message = new BackupError(error).toString();
+		} else if (Algorithms.isEmpty(result)) {
+			message = "Empty response";
+		} else {
+			try {
+				results = new JSONObject(result).getJSONArray("results");
+			} catch (JSONException e) {
+				message = "Json parsing error";
+			}
+		}
+		for (int i = 0; i < chunk.size(); i++) {
+			String fileError = message;
+			if (results != null) {
+				JSONObject item = results.optJSONObject(i);
+				String status = item != null ? item.optString("status") : null;
+				if (!"deleted".equals(status) && !"already_missing".equals(status)) {
+					fileError = item != null ? item.optString("message", "Unknown error") : "Unknown error";
+				}
+			}
+			if (fileError != null) {
+				versionErrors.put(chunk.get(i), fileError);
+			}
+		}
+	}
+
 	@Override
 	protected void onPreExecute() {
 		if (listener != null) {
@@ -105,6 +194,9 @@ public abstract class BaseDeleteFilesCommand extends BackupCommand {
 				RemoteFile remoteFile = ((DeleteRemoteFileTask) obj).remoteFile;
 				itemsProgress.add(remoteFile);
 				listener.onFileDeleteProgress(remoteFile, itemsProgress.size());
+			} else if (obj instanceof RemoteFile remoteFile) {
+				itemsProgress.add(remoteFile);
+				listener.onFileDeleteProgress(remoteFile, itemsProgress.size());
 			}
 		}
 	}
@@ -113,7 +205,7 @@ public abstract class BaseDeleteFilesCommand extends BackupCommand {
 	protected void onPostExecute(Object o) {
 		List<OnDeleteFilesListener> listeners = getListeners();
 		if (!listeners.isEmpty()) {
-			Map<RemoteFile, String> errors = new HashMap<>();
+			Map<RemoteFile, String> errors = new HashMap<>(versionErrors);
 			for (DeleteRemoteFileTask task : tasks) {
 				boolean success;
 				String message = null;
