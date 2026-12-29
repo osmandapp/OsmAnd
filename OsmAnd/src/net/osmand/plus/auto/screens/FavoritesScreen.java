@@ -30,6 +30,8 @@ import net.osmand.plus.R;
 import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.auto.TripUtils;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
+import net.osmand.plus.myplaces.favorites.dialogs.FavoriteComparator;
+import net.osmand.plus.settings.enums.FavoriteListSortMode;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.views.PointImageUtils;
 import net.osmand.plus.views.layers.FavouritesLayer;
@@ -40,7 +42,7 @@ import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -54,6 +56,8 @@ public final class FavoritesScreen extends BaseAndroidAutoScreen {
 
 	@Nullable
 	private FavoriteGroup selectedGroup;
+	@NonNull
+	private final Comparator<? super FavouritePoint> comparator;
 
 	public FavoritesScreen(
 			@NonNull CarContext carContext,
@@ -62,6 +66,7 @@ public final class FavoritesScreen extends BaseAndroidAutoScreen {
 		super(carContext);
 		this.settingsAction = settingsAction;
 		selectedGroup = group;
+		comparator = createComparator(group);
 		getLifecycle().addObserver(this);
 	}
 
@@ -154,8 +159,17 @@ public final class FavoritesScreen extends BaseAndroidAutoScreen {
 		} else {
 			filteredFavorites.addAll(selectedGroup.getPoints());
 		}
-		Collections.sort(filteredFavorites, (left, right) -> Long.compare(right.getTimestamp(), left.getTimestamp()));
+		filteredFavorites.sort(comparator);
 		return filteredFavorites;
+	}
+
+	@NonNull
+	private Comparator<? super FavouritePoint> createComparator(@Nullable FavoriteGroup group) {
+		if (group == null) {
+			return (left, right) -> Long.compare(right.getTimestamp(), left.getTimestamp());
+		}
+		FavoriteListSortMode sortMode = getApp().getFavoriteSortModesHelper().requireSortMode(group.getName());
+		return new FavoriteComparator(sortMode, getApp());
 	}
 
 	private void onRouteSelected(@NonNull SearchResult sr) {
