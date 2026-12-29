@@ -73,7 +73,7 @@ class RouteStartTimeRow(
 		val background = if (nightMode) R.drawable.btn_border_dark else R.drawable.btn_border_light
 		val inset = AndroidUtils.dpToPx(activity, 10f)
 		button.background = InsetDrawable(AppCompatResources.getDrawable(activity, background), 0, inset, 0, inset)
-		val padding = AndroidUtils.dpToPx(activity, 10f)
+		val padding = AndroidUtils.dpToPx(activity, 8f)
 		button.setPadding(padding, 0, padding, 0)
 		button.setOnClickListener { onClick() }
 	}
@@ -137,7 +137,7 @@ class RouteStartTimeRow(
 			today -> activity.getString(R.string.today)
 			today.plusDays(1) -> activity.getString(R.string.tomorrow)
 			else -> DateUtils.formatDateTime(activity, time,
-				DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR)
+				DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR)
 		}
 	}
 
