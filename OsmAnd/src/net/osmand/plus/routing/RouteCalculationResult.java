@@ -25,6 +25,7 @@ import net.osmand.router.RouteSegmentResult;
 import net.osmand.router.RoutingContext;
 import net.osmand.router.TurnType;
 import net.osmand.shared.gpx.GpxFile;
+import net.osmand.shared.routing.LaneSeparators;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
@@ -367,6 +368,17 @@ public class RouteCalculationResult {
 		return list;
 	}
 
+	@Nullable
+	private static LaneSeparators getLaneSeparators(@NonNull RouteSegmentResult segment, @NonNull TurnType turn) {
+		RouteDataObject road = segment.getObject();
+		String direction = "";
+		if (road.getOneway() == 0) {
+			direction = segment.isForwardDirection() ? ":forward" : ":backward";
+		}
+		return LaneSeparators.create(turn.getLanes(), road.getValue("turn:lanes" + direction),
+				road.getValue("change:lanes" + direction));
+	}
+
 	/**
 	 * PREPARATION
 	 */
@@ -443,6 +455,9 @@ public class RouteCalculationResult {
 				String actualExitRef = null, actualExitName = null;
 				String currentExitRef = null, currentExitName = null;
 				RouteDirectionInfo info = new RouteDirectionInfo(s.getSegmentSpeed(), turn);
+				if (routeInd > 0) {
+					info.setLaneSeparators(getLaneSeparators(list.get(routeInd - 1), turn));
+				}
 				if (routeInd < list.size()) {
 					int lind = routeInd;
 					if (turn.isRoundAbout()) {
