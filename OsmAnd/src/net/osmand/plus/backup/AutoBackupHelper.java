@@ -28,7 +28,7 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 	private static final int MSG_RUN_AUTO_BACKUP = AUTO_BACKUP + 1;
 	private static final int MSG_RUN_PERIODIC_BACKUP = AUTO_BACKUP + 2;
 	private static final long MIN_AUTO_BACKUP_INTERVAL_MS = 60 * 1000; // 1 minute
-	private static final long AUTO_BACKUP_DELAY_ON_RESUME_MS = 20 * 1000; // 20 seconds
+	private static final long AUTO_BACKUP_DELAY_MS = 20 * 1000; // 20 seconds
 	public static final long DEFAULT_AUTO_BACKUP_INTERVAL_MS = 60 * 60 * 1000; // 60 minutes
 
 	private final OsmandApplication app;
@@ -63,8 +63,8 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 
 	// Collecting the local files walks every tracked file, so on resume it waits for the map to settle
 	// instead of competing with it for memory right when the process comes back to the foreground.
-	public void requestAutoBackupOnResume() {
-		app.getAppInitializer().addOnFinishListener(initializer -> scheduleAutoBackup(AUTO_BACKUP_DELAY_ON_RESUME_MS));
+	public void requestDelayedAutoBackup() {
+		app.getAppInitializer().addOnFinishListener(initializer -> scheduleAutoBackup(AUTO_BACKUP_DELAY_MS));
 	}
 
 	private void runAutoBackup() {
