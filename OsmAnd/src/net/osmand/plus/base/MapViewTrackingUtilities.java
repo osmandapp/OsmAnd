@@ -48,6 +48,7 @@ import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.AutoZoomBySpeedHelper;
 import net.osmand.plus.views.OsmandMapTileView;
+import net.osmand.plus.views.Zoom;
 import net.osmand.plus.views.Zoom.ComplexZoom;
 import net.osmand.util.MapUtils;
 
@@ -78,6 +79,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 
 	private boolean isMapLinkedToLocation = true;
 	private boolean movingToMyLocation;
+	private Zoom zoomBeforeRouteOverview;
 	private volatile boolean trackingPaused;
 
 	private long hitTime;
@@ -537,7 +539,10 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		AnimateDraggingMapThread thread = mapView.getAnimatedDraggingThread();
 		int targetZoom;
 		float targetZoomFloatPart;
-		if (mapView.getZoom() < zoom && (forceZoom || app.getSettings().AUTO_ZOOM_MAP.get())) {
+		if (zoomBeforeRouteOverview != null) {
+			targetZoom = zoomBeforeRouteOverview.getBaseZoom();
+			targetZoomFloatPart = zoomBeforeRouteOverview.getZoomFloatPart();
+		} else if (mapView.getZoom() < zoom && (forceZoom || app.getSettings().AUTO_ZOOM_MAP.get())) {
 			targetZoom = zoom;
 			targetZoomFloatPart = 0;
 		} else {
@@ -559,6 +564,18 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		};
 		thread.startMoving(location.getLatitude(), location.getLongitude(), targetZoom, targetZoomFloatPart,
 				false, true, startAnimationCallback, finishAnimationCallback);
+	}
+
+	public boolean isRouteOverviewShown() {
+		return zoomBeforeRouteOverview != null && !isMapLinkedToLocation && routingHelper.isRouteCalculated();
+	}
+
+	public void showRouteOverview() {
+		if (mapView != null) {
+			zoomBeforeRouteOverview = mapView.getCurrentZoom();
+			setMapLinkedToLocation(false);
+			app.getOsmandMap().fitRemainingRouteToMap();
+		}
 	}
 
 	private void backToLocationWithDelay(int delay) {
@@ -614,6 +631,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 				backToLocationWithDelay(autoFollow);
 			}
 		} else {
+			zoomBeforeRouteOverview = null;
 			updateSettings(false);
 		}
 	}

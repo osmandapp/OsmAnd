@@ -386,6 +386,7 @@ public class MapButtonsHelper {
 		allTypes.add(NavReplaceDestinationAction.TYPE);
 		allTypes.add(NavAutoZoomMapAction.TYPE);
 		allTypes.add(NavRouteLineColorAction.TYPE);
+		allTypes.add(NavRouteOverviewAction.TYPE);
 		allTypes.add(NavStartStopAction.TYPE);
 		allTypes.add(NavResumePauseAction.TYPE);
 		allTypes.add(SwitchProfileAction.TYPE);
