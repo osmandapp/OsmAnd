@@ -1,6 +1,7 @@
 package net.osmand.plus.views.controls.maphudbuttons;
 
 import static android.graphics.drawable.GradientDrawable.RECTANGLE;
+import static androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK;
 
 import android.Manifest;
 import android.content.Context;
@@ -11,6 +12,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
+import androidx.core.view.ViewCompat;
 
 import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.R;
@@ -54,13 +56,17 @@ public class MyLocationButton extends MapButton {
 			boolean visible = getVisibility() == View.VISIBLE;
 			boolean hasLocation = app.getLocationProvider().getLastKnownLocation() != null;
 			setClickable(hasLocation && visible);
+			// TalkBack says "double-tap and hold to Where am I" rather than a bare "to long press"
+			ViewCompat.replaceAccessibilityAction(this, ACTION_LONG_CLICK, app.getString(R.string.map_widget_back_to_loc),
+					(view, arguments) -> moveBackToLocation(true));
 		}
 		if (app.getLocationProvider().getLastKnownLocation() == null) {
 			setContentDescription(app.getString(R.string.unknown_location));
 		} else if (app.getMapViewTrackingUtilities().isMapLinkedToLocation()) {
-			setContentDescription(app.getString(R.string.access_map_linked_to_location));
+			setContentDescription(app.getString(R.string.my_location_button_centered));
 		} else {
-			setContentDescription(app.getString(R.string.map_widget_back_to_loc));
+			// Said by what it does: "Where am I" did not tell a screen reader user that it moves the map back
+			setContentDescription(app.getString(R.string.my_location_button_center));
 		}
 	}
 
@@ -85,13 +91,16 @@ public class MyLocationButton extends MapButton {
 	private boolean moveBackToLocation(boolean showLocationMenu) {
 		if (OsmAndLocationProvider.isLocationPermissionAvailable(mapActivity)) {
 			if (showLocationMenu) {
-				showContextMenuForMyLocation();
-			} else if (!mapActivity.getContextMenu().isVisible()) {
 				if (app.accessibilityEnabled()) {
 					mapActivity.getMapActions().whereAmIDialog();
+					// Consumed, or the click that follows a long press would also move the map
+					return true;
 				} else {
-					mapActivity.getMapViewTrackingUtilities().backToLocationImpl();
+					showContextMenuForMyLocation();
 				}
+			} else if (!mapActivity.getContextMenu().isVisible()) {
+				// Also with accessibility on: the button is named by this action, its dialog is on the long press
+				mapActivity.getMapViewTrackingUtilities().backToLocationImpl();
 			}
 		} else {
 			ActivityCompat.requestPermissions(mapActivity,
