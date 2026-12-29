@@ -4,6 +4,8 @@ import android.util.Pair;
 
 import androidx.annotation.NonNull;
 
+import net.osmand.plus.settings.backend.ApplicationMode;
+
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.plus.measurementtool.MeasurementEditingContext;
 import net.osmand.plus.measurementtool.MeasurementToolLayer;
@@ -19,6 +21,8 @@ public class SplitPointsCommand extends MeasurementModeCommand {
 	private List<WptPt> points;
 	private Map<Pair<WptPt, WptPt>, RoadSegmentData> roadSegmentData;
 	private int pointPosition;
+	private ApplicationMode appMode;
+	private ApplicationMode prevAppMode;
 
 	public SplitPointsCommand(@NonNull MeasurementToolLayer measurementLayer, boolean after) {
 		super(measurementLayer);
@@ -29,6 +33,11 @@ public class SplitPointsCommand extends MeasurementModeCommand {
 			this.after = true;
 			this.pointPosition = editingCtx.getPoints().size() - 1;
 		}
+	}
+
+	public SplitPointsCommand(@NonNull MeasurementToolLayer measurementLayer, @NonNull ApplicationMode appMode) {
+		this(measurementLayer, true);
+		this.appMode = appMode;
 	}
 
 	@Override
@@ -43,12 +52,19 @@ public class SplitPointsCommand extends MeasurementModeCommand {
 		points = new ArrayList<>(pts);
 		roadSegmentData = ctx.getRoadSegmentData();
 		ctx.splitPoints(pointPosition, after);
+		if (appMode != null) {
+			prevAppMode = ctx.getAppMode();
+			ctx.setAppMode(appMode);
+		}
 		refreshMap();
 	}
 
 	@Override
 	public void undo() {
 		MeasurementEditingContext ctx = getEditingCtx();
+		if (prevAppMode != null) {
+			ctx.setAppMode(prevAppMode);
+		}
 		ctx.clearSegments();
 		ctx.setRoadSegmentData(roadSegmentData);
 		ctx.addPoints(points);

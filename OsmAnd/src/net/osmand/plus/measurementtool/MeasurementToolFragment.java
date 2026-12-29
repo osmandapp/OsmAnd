@@ -178,10 +178,12 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private ViewGroup cardsContainer;
 	private MapBaseCard visibleCard;
 	private PointsCard pointsCard;
+	private WaypointsCard waypointsCard;
 	private ChartsCard chartsCard;
 	private MultiStateToggleButton infoTypeBtn;
 	private RadioItem pointsBtn;
 	private RadioItem graphBtn;
+	private RadioItem poiBtn;
 	private View mainView;
 	private View mainContentView;
 	private View bottomMapControls;
@@ -233,8 +235,9 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	}
 
 	private enum InfoType {
-		POINTS,
-		GRAPH
+		POI,
+		GRAPH,
+		POINTS
 	}
 
 	private void setEditingCtx(MeasurementEditingContext editingCtx) {
@@ -375,7 +378,8 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			cardsContainer = mainView.findViewById(R.id.cards_container);
 			infoTypeBtn = new TextToggleButton(app, infoButtonsContainer, nightMode);
 
-			String pointsBtnTitle = getString(R.string.shared_string_gpx_points);
+			poiBtn = new TextRadioItem(getString(R.string.poi));
+			String pointsBtnTitle = getString(R.string.layer_route);
 			pointsBtn = new TextRadioItem(pointsBtnTitle);
 
 			String graphBtnTitle = getString(R.string.shared_string_graph);
@@ -389,14 +393,17 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			infoTypeBtn = new IconToggleButton(app, infoButtonsContainer, nightMode);
 			pointsBtn = new IconRadioItem(R.drawable.ic_action_plan_route_point_colored).setUseDefaultColor();
 			graphBtn = new IconRadioItem(R.drawable.ic_action_analyze_intervals);
+			poiBtn = new IconRadioItem(R.drawable.ic_action_waypoint);
 
 			ScrollUtils.addOnGlobalLayoutListener(mainView, this::updateInfoViewAppearance);
 		}
 		pointsBtn.setOnClickListener(getInfoTypeBtnListener(InfoType.POINTS));
 		graphBtn.setOnClickListener(getInfoTypeBtnListener(InfoType.GRAPH));
-		infoTypeBtn.setItems(pointsBtn, graphBtn);
+		poiBtn.setOnClickListener(getInfoTypeBtnListener(InfoType.POI));
+		infoTypeBtn.setItems(poiBtn, graphBtn, pointsBtn);
 
 		pointsCard = new PointsCard(mapActivity, this);
+		waypointsCard = new WaypointsCard(mapActivity, this);
 		chartsCard = new ChartsCard(mapActivity, detailsMenu, this);
 
 		if (progressBarVisible) {
@@ -454,13 +461,17 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		addPointBeforeAfterButton.setMinimumWidth(btnWidth);
 		addPointBeforeAfterButton.setOnClickListener(v -> addPointBeforeAfter());
 
-		mainView.findViewById(R.id.options_button).setOnClickListener(v -> {
+		View.OnClickListener optionsListener = v -> {
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
 				FragmentManager manager = activity.getSupportFragmentManager();
 				OptionsBottomSheetDialogFragment.showInstance(manager, this);
 			}
-		});
+		};
+		View optionsButton = mainView.findViewById(R.id.options_button);
+		if (optionsButton != null) {
+			optionsButton.setOnClickListener(optionsListener);
+		}
 
 		undoBtn = mainView.findViewById(R.id.undo_point_button);
 		redoBtn = mainView.findViewById(R.id.redo_point_button);
@@ -484,8 +495,14 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		});
 
 		View addPointButton = mainView.findViewById(R.id.add_point_button);
-		UiUtilities.setupDialogButton(nightMode, addPointButton,
-				DialogButtonType.PRIMARY, R.string.shared_string_add);
+		if (addPointButton instanceof TextView addPointView) {
+			int white = getColor(R.color.card_and_list_background_light);
+			addPointView.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
+					getPaintedIcon(R.drawable.ic_action_plus, white), null);
+		} else {
+			UiUtilities.setupDialogButton(nightMode, addPointButton,
+					DialogButtonType.PRIMARY, R.string.shared_string_add);
+		}
 		addPointButton.setMinimumWidth(btnWidth);
 		addPointButton.setOnClickListener(v -> addCenterPoint());
 
@@ -540,6 +557,10 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		}
 
 		toolBarController = new MeasurementToolBarController(this);
+		toolBarController.setActionButtonIcons(R.drawable.ic_overflow_menu_white, R.drawable.ic_overflow_menu_white);
+		toolBarController.setRefreshBtnIconClrIds(R.color.text_color_tab_active_light, R.color.text_color_tab_active_dark);
+		toolBarController.setActionButtonVisible(optionsButton == null);
+		toolBarController.setOnActionButtonClickListener(optionsListener);
 		if (editingCtx.getSelectedPointPosition() != -1) {
 			int navigationIconResId = AndroidUtils.getNavigationIconResId(mapActivity);
 			toolBarController.setBackBtnIconIds(navigationIconResId, navigationIconResId);
@@ -658,13 +679,15 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	private boolean setInfoType(@NonNull InfoType type) {
 		if ((!infoExpanded || !isCurrentInfoType(type)) && app != null) {
-			if (editingCtx.getPointsCount() > 0 && editingCtx.getSelectedPointPosition() == -1) {
+			if ((editingCtx.getPointsCount() > 0 || type != InfoType.GRAPH) && editingCtx.getSelectedPointPosition() == -1) {
 				expandInfoView();
 				currentInfoType = type;
 				if (InfoType.POINTS == type) {
 					visibleCard = pointsCard;
 				} else if (InfoType.GRAPH == type) {
 					visibleCard = chartsCard;
+				} else {
+					visibleCard = waypointsCard;
 				}
 				cardsContainer.removeAllViews();
 				View cardView = visibleCard.getView() != null ? visibleCard.getView() : visibleCard.build(app);
@@ -711,12 +734,12 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			collapseInfoView();
 		} else if (pointsCount < 1) {
 			disable(upDownBtn);
-			collapseInfoViewIfExpanded();
 		}
 	}
 
 	private void updateInfoView() {
 		updateInfoView(pointsCard);
+		updateInfoView(waypointsCard);
 		updateInfoView(chartsCard);
 	}
 
@@ -1077,7 +1100,26 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 
 	@Override
 	public void addNewSegmentOnClick() {
-		onSplitPointsAfter();
+		showStartSegmentSheet();
+	}
+
+	void showStartSegmentSheet() {
+		callMapActivity(activity -> StartSegmentBottomSheet.showInstance(activity.getSupportFragmentManager(), this));
+	}
+
+	void startNewSegment(@NonNull ApplicationMode mode) {
+		if (editingCtx.isAddNewSegmentAllowed() && !editingCtx.getPoints().get(editingCtx.getPointsCount() - 1).isGap()) {
+			editingCtx.setSelectedPointPosition(-1);
+			editingCtx.getCommandManager().execute(new SplitPointsCommand(getMeasurementLayer(), mode));
+			updateUndoRedoButton(false, redoBtn);
+			updateUndoRedoButton(true, undoBtn);
+		} else {
+			editingCtx.setAppMode(mode);
+		}
+		collapseInfoViewIfExpanded();
+		updateInfoView();
+		updateDistancePointsText();
+		updateSnapToRoadControls();
 	}
 
 	@Override

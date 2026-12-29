@@ -11,6 +11,11 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="plan_route_new_segment_separate_hint">A new segment starts a separate part of the track, not connected to the previous one.</string>
+	<string name="segments_count">Segment %1$d</string>
+	<string name="plan_route_no_points_title">No points added yet</string>
+	<string name="plan_route_no_points_descr">Tap anywhere on the map or use search to add the first points of your route.</string>
+	<string name="plan_route_no_waypoints_descr">Select places on the map or copy them from your Favorites to see them along your route.</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
