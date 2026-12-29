@@ -1,8 +1,8 @@
 package net.osmand.plus.settings.fragments;
 
 import static net.osmand.plus.settings.backend.OsmandSettings.ROUTING_PREFERENCE_PREFIX;
-import static net.osmand.plus.settings.fragments.RouteParametersFragment.HAZMAT_CATEGORY_USA_PREFIX;
 import static net.osmand.plus.utils.AndroidUtils.getRoutingStringPropertyName;
+import static net.osmand.router.GeneralRouter.HAZMAT_CATEGORY_USA_PREFIX;
 import static net.osmand.router.GeneralRouter.RoutingParameter;
 import static net.osmand.router.GeneralRouter.RoutingParameterType;
 
@@ -153,12 +153,23 @@ public class DangerousGoodsFragment extends BaseSettingsFragment {
 		return app.getResources().getDimensionPixelSize(id);
 	}
 
+	@Override
+	public void onApplyPreferenceChange(String prefId, boolean applyToAllProfiles, Object newValue) {
+		super.onApplyPreferenceChange(prefId, applyToAllProfiles, newValue);
+		notifyRoutingSettingsChanged();
+	}
+
 	private void resetToDefault() {
 		ApplicationMode mode = getSelectedAppMode();
 		for (RoutingParameter parameter : parameters.values()) {
 			settings.getCustomRoutingBooleanProperty(parameter.getId(), parameter.getDefaultBoolean()).resetModeToDefault(mode);
 		}
 		updateAllSettings();
+		notifyRoutingSettingsChanged();
+	}
+
+	private void notifyRoutingSettingsChanged() {
+		app.getRoutingHelper().onSettingsChanged(getSelectedAppMode());
 	}
 
 	@Nullable
