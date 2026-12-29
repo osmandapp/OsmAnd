@@ -21,7 +21,6 @@ import net.osmand.shared.gpx.RouteActivityHelper;
 import net.osmand.shared.gpx.primitives.Metadata;
 import net.osmand.shared.gpx.primitives.Track;
 import net.osmand.shared.gpx.primitives.TrkSegment;
-import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
@@ -130,11 +129,7 @@ class SaveGpxRouteAsyncTask extends AsyncTask<Void, Void, Exception> {
             track.setName(trackName);
             gpx.getTracks().add(track);
 
-            GpxData gpxData = editingCtx.getGpxData();
-            if (gpxData != null) {
-                List<WptPt> points = gpxData.getGpxFile().getPointsList();
-                gpx.addPoints(points);
-            }
+            gpx.addPoints(editingCtx.getWaypoints());
 
             for (TrkSegment s : before) {
                 TrkSegment segment = new TrkSegment();

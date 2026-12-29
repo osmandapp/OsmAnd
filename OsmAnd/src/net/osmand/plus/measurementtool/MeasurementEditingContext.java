@@ -58,6 +58,7 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 	private List<TrkSegment> afterSegmentsForSnap;
 
 	private GpxData gpxData;
+	private final List<WptPt> importedWaypoints = new ArrayList<>();
 	private int selectedSegment = -1;
 
 	private int selectedPointPosition = -1;
@@ -935,11 +936,61 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 		if (gpxData != null && gpxData.getGpxFile() != null) {
 			waypoints.addAll(gpxData.getGpxFile().getPointsList());
 		}
+		for (WptPt waypoint : importedWaypoints) {
+			if (!waypoints.contains(waypoint)) {
+				waypoints.add(waypoint);
+			}
+		}
 		return waypoints;
 	}
 
+	@NonNull
+	public List<WptPt> getImportedWaypoints() {
+		return new ArrayList<>(importedWaypoints);
+	}
+
+	public void setImportedWaypoints(@NonNull List<WptPt> waypoints) {
+		importedWaypoints.clear();
+		importedWaypoints.addAll(waypoints);
+	}
+
+	public void importSegments(@NonNull GpxFile file, @NonNull List<Integer> segmentIndexes, boolean waypoints) {
+		int count = before.getPoints().size();
+		if (count > 0 && !before.getPoints().get(count - 1).isGap()) {
+			splitPoints(count - 1, true);
+		}
+		List<TrkSegment> segments = file.getNonEmptyTrkSegments(false);
+		List<WptPt> imported = new ArrayList<>();
+		for (int i = 0; i < segmentIndexes.size(); i++) {
+			int index = segmentIndexes.get(i);
+			TrkSegment segment = segments.get(index);
+			List<WptPt> points = new ArrayList<>();
+			if (segment.hasRoute()) {
+				points.addAll(collectRoutePointsFromSegment(segment, index, file));
+			} else {
+				for (WptPt point : segment.getPoints()) {
+					WptPt copy = new WptPt(point);
+					copy.copyExtensions(point);
+					points.add(copy);
+				}
+			}
+			if (!points.isEmpty() && i < segmentIndexes.size() - 1) {
+				points.get(points.size() - 1).setGap();
+			}
+			imported.addAll(points);
+		}
+		if (waypoints) {
+			importedWaypoints.addAll(file.getPointsList());
+		}
+		addPoints(imported);
+	}
+
 	private List<WptPt> collectRoutePointsFromSegment(TrkSegment segment, int segmentIndex) {
-		List<WptPt> routePoints = gpxData.getGpxFile().getRoutePoints(segmentIndex);
+		return collectRoutePointsFromSegment(segment, segmentIndex, gpxData.getGpxFile());
+	}
+
+	private List<WptPt> collectRoutePointsFromSegment(TrkSegment segment, int segmentIndex, GpxFile gpxFile) {
+		List<WptPt> routePoints = gpxFile.getRoutePoints(segmentIndex);
 		int prevPointIndex = 0;
 		List<WptPt> points = segment.getPoints();
 		if (routePoints.isEmpty() && points.size() > 1) {
@@ -1273,11 +1324,7 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 		if (application == null || before.getPoints().isEmpty()) {
 			return null;
 		}
-		List<WptPt> points = null;
-		GpxData gpxData = getGpxData();
-		if (gpxData != null && gpxData.getGpxFile() != null) {
-			points = gpxData.getGpxFile().getPointsList();
-		}
+		List<WptPt> points = getWaypoints();
 		return RouteExporter.exportRoute(gpxName, getRouteSegments(), points, getRoutePoints());
 	}
 

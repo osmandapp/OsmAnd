@@ -11,7 +11,9 @@ import androidx.fragment.app.FragmentManager;
 
 import net.osmand.plus.R;
 import net.osmand.plus.base.MenuBottomSheetDialogFragment;
+import net.osmand.plus.base.bottomsheetmenu.BottomSheetItemWithDescription;
 import net.osmand.plus.base.bottomsheetmenu.SimpleBottomSheetItem;
+import net.osmand.plus.base.bottomsheetmenu.simpleitems.DividerItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.LongDescriptionItem;
 import net.osmand.plus.base.bottomsheetmenu.simpleitems.TitleItem;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -28,6 +30,20 @@ public class StartSegmentBottomSheet extends MenuBottomSheetDialogFragment {
 		}
 		items.add(new TitleItem(getString(R.string.gpx_start_new_segment)));
 		items.add(new LongDescriptionItem(getString(R.string.plan_route_new_segment_separate_hint)));
+		items.add(new BottomSheetItemWithDescription.Builder()
+				.setDescription(getString(R.string.plan_route_from_track_descr))
+				.setIcon(getActiveIcon(R.drawable.ic_action_polygom_dark))
+				.setTitle(getString(R.string.plan_route_from_track))
+				.setLayoutId(R.layout.bottom_sheet_item_with_descr_56dp)
+				.setOnClickListener(v -> {
+					fragment.selectTrackToImport();
+					dismiss();
+				})
+				.create());
+		if (fragment.getEditingCtx().getPointsCount() == 1) {
+			return;
+		}
+		items.add(new DividerItem(getContext()));
 		addMode(fragment, DEFAULT_APP_MODE, getString(R.string.routing_profile_straightline),
 				getContentIcon(R.drawable.ic_action_split_interval));
 		for (ApplicationMode mode : ApplicationMode.getModesForRouting(app)) {

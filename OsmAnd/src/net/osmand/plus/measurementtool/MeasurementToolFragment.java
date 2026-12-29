@@ -1122,6 +1122,37 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		updateSnapToRoadControls();
 	}
 
+	void selectTrackToImport() {
+		CallbackWithObject<String> listener = path -> {
+			getGpxFile(path, gpxFile -> {
+				onTrackToImportSelected(gpxFile);
+				return true;
+			});
+			return true;
+		};
+		callMapActivity(activity -> SelectTrackTabsFragment.showInstance(activity.getSupportFragmentManager(), listener));
+	}
+
+	private void onTrackToImportSelected(@NonNull GpxFile gpxFile) {
+		int count = gpxFile.getNonEmptyTrkSegments(false).size();
+		if (count > 1) {
+			callMapActivity(activity -> ImportSegmentsBottomSheet.showInstance(activity.getSupportFragmentManager(), this, gpxFile));
+		} else if (count == 1) {
+			importSegments(gpxFile, Collections.singletonList(0), true);
+		} else {
+			app.showShortToastMessage(R.string.none_point_error);
+		}
+	}
+
+	void importSegments(@NonNull GpxFile gpxFile, @NonNull List<Integer> segments, boolean waypoints) {
+		editingCtx.setSelectedPointPosition(-1);
+		editingCtx.getCommandManager().execute(new ImportSegmentsCommand(getMeasurementLayer(), gpxFile, segments, waypoints));
+		updateUndoRedoButton(false, redoBtn);
+		updateUndoRedoButton(true, undoBtn);
+		updateUndoRedoCommonStuff();
+		adjustMapPosition(new GpxData(gpxFile));
+	}
+
 	@Override
 	public void directionsOnClick() {
 		callMapActivity(mapActivity -> {

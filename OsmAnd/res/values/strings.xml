@@ -11,7 +11,10 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="plan_route_from_track">From track…</string>
+	<string name="plan_route_from_track_descr">Add segments of another track</string>
 	<string name="plan_route_new_segment_separate_hint">A new segment starts a separate part of the track, not connected to the previous one.</string>
+	<string name="plan_route_import_segments_descr">Selected segments will be added to the end of the route.</string>
 	<string name="segments_count">Segment %1$d</string>
 	<string name="plan_route_no_points_title">No points added yet</string>
 	<string name="plan_route_no_points_descr">Tap anywhere on the map or use search to add the first points of your route.</string>
