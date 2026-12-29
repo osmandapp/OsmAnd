@@ -15,6 +15,7 @@ import net.osmand.PlatformUtil;
 import net.osmand.core.jni.FColorARGB;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.plus.R;
+import net.osmand.plus.card.color.ColoringStyle;
 import net.osmand.plus.render.OsmandRenderer;
 import net.osmand.plus.routing.PreviewRouteLineInfo;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -46,6 +47,10 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 	private boolean carView;
 
 	protected PreviewRouteLineInfo previewRouteLineInfo;
+	@Nullable
+	private ColoringStyle temporaryColoringStyle;
+	@Nullable
+	protected String highlightedRouteInfoValue;
 	protected ColoringType routeColoringType = ColoringType.DEFAULT;
 	protected String routeGradientPalette = PaletteConstants.DEFAULT_NAME;
 	protected String routeInfoAttribute;
@@ -145,6 +150,10 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 			routeColoringType = previewRouteLineInfo.getRouteColoringType();
 			routeInfoAttribute = previewRouteLineInfo.getRouteInfoAttribute();
 			routeGradientPalette = previewRouteLineInfo.getGradientPalette();
+		} else if (temporaryColoringStyle != null) {
+			routeColoringType = temporaryColoringStyle.getType();
+			routeInfoAttribute = temporaryColoringStyle.getRouteInfoAttribute();
+			routeGradientPalette = PaletteConstants.DEFAULT_NAME;
 		} else {
 			ApplicationMode mode = view.getApplication().getRoutingHelper().getAppMode();
 			OsmandSettings settings = view.getSettings();
@@ -294,6 +303,11 @@ public abstract class BaseRouteLayer extends OsmandMapLayer {
 
 	public void setPreviewRouteLineInfo(PreviewRouteLineInfo previewInfo) {
 		this.previewRouteLineInfo = previewInfo;
+	}
+
+	public void setTemporaryColoring(@Nullable ColoringStyle coloringStyle, @Nullable String highlightedRouteInfoValue) {
+		this.temporaryColoringStyle = coloringStyle;
+		this.highlightedRouteInfoValue = highlightedRouteInfoValue;
 	}
 
 	protected ApplicationMode getAppMode() {

@@ -94,6 +94,13 @@ public class RouteGeometryWay extends
 		this.gradientPalette = gradientPalette;
 	}
 
+	public void setHighlightedRouteInfoValue(@Nullable String value) {
+		if (!Algorithms.objectEquals(highlightedRouteInfoValue, value)) {
+			highlightedRouteInfoValue = value;
+			coloringChanged = true;
+		}
+	}
+
 	@Override
 	protected void updatePaints(@Nullable Float width, @NonNull ColoringType routeColoringType) {
 		super.updatePaints(width, routeColoringType);

@@ -10,6 +10,7 @@ import com.github.mikephil.charting.data.LineDataSet
 import net.osmand.PlatformUtil
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
+import net.osmand.plus.card.color.ColoringStyle
 import net.osmand.plus.charts.ChartColorRun
 import net.osmand.plus.charts.ChartFillColors
 import net.osmand.plus.charts.ChartLineColors
@@ -20,6 +21,7 @@ import net.osmand.plus.charts.GPXDataSetType
 import net.osmand.plus.charts.OrderedLineDataSet
 import net.osmand.plus.inapp.InAppPurchaseUtils
 import net.osmand.plus.routepreparationmenu.RouteDetailsFragment
+import net.osmand.plus.routing.RouteCalculationResult
 import net.osmand.plus.shared.SharedUtil
 import net.osmand.plus.track.TrackDrawInfo
 import net.osmand.plus.utils.AndroidUtils
@@ -28,6 +30,7 @@ import net.osmand.plus.widgets.OneLineLegendView
 import net.osmand.plus.widgets.chips.ChipItem
 import net.osmand.plus.widgets.chips.HorizontalChipsView
 import net.osmand.router.RouteImporter
+import net.osmand.router.RouteSegmentResult
 import net.osmand.router.RouteStatisticsHelper
 import net.osmand.router.RouteStatisticsHelper.RouteStatistics
 import net.osmand.shared.gpx.GpxFile
@@ -66,6 +69,8 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	private var loadingSegment: TrkSegment? = null
 	private var drawInfo: TrackDrawInfo? = null
 	private var drawInfoPath: String? = null
+	private var routeColored = false
+	private var passedDistance = 0.0
 
 	private var chipsView: HorizontalChipsView? = null
 	private var legendView: OneLineLegendView? = null
@@ -96,14 +101,43 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	}
 
 	fun load(segment: TrkSegment?, nightMode: Boolean) {
-		if (segment == null || !segment.hasRoute() || segment === loadedSegment || segment === loadingSegment) {
+		if (segment != null && segment.hasRoute()) {
+			loadStatistics(segment, nightMode, 0.0) {
+				RouteImporter(SharedUtil.jTrkSegment(segment), emptyList()).importRoute()
+			}
+		}
+	}
+
+	fun loadRoute(segment: TrkSegment?, route: RouteCalculationResult, nightMode: Boolean) {
+		if (segment == null || segment === loadedSegment || segment === loadingSegment) {
+			return
+		}
+		val locations = route.immutableAllLocations
+		val segments = route.immutableAllSegments
+		val start = locations.size - segment.points.size
+		val first = segment.points.firstOrNull() ?: return
+		if (start < 0 || segments.size != locations.size
+			|| locations[start].latitude != first.lat || locations[start].longitude != first.lon) {
+			return
+		}
+		var roadStart = start
+		while (roadStart > 0 && segments[roadStart - 1] === segments[start]) {
+			roadStart--
+		}
+		val passed = (roadStart until start).sumOf { locations[it].distanceTo(locations[it + 1]).toDouble() }
+		loadStatistics(segment, nightMode, passed) { route.getOriginalRoute(start) }
+	}
+
+	private fun loadStatistics(segment: TrkSegment, nightMode: Boolean, passed: Double,
+	                           getRoute: () -> List<RouteSegmentResult>?) {
+		if (segment === loadedSegment || segment === loadingSegment) {
 			return
 		}
 		loadingSegment = segment
 		Thread({
 			val result = try {
-				val route = RouteImporter(SharedUtil.jTrkSegment(segment), emptyList()).importRoute()
-				if (Algorithms.isEmpty(route)) emptyList()
+				val route = getRoute()
+				if (route.isNullOrEmpty()) emptyList()
 				else RouteDetailsFragment.calculateRouteStatistics(app, route, nightMode)
 					.filter { it.elements.isNotEmpty() }
 			} catch (e: Exception) {
@@ -117,6 +151,7 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 				loadingSegment = null
 				loadedSegment = segment
 				statistics = result
+				passedDistance = passed
 				onChanged?.invoke()
 			}
 		}, "TrackRoadAttributes").start()
@@ -283,13 +318,16 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 			OneLineLegendView.Item(name, legendTitle(item.userPropertyName ?: name), item.color, share,
 				OsmAndFormatter.getFormattedDistance(item.distance, app) + " · " + share)
 		}
-		val scale = (dataSet.xMax - dataSet.xMin) / total
-		var position = dataSet.xMin.toDouble()
+		if (total <= passedDistance) {
+			return null
+		}
+		val scale = (dataSet.xMax - dataSet.xMin) / (total - passedDistance)
+		var position = dataSet.xMin - passedDistance * scale
 		return stat.elements.map { element ->
 			val end = position + element.distance * scale
 			val color = if (isDimmed(element.propertyName)) DIMMED_COLOR else ColorUtils.setAlphaComponent(element.color, FILL_ALPHA)
-			ChartColorRun(position.toFloat(), end.toFloat(), color).also { position = end }
-		}
+			ChartColorRun(maxOf(position.toFloat(), dataSet.xMin), end.toFloat(), color).also { position = end }
+		}.filter { it.end > it.start }
 	}
 
 	/** The values of [type] as the chart shows them, split into [TrackValueGroups]. */
@@ -343,7 +381,7 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		if (total <= 0 || dataSet.xMax <= dataSet.xMin) {
 			return null
 		}
-		val distance = (x - dataSet.xMin) / (dataSet.xMax - dataSet.xMin) * total
+		val distance = (x - dataSet.xMin) / (dataSet.xMax - dataSet.xMin) * (total - passedDistance) + passedDistance
 		var position = 0.0
 		for (element in stat.elements) {
 			position += element.distance
@@ -357,12 +395,7 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 	/** Colors the track on the map by the selected chip until [restoreMapColoring]. */
 	fun applyMapColoring(gpxFile: GpxFile?) {
 		val stat = selectedStatistics()
-		val coloringType = when (selectedNumericType()) {
-			GPXDataSetType.SLOPE -> ColoringType.SLOPE
-			GPXDataSetType.SPEED -> ColoringType.SPEED
-			GPXDataSetType.ALTITUDE -> ColoringType.ALTITUDE
-			else -> if (stat != null) ColoringType.ATTRIBUTE else null
-		}
+		val coloringType = selectedColoringType()
 		val path = gpxFile?.path
 		if (coloringType == null || !isMapColoringAvailable()) {
 			restoreMapColoring()
@@ -388,9 +421,34 @@ class TrackRoadAttributes(private val app: OsmandApplication) {
 		app.osmandMap.refreshMap()
 	}
 
+	fun applyRouteColoring() {
+		val type = selectedColoringType()
+		if (type == null || !isMapColoringAvailable()) {
+			restoreMapColoring()
+			return
+		}
+		val attribute = selectedStatistics()?.let { RouteStatisticsHelper.ROUTE_INFO_PREFIX + it.name }
+		app.osmandMap.mapLayers.routeLayer.setTemporaryColoring(
+			ColoringStyle(type, attribute), if (attribute != null) pinnedValue else null)
+		routeColored = true
+		app.osmandMap.refreshMap()
+	}
+
+	private fun selectedColoringType(): ColoringType? = when (selectedNumericType()) {
+		GPXDataSetType.SLOPE -> ColoringType.SLOPE
+		GPXDataSetType.SPEED -> ColoringType.SPEED
+		GPXDataSetType.ALTITUDE -> ColoringType.ALTITUDE
+		else -> if (selectedStatistics() != null) ColoringType.ATTRIBUTE else null
+	}
+
 	private fun isMapColoringAvailable(): Boolean = InAppPurchaseUtils.isColoringTypeAvailable(app)
 
 	fun restoreMapColoring() {
+		if (routeColored) {
+			app.osmandMap.mapLayers.routeLayer.setTemporaryColoring(null, null)
+			routeColored = false
+			app.osmandMap.refreshMap()
+		}
 		if (drawInfo != null) {
 			app.osmandMap.mapLayers.gpxLayer.setTrackDrawInfo(null)
 			drawInfo = null

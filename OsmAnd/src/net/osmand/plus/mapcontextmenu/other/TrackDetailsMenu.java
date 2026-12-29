@@ -826,12 +826,21 @@ public class TrackDetailsMenu {
 			update();
 			return kotlin.Unit.INSTANCE;
 		});
-		attributes.load(getTrackSegment(chart), nightMode);
+		boolean route = gpxItem.chartPointLayer == ChartPointLayer.ROUTE;
+		if (route) {
+			attributes.loadRoute(getTrackSegment(chart), app.getRoutingHelper().getRoute(), nightMode);
+		} else {
+			attributes.load(getTrackSegment(chart), nightMode);
+		}
 		attributes.bindViews(chart, nightMode);
 		attributes.applyFill(chart);
 		if (attributes.hasData()) {
-			GpxFile gpxFile = gpxItem.group != null ? gpxItem.group.getGpxFile() : null;
-			attributes.applyMapColoring(gpxFile);
+			if (route) {
+				attributes.applyRouteColoring();
+			} else {
+				GpxFile gpxFile = gpxItem.group != null ? gpxItem.group.getGpxFile() : null;
+				attributes.applyMapColoring(gpxFile);
+			}
 		}
 	}
 
