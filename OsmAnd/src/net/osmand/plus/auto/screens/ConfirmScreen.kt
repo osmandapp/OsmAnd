@@ -26,16 +26,16 @@ class ConfirmScreen(
 		val yesAction = Action.Builder()
 			.setTitle(app.getString(R.string.shared_string_yes))
 			.setOnClickListener {
-				onConfirm()
 				screenManager.pop()
+				onConfirm()
 			}
 			.build()
 
 		val noAction = Action.Builder()
 			.setTitle(app.getString(R.string.shared_string_no))
 			.setOnClickListener {
-				onCancel()
 				screenManager.pop()
+				onCancel()
 			}
 			.build()
 
@@ -53,8 +53,15 @@ class ConfirmScreen(
 			.setHeader(header)
 			.build()
 
+		if (carContext.carAppApiLevel < MAP_WITH_CONTENT_API_LEVEL) {
+			return paneTemplate
+		}
 		return MapWithContentTemplate.Builder()
 			.setContentTemplate(paneTemplate)
 			.build()
+	}
+
+	companion object {
+		private const val MAP_WITH_CONTENT_API_LEVEL = 7
 	}
 }

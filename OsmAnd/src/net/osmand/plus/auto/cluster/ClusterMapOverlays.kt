@@ -1,6 +1,8 @@
 package net.osmand.plus.auto.cluster
 
+import android.graphics.Canvas
 import android.graphics.PointF
+import android.graphics.Rect
 import android.os.SystemClock
 import net.osmand.Location
 import net.osmand.core.jni.PointI
@@ -44,6 +46,7 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 	private val settings = app.settings
 	// A speed filter of its own: the main map feeds the same fixes into its own one
 	private val autoZoom = AutoZoomBySpeedHelper(app)
+	private val widgets = ClusterWidgets(app, map.density)
 
 	private var mapSettings = getSettings()
 	private var lastLocation: Location? = null
@@ -69,6 +72,7 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 
 	override fun update(location: Location?) {
 		mapSettings = getSettings()
+		widgets.update()
 		map.setNightMode(mapSettings.nightMode)
 		updateElevationAngle(mapSettings.elevationAngle)
 		updateTargetPoints()
@@ -79,6 +83,19 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 		} else {
 			showMainMapPosition()
 		}
+	}
+
+	override fun refreshWidgets() {
+		val wasVisible = widgets.isVisible
+		widgets.update()
+		if (wasVisible != widgets.isVisible) {
+			lastFollowTime = 0
+			update(app.locationProvider.lastKnownLocation)
+		}
+	}
+
+	override fun drawWidgets(canvas: Canvas, area: Rect) {
+		widgets.draw(canvas, area)
 	}
 
 	/**
@@ -207,7 +224,13 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 
 	private fun getMyLocationPixel(): PointI {
 		val area = map.visibleArea
-		return PointI(area.centerX(), area.top + (area.height() * mapSettings.myLocationRatioY).toInt())
+		val inset = widgets.getBottomInset(area)
+		val y = if (inset > 0) {
+			area.bottom - inset - (MY_LOCATION_HALF_SIZE_DP * map.density).toInt()
+		} else {
+			area.top + (area.height() * mapSettings.myLocationRatioY).toInt()
+		}
+		return PointI(area.centerX(), y)
 	}
 
 	private fun isMoving(location: Location): Boolean {
@@ -220,6 +243,7 @@ class ClusterMapOverlays(map: SecondaryMap) : SecondaryMapOverlays(map) {
 		 */
 		const val MAP_SCALE = 1.5f
 
+		private const val MY_LOCATION_HALF_SIZE_DP = 16
 		private const val MIN_PREDICTION_TIME_MS = 100L
 	}
 }

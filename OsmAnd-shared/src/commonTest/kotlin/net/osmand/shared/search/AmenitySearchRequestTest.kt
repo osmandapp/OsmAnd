@@ -5,6 +5,7 @@ import net.osmand.shared.binary.ObfConstants
 import net.osmand.shared.binary.ResultMatcher
 import net.osmand.shared.binary.SearchPoiAdditionalFilter
 import net.osmand.shared.binary.SearchPoiTypeFilter
+import net.osmand.shared.binary.SearchRequest
 import net.osmand.shared.data.Amenity
 import net.osmand.shared.data.KLatLon
 import net.osmand.shared.data.RenderedObject
@@ -115,6 +116,22 @@ class AmenitySearchRequestTest {
 		}))
 	}
 
+	@Test
+	fun topWikiRanksAllAcceptedAmenitiesBeforeApplyingLimit() {
+		val candidates = (1..1002).map { score ->
+			amenity(score.toLong()).apply { setTravelEloNumber(score) }
+		}
+		val matcher = object : ResultMatcher<Amenity> {
+			override fun isCancelled() = false
+			override fun publish(obj: Amenity) = obj.getTravelEloNumber() != 1001
+		}
+		val result = searcher(candidates).searchAmenities(
+			SearchRequest.ACCEPT_ALL_POI_TYPE_FILTER, null, 53.0, 12.0, 51.0, 14.0, -1,
+			true, null, matcher, null, AmenitySearcher.travelEloComparator, AmenitySearcher.TOP_WIKI_LIMIT
+		)
+		assertEquals(listOf(1002) + (1000 downTo 2), result.map { it.getTravelEloNumber() })
+	}
+
 	private fun request(
 		osmId: Long = 0, type: EntityType? = null, wikidata: String? = null, names: List<String>? = null,
 		tags: Map<String, String>? = null, mainAmenityType: String? = null, checkOriginName: Boolean = false
@@ -138,7 +155,12 @@ class AmenitySearchRequestTest {
 				matcher: ResultMatcher<Amenity>?, priorityQueue: KPriorityQueue<Amenity>?, priorityQueueLimit: Int
 			): List<Amenity> {
 				assertNull(additionalFilter)
-				assertNull(priorityQueue)
+				if (priorityQueue != null) {
+					val request = SearchRequest.buildSearchPoiRequest(sleft, sright, stop, sbottom, zoom, filter, additionalFilter, matcher)
+					request.setPriorityQueue(priorityQueue, priorityQueueLimit)
+					amenities.forEach { request.publish(it) }
+					return request.getSearchResults()
+				}
 				return amenities.filter { amenity ->
 					val point = assertNotNull(amenity.getLocation())
 					val x = KMapUtils.get31TileNumberX(point.longitude)

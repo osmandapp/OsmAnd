@@ -885,6 +885,8 @@ class AmenitySearcher(private val mapPoiTypes: MapPoiTypes?) {
 	}
 
 	companion object {
+		val travelEloComparator = compareBy<Amenity> { it.getTravelEloNumber() }
+		const val TOP_WIKI_LIMIT = 1000
 		const val AMENITY_SEARCH_RADIUS = 50
 		const val AMENITY_SEARCH_RADIUS_FOR_RELATION = 500
 	}

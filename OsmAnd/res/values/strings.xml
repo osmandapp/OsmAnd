@@ -11,6 +11,9 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="traffic_warning_tram">Tram crossing</string>
+	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
+	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
 	<string name="delete_cache">Delete cache</string>
 	<string name="delete_weather_cache_warning">This will also delete any offline forecasts from %1$s.</string>
 	<string name="media_export_to_gpx">Export to GPX</string>

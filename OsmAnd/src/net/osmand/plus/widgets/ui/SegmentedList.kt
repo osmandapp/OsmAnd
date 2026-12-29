@@ -2,18 +2,19 @@ package net.osmand.plus.widgets.ui
 
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
+import com.google.android.material.listitem.ListItemLayout
+import net.osmand.PlatformUtil
 import net.osmand.plus.R
 
 /**
  * Rows of a settings group are separate surfaces with a small gap between them, not one card
- * with dividers. The corner radius of a row depends on its position in the group, and there is
- * no MDC component for that - so the shape is chosen here.
+ * with dividers. A row is a native ListItemLayout with a ListItemCardView inside: the card draws
+ * the shape for the position of the row in its group, and this class tells each row its position.
  */
 object SegmentedList {
 
 	/**
-	 * Applies the background and the gap to every direct child of [container].
+	 * Sets the position and the gap of every direct child of [container].
 	 * Children with visibility GONE are skipped, so hiding a row keeps the group shape correct.
 	 */
 	@JvmStatic
@@ -25,26 +26,32 @@ object SegmentedList {
 				visible.add(child)
 			}
 		}
-		val gap = container.resources.getDimensionPixelSize(R.dimen.ui_segment_gap)
 		for ((index, child) in visible.withIndex()) {
-			child.setBackgroundResource(backgroundFor(index, visible.size))
-			val params = child.layoutParams
-			if (params is LinearLayout.LayoutParams) {
-				params.topMargin = if (index == 0) 0 else gap
-				child.layoutParams = params
-			}
+			setPosition(child, index, visible.size)
 		}
 	}
 
 	/**
-	 * Background of the row at [index] of [count] visible rows - for lists whose rows are not
-	 * direct children of one container, such as a RecyclerView.
+	 * Tells [row] that it is at [index] of [count] visible rows: the row takes the shape of that
+	 * position and the gap above it. For lists whose rows are not direct children of one
+	 * container, such as a RecyclerView.
 	 */
 	@JvmStatic
-	fun backgroundFor(index: Int, count: Int): Int = when {
-		count == 1 -> R.drawable.bg_ui_segment_single
-		index == 0 -> R.drawable.bg_ui_segment_first
-		index == count - 1 -> R.drawable.bg_ui_segment_last
-		else -> R.drawable.bg_ui_segment_middle
+	fun setPosition(row: View, index: Int, count: Int) {
+		if (row is ListItemLayout) {
+			row.updateAppearance(index, count)
+		} else {
+			/* any other view keeps the gap but gets no fill and no corners */
+			LOG.warn("SegmentedList: " + row.javaClass.simpleName + " is not a ListItemLayout, the row gets no background")
+		}
+		val params = row.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+		val gap = if (index == 0) 0 else row.resources.getDimensionPixelSize(R.dimen.ui_segment_gap)
+		/* a recycled row is bound again and again: touch the layout only when the gap changes */
+		if (params.topMargin != gap) {
+			params.topMargin = gap
+			row.layoutParams = params
+		}
 	}
 }
+
+private val LOG = PlatformUtil.getLog("SegmentedList")

@@ -25,7 +25,7 @@
     <string name="poi_florist">Virágbolt;virágüzlet</string>
     <string name="poi_garden_centre">Kertészet;kertészeti áruház</string>
     <string name="poi_gift">Ajándékbolt;ajándék</string>
-    <string name="poi_hardware">Vas-műszaki bolt;barkácsbolt</string>
+    <string name="poi_hardware">Vas-műszaki bolt; barkácsbolt</string>
     <string name="poi_jewelry">Ékszerbolt;ékszer</string>
     <string name="poi_motorcycle">Motorkerékpár-üzlet;motorkerékpár-szaküzlet</string>
     <string name="poi_sports">Sportbolt</string>
@@ -272,7 +272,7 @@
     <string name="poi_furniture">Bútorbolt</string>
     <string name="poi_shop_yes">Bolt</string>
     <string name="poi_glaziery">Üveges</string>
-    <string name="poi_hearing_aids">Hallókészülékbolt;hallókészülék bolt</string>
+    <string name="poi_hearing_aids">Hallókészülékbolt; hallókészülékbolt</string>
     <string name="poi_hunting">Vadászfelszerelés</string>
     <string name="poi_kitchen">Konyhabútor;konyhafelszerelés-bolt</string>
     <string name="poi_mobile_phone">Mobiltelefon-szaküzlet;GSM;mobiltelefon üzlet;mobiltelefon-üzlet</string>
@@ -5245,4 +5245,13 @@
     <string name="poi_zone">Zóna</string>
     <string name="poi_check_date">Dátum ellenőrzése</string>
     <string name="poi_whatsapp">Whatsapp</string>
+    <string name="poi_historic_railway_car">Történelmi vasúti kocsi</string>
+    <string name="poi_historic_vehicle">Történelmi jármű</string>
+    <string name="poi_historic_anchor">Történelmi horgony</string>
+    <string name="poi_historic_church">Történelmi templom</string>
+    <string name="poi_historic_temple">Történelmi szentély</string>
+    <string name="poi_historic_mosque">Történelmi mecset</string>
+    <string name="poi_historic_missile">Történelmi rakéta</string>
+    <string name="poi_historic_flood_mark">Történelmi árvízszint</string>
+    <string name="poi_gold_buyer">Aranyfelvásárló; aranyfelvásárlás; készpénz aranyért</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-	android:color="?attr/colorSurfaceContainerHighest">
+	android:color="?attr/colorSurfaceContainerHighestPressed">
 
 	<item android:id="@android:id/mask">
 		<shape android:shape="rectangle">
@@ -11,7 +11,7 @@
 
 	<item>
 		<shape android:shape="rectangle">
-			<solid android:color="?attr/colorSurfaceContainerHighest" />
+			<solid android:color="@color/ui_main_switch_off_background" />
 			<corners android:radius="@dimen/ui_corner_radius_large" />
 		</shape>
 	</item>

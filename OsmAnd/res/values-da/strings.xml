@@ -5560,4 +5560,7 @@
     <string name="delete_weather_cache_warning">Dette vil også slette eventuelle offline-prognoser fra %1$s.</string>
     <string name="media_export_to_gpx">Eksporter til GPX</string>
     <string name="media_locations_export_empty">Ingen af de valgte filer har en placering.</string>
+    <string name="traffic_warning_tram">Sporvognsovergang</string>
+    <string name="speak_street_names_by_local_voice">Gadenavne på det lokale sprog</string>
+    <string name="speak_street_names_by_local_voice_descr">Stemmevejledningen læser gadenavne op med TTS-stemmen på det sprog, der bruges i kortområdet. Funktionen virker, når kortsproget er indstillet til \"Lokale navne\", og den pågældende stemme er installeret.</string>
 </resources>

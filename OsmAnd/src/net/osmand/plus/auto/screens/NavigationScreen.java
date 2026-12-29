@@ -122,7 +122,7 @@ public final class NavigationScreen extends BaseAndroidAutoScreen implements Sur
 		if (navigationSession != null) {
 			SurfaceRenderer surfaceRenderer = navigationSession.getNavigationCarSurface();
 			if (surfaceRenderer != null) {
-				surfaceRenderer.setCallback(null);
+				surfaceRenderer.removeCallback(this);
 			}
 		}
 	}
@@ -452,6 +452,11 @@ public final class NavigationScreen extends BaseAndroidAutoScreen implements Sur
 
 	@Override
 	public void routeWasFinished() {
+	}
+
+	@Override
+	public void onMapClick(float x, float y) {
+		openMapObjects(x, y);
 	}
 
 	@Override

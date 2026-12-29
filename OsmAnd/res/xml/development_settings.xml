@@ -53,6 +53,13 @@
 		android:summaryOn="@string/shared_string_enabled"
 		android:title="@string/simulate_obd" />
 
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="speak_street_names_by_local_voice"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/speak_street_names_by_local_voice" />
+
 	<Preference
 		android:key="test_voice_commands"
 		android:layout="@layout/preference_with_descr"
