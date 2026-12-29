@@ -33,10 +33,10 @@ import net.osmand.plus.views.mapwidgets.appearance.PanelAppearanceApplier;
 import net.osmand.plus.views.mapwidgets.appearance.ResolvedPanelAppearance;
 import net.osmand.router.RouteResultPreparation;
 import net.osmand.router.TurnType;
-import net.osmand.shared.routing.LaneSeparators;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 public class LanesWidget extends MapWidget {
 
@@ -84,7 +84,7 @@ public class LanesWidget extends MapWidget {
 	public void updateInfo(@NonNull View view, @Nullable DrawSettings drawSettings) {
 		int imminent = -1;
 		int[] lanes = null;
-		LaneSeparators separators = null;
+		String changeLanes = null;
 		int distance = 0;
 
 		boolean followingMode = routingHelper.isFollowingMode();
@@ -116,7 +116,7 @@ public class LanesWidget extends MapWidget {
 			if (directionInfo != null && turnType != null &&
 					!timeDistances.tooFarToDisplayLanes(turnType, directionInfo.distanceTo)) {
 				lanes = directionInfo.directionInfo.getTurnType().getLanes();
-				separators = directionInfo.directionInfo.getLaneSeparators();
+				changeLanes = directionInfo.directionInfo.getChangeLanes();
 				imminent = directionInfo.imminent;
 				distance = directionInfo.distanceTo;
 			}
@@ -124,7 +124,7 @@ public class LanesWidget extends MapWidget {
 
 		boolean visible = lanes != null && lanes.length > 0 && !shouldHide();
 		if (visible) {
-			updateLanes(lanes, separators, imminent, distance);
+			updateLanes(lanes, changeLanes, imminent, distance);
 		}
 
 		updateVisibility(visible);
@@ -151,12 +151,13 @@ public class LanesWidget extends MapWidget {
 		return updatedVisibility;
 	}
 
-	private void updateLanes(@NonNull int[] lanes, @Nullable LaneSeparators separators, int imminent, int distance) {
-		boolean updateDrawable = !Arrays.equals(lanesDrawable.lanes, lanes) || lanesDrawable.separators != separators || (imminent == 0) != lanesDrawable.imminent;
+	private void updateLanes(@NonNull int[] lanes, @Nullable String changeLanes, int imminent, int distance) {
+		boolean updateDrawable = !Arrays.equals(lanesDrawable.lanes, lanes)
+				|| !Objects.equals(lanesDrawable.changeLanes, changeLanes) || (imminent == 0) != lanesDrawable.imminent;
 		if (updateDrawable) {
 			lanesDrawable.imminent = imminent == 0;
 			lanesDrawable.lanes = lanes;
-			lanesDrawable.separators = separators;
+			lanesDrawable.changeLanes = changeLanes;
 			lanesDrawable.updateBounds();
 			lanesImage.setImageDrawable(null);
 			lanesImage.setImageDrawable(lanesDrawable);

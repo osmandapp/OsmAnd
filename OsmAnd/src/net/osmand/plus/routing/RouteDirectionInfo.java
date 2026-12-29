@@ -10,7 +10,6 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.router.ExitInfo;
 import net.osmand.router.TurnType;
-import net.osmand.shared.routing.LaneSeparators;
 import net.osmand.util.Algorithms;
 
 public class RouteDirectionInfo {
@@ -39,15 +38,15 @@ public class RouteDirectionInfo {
 	private ExitInfo exitInfo;
 
 	@Nullable
-	private LaneSeparators laneSeparators;
+	private String changeLanes;
 
 	@Nullable
-	public LaneSeparators getLaneSeparators() {
-		return laneSeparators;
+	public String getChangeLanes() {
+		return changeLanes;
 	}
 
-	public void setLaneSeparators(@Nullable LaneSeparators laneSeparators) {
-		this.laneSeparators = laneSeparators;
+	public void setChangeLanes(@Nullable String changeLanes) {
+		this.changeLanes = changeLanes;
 	}
 
 	public String getDestinationName() {
