@@ -869,8 +869,8 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 		}
 	}
 
-	private boolean isColoringAvailable(@NonNull ColoringType routeColoringType,
-	                                    @Nullable String routeInfoAttribute) {
+	public boolean isColoringAvailable(@NonNull ColoringType routeColoringType,
+	                                   @Nullable String routeInfoAttribute) {
 		return coloringAvailabilityCache
 				.isColoringAvailable(helper.getRoute(), routeColoringType, routeInfoAttribute);
 	}
