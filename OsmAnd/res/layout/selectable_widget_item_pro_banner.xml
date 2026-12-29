@@ -42,4 +42,12 @@
 
 	</LinearLayout>
 
+	<View
+		android:id="@+id/bottom_divider"
+		android:layout_width="match_parent"
+		android:layout_height="1dp"
+		android:layout_gravity="bottom"
+		android:layout_marginStart="@dimen/content_padding_extra_large"
+		android:background="?attr/divider_color_basic" />
+
 </FrameLayout>
