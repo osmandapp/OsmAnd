@@ -212,6 +212,12 @@ public class TspAnt {
             if (tot >= r)
                 return i;
         }
+        // nothing selected: the weights of all unvisited towns underflowed to 0 as trails evaporated,
+        // so probs are NaN (0 / 0), or rounding kept tot below r
+        for (int i = n - 1; i >= 0; i--) {
+            if (!ant.visited(i))
+                return i;
+        }
 
         throw new RuntimeException("Not supposed to get here.");
     }
