@@ -366,6 +366,10 @@ public class OsmandApplication extends MultiDexApplication {
 	}
 
 	private synchronized void startDiagnostics() {
+		if (!PluginsHelper.isDevelopment()) {
+			return;
+		}
+
 		OsmAndDiagnosticThread diagnosticThread = this.diagnosticThread;
 		if (diagnosticThread == null || !diagnosticThread.isAlive()) {
 			memoryLog.watchActivities(this);
