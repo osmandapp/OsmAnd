@@ -1281,7 +1281,12 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 					SplitSegmentDialogFragment.showInstance(fragmentManager, displayHelper, items.get(0), segment);
 				}
 			} else if (buttonIndex == SHARE_BUTTON_INDEX) {
-				GpxUiHelper.saveAndShareGpxWithAppearance(app, mapActivity, gpxFile);
+				if (gpxFile.hasTrkPt() && !gpxFile.isShowCurrentTrack()) {
+					hide();
+					TrackShareFragment.showInstance(fragmentManager, this);
+				} else {
+					GpxUiHelper.saveAndShareGpxWithAppearance(app, mapActivity, gpxFile);
+				}
 			} else if (buttonIndex == UPLOAD_OSM_BUTTON_INDEX) {
 				OsmEditingPlugin osmEditingPlugin = PluginsHelper.getActivePlugin(OsmEditingPlugin.class);
 				if (osmEditingPlugin != null) {

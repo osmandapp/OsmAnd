@@ -87,6 +87,11 @@ public class GpxBlockStatisticsBuilder {
 		this.showShortStat = showShortStat;
 	}
 
+	@NonNull
+	public List<StatBlock> getStatBlocks() {
+		return items;
+	}
+
 	public void setBlocksView(RecyclerView blocksView, boolean isParentExpandable) {
 		this.blocksView = blocksView;
 		if (isParentExpandable) {
@@ -411,6 +416,21 @@ public class GpxBlockStatisticsBuilder {
 			this.firstType = firstType;
 			this.secondType = secondType;
 			this.itemType = itemType;
+		}
+
+		@NonNull
+		public String getTitle() {
+			return title;
+		}
+
+		@NonNull
+		public String getValue() {
+			return value;
+		}
+
+		@DrawableRes
+		public int getImageResId() {
+			return imageResId;
 		}
 	}
 

@@ -302,7 +302,8 @@ public class ContextMenuLayer extends OsmandMapLayer implements ChangeMarkerPosi
 		} else if (!markerCustomized) {
 			if (menu != null && menu.isActive()) {
 				latLon = menu.getLatLon();
-			} else if (mapActivity.getFragmentsHelper().getTrackMenuFragment() != null) {
+			} else if (mapActivity.getFragmentsHelper().getTrackMenuFragment() != null
+					&& !mapActivity.getFragmentsHelper().getTrackMenuFragment().isHidden()) {
 				latLon = mapActivity.getFragmentsHelper().getTrackMenuFragment().getLatLon();
 			}
 		}
