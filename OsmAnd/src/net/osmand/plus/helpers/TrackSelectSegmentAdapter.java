@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -21,12 +22,14 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.helpers.TrackSelectSegmentAdapter.ItemViewHolder;
 import net.osmand.plus.track.helpers.GpxDisplayHelper;
+import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.util.MapUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHolder> {
 
@@ -39,6 +42,7 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 	private final List<GpxItem> gpxItems;
 
 	private OnItemClickListener listener;
+	private Set<Integer> selectedIndexes;
 
 	public TrackSelectSegmentAdapter(@NonNull Context ctx, @NonNull GpxFile gpxFile) {
 		app = (OsmandApplication) ctx.getApplicationContext();
@@ -49,6 +53,10 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 
 	public void setAdapterListener(@NonNull OnItemClickListener listener) {
 		this.listener = listener;
+	}
+
+	public void setSelectedIndexes(@NonNull Set<Integer> selectedIndexes) {
+		this.selectedIndexes = selectedIndexes;
 	}
 
 	@NonNull
@@ -82,6 +90,8 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 	@Override
 	public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
 		View view = themedInflater.inflate(R.layout.gpx_segment_list_item, parent, false);
+		boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP);
+		UiUtilities.setupCompoundButton(nightMode, ColorUtilities.getActiveColor(app, nightMode), view.findViewById(R.id.check_box));
 		ImageView distanceIcon = view.findViewById(R.id.distance_icon);
 		distanceIcon.setImageDrawable(iconsCache.getThemedIcon(R.drawable.ic_action_split_interval));
 		ImageView timeIcon = view.findViewById(R.id.time_icon);
@@ -103,6 +113,8 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 
 		GpxItem gpxItem = gpxItems.get(position);
 		holder.name.setText(gpxItem.name);
+		AndroidUiHelper.updateVisibility(holder.checkBox, selectedIndexes != null);
+		holder.checkBox.setChecked(selectedIndexes != null && selectedIndexes.contains(gpxItem.index));
 
 		long time = 0;
 		double distance = 0;
@@ -178,6 +190,7 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 
 	abstract static class ItemViewHolder extends ViewHolder {
 
+		CompoundButton checkBox;
 		ImageView iconSegment;
 		ImageView timeIcon;
 		TextView name;
@@ -186,6 +199,7 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 
 		ItemViewHolder(View itemView) {
 			super(itemView);
+			checkBox = itemView.findViewById(R.id.check_box);
 			iconSegment = itemView.findViewById(R.id.icon);
 			timeIcon = itemView.findViewById(R.id.time_icon);
 			name = itemView.findViewById(R.id.name);

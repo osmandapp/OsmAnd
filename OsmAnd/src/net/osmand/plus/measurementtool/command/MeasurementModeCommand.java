@@ -45,6 +45,7 @@ public abstract class MeasurementModeCommand implements Command {
 		REVERSE_POINTS,
 		SPLIT_POINTS,
 		JOIN_POINTS,
+		IMPORT_SEGMENTS,
 		DISABLE_APPROXIMATION_CHECK
 	}
 }
