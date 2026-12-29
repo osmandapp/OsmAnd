@@ -1060,6 +1060,7 @@ public class RouteResultPreparation {
 						inferCommonActiveLane(currentSegment.getTurnType(), nextSegment.getTurnType());
 						merged = true;
 						replaceConfusingKeepTurnsWithLaneTurn(currentSegment, leftside);
+						muteKeepBeforeTurnToSameSide(currentSegment, nextSegment);
 					}
 				}
 				if (!merged) {
@@ -1091,6 +1092,21 @@ public class RouteResultPreparation {
 			TurnType turn = TurnType.valueOf(activeTurn, leftSide);
 			turn.setLanes(currentSegment.getTurnType().getLanes());
 			currentSegment.setTurnType(turn);
+		}
+	}
+
+	private void muteKeepBeforeTurnToSameSide(RouteSegmentResult currentSegment, RouteSegmentResult nextSegment) {
+		TurnType current = currentSegment.getTurnType();
+		TurnType next = nextSegment.getTurnType();
+		if (current == null || next == null || !isKeepTurn(current) || TurnType.isKeepDirectionTurn(next.getValue())
+				|| isMotorway(currentSegment)) {
+			return;
+		}
+		int active = current.getActiveCommonLaneTurn();
+		boolean left = current.keepLeft() && TurnType.isLeftTurn(next.getValue()) && TurnType.isLeftTurn(active);
+		boolean right = current.keepRight() && TurnType.isRightTurn(next.getValue()) && TurnType.isRightTurn(active);
+		if (left || right) {
+			current.setSkipToSpeak(true);
 		}
 	}
 
