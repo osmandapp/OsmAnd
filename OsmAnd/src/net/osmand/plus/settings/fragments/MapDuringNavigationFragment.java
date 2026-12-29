@@ -6,6 +6,9 @@ import androidx.preference.Preference;
 import androidx.preference.SwitchPreferenceCompat;
 
 import net.osmand.plus.R;
+import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.plus.settings.bottomsheets.AutoCenterMapBottomSheet;
+import net.osmand.plus.settings.enums.AutoCenterMode;
 import net.osmand.plus.settings.enums.AutoZoomMap;
 import net.osmand.plus.settings.preferences.ListPreferenceEx;
 import net.osmand.plus.settings.preferences.SwitchPreferenceEx;
@@ -27,16 +30,15 @@ public class MapDuringNavigationFragment extends BaseSettingsFragment {
 	}
 
 	private void setupAutoFollowPref() {
-		Integer[] entryValues = {0, 5, 10, 15, 20, 25, 30, 45, 60, 90};
-		String[] entries = new String[entryValues.length];
-		entries[0] = getString(R.string.shared_string_never);
-		for (int i = 1; i < entryValues.length; i++) {
-			entries[i] = entryValues[i] + " " + getString(R.string.int_seconds);
+		ApplicationMode appMode = getSelectedAppMode();
+		AutoCenterMode mode = AutoCenterMode.of(settings, appMode);
+		String summary = getString(mode.getTitleId());
+		if (mode != AutoCenterMode.OFF) {
+			String delay = AutoCenterMode.formatDelay(app, settings.AUTO_FOLLOW_ROUTE.getModeValue(appMode));
+			summary = getString(R.string.ltr_or_rtl_combine_via_bold_point, summary, delay);
 		}
-
-		ListPreferenceEx autoFollowRoute = findPreference(settings.AUTO_FOLLOW_ROUTE.getId());
-		autoFollowRoute.setEntries(entries);
-		autoFollowRoute.setEntryValues(entryValues);
+		Preference autoFollowRoute = findPreference(settings.AUTO_FOLLOW_ROUTE.getId());
+		autoFollowRoute.setSummary(summary);
 	}
 
 	private void setupAutoZoomMapPref() {
@@ -95,6 +97,15 @@ public class MapDuringNavigationFragment extends BaseSettingsFragment {
 		Drawable enabled = getActiveIcon(R.drawable.ic_action_turn_preview_enabled);
 		Drawable disabled = getContentIcon(R.drawable.ic_action_turn_preview_disabled);
 		preference.setIcon(getPersistentPrefIcon(enabled, disabled));
+	}
+
+	@Override
+	public boolean onPreferenceClick(Preference preference) {
+		if (settings.AUTO_FOLLOW_ROUTE.getId().equals(preference.getKey())) {
+			AutoCenterMapBottomSheet.showInstance(getParentFragmentManager(), getSelectedAppMode(), this);
+			return true;
+		}
+		return super.onPreferenceClick(preference);
 	}
 
 	@Override

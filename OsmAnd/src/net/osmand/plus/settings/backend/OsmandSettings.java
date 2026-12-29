@@ -1991,6 +1991,8 @@ public class OsmandSettings {
 		AUTO_FOLLOW_ROUTE.setModeDefaultValue(ApplicationMode.PEDESTRIAN, 0);
 	}
 
+	public final CommonPreference<Boolean> AUTO_FOLLOW_ALWAYS = new BooleanPreference(this, "auto_follow_always", false).makeProfile();
+
 	// seconds to auto_follow
 	public final CommonPreference<Integer> KEEP_INFORMING = new IntPreference(this, "keep_informing", 0).makeProfile();
 

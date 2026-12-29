@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical">
+
+	<net.osmand.plus.widgets.ui.ScreenDescriptionView
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		app:screenDescriptionText="@string/auto_center_map_descr" />
+
+	<LinearLayout
+		android:id="@+id/modes_group"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical" />
+
+	<LinearLayout
+		android:id="@+id/delay_group"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginTop="@dimen/ui_group_gap"
+		android:orientation="vertical">
+
+		<include
+			android:id="@+id/delay_row"
+			layout="@layout/item_ui_slider_list_item" />
+	</LinearLayout>
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:baselineAligned="false"
+		android:orientation="horizontal"
+		android:padding="@dimen/content_padding">
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/cancel_button"
+			style="?attr/materialButtonTonalStyle"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:text="@string/shared_string_cancel" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/apply_button"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="@dimen/content_padding_half"
+			android:layout_weight="1"
+			android:text="@string/shared_string_apply" />
+	</LinearLayout>
+</LinearLayout>
