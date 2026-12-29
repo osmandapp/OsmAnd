@@ -93,7 +93,7 @@ public class CurrentStreetName {
 			} else {
 				shields = RoadShield.create(dataObject);
 			}
-			if (shields.isEmpty()) {
+			if (shields.isEmpty() || !useDestination) {
 				destinationName = info.directionInfo.getDestinationRefAndName();
 			}
 			text = RoutingHelperUtils.formatStreetName(name, ref, destinationName, "", shields);

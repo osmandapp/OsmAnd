@@ -491,20 +491,16 @@ public class RouteCalculationResult {
 								ctx.getSettings().MAP_TRANSLITERATE_NAMES.get(), current.isForwardDirection());
 						String destRef = current.getObject().getDestinationRef(lang,
 								ctx.getSettings().MAP_TRANSLITERATE_NAMES.get(), current.isForwardDirection());
-						rdoWithoutShield = current.getObject();
-						if (ref != null && !ref.equals(destRef)) {
-							info.setRef(ref);
+						rdoWithoutShield = null;
+						if (ref != null) {
+							if (!ref.equals(destRef)) {
+								info.setRef(ref);
+							}
+							rdoWithoutShield = current.getObject();
 							rdoWithShield = current.getObjectWithShield(list, lind);
 						}
 					}
-
-					if (info.getRef() != null) {
-						if (rdoWithShield != null) {
-							info.setRouteDataObject(rdoWithShield);
-						} else {
-							info.setRouteDataObject(rdoWithoutShield);
-						}
-					}
+					info.setRouteDataObject(rdoWithShield != null ? rdoWithShield : rdoWithoutShield);
 				}
 				String description = toString(turn, ctx, true) + " " + RoutingHelperUtils.formatStreetName(info.getStreetName(),
 						info.getRef(), info.getDestinationRefAndName(), ctx.getString(R.string.towards));
