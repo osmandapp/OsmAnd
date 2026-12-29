@@ -795,6 +795,9 @@ public class QuickSearchListAdapter extends ArrayAdapter<QuickSearchListItem> {
 			updateLocationViewCache.specialFrom = phrase.getSettings().getOriginalLocation();
 		}
 		UpdateLocationUtils.updateLocationView(app, updateLocationViewCache, direction, distanceText, location);
+		// Only the arrow icon shows that the distance is measured from the map center: say it to screen readers
+		distanceText.setContentDescription(updateLocationViewCache.specialFrom == null ? null
+				: app.getString(R.string.distance_from_map_center, distanceText.getText()));
 	}
 
 	public void setPoiUIFilter(@Nullable PoiUIFilter poiUIFilter) {
