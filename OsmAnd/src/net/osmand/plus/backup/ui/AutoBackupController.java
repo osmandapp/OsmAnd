@@ -37,7 +37,7 @@ public class AutoBackupController extends SwitchBackupTypesController {
 
 	@Override
 	public int getTitleId() {
-		return R.string.auto_backup_title;
+		return R.string.automatic_backup;
 	}
 
 	@Override

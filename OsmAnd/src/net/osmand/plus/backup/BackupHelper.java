@@ -290,6 +290,8 @@ public class BackupHelper {
 	public void logout() {
 		restoreKey.delete();
 		resetBackupPurchase();
+		settings.LAST_SUCCESSFUL_AUTO_BACKUP_TIME.resetToDefault();
+		settings.LAST_AUTO_BACKUP_ERROR.resetToDefault();
 		settings.BACKUP_DEVICE_ID.resetToDefault();
 		settings.BACKUP_ACCESS_TOKEN.resetToDefault();
 	}
