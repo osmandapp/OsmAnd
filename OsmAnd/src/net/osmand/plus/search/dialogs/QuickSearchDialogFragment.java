@@ -938,12 +938,21 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		if (mapCenter == null) {
 			return;
 		}
-		useMapCenter = !isMapCenterAtMyLocation(mapCenter);
+		useMapCenter = !searchesAroundMyLocation(mapCenter);
 		updateSearchAroundLocation(useMapCenter ? mapCenter : new LatLon(location.getLatitude(), location.getLongitude()));
 		updateUseMapCenterUI();
 		// history rows measure from the search location they were loaded with
 		reloadHistory();
 		updateContent(null);
+	}
+
+	/**
+	 * Whether the search starts around the user rather than the map center: when the map shows the user, and when a
+	 * point of a route is chosen (start, destination...), which is looked for around the user wherever the map was
+	 * left. The map center can still be chosen with the "Search around" chip.
+	 */
+	private boolean searchesAroundMyLocation(@NonNull LatLon mapCenter) {
+		return (location != null && searchType.isTargetPoint()) || isMapCenterAtMyLocation(mapCenter);
 	}
 
 	private boolean isMapCenterAtMyLocation(@NonNull LatLon mapCenter) {
@@ -1736,7 +1745,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		LatLon searchLatLon;
 		if (centerLatLon == null) {
 			LatLon clt = mapActivity.getMapView().getCurrentRotatedTileBox().getCenterLatLon();
-			useMapCenter = !isMapCenterAtMyLocation(clt);
+			useMapCenter = !searchesAroundMyLocation(clt);
 			searchLatLon = useMapCenter ? clt : new LatLon(location.getLatitude(), location.getLongitude());
 			searchEditText.setHint(R.string.search_poi_category_hint);
 		} else {
@@ -2810,7 +2819,7 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		}
 		LatLon searchLatLon = null;
 		LatLon mapCenter = getCurrentMapCenter();
-		if (mapCenter != null && !isMapCenterAtMyLocation(mapCenter)) {
+		if (mapCenter != null && !searchesAroundMyLocation(mapCenter)) {
 			searchLatLon = mapCenter;
 			useMapCenter = true;
 		} else if (location != null) {
