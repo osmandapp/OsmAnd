@@ -11,6 +11,17 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="transport_notify_me">Notify me</string>
+	<string name="transport_notify_me_descr">Notification and vibration before your stop, also with the screen off</string>
+	<plurals name="transport_stops_to_go">
+		<item quantity="one">%d stop to go</item>
+		<item quantity="other">%d stops to go</item>
+	</plurals>
+	<string name="transport_exit_at_next_stop">Exit at next stop</string>
+	<string name="transport_walk_to">Walk to %1$s</string>
+	<string name="transport_walk_to_destination">Walk to destination</string>
+	<string name="transport_then">Then %1$s</string>
+	<string name="away_from_transport_route">Away from route</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>

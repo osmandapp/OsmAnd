@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -72,6 +73,9 @@ public class TransportRoutingHelper {
 	private List<TransportRouteResult> routes;
 	private Map<Pair<TransportRouteResultSegment, TransportRouteResultSegment>, RouteCalculationResult> walkingRouteSegments;
 	private int currentRoute = -1;
+	private int restoredRoute = -1;
+	private TransportRouteProgress routeProgress;
+	private final List<TransportRouteProgressListener> progressListeners = new CopyOnWriteArrayList<>();
 
 	private LatLon startLocation;
 	private LatLon endLocation;
@@ -178,6 +182,69 @@ public class TransportRoutingHelper {
 
 	public void setCurrentRoute(int currentRoute) {
 		this.currentRoute = currentRoute;
+		if (currentRoute >= 0 && routingHelper.isFollowingMode()) {
+			saveActiveRoute();
+			app.getNotificationHelper().refreshNotification(NAVIGATION);
+		}
+	}
+
+	public void saveActiveRoute() {
+		LatLon start = startLocation;
+		if (start != null && getActiveRoute() != null) {
+			OsmandSettings settings = app.getSettings();
+			settings.TRANSPORT_ROUTE_START_LAT.set((float) start.getLatitude());
+			settings.TRANSPORT_ROUTE_START_LON.set((float) start.getLongitude());
+			settings.TRANSPORT_ROUTE_INDEX.set(currentRoute);
+		}
+	}
+
+	@Nullable
+	public LatLon prepareSavedRouteStart() {
+		OsmandSettings settings = app.getSettings();
+		restoredRoute = settings.TRANSPORT_ROUTE_INDEX.get();
+		return restoredRoute >= 0
+				? new LatLon(settings.TRANSPORT_ROUTE_START_LAT.get(), settings.TRANSPORT_ROUTE_START_LON.get())
+				: null;
+	}
+
+	@Nullable
+	public synchronized TransportRouteProgress getRouteProgress() {
+		TransportRouteResult route = getActiveRoute();
+		if (route == null || startLocation == null || endLocation == null) {
+			routeProgress = null;
+		} else if (routeProgress == null || routeProgress.getRoute() != route) {
+			routeProgress = new TransportRouteProgress(app, this, route, startLocation, endLocation);
+		}
+		return routeProgress;
+	}
+
+	void updateRouteProgress(@NonNull Location location) {
+		TransportRouteProgress progress = routingHelper.isFollowingMode() ? getRouteProgress() : null;
+		if (progress != null) {
+			if (progress.update(location)) {
+				app.getNotificationHelper().refreshNotification(NAVIGATION);
+			}
+			for (TransportRouteProgressListener listener : progressListeners) {
+				listener.onTransportRouteProgressChanged(progress);
+			}
+		}
+	}
+
+	public boolean isNotifyMeEnabled() {
+		return app.getSettings().TRANSPORT_NOTIFY_ME.get();
+	}
+
+	public boolean isAwayFromRoute() {
+		TransportRouteProgress progress = routingHelper.isFollowingMode() ? getRouteProgress() : null;
+		return progress != null && progress.isAwayFromRoute();
+	}
+
+	public void addProgressListener(@NonNull TransportRouteProgressListener listener) {
+		progressListeners.add(listener);
+	}
+
+	public void removeProgressListener(@NonNull TransportRouteProgressListener listener) {
+		progressListeners.remove(listener);
 	}
 
 	public void addListener(IRouteInformationListener l) {
@@ -276,7 +343,8 @@ public class TransportRoutingHelper {
 					}
 				} else {
 					if (routes != null && routes.size() > 0) {
-						setCurrentRoute(0);
+						setCurrentRoute(restoredRoute >= 0 && restoredRoute < routes.size() ? restoredRoute : 0);
+						restoredRoute = -1;
 					}
 					progressRoute.finish();
 				}
@@ -351,6 +419,10 @@ public class TransportRoutingHelper {
 			}
 		});
 		this.endLocation = newFinalLocation;
+		if (newFinalLocation == null) {
+			restoredRoute = -1;
+			app.getSettings().TRANSPORT_ROUTE_INDEX.set(-1);
+		}
 		stopCalculation();
 	}
 

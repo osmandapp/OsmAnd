@@ -3562,6 +3562,10 @@ public class OsmandSettings {
 
 	public final OsmandPreference<Boolean> FOLLOW_THE_ROUTE = new BooleanPreference(this, "follow_to_route", false).makeGlobal();
 	public final OsmandPreference<String> FOLLOW_THE_GPX_ROUTE = new StringPreference(this, "follow_gpx", null).makeGlobal();
+	public final OsmandPreference<Boolean> TRANSPORT_NOTIFY_ME = new BooleanPreference(this, "transport_notify_me", false).makeGlobal();
+	public final OsmandPreference<Integer> TRANSPORT_ROUTE_INDEX = new IntPreference(this, "transport_route_index", -1).makeGlobal();
+	public final OsmandPreference<Float> TRANSPORT_ROUTE_START_LAT = new FloatPreference(this, "transport_route_start_lat", 0f).makeGlobal();
+	public final OsmandPreference<Float> TRANSPORT_ROUTE_START_LON = new FloatPreference(this, "transport_route_start_lon", 0f).makeGlobal();
 	public final OsmandPreference<Boolean> SHOW_RESTART_NAVIGATION_DIALOG = new BooleanPreference(this, "show_restart_navigation_dialog", true).makeGlobal();
 
 	public final OsmandPreference<String> SELECTED_TRAVEL_BOOK = new StringPreference(this, "selected_travel_book", "").makeGlobal().makeShared();

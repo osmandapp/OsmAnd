@@ -22,6 +22,7 @@ import android.view.View.OnLongClickListener;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -29,6 +30,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
 
 import net.osmand.Location;
 import net.osmand.data.LatLon;
@@ -54,6 +56,7 @@ import net.osmand.plus.measurementtool.graph.ChartAdapterHelper.RefreshMapCallba
 import net.osmand.plus.measurementtool.graph.CommonChartAdapter;
 import net.osmand.plus.render.MapRenderRepositories;
 import net.osmand.plus.routepreparationmenu.cards.AttachTrackToRoadsBannerCard;
+import net.osmand.plus.routepreparationmenu.cards.AwayFromTransportRouteCard;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard.CardListener;
 import net.osmand.plus.routepreparationmenu.cards.PublicTransportCard;
@@ -64,6 +67,8 @@ import net.osmand.plus.routepreparationmenu.cards.RouteStatisticCard;
 import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.RouteDirectionInfo;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.routing.TransportRouteProgress;
+import net.osmand.plus.routing.TransportRouteProgressListener;
 import net.osmand.plus.routing.TransportRoutingHelper;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
@@ -91,12 +96,13 @@ import net.osmand.util.Algorithms;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class RouteDetailsFragment extends ContextMenuFragment
-		implements PublicTransportCardListener, CardListener {
+		implements PublicTransportCardListener, CardListener, TransportRouteProgressListener {
 
 	public static final String ROUTE_ID_KEY = "route_id_key";
 	private static final float PAGE_MARGIN = 5f;
@@ -113,6 +119,9 @@ public class RouteDetailsFragment extends ContextMenuFragment
 	private final List<BaseCard> menuCards = new ArrayList<>();
 	@Nullable
 	private PublicTransportCard transportCard;
+	private final List<List<View>> transportStopRows = new ArrayList<>();
+	private View positionRow;
+	private boolean awayFromTransportRoute;
 	private RouteDetailsFragmentListener routeDetailsListener;
 	private final List<RouteInfoCard> routeInfoCards = new ArrayList<>();
 	private RouteDetailsMenu routeDetailsMenu;
@@ -207,6 +216,12 @@ public class RouteDetailsFragment extends ContextMenuFragment
 	@Override
 	public void onResume() {
 		super.onResume();
+		TransportRoutingHelper transportRoutingHelper = app.getTransportRoutingHelper();
+		transportRoutingHelper.addProgressListener(this);
+		TransportRouteProgress progress = transportRoutingHelper.getRouteProgress();
+		if (progress != null) {
+			onTransportRouteProgressChanged(progress);
+		}
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null && isPortrait()) {
 			mapActivity.findViewById(R.id.bottom_controls_container).setVisibility(View.GONE);
@@ -218,6 +233,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 	@Override
 	public void onPause() {
+		app.getTransportRoutingHelper().removeProgressListener(this);
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null && isPortrait()) {
 			mapActivity.findViewById(R.id.bottom_controls_container).setVisibility(View.VISIBLE);
@@ -289,6 +305,8 @@ public class RouteDetailsFragment extends ContextMenuFragment
 			RoutingHelper routingHelper = app.getRoutingHelper();
 			LinearLayout cardsContainer = getCardsContainer();
 			cardsContainer.removeAllViews();
+			transportStopRows.clear();
+			positionRow = null;
 			if (routeId != -1) {
 				List<TransportRouteResult> routes = routingHelper.getTransportRoutingHelper().getRoutes();
 				if (routes != null && routes.size() > routeId) {
@@ -306,6 +324,17 @@ public class RouteDetailsFragment extends ContextMenuFragment
 					menuCards.add(card);
 					cardsContainer.addView(card.build(mapActivity));
 					buildRowDivider(cardsContainer, false);
+					awayFromTransportRoute = routeId == transportRoutingHelper.getCurrentRoute() && transportRoutingHelper.isAwayFromRoute();
+					if (awayFromTransportRoute) {
+						AwayFromTransportRouteCard awayCard = new AwayFromTransportRouteCard(mapActivity);
+						awayCard.setTransparentBackground(true);
+						awayCard.setListener(this);
+						menuCards.add(awayCard);
+						cardsContainer.addView(awayCard.build(mapActivity));
+						buildRowDivider(cardsContainer, false);
+					}
+					cardsContainer.addView(createNotifyMeRow(cardsContainer));
+					buildRowDivider(cardsContainer, false);
 					buildTransportRouteRow(cardsContainer, routeResult, true);
 					buildRowDivider(cardsContainer, false);
 				} else {
@@ -316,6 +345,94 @@ public class RouteDetailsFragment extends ContextMenuFragment
 				}
 			}
 		}
+	}
+
+	@Override
+	public void onTransportRouteProgressChanged(@NonNull TransportRouteProgress progress) {
+		if (transportCard == null || routeId != app.getTransportRoutingHelper().getCurrentRoute()) {
+			return;
+		}
+		if (awayFromTransportRoute != progress.isAwayFromRoute()) {
+			updateCards();
+			doAfterMenuStateChange(0, 0);
+		}
+		updatePositionRow();
+	}
+
+	private void updatePositionRow() {
+		if (positionRow != null) {
+			((ViewGroup) positionRow.getParent()).removeView(positionRow);
+			positionRow = null;
+		}
+		TransportRoutingHelper transportRoutingHelper = app.getTransportRoutingHelper();
+		TransportRouteProgress progress = app.getRoutingHelper().isFollowingMode()
+				&& routeId == transportRoutingHelper.getCurrentRoute() ? transportRoutingHelper.getRouteProgress() : null;
+		if (progress == null || !progress.getHasPosition() || progress.isAwayFromRoute()
+				|| progress.getSegmentIndex() >= transportStopRows.size()) {
+			return;
+		}
+		List<View> rows = transportStopRows.get(progress.getSegmentIndex());
+		View nextRow = rows.get(progress.getNextStopIndex());
+		ViewGroup parent = (ViewGroup) nextRow.getParent();
+		if (parent.getVisibility() != View.VISIBLE) {
+			nextRow = rows.get(rows.size() - 1);
+			parent = (ViewGroup) nextRow.getParent();
+		}
+		positionRow = createPositionRow(parent.getContext(), progress);
+		parent.addView(positionRow, parent.indexOfChild(nextRow));
+	}
+
+	@NonNull
+	private View createNotifyMeRow(@NonNull ViewGroup parent) {
+		View row = LayoutInflater.from(parent.getContext()).inflate(R.layout.bottom_sheet_item_with_descr_and_switch_no_icon, parent, false);
+		((TextView) row.findViewById(R.id.title)).setText(R.string.transport_notify_me);
+		((TextView) row.findViewById(R.id.description)).setText(R.string.transport_notify_me_descr);
+		CompoundButton button = row.findViewById(R.id.compound_button);
+		button.setChecked(app.getSettings().TRANSPORT_NOTIFY_ME.get());
+		row.setOnClickListener(v -> {
+			boolean enabled = !button.isChecked();
+			button.setChecked(enabled);
+			onNotifyMeChanged(enabled);
+		});
+		return row;
+	}
+
+	private void onNotifyMeChanged(boolean enabled) {
+		app.getSettings().TRANSPORT_NOTIFY_ME.set(enabled);
+		MapActivity mapActivity = getMapActivity();
+		RoutingHelper routingHelper = app.getRoutingHelper();
+		if (routingHelper.isFollowingMode()) {
+			routingHelper.updateNavigationService();
+		} else if (enabled && mapActivity != null) {
+			app.getTransportRoutingHelper().setCurrentRoute(routeId);
+			mapActivity.getMapActions().startNavigation();
+		}
+		if (enabled && mapActivity != null) {
+			AndroidUtils.requestNotificationPermissionIfNeeded(mapActivity);
+		}
+		updatePositionRow();
+	}
+
+	@NonNull
+	private View createPositionRow(@NonNull Context context, @NonNull TransportRouteProgress progress) {
+		StringBuilder text = new StringBuilder(getString(R.string.shared_string_my_location));
+		int titleLength = text.length();
+		if (progress.isRiding()) {
+			int stops = progress.getStopsToGo();
+			text.append(" • ").append(getResources().getQuantityString(R.plurals.transport_stops_to_go, stops, stops)).append(" • ")
+					.append(OsmAndFormatter.getFormattedDistance((float) progress.getDistanceToExit(), app, OsmAndFormatterParams.USE_LOWER_BOUNDS));
+		}
+		LinearLayout container = new LinearLayout(context);
+		SpannableString title = new SpannableString(text);
+		title.setSpan(new CustomTypefaceSpan(FontCache.getMediumFont()), 0, titleLength, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+		buildStartStopRow(container, app.getUIUtilities().getIcon(R.drawable.ic_action_location_color), null, title,
+				null, v -> showLocationOnMap(null));
+		return container;
+	}
+
+	@NonNull
+	private View getLastRow(@NonNull ViewGroup container) {
+		return container.getChildAt(container.getChildCount() - 1);
 	}
 
 	private void createRouteStatisticCards(LinearLayout cardsContainer) {
@@ -459,6 +576,8 @@ public class RouteDetailsFragment extends ContextMenuFragment
 				showLocationOnMap(startStop.getLocation());
 			}
 		});
+		List<View> stopRows = new ArrayList<>();
+		stopRows.add(baseContainer);
 
 		buildTransportStopRouteRow(stopsContainer, transportStopRoute, new OnClickListener() {
 			@Override
@@ -481,6 +600,10 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		CollapsableView collapsableView = null;
 		if (stops.size() > 2) {
 			collapsableView = getCollapsableTransportStopRoutesView(app, transportStopRoute, stops.subList(1, stops.size() - 1));
+			ViewGroup intermediateStops = (ViewGroup) collapsableView.getContentView();
+			for (int i = 0; i < intermediateStops.getChildCount(); i++) {
+				stopRows.add(intermediateStops.getChildAt(i));
+			}
 		}
 		SpannableStringBuilder spannable = new SpannableStringBuilder();
 		int startIndex;
@@ -542,6 +665,8 @@ public class RouteDetailsFragment extends ContextMenuFragment
 				showLocationOnMap(endStop.getLocation());
 			}
 		});
+		stopRows.add(getLastRow(stopsContainer));
+		transportStopRows.add(stopRows);
 
 		((ViewGroup) view).addView(baseContainer);
 
@@ -612,6 +737,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 
 			if (last) {
 				buildDestinationItem(parent, endPoint, startTime, segment, routeResult.getWalkSpeed());
+				transportStopRows.add(Collections.singletonList(getLastRow(parent)));
 			}
 			if (showDivider && !last) {
 				buildRowDivider(parent, true);
@@ -846,6 +972,7 @@ public class RouteDetailsFragment extends ContextMenuFragment
 					iconViewCollapse.setImageDrawable(getCollapseIcon(false));
 					collapsableView.setCollapsed(false);
 				}
+				updatePositionRow();
 				doAfterMenuStateChange(0, 0);
 			});
 			if (collapsableView.isCollapsed()) {
@@ -1508,6 +1635,13 @@ public class RouteDetailsFragment extends ContextMenuFragment
 						listener.onNavigationRequested();
 					}
 					break;
+			}
+		} else if (card instanceof AwayFromTransportRouteCard) {
+			MapActivity mapActivity = getMapActivity();
+			Fragment parent = getParentFragment();
+			if (mapActivity != null && parent instanceof ChooseRouteFragment) {
+				((ChooseRouteFragment) parent).dismiss(true);
+				mapActivity.getMapActions().recalculateRoute(true);
 			}
 		} else if (card instanceof RouteDirectionsCard) {
 			if (buttonIndex >= 0) {

@@ -207,7 +207,15 @@ public class RoutingHelper {
 				app.getNotificationHelper().refreshNotifications();
 			}
 		} else {
+			updateNavigationService();
+		}
+	}
+
+	public void updateNavigationService() {
+		if (!isPublicTransportMode() || transportRoutingHelper.isNotifyMeEnabled()) {
 			app.startNavigationService(NavigationService.USED_BY_NAVIGATION);
+		} else if (app.getNavigationService() != null) {
+			app.getNavigationService().stopIfNeeded(app, NavigationService.USED_BY_NAVIGATION);
 		}
 	}
 
@@ -231,7 +239,7 @@ public class RoutingHelper {
 				app.getNotificationHelper().refreshNotifications();
 			}
 		} else {
-			app.startNavigationService(NavigationService.USED_BY_NAVIGATION);
+			updateNavigationService();
 		}
 	}
 
@@ -354,8 +362,12 @@ public class RoutingHelper {
 		if (this.mode != mode) {
 			etaSpeedStartTime = System.currentTimeMillis();
 		}
+		boolean wasPublicTransport = isFollowingMode && isPublicTransportMode();
 		this.mode = mode;
 		voiceRouter.updateAppMode();
+		if (isFollowingMode && wasPublicTransport != isPublicTransportMode()) {
+			updateNavigationService();
+		}
 	}
 
 	@NonNull
@@ -449,6 +461,9 @@ public class RoutingHelper {
 			transportRoutingHelper.setApplicationMode(mode);
 			transportRoutingHelper.setFinalAndCurrentLocation(finalLocation,
 					new LatLon(currentLocation.getLatitude(), currentLocation.getLongitude()));
+		}
+		if (isPublicTransportMode() && currentLocation != null && !targetPointsChanged) {
+			transportRoutingHelper.updateRouteProgress(currentLocation);
 		}
 		if (finalLocation == null || currentLocation == null || isPublicTransportMode()) {
 			isDeviatedFromRoute = false;

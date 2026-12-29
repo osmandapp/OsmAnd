@@ -553,6 +553,11 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			TransportRoutingHelper transportRoutingHelper = app.getTransportRoutingHelper();
 			List<TransportRouteResult> routes = transportRoutingHelper.getRoutes();
 			if (routes != null && !routes.isEmpty()) {
+				if (transportRoutingHelper.isAwayFromRoute()) {
+					AwayFromTransportRouteCard awayCard = new AwayFromTransportRouteCard(mapActivity);
+					awayCard.setListener(this);
+					menuCards.add(awayCard);
+				}
 				TransportRouteResult route = routes.get(0);
 				int walkTimeReal = transportRoutingHelper.getWalkingTime(route.getSegments());
 				int walkTimePT = (int) route.getWalkTime();
@@ -886,6 +891,8 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				} else if (buttonIndex == PublicTransportCard.SHOW_BUTTON_INDEX) {
 					showRouteOnMap(mapActivity, ((PublicTransportCard) card).getRouteId());
 				}
+			} else if (card instanceof AwayFromTransportRouteCard) {
+				mapActivity.getMapActions().recalculateRoute(false);
 			} else if (card instanceof PublicTransportNotFoundWarningCard) {
 				updateApplicationMode(null, ApplicationMode.PEDESTRIAN);
 			} else if (card instanceof PublicTransportNotFoundSettingsWarningCard) {
