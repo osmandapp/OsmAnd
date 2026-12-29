@@ -12,13 +12,14 @@ import net.osmand.util.Algorithms;
 public class GlideAverageWidgetState extends WidgetState {
 
 	private static final String PREF_BASE_ID = "glide_widget_show_average_vertical_speed";
+	private static final String GRADE_PREF_BASE_ID = "grade_widget_show_average_vertical_speed";
 
 	private final WidgetType widgetType;
 	private final OsmandPreference<Boolean> preference;
 
-	public GlideAverageWidgetState(@NonNull OsmandApplication app, @Nullable String customId) {
+	public GlideAverageWidgetState(@NonNull OsmandApplication app, @Nullable String customId, @NonNull WidgetType widgetType) {
 		super(app);
-		this.widgetType = WidgetType.GLIDE_AVERAGE;
+		this.widgetType = widgetType;
 		this.preference = registerPreference(customId);
 	}
 
@@ -54,7 +55,7 @@ public class GlideAverageWidgetState extends WidgetState {
 
 	@NonNull
 	private OsmandPreference<Boolean> registerPreference(@Nullable String customId) {
-		String prefId = PREF_BASE_ID;
+		String prefId = widgetType == WidgetType.AVERAGE_GRADE ? GRADE_PREF_BASE_ID : PREF_BASE_ID;
 		if (!Algorithms.isEmpty(customId)) {
 			prefId += "_" + customId;
 		}

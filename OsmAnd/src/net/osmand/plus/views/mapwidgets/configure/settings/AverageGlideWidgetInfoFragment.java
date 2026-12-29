@@ -82,8 +82,8 @@ public class AverageGlideWidgetInfoFragment extends BaseSimpleWidgetInfoFragment
 	}
 
 	@StringRes
-	private static int getModeTitleId(boolean verticalSpeedMode) {
-		return verticalSpeedMode ? R.string.average_vertical_speed : R.string.average_glide_ratio;
+	private int getModeTitleId(boolean verticalSpeedMode) {
+		return verticalSpeedMode ? R.string.average_vertical_speed : getWidget().titleId;
 	}
 
 	@Override

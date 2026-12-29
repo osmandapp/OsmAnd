@@ -14,6 +14,7 @@ import static net.osmand.plus.settings.backend.ApplicationMode.TRAIN;
 import static net.osmand.plus.settings.backend.ApplicationMode.TRUCK;
 import static net.osmand.plus.views.mapwidgets.WidgetType.ALTITUDE_MAP_CENTER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.ALTITUDE_MY_LOCATION;
+import static net.osmand.plus.views.mapwidgets.WidgetType.AVERAGE_GRADE;
 import static net.osmand.plus.views.mapwidgets.WidgetType.AVERAGE_SPEED;
 import static net.osmand.plus.views.mapwidgets.WidgetType.BATTERY;
 import static net.osmand.plus.views.mapwidgets.WidgetType.CURRENT_SPEED;
@@ -150,6 +151,7 @@ public class WidgetsAvailabilityHelper {
 		regWidgetAvailability(AVERAGE_SPEED, all);
 		regWidgetAvailability(ALTITUDE_MY_LOCATION, all);
 		regWidgetAvailability(ALTITUDE_MAP_CENTER, all);
+		regWidgetAvailability(AVERAGE_GRADE, all);
 		regWidgetAvailability(SUNRISE, all);
 		regWidgetAvailability(SUNSET, all);
 		regWidgetAvailability(SUN_POSITION, all);

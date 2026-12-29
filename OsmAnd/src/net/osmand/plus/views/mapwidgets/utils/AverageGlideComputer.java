@@ -1,5 +1,6 @@
 package net.osmand.plus.views.mapwidgets.utils;
 
+import static net.osmand.plus.views.mapwidgets.WidgetType.AVERAGE_GRADE;
 import static net.osmand.plus.views.mapwidgets.WidgetType.GLIDE_AVERAGE;
 
 import android.content.Context;
@@ -35,6 +36,7 @@ public class AverageGlideComputer extends AverageValueComputer {
 	public static final float MAX_VALUE_TO_DISPLAY = 150.f;
 	public static final float MAX_VALUE_TO_FORMAT = 100.f;
 	public static final float MIN_ACCEPTABLE_VALUE = 0.1f;
+	private static final double MIN_GRADE_DISTANCE_METERS = 10;
 
 	private final List<Location> locationsToUse = new ArrayList<>();
 	private final List<MapWidgetInfo> glideWidgets = new ArrayList<>();
@@ -60,6 +62,7 @@ public class AverageGlideComputer extends AverageValueComputer {
 
 		glideWidgets.clear();
 		widgetRegistry.collectWidgetsInfo(glideWidgets, appMode, layoutMode, null, GLIDE_AVERAGE, true);
+		widgetRegistry.collectWidgetsInfo(glideWidgets, appMode, layoutMode, null, AVERAGE_GRADE, true);
 
 		boolean enabled = false;
 		for (int i = 0; i < glideWidgets.size() && !enabled; i++) {
@@ -109,6 +112,17 @@ public class AverageGlideComputer extends AverageValueComputer {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * @return average grade over the interval as a fraction, positive when climbing,
+	 * or null when the distance is too short
+	 */
+	@Nullable
+	public Double getAverageGrade(long measuredInterval) {
+		collectLocationsToUse(measuredInterval);
+		double distance = calculateTotalDistance(locationsToUse);
+		return distance >= MIN_GRADE_DISTANCE_METERS ? -calculateAltitudeDifference(locationsToUse) / distance : null;
 	}
 
 	/**
