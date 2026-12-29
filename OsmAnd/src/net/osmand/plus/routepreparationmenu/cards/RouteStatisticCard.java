@@ -2,15 +2,18 @@ package net.osmand.plus.routepreparationmenu.cards;
 
 import static net.osmand.plus.mapcontextmenu.other.TrackDetailsMenu.ChartPointLayer.ROUTE;
 
+import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.View.OnClickListener;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 
 import com.github.mikephil.charting.charts.ElevationChart;
@@ -24,6 +27,8 @@ import net.osmand.plus.charts.ChartUtils;
 import net.osmand.plus.charts.GPXDataSetAxisType;
 import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.charts.OrderedLineDataSet;
+import net.osmand.plus.chooseplan.button.PurchasingUtils;
+import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.measurementtool.graph.CommonChartAdapter;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
@@ -48,6 +53,9 @@ public class RouteStatisticCard extends MapBaseCard {
 	@Nullable
 	private OrderedLineDataSet elevationDataSet;
 	private final OnClickListener onAnalyseClickListener;
+	@Nullable
+	private OnClickListener onWeatherClickListener;
+	private boolean weatherLocked;
 	private CommonChartAdapter graphAdapter;
 
 	public RouteStatisticCard(MapActivity mapActivity, GpxFile gpxFile, OnClickListener onAnalyseClickListener) {
@@ -65,6 +73,37 @@ public class RouteStatisticCard extends MapBaseCard {
 	@Nullable
 	public GpxDisplayItem getGpxItem() {
 		return gpxItem;
+	}
+
+	public void setOnWeatherClickListener(@Nullable OnClickListener onWeatherClickListener) {
+		this.onWeatherClickListener = onWeatherClickListener;
+	}
+
+	public void setWeatherLocked(boolean weatherLocked) {
+		this.weatherLocked = weatherLocked;
+	}
+
+	private void updateWeatherButton() {
+		View button = view.findViewById(R.id.weather_button);
+		AndroidUtils.setBackground(app, button, nightMode, R.drawable.btn_border_light, R.drawable.btn_border_dark);
+		TextView buttonDescr = view.findViewById(R.id.weather_button_descr);
+		AndroidUtils.setBackground(app, buttonDescr, nightMode, R.drawable.ripple_light, R.drawable.ripple_dark);
+		Drawable proIcon = weatherLocked ? AppCompatResources.getDrawable(app, PurchasingUtils.getProFeatureIconId(nightMode)) : null;
+		if (proIcon != null) {
+			proIcon.setBounds(0, 0, AndroidUtils.dpToPx(app, 35), AndroidUtils.dpToPx(app, 16));
+			int padding = app.getResources().getDimensionPixelSize(R.dimen.content_padding_small);
+			buttonDescr.setPaddingRelative(padding, 0, padding, 0);
+		}
+		buttonDescr.setCompoundDrawablesRelative(null, null, proIcon, null);
+		button.setOnClickListener(onWeatherClickListener);
+		boolean visible = onWeatherClickListener != null && gpxItem.analysis != null && gpxItem.analysis.getTotalDistance() > 0;
+		boolean hasElevationData = gpxItem.analysis != null && gpxItem.analysis.hasElevationData();
+		View analyseButton = view.findViewById(R.id.analyse_button);
+		AndroidUiHelper.updateVisibility(button, visible);
+		AndroidUiHelper.updateVisibility(analyseButton, hasElevationData);
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.buttons_container), visible || hasElevationData);
+		int margin = visible && hasElevationData ? app.getResources().getDimensionPixelSize(R.dimen.content_padding_half) : 0;
+		AndroidUtils.setMargins((ViewGroup.MarginLayoutParams) button.getLayoutParams(), margin, 0, 0, 0);
 	}
 
 	@Override
@@ -106,6 +145,7 @@ public class RouteStatisticCard extends MapBaseCard {
 
 		buildSlopeInfo();
 		updateButtons();
+		updateWeatherButton();
 
 		if (isTransparentBackground()) {
 			view.setBackground(null);

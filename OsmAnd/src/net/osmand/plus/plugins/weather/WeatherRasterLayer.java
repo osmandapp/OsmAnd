@@ -270,6 +270,6 @@ public class WeatherRasterLayer extends BaseMapLayer {
 
 	@NonNull
 	private List<WeatherBand> getVisibleBands() {
-		return plugin.hasCustomForecast() ? weatherHelper.getVisibleForecastBands() : weatherHelper.getVisibleBands();
+		return plugin.hasCustomForecast() ? plugin.getForecastBands() : weatherHelper.getVisibleBands();
 	}
 }
