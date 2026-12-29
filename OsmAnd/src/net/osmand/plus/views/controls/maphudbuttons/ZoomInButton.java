@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.osmand.plus.base.MapViewTrackingUtilities;
-import net.osmand.plus.configmap.ConfigureMapDialogs;
+import net.osmand.plus.configmap.MapMagnifierBottomSheet;
 import net.osmand.plus.views.mapwidgets.configure.buttons.MapButtonState;
 import net.osmand.plus.views.mapwidgets.configure.buttons.ZoomInButtonState;
 
@@ -37,7 +37,7 @@ public class ZoomInButton extends MapButton {
 			getMapView().zoomInAndAdjustTiltAngle();
 		});
 		setOnLongClickListener(v -> {
-			ConfigureMapDialogs.showMapMagnifierDialog(getMapView());
+			MapMagnifierBottomSheet.showInstance(getMapView().requireMapActivity().getSupportFragmentManager());
 			return true;
 		});
 	}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="wrap_content"
+	android:layout_height="wrap_content"
+	android:clipChildren="false"
+	android:clipToPadding="false"
+	android:orientation="horizontal"
+	android:padding="@dimen/content_padding_half">
+
+	<com.google.android.material.slider.Slider
+		android:id="@+id/preview_slider"
+		android:layout_width="@dimen/map_trans_seek_size"
+		android:layout_height="wrap_content"
+		android:layout_gravity="bottom"
+		android:layout_marginEnd="@dimen/content_padding_half"
+		android:visibility="gone"
+		tools:visibility="visible" />
+
+	<include layout="@layout/map_hud_controls" />
+
+</LinearLayout>
