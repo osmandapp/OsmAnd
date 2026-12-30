@@ -619,6 +619,32 @@ public class MapUtils {
 	}
 
 	/**
+	 * Initial bearing on the sphere from the first point to the second one.
+	 *
+	 * @return degrees clockwise from north, ]-180, 180]
+	 */
+	public static double getInitialBearing(double lat1, double lon1, double lat2, double lon2) {
+		double p1 = Math.toRadians(lat1);
+		double p2 = Math.toRadians(lat2);
+		double dLon = Math.toRadians(lon2 - lon1);
+		double y = Math.sin(dLon) * Math.cos(p2);
+		double x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dLon);
+		return Math.toDegrees(Math.atan2(y, x));
+	}
+
+	/**
+	 * Clock position of a direction relative to a reference direction, both in degrees: 12 o'clock along the
+	 * reference, 3 o'clock at right angle to its right.
+	 *
+	 * @return 1 to 12
+	 */
+	public static int getClockHour(double bearing, double reference) {
+		double a = ((bearing - reference) % 360 + 360) % 360;
+		int hour = (int) Math.round(a / 30) % 12;
+		return hour == 0 ? 12 : hour;
+	}
+
+	/**
 	 * diff align difference between 2 angles [-180, 180]
 	 *
 	 * @return
