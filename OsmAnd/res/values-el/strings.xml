@@ -901,7 +901,7 @@
     <string name="notes">Σημειώσεις A/V</string>
     <string name="free">Ελεύθερα %1$s</string>
     <string name="device_memory">Μνήμη συσκευής</string>
-    <string name="rendering_attr_streetLighting_name">Οδικός φωτισμός</string>
+    <string name="rendering_attr_streetLighting_name">Φωτισμός δρόμου</string>
     <string name="rendering_attr_subwayMode_name">Διαδρομές μετρό</string>
     <string name="proxy_host_title">Διαμεσολαβητής</string>
     <string name="rendering_attr_hideHouseNumbers_name">Αριθμοί κτηρίων</string>
