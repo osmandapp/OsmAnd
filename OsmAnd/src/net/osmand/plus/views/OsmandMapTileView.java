@@ -1867,7 +1867,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	                         int tileBoxHeightPx, int marginTopPx, @Nullable List<LatLon> points) {
 		RotatedTileBox tb = currentViewport.copy();
 		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
-				marginTopPx, 0, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, points, false);
+				marginTopPx, 0, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, points);
 	}
 
 	public void fitRectToMap(double left, double right, double top, double bottom,
@@ -1886,9 +1886,8 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		int dx = area.centerX() - (int) (ratio.x * view.getWidth());
 		int dy = area.centerY() - (int) (ratio.y * view.getHeight());
 		RotatedTileBox tb = currentViewport.copy();
-		boolean ignoreRouteMenu = true;
-		fitRectToMap(tb, left, right, top, bottom, area.width(), area.height(),
-				dy, isLayoutRtl() ? -dx : dx, isLayoutRtl(), MARGIN_PERCENT_TO_FIT, false, null, ignoreRouteMenu);
+		fitRectToArea(tb, left, right, top, bottom, area.width(), area.height(),
+				dx, dy, 0, MARGIN_PERCENT_TO_FIT, false, null);
 	}
 
 	private void moveCenterKeepingMap(@NonNull PointF ratio) {
@@ -1937,12 +1936,12 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 	public void fitRectToMap(RotatedTileBox tb, double left, double right, double top, double bottom,
 			int tileBoxWidthPx, int tileBoxHeightPx, int marginTopPx, int marginLeftPx, boolean rtl, float border, boolean rotate) {
 		fitRectToMap(tb, left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx,
-				marginTopPx, marginLeftPx, rtl, border, rotate, null, false);
+				marginTopPx, marginLeftPx, rtl, border, rotate, null);
 	}
 
 	private void fitRectToMap(RotatedTileBox tb, double left, double right, double top, double bottom,
 			int tileBoxWidthPx, int tileBoxHeightPx, int marginTopPx, int marginLeftPx, boolean rtl, float border,
-			boolean rotate, @Nullable List<LatLon> points, boolean ignoreRouteMenu) {
+			boolean rotate, @Nullable List<LatLon> points) {
 		int dx = marginLeftPx;
 		int dy = marginTopPx;
 		int tbw = (tileBoxWidthPx > 0 ? tileBoxWidthPx : tb.getPixWidth());
@@ -1950,16 +1949,20 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 		if (rtl) {
 			dx = -dx;
 		}
-		boolean routeMenu = !ignoreRouteMenu && mapActivity != null && mapActivity.getMapRouteInfoMenu().isVisible();
+		boolean routeMenu = mapActivity != null && mapActivity.getMapRouteInfoMenu().isVisible();
 		if (routeMenu) {
 			dx += (rtl ? tbw / 2 : tb.getPixWidth() - tbw / 2) - tb.getCenterPixelX();
 			dy += tbh / 2 - tb.getCenterPixelY();
 		}
+		// The map is drawn under the status bar, but the route is not to be fitted there
+		int statusBarPx = routeMenu && tileBoxHeightPx > 0 ? getStatusBarInsetPx() : 0;
+		fitRectToArea(tb, left, right, top, bottom, tbw, tbh, dx, dy, statusBarPx, border, rotate, points);
+	}
 
+	private void fitRectToArea(@NonNull RotatedTileBox tb, double left, double right, double top, double bottom,
+			int tbw, int tbh, int dx, int dy, int statusBarPx, float border, boolean rotate, @Nullable List<LatLon> points) {
 		MapRendererView renderer = getMapRenderer();
 		if (!rotate && renderer != null && elevationAngle < DEFAULT_ELEVATION_ANGLE) {
-			// The map is drawn under the status bar, but the route is not to be fitted there
-			int statusBarPx = routeMenu && tileBoxHeightPx > 0 ? getStatusBarInsetPx() : 0;
 			float centerX = tb.getCenterPixelX() + dx;
 			float areaTop = tb.getCenterPixelY() + dy - tbh / 2f + statusBarPx;
 			float areaHeight = tbh - statusBarPx;
