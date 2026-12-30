@@ -4,6 +4,7 @@ import static android.graphics.Paint.ANTI_ALIAS_FLAG;
 import static android.graphics.Paint.FILTER_BITMAP_FLAG;
 import static net.osmand.plus.views.AnimateMapMarkersThread.ROTATE_ANIMATION_TIME;
 import static net.osmand.plus.views.layers.PointLocationLayer.MarkerState.MOVE;
+import static net.osmand.plus.views.layers.PointLocationLayer.MarkerState.NONE;
 import static net.osmand.plus.views.layers.PointLocationLayer.MarkerState.STAY;
 import static net.osmand.util.MapUtils.HIGH_LATLON_PRECISION;
 
@@ -335,7 +336,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	// called from onPrepareBufferImage both by the phone map (RenderingBaseImage thread) and by the Android Auto
 	// screen (drawOverMap on main): the marker icons are drawn into bitmaps here and must not be drawn from both at once
 	private synchronized boolean recreateMarkerCollection() {
-		if (view == null || !hasMapRenderer() || markerHidden) {
+		if (view == null || !hasMapRenderer()) {
 			return false;
 		}
 		clearMapMarkersCollections();
@@ -704,7 +705,7 @@ public class PointLocationLayer extends OsmandMapLayer
 		super.onPrepareBufferImage(canvas, tileBox, settings);
 		Location lastKnownLocation = locationProvider.getLastStaleKnownLocation();
         MapRendererView mapRenderer = getMapRenderer();
-		if (view == null || (mapRenderer == null && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null || markerHidden) {
+		if (view == null || (mapRenderer == null && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null) {
 			clearMapMarkersCollections();
 			return;
 		}
@@ -715,7 +716,7 @@ public class PointLocationLayer extends OsmandMapLayer
 		}
 		boolean showHeading = shouldShowHeading(currentMarkerState) && locationProvider.getHeading() != null;
 		boolean showBearing = shouldShowBearing(lastKnownLocation);
-		boolean stateUpdated = setMarkerState(showBearing ? MOVE : STAY, showHeading, markersRecreated);
+		boolean stateUpdated = setMarkerState(markerHidden ? NONE : showBearing ? MOVE : STAY, showHeading, markersRecreated);
 		if (mapRenderer != null) {
 			if (showHeading != showHeadingCached) {
 				showHeadingCached = showHeading;
