@@ -369,7 +369,11 @@ class TrackShareFragment : BaseFullScreenFragment() {
 			}
 		}
 		val card = content.findViewById<View>(R.id.card)
-		card.findViewById<View>(R.id.chart).minimumHeight = dpToPx(if (sideCard) MIN_SIDE_GRAPH_HEIGHT_DP else GRAPH_HEIGHT_DP)
+		if (wide) {
+			card.findViewById<View>(R.id.graph).updateLayoutParams {
+				height = minOf((cardWidth * GRAPH_ASPECT).toInt(), dpToPx(MAX_GRAPH_HEIGHT_DP))
+			}
+		}
 		updateStatistics(card.findViewById(R.id.statistics), when {
 			flat && cardWidth >= dpToPx(MIN_ROW_WIDTH_DP) -> 6
 			sideCard || cardWidth < dpToPx(MIN_THREE_COLUMNS_WIDTH_DP) -> 2
@@ -507,8 +511,8 @@ class TrackShareFragment : BaseFullScreenFragment() {
 		private const val MAX_CARD_WIDTH_DP = 400f
 		private const val MIN_THREE_COLUMNS_WIDTH_DP = 340f
 		private const val MIN_ROW_WIDTH_DP = 780f
-		private const val MIN_SIDE_GRAPH_HEIGHT_DP = 110f
-		private const val GRAPH_HEIGHT_DP = 150f
+		private const val GRAPH_ASPECT = 0.42f
+		private const val MAX_GRAPH_HEIGHT_DP = 160f
 		private const val HORIZONTAL = "horizontal"
 		private const val VERTICAL = "vertical"
 
