@@ -6,6 +6,8 @@ import androidx.annotation.NonNull;
 
 import net.osmand.plus.R;
 
+import java.util.List;
+
 public enum AlarmInfoType {
 
 	SPEED_CAMERA(1, R.string.traffic_warning_speed_camera),
@@ -21,6 +23,8 @@ public enum AlarmInfoType {
 	TUNNEL(11, R.string.tunnel_warning),
 	RED_LIGHT_CAMERA(12, R.string.traffic_warning_red_light_camera),
 	TRAM(4, R.string.traffic_warning_tram);
+
+	public static final List<AlarmInfoType> TRAFFIC_WARNINGS = List.of(STOP, RAILWAY, TRAM, TRAFFIC_CALMING, TOLL_BOOTH, BORDER_CONTROL, HAZARD);
 
 	private final int priority;
 	private final int titleId;

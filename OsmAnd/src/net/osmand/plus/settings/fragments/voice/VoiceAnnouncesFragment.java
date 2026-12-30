@@ -4,6 +4,7 @@ import static net.osmand.plus.utils.UiUtilities.CompoundButtonType.TOOLBAR;
 
 import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageView;
@@ -22,18 +23,25 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.dialogs.SpeedCamerasBottomSheet;
 import net.osmand.plus.helpers.FileNameTranslationHelper;
+import net.osmand.plus.routing.AlarmInfoType;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.bottomsheets.AnnouncementTimeBottomSheet;
 import net.osmand.plus.settings.bottomsheets.SpeedLimitBottomSheet;
+import net.osmand.plus.settings.bottomsheets.TrafficWarningsBottomSheet;
 import net.osmand.shared.settings.enums.SpeedConstants;
 import net.osmand.plus.settings.fragments.ApplyQueryType;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.preferences.ListPreferenceEx;
+import net.osmand.plus.settings.preferences.SwitchPreferenceEx;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.UiUtilities;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 
@@ -121,6 +129,7 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 
 		enableDisablePreferences(!settings.VOICE_MUTE.getModeValue(getSelectedAppMode()));
 		setupSpeedTolerance();
+		setupTrafficWarningsPref();
 		setupSpeakCamerasPref();
 		setupSpeedCamerasAlert();
 		setupSpeedLimitExceedPref();
@@ -133,6 +142,18 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 			ApplicationMode mode = getSelectedAppMode();
 			speakStreetNames.setVisible(settings.TURN_BY_TURN_DIRECTIONS.getModeValue(mode));
 		}
+	}
+
+	private void setupTrafficWarningsPref() {
+		ApplicationMode mode = getSelectedAppMode();
+		String spokenTypes = AlarmInfoType.TRAFFIC_WARNINGS.stream()
+				.filter(type -> !settings.SILENT_TRAFFIC_WARNINGS.containsValue(mode, type.name()))
+				.map(type -> type.getVisualName(app))
+				.collect(Collectors.joining(", "));
+
+		SwitchPreferenceEx trafficWarnings = findPreference(settings.SPEAK_TRAFFIC_WARNINGS.getId());
+		trafficWarnings.setSummaryOn(spokenTypes);
+		trafficWarnings.setSummaryOff(R.string.shared_string_off);
 	}
 
 	private void setupSpeedTolerance() {
@@ -223,6 +244,10 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 		super.onBindPreferenceViewHolder(preference, holder);
 		if (settings.SPEED_CAMERAS_UNINSTALLED.getId().equals(preference.getKey())) {
 			setupPrefRoundedBg(holder);
+		} else if (settings.SPEAK_TRAFFIC_WARNINGS.getId().equals(preference.getKey())) {
+			TextView summary = (TextView) holder.findViewById(android.R.id.summary);
+			summary.setMaxLines(2);
+			summary.setEllipsize(TextUtils.TruncateAt.END);
 		}
 	}
 
@@ -249,6 +274,13 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 
 	@Override
 	public void onApplyPreferenceChange(String prefId, boolean applyToAllProfiles, Object newValue) {
+		if (prefId.equals(settings.SILENT_TRAFFIC_WARNINGS.getId())) {
+			List<?> silentTypes = (List<?>) newValue;
+			boolean speak = silentTypes.size() < AlarmInfoType.TRAFFIC_WARNINGS.size();
+			applyPreference(settings.SPEAK_TRAFFIC_WARNINGS.getId(), applyToAllProfiles, speak);
+			applyPreference(prefId, applyToAllProfiles, speak ? newValue : Collections.emptyList());
+			return;
+		}
 		super.onApplyPreferenceChange(prefId, applyToAllProfiles, newValue);
 
 		if (prefId.equals(settings.AUDIO_MANAGER_STREAM.getId())) {
@@ -280,6 +312,11 @@ public class VoiceAnnouncesFragment extends BaseSettingsFragment {
 			FragmentManager fragmentManager = getFragmentManager();
 			if (fragmentManager != null) {
 				AnnouncementTimeBottomSheet.showInstance(fragmentManager, preference.getKey(), this, getSelectedAppMode(), false);
+			}
+		} else if (settings.SPEAK_TRAFFIC_WARNINGS.getId().equals(prefId)) {
+			FragmentManager fragmentManager = getFragmentManager();
+			if (fragmentManager != null) {
+				TrafficWarningsBottomSheet.showInstance(fragmentManager, prefId, this, getSelectedAppMode(), getApplyQueryType());
 			}
 		} else if (settings.VOICE_PROVIDER.getId().equals(prefId)) {
 			VoiceLanguageBottomSheetFragment.showInstance(requireActivity().getSupportFragmentManager(), this, getSelectedAppMode(), false);
