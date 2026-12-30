@@ -244,9 +244,6 @@ public enum WidgetType {
 	}
 
 	public boolean isPanelsAllowed(@NonNull List<WidgetsPanel> panels) {
-		if (this == SMALL_NEXT_TURN) {
-			return !panels.contains(TOP) && !panels.contains(BOTTOM);
-		}
 		if (this == ROUTE_INFO) {
 			return !panels.contains(LEFT) && !panels.contains(RIGHT);
 		}

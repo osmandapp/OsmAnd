@@ -97,9 +97,9 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(mapActivity);
 		WidgetsPanel selectedPanel = panel != null ? panel : widgetType.getPanel(id, settings, layoutMode);
 		setVerticalWidget(selectedPanel);
-		WidgetSize defaultSize = !verticalWidget && isSideResizeSupported() ? WidgetSize.SMALL : WidgetSize.MEDIUM;
+		WidgetSize defaultSize = verticalWidget ? WidgetSize.MEDIUM : WidgetSize.SMALL;
 		widgetState = new ResizableWidgetState(app, customId, widgetType, defaultSize);
-		turnDrawable = new TurnDrawable(mapActivity, !verticalWidget && horizontalMini);
+		turnDrawable = new TurnDrawable(mapActivity, horizontalMini);
 	}
 
 	@Override
@@ -107,7 +107,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		super.setupView(view);
 
 		setupViews();
-		if (verticalWidget) {
+		if (isDetailedLayout()) {
 			setVerticalImage(turnDrawable);
 		} else if (horizontalMini) {
 			setImageDrawable(turnDrawable, false);
@@ -130,10 +130,10 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		container.removeAllViews();
 
 		int layoutId = getContentLayoutId();
-		renderedWidgetSize = allowResize() ? widgetState.getWidgetSizePref().get() : null;
+		renderedWidgetSize = widgetState.getWidgetSizePref().get();
 		UiUtilities.getInflater(mapActivity, nightMode).inflate(layoutId, container);
 		findViews();
-		setupSideArrow();
+		setupStandardArrow();
 		updateWidgetView();
 		container.setOnLongClickListener(v -> {
 			ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(v.getContext());
@@ -150,6 +150,10 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		}
 	}
 
+	private boolean isDetailedLayout() {
+		return verticalWidget && !horizontalMini;
+	}
+
 	@Override
 	protected int getLayoutId() {
 		return R.layout.simple_widget_vertical_content_container;
@@ -157,23 +161,28 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 
 	@LayoutRes
 	protected int getContentLayoutId() {
-		if (verticalWidget) {
+		if (isDetailedLayout()) {
 			return getProperVerticalLayoutId(widgetState);
 		}
-		return isSideResizeSupported() ? getProperSideLayoutId(widgetState) : R.layout.map_hud_widget;
+		return getProperSideLayoutId(widgetState);
 	}
 
 	@LayoutRes
 	private int getProperSideLayoutId(@NonNull ResizableWidgetState resizableWidgetState) {
 		return switch (resizableWidgetState.getWidgetSizePref().get()) {
-			case SMALL -> R.layout.map_hud_widget;
-			case MEDIUM -> R.layout.simple_map_widget_medium;
-			case LARGE -> R.layout.simple_map_widget_large;
+			case SMALL -> verticalWidget ? getStandardSmallLayoutId() : R.layout.map_hud_widget;
+			case MEDIUM -> horizontalMini ? R.layout.simple_map_widget_medium : R.layout.next_turn_side_widget_medium;
+			case LARGE -> horizontalMini ? R.layout.simple_map_widget_large : R.layout.next_turn_side_widget_large;
 		};
 	}
 
-	private void setupSideArrow() {
-		if (widgetName == null) {
+	@LayoutRes
+	private int getStandardSmallLayoutId() {
+		return isFullRow ? R.layout.simple_map_widget_small_full : R.layout.simple_map_widget_small;
+	}
+
+	private void setupStandardArrow() {
+		if (widgetName == null || !horizontalMini || renderedWidgetSize == WidgetSize.SMALL) {
 			return;
 		}
 		boolean large = renderedWidgetSize == WidgetSize.LARGE;
@@ -183,21 +192,29 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		arrowParams.height = arrowSize;
 		imageView.setLayoutParams(arrowParams);
 
-		ViewGroup.MarginLayoutParams textParams = (ViewGroup.MarginLayoutParams) textView.getLayoutParams();
-		textParams.setMarginStart(arrowSize + dpToPx(app, SIDE_ARROW_MARGIN_DP));
-		textParams.setMarginEnd(0);
-		textView.setLayoutParams(textParams);
+		updateValueAlign(verticalWidget && isFullRow);
 
-		int maxWidthId = large ? R.dimen.side_widget_name_max_width_large : R.dimen.side_widget_name_max_width_medium;
-		widgetName.setMaxWidth(app.getResources().getDimensionPixelSize(maxWidthId));
+		if (!verticalWidget) {
+			int maxWidthId = large ? R.dimen.side_widget_name_max_width_large : R.dimen.side_widget_name_max_width_medium;
+			widgetName.setMaxWidth(app.getResources().getDimensionPixelSize(maxWidthId));
+		}
 	}
 
-	private boolean isSideResizeSupported() {
-		return widgetType == WidgetType.SECOND_NEXT_TURN;
+	@Override
+	public void updateValueAlign(boolean fullRow) {
+		if (widgetName == null || !horizontalMini || renderedWidgetSize == WidgetSize.SMALL) {
+			return;
+		}
+		int margin = imageView.getLayoutParams().width + dpToPx(app, SIDE_ARROW_MARGIN_DP);
+		ViewGroup.MarginLayoutParams textParams = (ViewGroup.MarginLayoutParams) textView.getLayoutParams();
+		textParams.setMarginStart(margin);
+		textParams.setMarginEnd(fullRow ? margin : 0);
+		textView.setLayoutParams(textParams);
+		textView.setGravity(fullRow ? Gravity.CENTER : Gravity.START | Gravity.CENTER_VERTICAL);
 	}
 
 	protected boolean isStreetNameSupported() {
-		return verticalWidget || widgetName != null;
+		return isDetailedLayout() || widgetName != null;
 	}
 
 	@LayoutRes
@@ -214,8 +231,8 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 	private void findViews() {
 		View view = getView();
 		container = view.findViewById(R.id.container);
-		widgetName = verticalWidget ? null : view.findViewById(R.id.widget_name);
-		if (verticalWidget) {
+		widgetName = isDetailedLayout() ? null : view.findViewById(R.id.widget_name);
+		if (isDetailedLayout()) {
 			bg = view.findViewById(R.id.widget_bg);
 			distanceView = view.findViewById(R.id.distance_text);
 			distanceSubView = view.findViewById(R.id.distance_sub_text);
@@ -241,7 +258,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		boolean visibilityUpdated = !verticalWidget && updateVisibility(turnType != null);
 		if (turnDrawable.setTurnType(turnType) || visibilityUpdated) {
 			turnDrawable.updateColors(isNightMode());
-			if (verticalWidget) {
+			if (isDetailedLayout()) {
 				setVerticalImage(turnDrawable);
 			} else {
 				turnDrawable.updateTextPaint(textPaint, nightMode);
@@ -271,10 +288,13 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 
 	public void setStreetName(@Nullable CurrentStreetName streetName) {
 		if (widgetName != null) {
-			widgetName.setText(streetName == null || Algorithms.isEmpty(streetName.text) ? "" : removeSymbol(streetName.text));
+			String name = streetName == null || Algorithms.isEmpty(streetName.text) ? "" : removeSymbol(streetName.text);
+			if (!name.contentEquals(widgetName.getText())) {
+				widgetName.setText(name);
+			}
 			return;
 		}
-		if (streetName == null || !verticalWidget) {
+		if (streetName == null || !isDetailedLayout()) {
 			AndroidUiHelper.updateVisibility(exitView, false);
 			AndroidUiHelper.updateVisibility(shieldImagesContainer, false);
 			return;
@@ -305,7 +325,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 	}
 
 	private void checkShieldOverflow() {
-		if (verticalWidget && WidgetSize.SMALL == getWidgetSizePref().get()) {
+		if (isDetailedLayout() && WidgetSize.SMALL == getWidgetSizePref().get()) {
 			ScrollUtils.addOnGlobalLayoutListener(shieldImagesContainer, () -> {
 				int containerWidth = shieldImagesContainer.getWidth();
 				int usedWidth = 0;
@@ -432,7 +452,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 			subText = distance.substring(ls + 1);
 		}
 
-		if (verticalWidget) {
+		if (isDetailedLayout()) {
 			distanceView.setText(text);
 			if (subText == null) {
 				subText = "";
@@ -457,30 +477,37 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 
 	@Override
 	protected void onPanelAppearanceChanged(@NonNull ResolvedPanelAppearance appearance) {
-		if (allowResize() && renderedWidgetSize != getWidgetSizePref().get()) {
+		if (renderedWidgetSize != getWidgetSizePref().get()) {
 			recreateView();
 			return;
 		}
-		if (verticalWidget) {
+		if (isDetailedLayout()) {
 			applyVerticalNavigationAppearance(appearance);
 		} else if (widgetName != null) {
-			applySideNavigationAppearance(appearance);
+			applyStandardNavigationAppearance(appearance);
 		} else {
 			super.onPanelAppearanceChanged(appearance);
-			PanelAppearanceApplier.applyPrimaryText(topTextView, null, appearance);
-
-			textPaint.set(topTextView.getPaint());
-			textPaint.setColor(appearance.getPrimaryTextColor());
-			turnDrawable.updateTextPaint(textPaint, isNightMode());
+			applyExitNumberAppearance(appearance);
 			turnDrawable.updateColors(isNightMode());
 		}
 		turnDrawable.invalidateSelf();
 	}
 
-	private void applySideNavigationAppearance(@NonNull ResolvedPanelAppearance appearance) {
+	private void applyExitNumberAppearance(@NonNull ResolvedPanelAppearance appearance) {
+		PanelAppearanceApplier.applyPrimaryText(topTextView, null, appearance);
+
+		textPaint.set(topTextView.getPaint());
+		textPaint.setColor(appearance.getPrimaryTextColor());
+		turnDrawable.updateTextPaint(textPaint, isNightMode());
+	}
+
+	private void applyStandardNavigationAppearance(@NonNull ResolvedPanelAppearance appearance) {
 		PanelAppearanceApplier.applyPrimaryText(textView, appearance);
 		PanelAppearanceApplier.applySecondaryText(smallTextView, appearance);
 		PanelAppearanceApplier.applySecondaryText(widgetName, appearance);
+		if (topTextView != null) {
+			applyExitNumberAppearance(appearance);
+		}
 		turnDrawable.updateColors(isNightMode());
 		View view = getView();
 		view.setBackground(null);
@@ -563,7 +590,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 
 	@Override
 	public boolean allowResize() {
-		return verticalWidget || isSideResizeSupported();
+		return true;
 	}
 
 	@NonNull
@@ -576,7 +603,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 	protected void recreateViewInternal() {
 		View view = getView();
 		View oldContainer = container;
-		if (verticalWidget) {
+		if (isDetailedLayout()) {
 			OutlinedTextContainer oldDistanceView = distanceView;
 			OutlinedTextContainer oldDistanceSubView = distanceSubView;
 			OutlinedTextContainer oldStreetView = streetView;
@@ -589,7 +616,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 
 			setupViews();
 
-			turnDrawable = new TurnDrawable(mapActivity, !verticalWidget && horizontalMini);
+			turnDrawable = new TurnDrawable(mapActivity, horizontalMini);
 			turnDrawable.setTurnType(type);
 			turnDrawable.setTurnImminent(turnImminent, deviatedFromRoute);
 			setVerticalImage(turnDrawable);
@@ -620,6 +647,9 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 			copyView(emptyBanner, oldEmptyBanner);
 			copyView(bottomDivider, oldBottomDivider);
 			copyTextView(widgetName, oldWidgetName);
+			if (!horizontalMini) {
+				setTopImageDrawable(turnDrawable, "");
+			}
 		}
 		view.setVisibility(oldContainer.getVisibility());
 	}
