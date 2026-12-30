@@ -2,6 +2,8 @@ package net.osmand.plus.auto.screens
 
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.car.app.CarContext
@@ -19,9 +21,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import net.osmand.Location
 import net.osmand.data.FavouritePoint
+import net.osmand.data.LatLon
 import net.osmand.data.SpecialPointType
 import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener
 import net.osmand.plus.R
+import net.osmand.plus.auto.CarMapDownloads
 import net.osmand.plus.auto.HomeWorkPoints
 import net.osmand.plus.auto.NavigationSession
 import net.osmand.plus.auto.SurfaceRenderer.SurfaceRendererCallback
@@ -49,19 +53,52 @@ class LandingScreen(
 
     private var pendingDestination: SpecialPointType? = null
 
+    /** No map is downloaded where the car is, so the menu starts with the map downloads. */
+    private var noMapHere = false
+    private val downloads = CarMapDownloads(carContext)
+    private val downloadsRefresh = object : Runnable {
+        private var restored = false
+        private var downloading = false
+
+        override fun run() {
+            if (lifecycle.currentState != Lifecycle.State.RESUMED) {
+                return
+            }
+            if (!restored) {
+                restored = downloads.restoreDownloads()
+            }
+            if (!locationChecked) {
+                updateNoMapHere(app.locationProvider.lastKnownLocation)
+            }
+            val wasDownloading = downloading
+            downloading = app.downloadThread.isDownloading
+            if (downloading) {
+                invalidate()
+            } else if (wasDownloading) {
+                updateNoMapHere(app.locationProvider.lastKnownLocation)
+                invalidate()
+            }
+            handler.postDelayed(this, DOWNLOADS_REFRESH_MS)
+        }
+    }
+    private val handler = Handler(Looper.getMainLooper())
+
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onResume(owner: LifecycleOwner) {
                 app.carNavigationSession?.updateCarNavigation(app.locationProvider.lastKnownLocation)
                 movingSinceTime = 0
                 autoFreeRideStarted = false
+                updateNoMapHere(app.locationProvider.lastKnownLocation)
                 app.locationProvider.addLocationListener(this@LandingScreen)
+                handler.postDelayed(downloadsRefresh, DOWNLOADS_REFRESH_MS)
                 app.favoritesHelper.addListener(favoritesListener)
                 app.carNavigationSession?.navigationCarSurface?.setCallback(this@LandingScreen)
             }
 
             override fun onPause(owner: LifecycleOwner) {
                 app.locationProvider.removeLocationListener(this@LandingScreen)
+                handler.removeCallbacks(downloadsRefresh)
                 app.favoritesHelper.removeListener(favoritesListener)
                 pendingDestination = null
                 app.carNavigationSession?.navigationCarSurface?.removeCallback(this@LandingScreen)
@@ -75,6 +112,9 @@ class LandingScreen(
      * so the map is shown without any interaction with the head unit. See issue #25783.
      */
     override fun updateLocation(location: Location?) {
+        if (location != null && !noMapHere && !locationChecked) {
+            app.runInUIThread { updateNoMapHere(location) }
+        }
         if (autoFreeRideStarted || app.routingHelper.isRouteCalculated
             || location == null || !location.hasSpeed() || location.speed < AUTO_FREE_RIDE_MIN_SPEED) {
             movingSinceTime = 0
@@ -97,6 +137,21 @@ class LandingScreen(
 
     override fun onMapClick(x: Float, y: Float) {
         openMapObjects(x, y)
+    }
+
+    private var locationChecked = false
+
+    private fun updateNoMapHere(location: Location?) {
+        if (location == null || app.isApplicationInitializing) {
+            return
+        }
+        locationChecked = true
+        val indexes = app.downloadThread.indexes
+        val noMap = !indexes.hasDownloadedMapsAt(LatLon(location.latitude, location.longitude), false)
+        if (noMap != noMapHere) {
+            noMapHere = noMap
+            invalidate()
+        }
     }
 
     private fun startFreeRide() {
@@ -142,7 +197,12 @@ class LandingScreen(
         val routeCalculated = app.routingHelper.isRouteCalculated
         val expectedType = if (routeCalculated) null else homeWorkPoints.getExpectedType()
         val destination = if (routeCalculated || expectedType != null) null else homeWorkPoints.getDestination()
-        for (category in getCategories(contentLimit - if (destination != null || expectedType != null) 1 else 0)) {
+        val mapsRow = createMapsRow()
+        if (mapsRow != null) {
+            listBuilder.addItem(mapsRow)
+        }
+        val extraRows = listOfNotNull(mapsRow, destination ?: expectedType).size
+        for (category in getCategories(contentLimit - extraRows)) {
             if (category == PlaceCategory.FREE_MODE) {
                 if (app.routingHelper.isRouteCalculated) {
                     listBuilder.addItem(createContinueNavigationItem())
@@ -223,6 +283,19 @@ class LandingScreen(
             .setHeaderAction(Action.APP_ICON)
             .setMapActionStrip(mapActionStripBuilder)
             .setActionStrip(actionStripBuilder.build())
+            .build()
+    }
+
+    private fun createMapsRow(): Item? =
+        downloads.createDownloadsRow() ?: if (noMapHere) createDownloadMapsItem() else null
+
+    private fun createDownloadMapsItem(): Item {
+        val icon = CarIcon.Builder(IconCompat.createWithResource(app, R.drawable.ic_action_import)).build()
+        return Row.Builder()
+            .setTitle(app.getString(R.string.welmode_download_maps))
+            .setImage(icon)
+            .setBrowsable(true)
+            .setOnClickListener { screenManager.push(DownloadMapsScreen(carContext)) }
             .build()
     }
 
@@ -315,5 +388,7 @@ class LandingScreen(
 
         /** How long the vehicle should move before the free ride mode is started automatically. */
         private const val AUTO_FREE_RIDE_DELAY = 15000L
+
+        private const val DOWNLOADS_REFRESH_MS = 1000L
     }
 }

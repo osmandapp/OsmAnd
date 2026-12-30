@@ -1,16 +1,11 @@
 package net.osmand.plus.auto.screens
 
-import android.os.Bundle
 import androidx.car.app.CarContext
 import androidx.car.app.model.Action
 import androidx.car.app.model.Header
 import androidx.car.app.model.MessageTemplate
-import androidx.car.app.model.ParkedOnlyOnClickListener
 import androidx.car.app.model.Template
-import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
-import net.osmand.plus.activities.MapActivity
-import net.osmand.plus.routepreparationmenu.RequiredMapsFragment
 import net.osmand.plus.settings.backend.OsmandSettings
 
 
@@ -50,18 +45,13 @@ class MissingMapsScreen(carContext: CarContext, screenType: MissingMapsScreenTyp
 		return builder
 			.addAction(
 				Action.Builder()
-					.setTitle(app.getString(R.string.view_on_phone))
-					// Opens the phone UI, so it must be blocked while driving (Auto app quality guidelines)
-					.setOnClickListener(ParkedOnlyOnClickListener.create {
-						val app = carContext.applicationContext as OsmandApplication
-						val params = Bundle()
-						params.putBoolean(RequiredMapsFragment.OPEN_FRAGMENT_KEY, true)
-						MapActivity.launchMapActivityMoveToTop(app, null, null, params)
-						app.getRoutingHelper().stopCalculationImmediately()
-						app.getSettings().setStopOnMissingMaps(true)
-						app.carNavigationSession?.stopNavigation()
-						finish()
-					})
+					.setTitle(app.getString(R.string.welmode_download_maps))
+					// The maps the route misses are listed first; the route is calculated again on return
+					.setOnClickListener {
+						screenManager.pushForResult(DownloadMapsScreen(carContext)) {
+							app.getRoutingHelper().onSettingsChanged(true)
+						}
+					}
 					.build()
 			)
 			.build()

@@ -54,6 +54,16 @@ public final class SettingsScreen extends BaseAndroidAutoScreen {
 	public Template getTemplate() {
 		ListTemplate.Builder templateBuilder = new ListTemplate.Builder();
 
+		ItemList.Builder mapsBuilder = new ItemList.Builder();
+		mapsBuilder.addItem(new Row.Builder()
+				.setTitle(getApp().getString(R.string.welmode_download_maps))
+				.setImage(new CarIcon.Builder(IconCompat.createWithResource(getApp(), R.drawable.ic_action_import)).build())
+				.setBrowsable(true)
+				.setOnClickListener(() -> getScreenManager().push(new DownloadMapsScreen(getCarContext())))
+				.build());
+		templateBuilder.addSectionedList(
+				SectionedItemList.create(mapsBuilder.build(), getApp().getString(R.string.shared_string_maps)));
+
 		// Create 2 sections with three settings each.
 		ItemList.Builder sectionABuilder = new ItemList.Builder();
 		sectionABuilder.addItem(new Row.Builder()
