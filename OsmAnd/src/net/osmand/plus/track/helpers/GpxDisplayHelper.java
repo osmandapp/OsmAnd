@@ -363,6 +363,11 @@ public class GpxDisplayHelper {
 	}
 
 	@NonNull
+	public static String getTrackName(@NonNull GpxFile gpxFile, @NonNull Track track, @NonNull OsmandApplication app) {
+		return Algorithms.isBlank(track.getName()) ? getTrackTitle(gpxFile, track, app) : track.getName();
+	}
+
+	@NonNull
 	private static String getTrackTitle(GpxFile gpxFile, Track track, OsmandApplication app) {
 		String trackName;
 		if (Algorithms.isBlank(track.getName())) {
@@ -376,7 +381,7 @@ public class GpxDisplayHelper {
 	}
 
 	@NonNull
-	private static String getSegmentTitle(@NonNull TrkSegment segment, int segmentIdx, OsmandApplication app) {
+	public static String getSegmentTitle(@NonNull TrkSegment segment, int segmentIdx, OsmandApplication app) {
 		String segmentName = Algorithms.isBlank(segment.getName()) ? String.valueOf(segmentIdx + 1) : segment.getName();
 		String segmentString = app.getString(R.string.gpx_selection_segment_title);
 		return app.getString(R.string.ltr_or_rtl_combine_via_colon, segmentString, segmentName);

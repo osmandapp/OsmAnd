@@ -7,6 +7,9 @@ import androidx.annotation.Nullable;
 
 import net.osmand.plus.settings.enums.ReverseTrackStrategy;
 import net.osmand.shared.gpx.GpxFile;
+import net.osmand.shared.gpx.primitives.Route;
+import net.osmand.shared.gpx.primitives.Track;
+import net.osmand.shared.gpx.primitives.TrkSegment;
 import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.Location;
 import net.osmand.PlatformUtil;
@@ -76,7 +79,7 @@ public class GPXRouteParams {
 	}
 
 	public void prepareGPXFile(@NonNull GPXRouteParamsBuilder builder) {
-		gpxFile = builder.file;
+		gpxFile = builder.getFileToFollow();
 		reverse = builder.reverse;
 		reverseStrategy = builder.reverseStrategy;
 		passWholeRoute = builder.passWholeRoute;
@@ -161,6 +164,7 @@ public class GPXRouteParams {
 		private boolean useIntermediateRtePoints;
 		private int selectedSegment = -1;
 		private int selectedRoute = -1;
+		private int selectedTrack = -1;
 		private GpxApproximationParams approximationParams;
 
 		public GPXRouteParamsBuilder(@NonNull GpxFile file, @NonNull OsmandSettings settings) {
@@ -246,6 +250,47 @@ public class GPXRouteParams {
 		public void setSelectedRoute(int selectedRoute) {
 			this.selectedRoute = selectedRoute;
 			updateIntermediateRtePoints();
+		}
+
+		public int getSelectedTrack() {
+			return selectedTrack;
+		}
+
+		public void setSelectedTrack(int selectedTrack) {
+			this.selectedTrack = selectedTrack;
+		}
+
+		@Nullable
+		public Track getTrackToFollow() {
+			List<Track> tracks = file.getTracks(false);
+			return selectedTrack >= 0 && selectedTrack < tracks.size() ? tracks.get(selectedTrack) : null;
+		}
+
+		@NonNull
+		private GpxFile getFileToFollow() {
+			Track selected = getTrackToFollow();
+			if (selected == null) {
+				return file;
+			}
+			GpxFile trackFile = new GpxFile(file.getAuthor());
+			trackFile.setPath(file.getPath());
+			trackFile.addPoints(file.getPointsList());
+			trackFile.getTracks().add(selected);
+
+			// <rte> elements are matched to the non-empty segments of the file by index
+			List<Route> routes = file.getRoutes();
+			int segmentIndex = 0;
+			for (Track track : file.getTracks(false)) {
+				for (TrkSegment segment : track.getSegments()) {
+					if (!segment.getPoints().isEmpty()) {
+						if (track == selected && segmentIndex < routes.size()) {
+							trackFile.getRoutes().add(routes.get(segmentIndex));
+						}
+						segmentIndex++;
+					}
+				}
+			}
+			return trackFile;
 		}
 
 		public boolean shouldUseIntermediateRtePoints() {
@@ -366,6 +411,7 @@ public class GPXRouteParams {
 					", useIntermediateRtePoints=" + useIntermediateRtePoints +
 					", selectedSegment=" + selectedSegment +
 					", selectedRoute=" + selectedRoute +
+					", selectedTrack=" + selectedTrack +
 					'}';
 		}
 	}

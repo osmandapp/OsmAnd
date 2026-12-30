@@ -32,6 +32,7 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 
 	private static final int ROUTE_TYPE = 0;
 	private static final int SEGMENT_TYPE = 1;
+	private static final int TRACK_TYPE = 2;
 
 	private final OsmandApplication app;
 	private final UiUtilities iconsCache;
@@ -58,14 +59,28 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 		// the segment names depend on counts over the whole file: taken once here instead of for every segment
 		int nonEmptySegmentsCount = gpxFile.getNonEmptySegmentsCount();
 		int nonEmptyTracksCount = gpxFile.getNonEmptyTracksCount();
+		List<Track> tracks = gpxFile.getTracks(false);
+		boolean groupByTracks = shouldGroupByTracks(tracks);
 		int segmentIndex = 0;
-		for (Track track : gpxFile.getTracks(false)) {
+		for (int trackIndex = 0; trackIndex < tracks.size(); trackIndex++) {
+			Track track = tracks.get(trackIndex);
+			int segmentsCount = getNonEmptySegmentsCount(track);
+			if (groupByTracks && segmentsCount > 0) {
+				gpxItems.add(new TrackItem(track, GpxDisplayHelper.getTrackName(gpxFile, track, app), trackIndex));
+			}
 			List<TrkSegment> segments = track.getSegments();
 			for (int i = 0; i < segments.size(); i++) {
 				TrkSegment segment = segments.get(i);
-				String trackSegmentTitle = GpxDisplayHelper.buildTrackSegmentName(gpxFile, track, segment, i,
-						nonEmptySegmentsCount, nonEmptyTracksCount, app);
-				gpxItems.add(new SegmentItem(segment, trackSegmentTitle, segmentIndex));
+				if (segment.getPoints().isEmpty()) {
+					continue;
+				}
+				if (!groupByTracks || segmentsCount > 1) {
+					String title = groupByTracks
+							? GpxDisplayHelper.getSegmentTitle(segment, i, app)
+							: GpxDisplayHelper.buildTrackSegmentName(gpxFile, track, segment, i,
+							nonEmptySegmentsCount, nonEmptyTracksCount, app);
+					gpxItems.add(new SegmentItem(segment, title, segmentIndex, groupByTracks));
+				}
 				segmentIndex++;
 			}
 		}
@@ -78,20 +93,37 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 		return gpxItems;
 	}
 
+	private boolean shouldGroupByTracks(@NonNull List<Track> tracks) {
+		int tracksCount = 0;
+		boolean hasMultipleSegments = false;
+		for (Track track : tracks) {
+			int segmentsCount = getNonEmptySegmentsCount(track);
+			tracksCount += segmentsCount > 0 ? 1 : 0;
+			hasMultipleSegments |= segmentsCount > 1;
+		}
+		return tracksCount > 1 && hasMultipleSegments;
+	}
+
+	private int getNonEmptySegmentsCount(@NonNull Track track) {
+		int count = 0;
+		for (TrkSegment segment : track.getSegments()) {
+			count += segment.getPoints().isEmpty() ? 0 : 1;
+		}
+		return count;
+	}
+
 	@NonNull
 	@Override
 	public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
 		View view = themedInflater.inflate(R.layout.gpx_segment_list_item, parent, false);
-		ImageView distanceIcon = view.findViewById(R.id.distance_icon);
-		distanceIcon.setImageDrawable(iconsCache.getThemedIcon(R.drawable.ic_action_split_interval));
-		ImageView timeIcon = view.findViewById(R.id.time_icon);
-		timeIcon.setImageDrawable(iconsCache.getThemedIcon(R.drawable.ic_action_time_moving_16));
 
 		switch (viewType) {
 			case SEGMENT_TYPE:
 				return new SegmentViewHolder(view);
 			case ROUTE_TYPE:
 				return new RouteViewHolder(view);
+			case TRACK_TYPE:
+				return new TrackViewHolder(view);
 			default:
 				throw new IllegalArgumentException("Unsupported view type");
 		}
@@ -99,9 +131,13 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 
 	@Override
 	public void onBindViewHolder(@NonNull ItemViewHolder holder, int position) {
-		holder.iconSegment.setImageDrawable(iconsCache.getThemedIcon(R.drawable.ic_action_split_interval));
-
 		GpxItem gpxItem = gpxItems.get(position);
+		int iconId = gpxItem instanceof TrackItem ? R.drawable.ic_action_polygom_dark : R.drawable.ic_action_split_interval;
+		holder.iconSegment.setImageDrawable(iconsCache.getThemedIcon(iconId));
+
+		boolean nested = gpxItem instanceof SegmentItem segmentItem && segmentItem.nested;
+		int startPadding = nested ? app.getResources().getDimensionPixelSize(R.dimen.list_content_padding) : 0;
+		holder.itemView.setPaddingRelative(startPadding, holder.itemView.getPaddingTop(), 0, holder.itemView.getPaddingBottom());
 		holder.name.setText(gpxItem.name);
 
 		long time = 0;
@@ -114,11 +150,16 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 			RouteItem item = (RouteItem) gpxItem;
 			time = getSegmentTime(item.route.getPoints());
 			distance = getDistance(item.route.getPoints());
+		} else if (gpxItem instanceof TrackItem item) {
+			time = getTrackTime(item.track);
+			distance = getTrackDistance(item.track);
 		}
-		String formattedTime = time > 0 ? OsmAndFormatter.getFormattedDurationShort((int) (time / 1000)) : "";
-		holder.time.setText(formattedTime);
-		holder.distance.setText(OsmAndFormatter.getFormattedDistance((float) distance, app));
-		AndroidUiHelper.updateVisibility(holder.timeIcon, time > 0);
+		String description = OsmAndFormatter.getFormattedDistance((float) distance, app);
+		if (time > 1) {
+			String formattedTime = OsmAndFormatter.getFormattedDuration(time / 1000, app);
+			description = app.getString(R.string.ltr_or_rtl_combine_via_bold_point, description, formattedTime);
+		}
+		holder.description.setText(description);
 
 		holder.itemView.setOnClickListener(v -> {
 			if (listener != null) {
@@ -134,6 +175,8 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 			return SEGMENT_TYPE;
 		} else if (gpxItem instanceof RouteItem) {
 			return ROUTE_TYPE;
+		} else if (gpxItem instanceof TrackItem) {
+			return TRACK_TYPE;
 		} else {
 			throw new IllegalArgumentException("Unsupported view type");
 		}
@@ -170,6 +213,23 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 		return distance;
 	}
 
+	public static long getTrackTime(@NonNull Track track) {
+		long time = 0;
+		for (TrkSegment segment : track.getSegments()) {
+			long segmentTime = getSegmentTime(segment.getPoints());
+			time += segmentTime > 1 ? segmentTime : 0;
+		}
+		return time;
+	}
+
+	public static double getTrackDistance(@NonNull Track track) {
+		double distance = 0;
+		for (TrkSegment segment : track.getSegments()) {
+			distance += getDistance(segment.getPoints());
+		}
+		return distance;
+	}
+
 	public interface OnItemClickListener {
 
 		void onItemClick(@NonNull GpxItem item);
@@ -179,18 +239,14 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 	abstract static class ItemViewHolder extends ViewHolder {
 
 		ImageView iconSegment;
-		ImageView timeIcon;
 		TextView name;
-		TextView distance;
-		TextView time;
+		TextView description;
 
 		ItemViewHolder(View itemView) {
 			super(itemView);
 			iconSegment = itemView.findViewById(R.id.icon);
-			timeIcon = itemView.findViewById(R.id.time_icon);
 			name = itemView.findViewById(R.id.name);
-			distance = itemView.findViewById(R.id.distance);
-			time = itemView.findViewById(R.id.time_interval);
+			description = itemView.findViewById(R.id.description);
 		}
 	}
 
@@ -209,6 +265,13 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 		}
 	}
 
+	static class TrackViewHolder extends ItemViewHolder {
+
+		TrackViewHolder(View itemView) {
+			super(itemView);
+		}
+	}
+
 	public abstract static class GpxItem {
 
 		final String name;
@@ -223,10 +286,22 @@ public class TrackSelectSegmentAdapter extends RecyclerView.Adapter<ItemViewHold
 	public static class SegmentItem extends GpxItem {
 
 		final TrkSegment segment;
+		final boolean nested;
 
-		SegmentItem(@NonNull TrkSegment segment, @NonNull String name, int index) {
+		SegmentItem(@NonNull TrkSegment segment, @NonNull String name, int index, boolean nested) {
 			super(name, index);
 			this.segment = segment;
+			this.nested = nested;
+		}
+	}
+
+	public static class TrackItem extends GpxItem {
+
+		final Track track;
+
+		TrackItem(@NonNull Track track, @NonNull String name, int index) {
+			super(name, index);
+			this.track = track;
 		}
 	}
 
