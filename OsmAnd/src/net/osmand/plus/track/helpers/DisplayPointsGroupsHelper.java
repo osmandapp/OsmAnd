@@ -139,29 +139,25 @@ public class DisplayPointsGroupsHelper {
 			List<GpxDisplayItem> values = itemsMap.get(category);
 			GpxDisplayGroup categoryGroup = group.copy();
 			categoryGroup.setName(category);
+			KQuadRect rect = new KQuadRect();
+			int color = 0;
 			for (GpxDisplayItem i : values) {
-				if (i.locationStart != null && i.locationStart.getColor() != 0) {
-					categoryGroup.setColor(i.locationStart.getColor(group.getColor()));
-					break;
+				if (i.locationStart != null) {
+					GpxUtilities.INSTANCE.updateQR(rect, i.locationStart, 0, 0);
+					if (color == 0) {
+						color = i.locationStart.getColor();
+					}
 				}
+			}
+			if (color != 0) {
+				categoryGroup.setColor(color);
 			}
 			categoryGroup.clearDisplayItems();
 			categoryGroup.addDisplayItems(values);
 			itemGroups.put(categoryGroup, values);
-			bounds.put(categoryGroup, calculateBounds(values));
+			bounds.put(categoryGroup, rect);
 			this.groups.add(categoryGroup);
 		}
-	}
-
-	@NonNull
-	private KQuadRect calculateBounds(@NonNull List<GpxDisplayItem> items) {
-		KQuadRect rect = new KQuadRect();
-		for (GpxDisplayItem item : items) {
-			if (item.locationStart != null) {
-				GpxUtilities.INSTANCE.updateQR(rect, item.locationStart, 0, 0);
-			}
-		}
-		return rect;
 	}
 
 	public static class DisplayGroupsHolder {
