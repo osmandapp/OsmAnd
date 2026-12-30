@@ -39,6 +39,9 @@ class TrackScreenMapSync private constructor(
 	private var treeObserver: ViewTreeObserver? = null
 	private var reportedRects: List<Rect>? = null
 
+	override val isAreaKnown: Boolean
+		get() = reportedRects != null
+
 	private var button: TrackMapSyncButton? = null
 	private var buttonAvailable: BooleanSupplier? = null
 	private val stateListener: (Boolean) -> Unit = { inSync -> button?.setInSync(inSync) }
@@ -292,10 +295,7 @@ class TrackScreenMapSync private constructor(
 		updateButtonVisibility()
 		val rects = getCoveredScreenRects()
 		if (rects != reportedRects) {
-			reportedRects = rects.map { Rect(it) }
-			if (sync.isShown(this)) {
-				positionManager.updateMapDisplayPosition(true)
-			}
+			reportedRects = rects
 			sync.onVisibleAreaChanged(this)
 		}
 	}
@@ -307,10 +307,12 @@ class TrackScreenMapSync private constructor(
 		sync.setShown(this, shown)
 		if (shown) {
 			positionManager.registerCoveredScreenRectProvider(this)
+			reportedRects = null
+			sync.onVisibleAreaLost(this)
 		} else {
 			positionManager.unregisterCoveredScreenRectProvider(this)
+			positionManager.updateMapDisplayPosition(true)
 		}
-		positionManager.updateMapDisplayPosition(true)
 		updateMapHudButton()
 		updateButtonVisibility()
 	}

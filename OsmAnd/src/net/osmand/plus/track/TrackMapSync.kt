@@ -13,7 +13,6 @@ class TrackMapSync(private val app: OsmandApplication) :
 
 	private class Screen(val client: TrackMapSyncClient, var savedSync: Boolean?) {
 		var shown = false
-		var areaKnown = false
 		var positionPending = false
 		var target: KQuadRect? = null
 	}
@@ -58,7 +57,6 @@ class TrackMapSync(private val app: OsmandApplication) :
 		screens.removeAll { it.client === client }
 		val continueSync = start == TrackMapSyncStart.CONTINUE
 		val screen = Screen(client, if (continueSync) null else isInSync)
-		screen.target = readTarget(client)
 		screens.add(screen)
 		if (!continueSync) {
 			setInSync(start == TrackMapSyncStart.SYNC && !app.mapViewTrackingUtilities.isMapLinkedToLocation)
@@ -85,7 +83,11 @@ class TrackMapSync(private val app: OsmandApplication) :
 		val screen = findScreen(client)
 		if (screen != null && screen.shown != shown) {
 			screen.shown = shown
-			if (!shown && lastFit?.client === client) {
+			if (shown) {
+				if (!screen.positionPending) {
+					refreshTarget(screen)
+				}
+			} else if (lastFit?.client === client) {
 				lastFit = null
 			}
 			requestUpdate()
@@ -150,30 +152,27 @@ class TrackMapSync(private val app: OsmandApplication) :
 	}
 
 	fun onTargetChanged(client: TrackMapSyncClient) {
-		val screen = findScreen(client) ?: return
-		val target = readTarget(client)
-		val targetLost = screen.target != null && target == null
-		screen.target = target
+		val screen: Screen = findScreen(client) ?: return
+		if (!screen.shown && !screen.positionPending) {
+			return
+		}
+		refreshTarget(screen)
 		if (getActiveScreen() === screen) {
 			lastFit = null
-			if (targetLost) {
-				setInSync(false)
-			}
 		}
 		requestUpdate()
 	}
 
 	fun onTrackOpened(client: TrackMapSyncClient) {
+		val screen: Screen = findScreen(client) ?: return
+		screen.positionPending = true
 		onTargetChanged(client)
-		val screen = findScreen(client)
-		if (screen?.target != null) {
-			screen.positionPending = true
-		}
+		screen.positionPending = screen.target != null
 	}
 
 	fun captureMissingTarget(client: TrackMapSyncClient) {
 		val screen = findScreen(client)
-		if (screen == null || screen.target != null) {
+		if (screen == null || !screen.shown || screen.target != null) {
 			return
 		}
 		val target = readTarget(client) ?: return
@@ -184,9 +183,8 @@ class TrackMapSync(private val app: OsmandApplication) :
 	fun onVisibleAreaChanged(client: TrackMapSyncClient) {
 		val screen = findScreen(client)
 		if (screen != null) {
-			screen.areaKnown = true
 			if (getActiveScreen() === screen) {
-				update()
+				update(mapView?.updatePositionAndCalculateFitArea() ?: Rect())
 			} else {
 				requestUpdate()
 			}
@@ -194,10 +192,6 @@ class TrackMapSync(private val app: OsmandApplication) :
 	}
 
 	fun onVisibleAreaLost(client: TrackMapSyncClient) {
-		val screen = findScreen(client)
-		if (screen != null) {
-			screen.areaKnown = false
-		}
 		if (lastFit?.client === client) {
 			lastFit = null
 		}
@@ -208,16 +202,14 @@ class TrackMapSync(private val app: OsmandApplication) :
 		for (other in ArrayList(screens)) {
 			other.client.onSyncRequested()
 		}
-		for (other in screens) {
-			other.target = readTarget(other.client)
-		}
+		refreshTarget(screen)
 		if (screen.target == null) {
 			return
 		}
 		app.mapViewTrackingUtilities.setMapLinkedToLocation(false)
 		setInSync(true)
 		lastFit = null
-		requestUpdate()
+		update()
 	}
 
 	fun onExplicitMapMove() {
@@ -296,6 +288,15 @@ class TrackMapSync(private val app: OsmandApplication) :
 		return if (target == null || target.hasInitialState()) null else KQuadRect(target)
 	}
 
+	private fun refreshTarget(screen: Screen) {
+		val target: KQuadRect? = readTarget(screen.client)
+		val targetLost: Boolean = screen.target != null && target == null
+		screen.target = target
+		if (targetLost && getActiveScreen() === screen) {
+			setInSync(false)
+		}
+	}
+
 	private fun requestUpdate() {
 		if (Looper.myLooper() == Looper.getMainLooper()) {
 			scheduleUpdate()
@@ -311,24 +312,27 @@ class TrackMapSync(private val app: OsmandApplication) :
 		}
 	}
 
-	private fun update() {
+	private fun update(visibleArea: Rect? = null) {
 		updatePending = false
 		val screen = getActiveScreen() ?: screens.lastOrNull()?.takeIf { it.positionPending } ?: return
 		val mapView = mapView ?: return
-		if (!screen.areaKnown || (!screen.positionPending && !isInSync)) {
+		if (!screen.client.isAreaKnown || (!screen.positionPending && !isInSync)) {
 			return
+		}
+		val area: Rect = visibleArea ?: mapView.updatePositionAndCalculateFitArea() ?: Rect()
+		val fit: Fit? = lastFit
+		if (fit != null && fit.area != area && !area.isEmpty) {
+			refreshTarget(screen)
 		}
 		val target = screen.target
 		if (target == null) {
 			screen.positionPending = false
 			return
 		}
-		val area = mapView.updatePositionAndCalculateFitArea()
-		if (area == null || area.isEmpty) {
-			lastFit = null
+		if (area.isEmpty) {
+			lastFit = Fit(screen.client, target, area)
 			return
 		}
-		val fit = lastFit
 		if (screen.positionPending || fit == null || !fit.matches(screen.client, target, area)) {
 			screen.positionPending = false
 			lastFit = Fit(screen.client, target, area)

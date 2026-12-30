@@ -65,10 +65,16 @@ public class TrackMapSyncTest extends AndroidTest {
 
 		@Nullable
 		private KQuadRect target;
-		private List<Rect> coveredRects = Collections.emptyList();
+		@Nullable
+		private List<Rect> coveredRects;
 
 		FakeClient(@Nullable KQuadRect target) {
 			this.target = target;
+		}
+
+		@Override
+		public boolean isAreaKnown() {
+			return coveredRects != null;
 		}
 
 		@Override
@@ -82,7 +88,7 @@ public class TrackMapSyncTest extends AndroidTest {
 
 		@Override
 		public List<Rect> getCoveredScreenRects() {
-			return coveredRects;
+			return coveredRects != null ? coveredRects : Collections.emptyList();
 		}
 	}
 
@@ -197,7 +203,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	public void pendingPositionFitsOnceAreaIsKnown() {
 		settle(() -> openPending(far));
 		assertAtStart();
-		settle(() -> mapSync.onVisibleAreaChanged(far));
+		settle(() -> reportVisibleArea(far));
 		assertFalse(mapSync.isInSync());
 		assertCenterInside(far);
 	}
@@ -218,13 +224,13 @@ public class TrackMapSyncTest extends AndroidTest {
 			openPending(far);
 			mapSync.setShown(far, false);
 			mapSync.setShown(client, false);
-			mapSync.onVisibleAreaChanged(far);
+			reportVisibleArea(far);
 		});
 		assertFalse(mapSync.isInSync());
 		assertCenterInside(far);
 		settle(() -> {
 			mapView.setLatLon(latitudeBefore, longitudeBefore);
-			mapSync.onVisibleAreaChanged(far);
+			reportVisibleArea(far);
 		});
 		assertAtStart();
 	}
@@ -235,7 +241,7 @@ public class TrackMapSyncTest extends AndroidTest {
 			settle(() -> {
 				openPending(far);
 				move.run();
-				mapSync.onVisibleAreaChanged(far);
+				reportVisibleArea(far);
 			});
 			assertAtStart();
 		}
@@ -355,17 +361,12 @@ public class TrackMapSyncTest extends AndroidTest {
 	@Test
 	public void fitAfterAreaChangeStartsFromShownMap() {
 		openInSync(client);
-		MapDisplayPositionManager positionManager = tracking.getMapDisplayPositionManager();
 		withMapAnimations(thread -> {
 			try {
 				runOnMain(() -> {
 					RotatedTileBox before = mapView.getRotatedTileBox();
-					Rect covered = AndroidUtils.getViewBoundOnScreen(mapView.getView());
-					covered.top = covered.centerY();
-					client.coveredRects = Collections.singletonList(covered);
-					positionManager.registerCoveredScreenRectProvider(client);
-					positionManager.updateMapDisplayPosition(true);
-					mapSync.onVisibleAreaChanged(client);
+					coverLowerHalf();
+					reportVisibleArea(client);
 
 					RotatedTileBox after = mapView.getRotatedTileBox();
 					assertNotEquals("The map center has to move with the visible area",
@@ -380,10 +381,7 @@ public class TrackMapSyncTest extends AndroidTest {
 				assertFalse("The fit animation did not finish", waitWhile(thread::isAnimating));
 				assertCenterInside(client);
 			} finally {
-				runOnMain(() -> {
-					positionManager.unregisterCoveredScreenRectProvider(client);
-					positionManager.updateMapDisplayPosition(true);
-				});
+				runOnMain(this::uncoverMap);
 			}
 		});
 	}
@@ -446,7 +444,7 @@ public class TrackMapSyncTest extends AndroidTest {
 	}
 
 	@Test
-	public void syncRequestNotifiesAllOpenClientsThenReadsEachTargetOnce() {
+	public void syncRequestNotifiesAllOpenClientsAndReadsOnlyShownTarget() {
 		List<String> events = new ArrayList<>();
 		FakeClient bottom = new RecordingClient(far.target, "bottom", events);
 		FakeClient top = new RecordingClient(above.target, "top", events);
@@ -458,9 +456,54 @@ public class TrackMapSyncTest extends AndroidTest {
 		settle(() -> {
 			events.clear();
 			mapSync.turnOn(top);
+			mapSync.onTargetChanged(bottom);
 		});
-		assertEquals(Arrays.asList("bottom sync requested", "top sync requested",
-				"bottom target read", "top target read"), events);
+		assertEquals(Arrays.asList("bottom sync requested", "top sync requested", "top target read"), events);
+		settle(() -> {
+			events.clear();
+			mapSync.close(top);
+			mapSync.setShown(bottom, true);
+		});
+		assertEquals(Collections.singletonList("bottom target read"), events);
+	}
+
+	@Test
+	public void areaChangeFitsTrackGrownWithoutReport() {
+		openInSync(client);
+		try {
+			settle(() -> {
+				client.target = far.target;
+				coverLowerHalf();
+				reportVisibleArea(client);
+			});
+			assertCenterInside(client);
+			settle(() -> {
+				client.coveredRects = Collections.singletonList(AndroidUtils.getViewBoundOnScreen(mapView.getView()));
+				reportVisibleArea(client);
+				client.target = above.target;
+				coverLowerHalf();
+				reportVisibleArea(client);
+			});
+			assertCenterInside(client);
+		} finally {
+			runOnMain(this::uncoverMap);
+		}
+	}
+
+	private void coverLowerHalf() {
+		Rect covered = AndroidUtils.getViewBoundOnScreen(mapView.getView());
+		covered.top = covered.centerY();
+		client.coveredRects = Collections.singletonList(covered);
+		MapDisplayPositionManager positionManager = tracking.getMapDisplayPositionManager();
+		positionManager.registerCoveredScreenRectProvider(client);
+		positionManager.updateMapDisplayPosition(true);
+	}
+
+	private void uncoverMap() {
+		client.coveredRects = Collections.emptyList();
+		MapDisplayPositionManager positionManager = tracking.getMapDisplayPositionManager();
+		positionManager.unregisterCoveredScreenRectProvider(client);
+		positionManager.updateMapDisplayPosition(true);
 	}
 
 	private void startMovingMap(@NonNull AnimateDraggingMapThread thread) {
@@ -517,6 +560,13 @@ public class TrackMapSyncTest extends AndroidTest {
 		openedClients.add(fakeClient);
 		mapSync.open(fakeClient, start);
 		mapSync.setShown(fakeClient, true);
+		reportVisibleArea(fakeClient);
+	}
+
+	private void reportVisibleArea(@NonNull FakeClient fakeClient) {
+		if (fakeClient.coveredRects == null) {
+			fakeClient.coveredRects = Collections.emptyList();
+		}
 		mapSync.onVisibleAreaChanged(fakeClient);
 	}
 
