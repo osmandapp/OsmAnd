@@ -82,6 +82,7 @@ public class NameIndexReader {
 	private long cachedBytes;
 	private long tablePointer;
 	private boolean cacheRawBlocks;
+	private boolean keysOnly;
 	
 	// common words
 	private CommonIndexedStats commonStats;
@@ -308,6 +309,11 @@ public class NameIndexReader {
 		return commonsList.get(ind);
 	}
 	
+	public void forgetMatchedKeys(String queryString) {
+		matchedKeys.remove(queryString);
+		query = null;
+	}
+
 	public void resetMatchedKeys(String query) {
 		if (query != null) {
 			matchedKeys.put(query, new TLongHashSet());
@@ -329,6 +335,7 @@ public class NameIndexReader {
 		if (!indexByRef.containsKey(shift)) {
 			PrefixNameValue nameValue = new PrefixNameValue();
 			nameValue.key = key;
+			nameValue.shift = shift;
 			indexByRef.put(shift, nameValue);
 		}
 	}
@@ -381,6 +388,33 @@ public class NameIndexReader {
 
 	public boolean isCacheRawBlocks() {
 		return cacheRawBlocks;
+	}
+
+	public boolean isKeysOnly() {
+		return keysOnly;
+	}
+
+	public NameIndexReader setKeysOnly(boolean keysOnly) {
+		this.keysOnly = keysOnly;
+		return this;
+	}
+
+	public static int getAtomWord(List<Integer> suffixesBitsetIndex, int dictionarySize) {
+		int word = -1;
+		boolean nameStart = true;
+		for (int code : suffixesBitsetIndex) {
+			if (code == 0) {
+				nameStart = true;
+			} else if (nameStart) {
+				int ind = code % 2 == 0 ? code / 2 - 1 : dictionarySize;
+				if (ind >= dictionarySize || (word >= 0 && word != ind)) {
+					return dictionarySize;
+				}
+				word = ind;
+				nameStart = false;
+			}
+		}
+		return word < 0 ? dictionarySize : word;
 	}
 
 	public NameIndexReader setCacheRawBlocks(boolean cacheRawBlocks) {

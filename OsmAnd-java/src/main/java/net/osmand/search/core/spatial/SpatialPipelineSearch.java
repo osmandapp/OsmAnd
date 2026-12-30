@@ -324,6 +324,7 @@ public class SpatialPipelineSearch {
 	}
 
 	private static class MasksGroupInfo {
+		private static final MaskGroupInfo NOT_COUNTED = new MaskGroupInfo(0, 0);
 		final TLongObjectHashMap<MaskGroupInfo> map = new TLongObjectHashMap<MaskGroupInfo>();
 		final boolean onlyCounts;
 
@@ -341,13 +342,8 @@ public class SpatialPipelineSearch {
 			return t;
 		}
 
-		public void add(long combinedMask, long sz) {
-			MaskGroupInfo info = map.get(combinedMask);
-			if (info == null) {
-				info = new MaskGroupInfo(combinedMask, 0);
-				map.put(combinedMask, info);
-			}
-			info.count += sz;
+		public void add(long combinedMask) {
+			map.put(combinedMask, NOT_COUNTED);
 		}
 
 		public void add(long combinedMask, SpatialPipelineObjectRes obj) {
@@ -445,7 +441,6 @@ public class SpatialPipelineSearch {
 		}
 	}
 
-	long CROSS_INTERSECT_MAX = 50; // almost never intersect more
 
 	private void computeChildrenMasksCross(SpatialObjectsBucket bucket, List<SpatialObjectsBucket> edges,
 			List<SpatialObjectsBucket> nextLevel) {
@@ -488,11 +483,7 @@ public class SpatialPipelineSearch {
 				}
 				ctx.metrics.maskPairsAllowed++;
 				long combinedMask = SpatialPipelineObjectRes.combine2BitMasks(pMask, eMask);
-				long estSize1 = estInterSize(pIterator.value());
-				long estSize2 = estInterSize(eIterator.value());
-				long estCross = Math.max(Math.min(estSize1, CROSS_INTERSECT_MAX) * estSize2,
-						Math.min(estSize2, CROSS_INTERSECT_MAX) * estSize1);
-				bucket.potentialMasks.add(combinedMask, estCross);
+				bucket.potentialMasks.add(combinedMask);
 			}
 		}
 		ctx.metrics.maskDelta += (bucket.potentialMasks.map.size() - masks);
@@ -503,15 +494,6 @@ public class SpatialPipelineSearch {
 		}
 	}
 
-	public long estInterSize(Object val) {
-		if (val instanceof List l) {
-			return l.size();
-		} else if (val instanceof MaskGroupInfo m) {
-			return m.count;
-		}
-		return 1;
-	}
-	
 
 	private boolean disallowPoiType(NameIndexAtom atom, SpatialSearchToken token) {
 		if (atom.isPOI() && !atom.isPOIRef()) {

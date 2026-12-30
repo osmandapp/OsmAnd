@@ -285,30 +285,11 @@ public class SpatialSearchContext {
 			}
 		}
 		readAndCheckBroadIncompleteWords();
-		int indxInd = 0;
-		long cachedBytes = 0;
-		for (int fileInd = 0; fileInd < files.size(); fileInd++) {
-			SpatialSearchFileCache iCache = internalFile.get(fileInd);
-			BinaryMapIndexReader b = files.get(fileInd);
-			for (NameIndexReader indx : iCache.indexReaders) {
-				// a newer search was started (the next typed letter): the atoms of this one are not needed
-				if (isCancelled()) {
-					return;
-				}
-				readAtoms(tokens, b, indx, indxInd, iCache.locale);
-				indxInd++;
-				// the matched atoms are in the tokens now, the parsed blocks are only a cache for the next search
-				cachedBytes += indx.getCachedBytes();
-				if (cachedBytes > settings.AUTO_CLEAR_PREFIX_CACHE_BYTES) {
-					cachedBytes -= indx.getCachedBytes();
-					indx.clearPrefixes();
-				}
-				NameIndexReaderBytes bytesStat = indx.getBytesStat();
-				stats.readAtomsBytes += bytesStat.readAtomBytes;
-				stats.skipAtomsBytes += bytesStat.skipAtomBytes;
-				stats.readTableBytes += (bytesStat.readTableBytes - bytesStat.skipTableBytes);
-				stats.skipTableBytes += bytesStat.skipTableBytes;
-			}
+		if (!new SpatialTileAtoms(this).readAtoms()) {
+			readAllAtoms();
+		}
+		if (isCancelled()) {
+			return;
 		}
 		// add partial once we read all files
 		for (SpatialSearchToken t : tokens) {
@@ -537,8 +518,19 @@ public class SpatialSearchContext {
 		return regroup;
 	}
 
-	private void readAtoms(List<SpatialSearchToken> tokens, BinaryMapIndexReader b, NameIndexReader indx, int indxInd,
-			String locale) throws IOException {
+	void addBytesStat(NameIndexReader indx) {
+		NameIndexReaderBytes bytesStat = indx.getBytesStat();
+		stats.readAtomsBytes += bytesStat.readAtomBytes;
+		stats.skipAtomsBytes += bytesStat.skipAtomBytes;
+		stats.readTableBytes += (bytesStat.readTableBytes - bytesStat.skipTableBytes);
+		stats.skipTableBytes += bytesStat.skipTableBytes;
+	}
+
+	boolean isIndexSearched(NameIndexReader indx) {
+		return indx.poiRegion != null ? settings.SEARCH_POI : settings.SEARCH_ADDR && !settings.SEARCH_POI_BY_CATEGORY_ONLY;
+	}
+
+	void sortTokensToRead() {
 		// sort to assign tokens to '2nd street 2' first instead '2 2nd street'
 		tokens.sort(new Comparator<SpatialSearchToken>() {
 			@Override
@@ -550,15 +542,40 @@ public class SpatialSearchContext {
 				return Integer.compare(o1.originalOrder, o2.originalOrder);
 			}
 		});
+	}
+
+	private void readAllAtoms() throws IOException {
+		int indxInd = 0;
+		long cachedBytes = 0;
+		for (int fileInd = 0; fileInd < files.size(); fileInd++) {
+			SpatialSearchFileCache iCache = internalFile.get(fileInd);
+			BinaryMapIndexReader b = files.get(fileInd);
+			for (NameIndexReader indx : iCache.indexReaders) {
+				// a newer search was started (the next typed letter): the atoms of this one are not needed
+				if (isCancelled()) {
+					return;
+				}
+				readAtoms(tokens, b, indx, indxInd, iCache.locale);
+				indxInd++;
+				// the matched atoms are in the tokens now, the parsed blocks are only a cache for the next search
+				cachedBytes += indx.getCachedBytes();
+				if (cachedBytes > settings.AUTO_CLEAR_PREFIX_CACHE_BYTES) {
+					cachedBytes -= indx.getCachedBytes();
+					indx.clearPrefixes();
+				}
+				addBytesStat(indx);
+			}
+		}
+	}
+
+	private void readAtoms(List<SpatialSearchToken> tokens, BinaryMapIndexReader b, NameIndexReader indx, int indxInd,
+			String locale) throws IOException {
+		sortTokensToRead();
 		for (SpatialSearchToken t : tokens) {
 			if (isCancelled()) {
 				return;
 			}
-			if (settings.SEARCH_POI_BY_CATEGORY_ONLY && indx.poiRegion == null) {
-				continue;
-			} else if (!settings.SEARCH_POI && indx.poiRegion != null) {
-				continue;
-			} else if (!settings.SEARCH_ADDR && indx.addressRegion != null) {
+			if (!isIndexSearched(indx)) {
 				continue;
 			}
 			String query = t.broad ? t.word + " " : t.word; // a broad word reads other keys
@@ -605,7 +622,7 @@ public class SpatialSearchContext {
 		return id;
 	}
 
-	private void parseAtomSuffixes(SpatialSearchToken t, int indInd, NameIndexReader indx, PrefixNameValue prefix,
+	void parseAtomSuffixes(SpatialSearchToken t, int indInd, NameIndexReader indx, PrefixNameValue prefix,
 			List<SpatialSearchToken> allTokens, String locale) throws IOException {
 		String curSuffix = null;
 		List<String> suffixes = new ArrayList<>();

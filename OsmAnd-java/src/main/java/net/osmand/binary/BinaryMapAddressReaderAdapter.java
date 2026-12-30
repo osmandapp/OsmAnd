@@ -959,6 +959,10 @@ public class BinaryMapAddressReaderAdapter {
 				codedIS.popLimit(oldLimit);
 				break;
 			case OsmAndAddressNameIndexData.ATOM_FIELD_NUMBER :
+				if (pi.isKeysOnly()) {
+					codedIS.skipRawBytes(codedIS.getBytesUntilLimit());
+					return pi.getMatchedPrefixes(pi.query.query);
+				}
 				long shift = codedIS.getTotalBytesRead();
 				if (ind == -1 && loffsets != null) {
 					res = pi.getAtomsToLoad(loffsets);
