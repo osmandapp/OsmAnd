@@ -128,6 +128,8 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	private static final String SELECTED_GPX_NAME = "gpx_recalc_test.gpx";
 	private static final String TALL_GPX_NAME = "track_menu_chart_point_test.gpx";
 	private static final String WAYPOINTS_GPX_NAME = "track_sync_waypoints_only_test.gpx";
+	private static final long PLAN_ROUTE_LOAD_TIMEOUT_MS = 10_000;
+	private static final long PANEL_LAYOUT_TIMEOUT_MS = 5_000;
 	private static final String SOUTH_GROUP_NAME = "South group";
 	private static final String BOTTOM_WIDGET_ID = WidgetType.CURRENT_TIME.id + MapWidgetInfo.DELIMITER + "bottom_panel_test";
 	private static final float RATIO_TOLERANCE = 0.05f;
@@ -783,8 +785,7 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 	public void testPlanRouteSyncButton() throws Throwable {
 		openTrackMenu();
 		zoomIntoTrack();
-		onActivity(this::openPlanRoute);
-		assertTrue("Plan route did not load the track", waitUntil(() -> fromActivity(activity -> activity.getFragmentsHelper().getMeasurementToolFragment().getEditingCtx().getPointsCount() > 0), 10_000));
+		openPlanRouteAndAwaitTrack();
 		awaitTrackMenuSettled();
 		boolean portrait = isPortrait();
 		if (portrait) {
@@ -801,6 +802,29 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 			assertTrue("The sync button has to stay on with the points panel closed", isTopSyncButtonSelected());
 			assertPlanRouteTrackInsideMapPart(false);
 		}
+	}
+
+	@Test
+	public void testPlanRouteLandscapeSyncButtonClearsPanel() throws Throwable {
+		turnToLandscape();
+		openTrackMenu();
+		openPlanRouteAndAwaitTrack();
+		clickPlanRouteUpDownRow();
+		assertTrue("The measurement buttons and landscape panel must not overlap", waitUntil(() -> fromActivity(activity -> {
+			View panel = activity.findViewById(R.id.left_side_menu);
+			View buttons = activity.findViewById(R.id.measurement_buttons);
+			if (panel == null || !panel.isShown() || buttons == null || !buttons.isShown()) {
+				return false;
+			}
+			return !Rect.intersects(AndroidUtils.getViewBoundOnScreen(panel), AndroidUtils.getViewBoundOnScreen(buttons));
+		}), PANEL_LAYOUT_TIMEOUT_MS));
+	}
+
+	private void openPlanRouteAndAwaitTrack() {
+		onActivity(this::openPlanRoute);
+		assertTrue("Plan route did not load the track", waitUntil(() -> fromActivity(activity ->
+				activity.getFragmentsHelper().getMeasurementToolFragment().getEditingCtx().getPointsCount() > 0),
+				PLAN_ROUTE_LOAD_TIMEOUT_MS));
 	}
 
 	@Test
