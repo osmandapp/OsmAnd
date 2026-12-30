@@ -70,7 +70,7 @@ class ExceptionHandler implements UncaughtExceptionHandler {
 		builder.append("Version  ")
 				.append(Version.getFullVersion(app))
 				.append("\n")
-				.append(DateFormat.format("dd.MM.yyyy h:mm:ss", System.currentTimeMillis()));
+				.append(DateFormat.format("dd.MM.yyyy HH:mm:ss", System.currentTimeMillis()));
 
 		PackageInfo info = app.getFeedbackHelper().getPackageInfo();
 		if (info != null) {
