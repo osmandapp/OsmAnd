@@ -1132,8 +1132,7 @@ public class SpatialSearchContext {
 		}
 		int flags = 0;
 		if (!SearchAlgorithms.isNumber2Letters(word)) {
-			Map<String, ValueFreq> stats = indx.getCommonWordsStats();
-			ValueFreq v = stats == null ? null : stats.get(SearchAlgorithms.alignChars(word));
+			ValueFreq v = indx.getCommonWord(SearchAlgorithms.alignChars(word));
 			if (v != null) {
 				flags |= WORD_COMMON;
 				// nonindexed = freq - extra; "avenue" 12662 of 19992 in New York, "york" 0 of 170
