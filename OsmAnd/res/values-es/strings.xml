@@ -5242,7 +5242,7 @@
     <string name="ais_error_empty_port">Introduzca un número de puerto</string>
     <string name="ais_show_on_the_map">Mostrar en el mapa</string>
     <string name="gpx_line_style_desc_unavailable_for_3d">Los estilos de línea discontinua y punteada no están disponibles en trayectos 3D.</string>
-    <string name="attach_to_track">Adjuntar a trayecto</string>
+    <string name="attach_to_track">Adjuntar al trayecto</string>
     <string name="aidl_permissions_request_descr">%1$s\nPuede cambiarlo más tarde en Complementos.</string>
     <string name="osmand_api_permission_missing">%1$s: permita «%2$s» en Menú ▸ Complementos</string>
     <string name="aidl_group_system_descr">Archivos, registros, ubicación falsa</string>
