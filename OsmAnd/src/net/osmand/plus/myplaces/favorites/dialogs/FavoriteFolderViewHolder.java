@@ -21,7 +21,6 @@ import net.osmand.plus.utils.UiUtilities;
 public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 
 	protected final OsmandApplication app;
-	protected final UiUtilities uiUtilities;
 	private final FavoriteFolderAppearance appearance;
 
 	protected final TextView title;
@@ -39,7 +38,6 @@ public class FavoriteFolderViewHolder extends RecyclerView.ViewHolder {
 		super(view);
 		this.nightMode = nightMode;
 		app = (OsmandApplication) view.getContext().getApplicationContext().getApplicationContext();
-		uiUtilities = app.getUIUtilities();
 		appearance = new FavoriteFolderAppearance(app);
 
 		title = view.findViewById(R.id.title);
