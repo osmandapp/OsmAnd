@@ -11,6 +11,11 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="car_account">Account</string>
+	<string name="car_sign_in_descr">Sign in to use Maps+ or OsmAnd Pro and your favorites</string>
+	<string name="car_verification_code">Verification code</string>
+	<string name="car_automatic_sync">Automatic sync</string>
+	<string name="car_sync_in_progress">Synchronizing…</string>
 	<string name="car_maps_nearby">Nearby</string>
 	<string name="car_all_maps_of_region">All %1$s</string>
 	<string name="car_downloaded_maps">Downloaded maps</string>

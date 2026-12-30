@@ -49,6 +49,7 @@ import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.Version;
 import net.osmand.plus.auto.screens.*;
 import net.osmand.plus.auto.screens.RequestPermissionScreen.LocationPermissionCheckCallback;
 import net.osmand.plus.helpers.GeoActionHelper;
@@ -57,6 +58,7 @@ import net.osmand.plus.routing.RouteCalculationProgressListener;
 import net.osmand.plus.search.QuickSearchHelper.SearchHistoryAPI;
 import net.osmand.plus.search.history.HistoryEntry;
 import net.osmand.plus.helpers.TargetPoint;
+import net.osmand.plus.inapp.InAppPurchaseHelper;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.routing.IRouteInformationListener;
 import net.osmand.plus.routing.RoutingHelper;
@@ -256,6 +258,9 @@ public class NavigationSession extends Session implements NavigationListener, Os
 		}
 
 		app.onCarNavigationSessionStart(this);
+		if (Version.isAutomotive(app)) {
+			updateAccount(app);
+		}
 		// A location that arrived before the session started must not be lost:
 		// OsmAndLocationProvider.setLocationFromService() stores one only while a car screen shows the map
 		app.getLocationProvider().ensureLatestLocation();
@@ -279,6 +284,20 @@ public class NavigationSession extends Session implements NavigationListener, Os
 			app.getAppInitializer().addListener(appInitializeListener);
 		}
 		updateSuggestions();
+	}
+
+	/** What MapActivity does on the phone: the purchases of the account and the automatic backup. */
+	private void updateAccount(@NonNull OsmandApplication app) {
+		InAppPurchaseHelper purchaseHelper = app.getInAppPurchaseHelper();
+		if (app.getBackupHelper().isRegistered() && purchaseHelper != null && settings.isInternetConnectionAvailable()) {
+			if (purchaseHelper.needRequestInventory()) {
+				purchaseHelper.requestInventory(false);
+			}
+			if (purchaseHelper.needRequestPromo()) {
+				purchaseHelper.checkPromoAsync(null);
+			}
+		}
+		app.getAutoBackupHelper().requestAutoBackupOnResume();
 	}
 
 	@Override

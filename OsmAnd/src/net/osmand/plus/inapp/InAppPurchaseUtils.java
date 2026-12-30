@@ -131,6 +131,11 @@ public class InAppPurchaseUtils {
 		return hasOsmAndPro(app);
 	}
 
+	/** Free in a car with Android Automotive OS, where the app has no other way to get the data of the user. */
+	public static boolean isAutoBackupAvailable(@NonNull OsmandApplication app) {
+		return isBackupAvailable(app) || Version.isAutomotive(app);
+	}
+
 	public static boolean isWeatherAvailable(@NonNull OsmandApplication app) {
 		return isOsmAndProAvailable(app) || isBrandPromoAvailable(app);
 	}

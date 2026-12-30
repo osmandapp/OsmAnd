@@ -4,6 +4,7 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.pm.ConfigurationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.Build;
 
@@ -221,6 +222,11 @@ public class Version {
 			openGlEsVersionSupported = majorVersion >= 3;
 		}
 		return openGlEsVersionSupported;
+	}
+
+	/** The app runs on the screen of a car with Android Automotive OS, there is no phone. */
+	public static boolean isAutomotive(@NonNull OsmandApplication app) {
+		return app.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
 	}
 
 	public static boolean isQnxOperatingSystem() {

@@ -18,6 +18,8 @@ import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
 
 import org.apache.commons.logging.Log;
 
+import java.util.List;
+
 public class AutoBackupHelper implements OnPrepareBackupListener {
 
 	private static final Log log = PlatformUtil.getLog(AutoBackupHelper.class);
@@ -56,6 +58,20 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 
 	public void requestAutoBackup() {
 		app.getAppInitializer().addOnFinishListener(initializer -> runAutoBackup());
+	}
+
+	/** Turns the automatic backup of the types on and runs it at once, the first time after a sign in. */
+	public void enableAutoBackup(@NonNull List<ExportType> types) {
+		for (ExportType type : types) {
+			backupHelper.getBackupTypePref(type, true).set(true);
+		}
+		startAutoBackup();
+	}
+
+	public void startAutoBackup() {
+		settings.LAST_AUTO_BACKUP_TIMESTAMP.resetToDefault();
+		requestAutoBackup();
+		rescheduleAutoBackup();
 	}
 
 	// Collecting the local files walks every tracked file, so on resume it waits for the map to settle
@@ -113,7 +129,7 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 	}
 
 	private boolean isAutoBackupConfigured() {
-		return app.getUnavailableStorageDirectoryAtStartup() == null && InAppPurchaseUtils.isBackupAvailable(app)
+		return app.getUnavailableStorageDirectoryAtStartup() == null && InAppPurchaseUtils.isAutoBackupAvailable(app)
 				&& isAutoBackupEnabled() && backupHelper.isRegistered();
 	}
 
