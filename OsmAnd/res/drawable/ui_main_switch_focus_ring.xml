@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+	The native Material 3 focus ring, drawn only while the view has the keyboard focus. A foreground,
+	because a ripple paints its focus tint over its own layers and would wash the ring out.
+-->
+<com.google.android.material.focus.FocusRingDrawable xmlns:app="http://schemas.android.com/apk/res-auto"
+	app:focusRingsRadius="@dimen/ui_corner_radius_large" />

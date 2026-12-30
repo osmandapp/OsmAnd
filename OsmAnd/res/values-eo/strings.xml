@@ -423,7 +423,7 @@
     <string name="rendering_value_default_name">Norma</string>
     <string name="rendering_value_germanRoadAtlas_name">Germana voja maparo</string>
     <string name="rendering_value_highContrastRoads_name">Kontrastegaj vojoj</string>
-    <string name="traffic_warning_railways">Traknivela pasejo</string>
+    <string name="traffic_warning_railways">Kruciĝo kun relvojo</string>
     <string name="traffic_warning_pedestrian">Zebrostria pasejo</string>
     <string name="show_pedestrian_warnings">Zebrostriaj pasejoj</string>
     <string name="rendering_value_americanRoadAtlas_name">Usona voja maparo</string>
@@ -5538,4 +5538,9 @@
     <string name="plan_route_cut_from">Eltranĉi de tiu ĉi punkto</string>
     <string name="plan_route_cut">Eltranĉi</string>
     <string name="plan_route_cut_hint">Frapetu la finan punkton por forigi</string>
+    <string name="traffic_warning_tram">Kruciĝo kun tramrelvojo</string>
+    <string name="speak_street_names_by_local_voice">Nomoj de stratoj en loka voĉo</string>
+    <string name="speak_street_names_by_local_voice_descr">Anoncas stratnomojn uzante parolzisintezitan voĉon de la lingvo de map-regiono. Funkcias, kiam la lingvo de mapo estas agordita al “Lokaj nomoj” kaj kiam la rilata voĉo estas instalita.</string>
+    <string name="delete_cache">Forviŝi kaŝmemoron</string>
+    <string name="delete_weather_cache_warning">Tio ĉi ankaŭ forviŝoj ĉiuj malkonektajn veterprognozojn el %1$s.</string>
 </resources>

@@ -32,8 +32,8 @@
     <string name="poi_club">俱樂部</string>
     <string name="poi_sustenance">食品</string>
     <string name="poi_cafe_and_restaurant">咖啡廳和餐廳</string>
-    <string name="poi_service">服務</string>
-    <string name="poi_craft">手工藝</string>
+    <string name="poi_service">生活服務</string>
+    <string name="poi_craft">技工與工房</string>
     <string name="poi_finance">金融</string>
     <string name="poi_natural">自然景觀</string>
     <string name="poi_seamark">航路標識</string>
@@ -129,7 +129,7 @@
     <string name="poi_car_parts">汽車零件</string>
     <string name="poi_cosmetics">化妝品;美妝店</string>
     <string name="poi_marketplace">市場;市集</string>
-    <string name="poi_sewing">乾貨店</string>
+    <string name="poi_sewing">裁縫;衣服修改</string>
     <string name="poi_police">警察局</string>
     <string name="poi_fire_station">消防局;消防隊</string>
     <string name="poi_emergency_phone">急難救助電話;緊急電話</string>
@@ -156,7 +156,7 @@
     <string name="poi_traffic_calming_cushion">緩衝墊</string>
     <string name="poi_traffic_calming_chicane">減速彎道</string>
     <string name="poi_traffic_calming_rumble_strip">車道屏</string>
-    <string name="poi_traffic_calming_table">減速平台</string>
+    <string name="poi_traffic_calming_table">抬升式減速平台</string>
     <string name="poi_traffic_calming_choker">路面縮窄</string>
     <string name="poi_traffic_signals">交通號誌</string>
     <string name="poi_car_repair">汽車修理廠</string>
@@ -715,7 +715,7 @@
     <string name="poi_mooring">繫泊設備</string>
     <string name="poi_notice">公告牌，航路標識</string>
     <string name="poi_radar_transponder">雷達詢答機，航路標識</string>
-    <string name="poi_radio_station">無線電台，航路標識</string>
+    <string name="poi_radio_station">海岸電臺，航路標識</string>
     <string name="poi_signal_station_traffic">交通號誌台</string>
     <string name="poi_signal_station_warning">報險站</string>
     <string name="poi_small_craft_facility">小艇設施</string>
@@ -837,7 +837,7 @@
     <string name="poi_rwn_ref">地區性登山健行網路節點</string>
     <string name="poi_lwn_ref">本地登山健行網路節點</string>
     <string name="poi_opening_hours">營業時間</string>
-    <string name="poi_collection_times">採收時間</string>
+    <string name="poi_collection_times">收集時間</string>
     <string name="poi_description">說明</string>
     <string name="poi_phone">電話</string>
     <string name="poi_website">網站</string>
@@ -1200,8 +1200,8 @@
     <string name="poi_toll_yes">收費：是</string>
     <string name="poi_toll_no">收費：否</string>
     <string name="poi_toll_hgv_yes">大貨車費用：是</string>
-    <string name="poi_traffic_signals_sound_yes">有聲音: 是</string>
-    <string name="poi_traffic_signals_sound_no">聲音：無</string>
+    <string name="poi_traffic_signals_sound_yes">智慧有聲號誌：有</string>
+    <string name="poi_traffic_signals_sound_no">智慧有聲號誌：沒有</string>
     <string name="poi_traffic_signals_sound_walk">當有聲响時允許行走</string>
     <string name="poi_rescue_station">救難站</string>
     <string name="poi_services">服務區</string>
@@ -1649,7 +1649,7 @@
     <string name="poi_shelter_type_lean_to">棚屋</string>
     <string name="poi_shelter_type_basic_hut">簡陋小屋</string>
     <string name="poi_shelter_type_building">涼亭類型：建築物</string>
-    <string name="poi_shelter_type_wildlife_hide">涼亭類型：狩獵小屋</string>
+    <string name="poi_shelter_type_wildlife_hide">涼亭類型：野生動物觀賞</string>
     <string name="poi_shelter_type_rock_shelter">涼亭類型：石亭</string>
     <string name="poi_shelter_type_sun_shelter">涼亭類型：遮陽亭</string>
     <string name="poi_shelter_type_field_shelter">牧場遮蓋屋</string>
@@ -2209,7 +2209,7 @@
     <string name="poi_fire_hydrant_position">位置</string>
     <string name="poi_water_source">水源</string>
     <string name="poi_payment_toll_type">付款方式</string>
-    <string name="poi_traffic_signals_sound">聲音</string>
+    <string name="poi_traffic_signals_sound">智慧有聲號誌</string>
     <string name="poi_highway_crossing_type">類型</string>
     <string name="poi_tactile_paving">導盲磚</string>
     <string name="poi_service_general">服務</string>
@@ -2289,7 +2289,7 @@
     <string name="poi_vacuum_cleaner_filter">真空吸塵器</string>
     <string name="poi_free_flying_characteristic">特性</string>
     <string name="poi_cafeteria">自助餐廳</string>
-    <string name="poi_emergency_infrastructure">緊急基本設施</string>
+    <string name="poi_emergency_infrastructure">緊急應變基礎設施</string>
     <string name="poi_spices">香料店</string>
     <string name="poi_shop_craft">藝術和手工藝用品店</string>
     <string name="poi_religion">宗教物品</string>
@@ -3777,9 +3777,9 @@
     <string name="poi_seamark_water_level_above_mwl">水位：高於平均水位</string>
     <string name="poi_seamark_water_level_below_mwl">水位：低於平均水位</string>
     <string name="poi_seamark_obstruction">障礙物</string>
-    <string name="poi_drinking_water_refill_yes">飲用水填充: 是;填充</string>
-    <string name="poi_drinking_water_refill_no">飲用水填充：否</string>
-    <string name="poi_drinking_water_refill_network">飲用水填充網路</string>
+    <string name="poi_drinking_water_refill_yes">盛裝飲用水: 是;盛裝</string>
+    <string name="poi_drinking_water_refill_no">盛裝飲用水：否</string>
+    <string name="poi_drinking_water_refill_network">盛裝飲用水網路</string>
     <string name="poi_fire_hydrant_pressure_suction">吸力</string>
     <string name="poi_fire_hydrant_pressure_pressurized">加壓</string>
     <string name="poi_water_source_groundwater">地下水</string>
@@ -3802,7 +3802,7 @@
     <string name="poi_departures_board_yes">時刻表: 是</string>
     <string name="poi_departures_board_no">時刻表：否</string>
     <string name="poi_departures_board">時刻表</string>
-    <string name="poi_drinking_water_refill">飲用水補充</string>
+    <string name="poi_drinking_water_refill">盛裝飲用水</string>
     <string name="poi_recycling_small_electrical_appliances">小電器</string>
     <string name="poi_beehive">蜂箱</string>
     <string name="poi_nuts">堅果店</string>
@@ -4811,7 +4811,7 @@
     <string name="poi_us_maps_recreation_area_open_season_end">開放季節結束</string>
     <string name="poi_nfs_yes">由美國林務服務管理</string>
     <string name="poi_blm_yes">由土地管理局管理</string>
-    <string name="poi_impromptu">即興</string>
+    <string name="poi_impromptu">野營紮營點</string>
     <string name="poi_reservation">預訂</string>
     <string name="poi_us_maps_recreation_area_facility">遊憩區設施</string>
     <string name="poi_us_maps_recreation_area_activity_poi">興趣點</string>

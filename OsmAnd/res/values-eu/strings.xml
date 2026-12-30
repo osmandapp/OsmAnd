@@ -5040,4 +5040,15 @@
     <string name="fullscreen_mode_status_bar_descr">Erlojua, jakinarazpenak, bateria</string>
     <string name="fullscreen_mode_navigation_bar">Nabigazio-barra</string>
     <string name="fullscreen_mode_navigation_bar_descr">Atzera, Hasiera, Duela gutxikoak</string>
+    <string name="delete_cache">Ezabatu cachea</string>
+    <string name="delete_weather_cache_warning">Honek %1$s-en lineaz kanpoko iragarpenak ere ezabatuko ditu.</string>
+    <string name="media_export_to_gpx">Esportatu GPX gisa</string>
+    <string name="media_locations_export_empty">Hautatutako fitxategietako batek ere ez du kokapenik.</string>
+    <string name="copy_poi">Kopiatu interesgunea</string>
+    <string name="paste_poi">Itsatsi interesgunea</string>
+    <string name="poi_copied_paste_hint">Interesgunea kopiatu da. Sakatu luze mapako beste tokian eta aukeratu \"Itsatsi interesgunea\".</string>
+    <string name="plan_route_cut_from">Moztu puntu honetatik</string>
+    <string name="plan_route_cut">Moztu</string>
+    <string name="plan_route_cut_hint">Sakatu azken puntuan ezabatzeko</string>
+    <string name="poi_saved_to_osm_edits_upload_later">Interesgunea OSM aldaketetan gorde da. Geroago igo dezakezu.</string>
 </resources>

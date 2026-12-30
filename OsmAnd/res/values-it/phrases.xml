@@ -637,7 +637,7 @@
     <string name="poi_landuse">Uso del terreno</string>
     <string name="poi_sustenance">Cibo</string>
     <string name="poi_cafe_and_restaurant">Bar e ristorante</string>
-    <string name="poi_craft">Artigiano</string>
+    <string name="poi_craft">Artigianato</string>
     <string name="poi_natural">Natura</string>
     <string name="poi_seamark">Nautico</string>
     <string name="poi_user_defined_other">Definito dall\'utente</string>

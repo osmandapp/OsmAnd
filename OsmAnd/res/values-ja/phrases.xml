@@ -706,7 +706,7 @@
     <string name="poi_notice">警告</string>
     <string name="poi_pile">杭</string>
     <string name="poi_radar_transponder">レーダー中継機・トランスポンダ</string>
-    <string name="poi_radio_station">無線局</string>
+    <string name="poi_radio_station">海岸局</string>
     <string name="poi_signal_station_traffic">信号所、通航</string>
     <string name="poi_signal_station_warning">信号所、警告</string>
     <string name="poi_small_craft_facility">小型船舶用設備</string>

@@ -5245,4 +5245,13 @@
     <string name="poi_zone">Zono</string>
     <string name="poi_check_date">Kontrolita je</string>
     <string name="poi_whatsapp">WhatsApp</string>
+    <string name="poi_gold_buyer">Or-aĉetejo;orachetejo;orvendejo;lombardejo;oro</string>
+    <string name="poi_historic_railway_car">Vagono historia</string>
+    <string name="poi_historic_vehicle">Veturilo historia</string>
+    <string name="poi_historic_anchor">Ankro historia</string>
+    <string name="poi_historic_church">Kirko historia</string>
+    <string name="poi_historic_temple">Templo historia</string>
+    <string name="poi_historic_mosque">Moskeo historia</string>
+    <string name="poi_historic_missile">Raketo historia</string>
+    <string name="poi_historic_flood_mark">Markilo de alta akvo</string>
 </resources>

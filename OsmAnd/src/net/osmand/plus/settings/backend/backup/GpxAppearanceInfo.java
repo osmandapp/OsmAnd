@@ -2,6 +2,31 @@ package net.osmand.plus.settings.backend.backup;
 
 import static net.osmand.plus.plugins.srtm.SRTMPlugin.MIN_VERTICAL_EXAGGERATION;
 import static net.osmand.shared.gpx.GpxParameter.*;
+import static net.osmand.shared.gpx.GpxUtilities.COLORING_TYPE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.COLOR_NAME_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.COLOR_PALETTE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.ELEVATION_METERS_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.GRADIENT_SCALE_TYPE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.IS_JOIN_SEGMENTS_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.LINE_STYLE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.LINE_WIDTH_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MAX_FILTER_ALTITUDE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MAX_FILTER_HDOP_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MAX_FILTER_SPEED_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MIN_FILTER_ALTITUDE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.MIN_FILTER_SPEED_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.SHOW_ARROWS_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.SHOW_START_FINISH_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.SMOOTHING_THRESHOLD_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.SPLIT_INTERVAL_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.SPLIT_TYPE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.TIME_SPAN_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.TOTAL_DISTANCE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.VERTICAL_EXAGGERATION_SCALE_EXTENSION;
+import static net.osmand.shared.gpx.GpxUtilities.WPT_POINTS_EXTENSION;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -28,58 +53,32 @@ import org.json.JSONObject;
 import java.util.Set;
 
 public class GpxAppearanceInfo {
-	public static final String TAG_COLOR = "color";
-	public static final String TAG_WIDTH = "width";
-	public static final String TAG_SHOW_ARROWS = "show_arrows";
-	public static final String TAG_LINE_STYLE = "line_style";
-	public static final String TAG_START_FINISH = "show_start_finish";
-	public static final String TAG_SPLIT_TYPE = "split_type";
-	public static final String TAG_SPLIT_INTERVAL = "split_interval";
-	public static final String TAG_COLORING_TYPE = "coloring_type";
-	public static final String TAG_COLOR_PALETTE = "color_palette";
-	public static final String TAG_LINE_3D_VISUALIZATION_BY_TYPE = "line_3d_visualization_by_type";
-	public static final String TAG_LINE_3D_VISUALIZATION_WALL_COLOR_TYPE = "line_3d_visualization_wall_color_type";
-	public static final String TAG_LINE_3D_VISUALIZATION_POSITION_TYPE = "line_3d_visualization_position_type";
-	public static final String TAG_VERTICAL_EXAGGERATION_SCALE = "vertical_exaggeration_scale";
-	public static final String TAG_ELEVATION_METERS = "elevation_meters";
-	public static final String TAG_TIME_SPAN = "time_span";
-	public static final String TAG_WPT_POINTS = "wpt_points";
-	public static final String TAG_TOTAL_DISTANCE = "total_distance";
-	public static final String TAG_GRADIENT_SCALE_TYPE = "gradient_scale_type";
-	public static final String TAG_SMOOTHING_THRESHOLD = "smoothing_threshold";
-	public static final String TAG_MIN_FILTER_SPEED = "min_filter_speed";
-	public static final String TAG_MAX_FILTER_SPEED = "max_filter_speed";
-	public static final String TAG_MIN_FILTER_ALTITUDE = "min_filter_altitude";
-	public static final String TAG_MAX_FILTER_ALTITUDE = "max_filter_altitude";
-	public static final String TAG_MAX_FILTER_HDOP = "max_filter_hdop";
-	public static final String TAG_IS_JOIN_SEGMENTS = "is_join_segments";
-
 	public static final Set<String> gpxAppearanceTags = Set.of(
-			TAG_COLOR,
-			TAG_WIDTH,
-			TAG_SHOW_ARROWS,
-			TAG_LINE_STYLE,
-			TAG_START_FINISH,
-			TAG_SPLIT_TYPE,
-			TAG_SPLIT_INTERVAL,
-			TAG_COLORING_TYPE,
-			TAG_COLOR_PALETTE,
-			TAG_LINE_3D_VISUALIZATION_BY_TYPE,
-			TAG_LINE_3D_VISUALIZATION_WALL_COLOR_TYPE,
-			TAG_LINE_3D_VISUALIZATION_POSITION_TYPE,
-			TAG_VERTICAL_EXAGGERATION_SCALE,
-			TAG_ELEVATION_METERS,
-			TAG_TIME_SPAN,
-			TAG_WPT_POINTS,
-			TAG_TOTAL_DISTANCE,
-			TAG_GRADIENT_SCALE_TYPE,
-			TAG_SMOOTHING_THRESHOLD,
-			TAG_MIN_FILTER_SPEED,
-			TAG_MAX_FILTER_SPEED,
-			TAG_MIN_FILTER_ALTITUDE,
-			TAG_MAX_FILTER_ALTITUDE,
-			TAG_MAX_FILTER_HDOP,
-			TAG_IS_JOIN_SEGMENTS
+			COLOR_NAME_EXTENSION,
+			LINE_WIDTH_EXTENSION,
+			SHOW_ARROWS_EXTENSION,
+			LINE_STYLE_EXTENSION,
+			SHOW_START_FINISH_EXTENSION,
+			SPLIT_TYPE_EXTENSION,
+			SPLIT_INTERVAL_EXTENSION,
+			COLORING_TYPE_EXTENSION,
+			COLOR_PALETTE_EXTENSION,
+			LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION,
+			LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION,
+			LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION,
+			VERTICAL_EXAGGERATION_SCALE_EXTENSION,
+			ELEVATION_METERS_EXTENSION,
+			TIME_SPAN_EXTENSION,
+			WPT_POINTS_EXTENSION,
+			TOTAL_DISTANCE_EXTENSION,
+			GRADIENT_SCALE_TYPE_EXTENSION,
+			SMOOTHING_THRESHOLD_EXTENSION,
+			MIN_FILTER_SPEED_EXTENSION,
+			MAX_FILTER_SPEED_EXTENSION,
+			MIN_FILTER_ALTITUDE_EXTENSION,
+			MAX_FILTER_ALTITUDE_EXTENSION,
+			MAX_FILTER_HDOP_EXTENSION,
+			IS_JOIN_SEGMENTS_EXTENSION
 	);
 
 	public static boolean isGpxAppearanceTag(@NonNull String tag) {
@@ -151,41 +150,41 @@ public class GpxAppearanceInfo {
 
 	public void toJson(@NonNull JSONObject json) throws JSONException {
 		if (color != null && color != 0) {
-			writeParam(json, TAG_COLOR, KAlgorithms.INSTANCE.colorToString(color));
+			writeParam(json, COLOR_NAME_EXTENSION, KAlgorithms.INSTANCE.colorToString(color));
 		}
-		writeParam(json, TAG_WIDTH, width);
-		writeParam(json, TAG_SHOW_ARROWS, showArrows);
-		writeParam(json, TAG_LINE_STYLE, lineStyle);
-		writeParam(json, TAG_START_FINISH, showStartFinish);
+		writeParam(json, LINE_WIDTH_EXTENSION, width);
+		writeParam(json, SHOW_ARROWS_EXTENSION, showArrows);
+		writeParam(json, LINE_STYLE_EXTENSION, lineStyle);
+		writeParam(json, SHOW_START_FINISH_EXTENSION, showStartFinish);
 		if (splitType != null) {
-			writeParam(json, TAG_SPLIT_TYPE, GpxSplitType.getSplitTypeByTypeId(splitType).getTypeName());
+			writeParam(json, SPLIT_TYPE_EXTENSION, GpxSplitType.getSplitTypeByTypeId(splitType).getTypeName());
 		}
-		writeParam(json, TAG_SPLIT_INTERVAL, splitInterval);
-		writeParam(json, TAG_COLORING_TYPE, coloringType);
-		writeParam(json, TAG_COLOR_PALETTE, gradientPaletteName);
+		writeParam(json, SPLIT_INTERVAL_EXTENSION, splitInterval);
+		writeParam(json, COLORING_TYPE_EXTENSION, coloringType);
+		writeParam(json, COLOR_PALETTE_EXTENSION, gradientPaletteName);
 
 		if (trackVisualizationType != null) {
-			writeParam(json, TAG_LINE_3D_VISUALIZATION_BY_TYPE, trackVisualizationType.getTypeName());
+			writeParam(json, LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION, trackVisualizationType.getTypeName());
 		}
 		if (trackWallColorType != null) {
-			writeParam(json, TAG_LINE_3D_VISUALIZATION_WALL_COLOR_TYPE, trackWallColorType.getTypeName());
+			writeParam(json, LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION, trackWallColorType.getTypeName());
 		}
 		if (trackLinePositionType != null) {
-			writeParam(json, TAG_LINE_3D_VISUALIZATION_POSITION_TYPE, trackLinePositionType.getTypeName());
+			writeParam(json, LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION, trackLinePositionType.getTypeName());
 		}
-		writeParam(json, TAG_VERTICAL_EXAGGERATION_SCALE, verticalExaggeration);
-		writeParam(json, TAG_ELEVATION_METERS, elevationMeters);
+		writeParam(json, VERTICAL_EXAGGERATION_SCALE_EXTENSION, verticalExaggeration);
+		writeParam(json, ELEVATION_METERS_EXTENSION, elevationMeters);
 
-		writeParam(json, TAG_TIME_SPAN, timeSpan);
-		writeParam(json, TAG_WPT_POINTS, wptPoints);
-		writeParam(json, TAG_TOTAL_DISTANCE, totalDistance);
+		writeParam(json, TIME_SPAN_EXTENSION, timeSpan);
+		writeParam(json, WPT_POINTS_EXTENSION, wptPoints);
+		writeParam(json, TOTAL_DISTANCE_EXTENSION, totalDistance);
 
-		writeValidDouble(json, TAG_SMOOTHING_THRESHOLD, smoothingThreshold);
-		writeValidDouble(json, TAG_MIN_FILTER_SPEED, minFilterSpeed);
-		writeValidDouble(json, TAG_MAX_FILTER_SPEED, maxFilterSpeed);
-		writeValidDouble(json, TAG_MIN_FILTER_ALTITUDE, minFilterAltitude);
-		writeValidDouble(json, TAG_MAX_FILTER_ALTITUDE, maxFilterAltitude);
-		writeValidDouble(json, TAG_MAX_FILTER_HDOP, maxFilterHdop);
+		writeValidDouble(json, SMOOTHING_THRESHOLD_EXTENSION, smoothingThreshold);
+		writeValidDouble(json, MIN_FILTER_SPEED_EXTENSION, minFilterSpeed);
+		writeValidDouble(json, MAX_FILTER_SPEED_EXTENSION, maxFilterSpeed);
+		writeValidDouble(json, MIN_FILTER_ALTITUDE_EXTENSION, minFilterAltitude);
+		writeValidDouble(json, MAX_FILTER_ALTITUDE_EXTENSION, maxFilterAltitude);
+		writeValidDouble(json, MAX_FILTER_HDOP_EXTENSION, maxFilterHdop);
 	}
 
 	public void setParameters(@NonNull DataItem dataItem) {
@@ -203,87 +202,87 @@ public class GpxAppearanceInfo {
 	}
 
 	private void fromJson(@NonNull JSONObject json) {
-		if (json.has(TAG_COLOR)) {
-			color = GpxUtilities.INSTANCE.parseColor(json.optString(TAG_COLOR));
+		if (json.has(COLOR_NAME_EXTENSION)) {
+			color = GpxUtilities.INSTANCE.parseColor(json.optString(COLOR_NAME_EXTENSION));
 		}
-		if (json.has(TAG_WIDTH)) {
-			width = json.optString(TAG_WIDTH);
+		if (json.has(LINE_WIDTH_EXTENSION)) {
+			width = json.optString(LINE_WIDTH_EXTENSION);
 		}
-		if (json.has(TAG_SHOW_ARROWS)) {
-			showArrows = json.optBoolean(TAG_SHOW_ARROWS);
+		if (json.has(SHOW_ARROWS_EXTENSION)) {
+			showArrows = json.optBoolean(SHOW_ARROWS_EXTENSION);
 		}
-		if (json.has(TAG_LINE_STYLE)) {
-			lineStyle = GpxLineStyleType.Companion.getLineStyleType(json.optString(TAG_LINE_STYLE)).getTypeName();
+		if (json.has(LINE_STYLE_EXTENSION)) {
+			lineStyle = GpxLineStyleType.Companion.getLineStyleType(json.optString(LINE_STYLE_EXTENSION)).getTypeName();
 		}
-		if (json.has(TAG_START_FINISH)) {
-			showStartFinish = json.optBoolean(TAG_START_FINISH);
+		if (json.has(SHOW_START_FINISH_EXTENSION)) {
+			showStartFinish = json.optBoolean(SHOW_START_FINISH_EXTENSION);
 		}
-		if (json.has(TAG_SPLIT_TYPE)) {
-			splitType = GpxSplitType.getSplitTypeByName(json.optString(TAG_SPLIT_TYPE)).getType();
+		if (json.has(SPLIT_TYPE_EXTENSION)) {
+			splitType = GpxSplitType.getSplitTypeByName(json.optString(SPLIT_TYPE_EXTENSION)).getType();
 		}
-		if (json.has(TAG_SPLIT_INTERVAL)) {
-			splitInterval = json.optDouble(TAG_SPLIT_INTERVAL);
+		if (json.has(SPLIT_INTERVAL_EXTENSION)) {
+			splitInterval = json.optDouble(SPLIT_INTERVAL_EXTENSION);
 		}
 
-		if (json.has(TAG_COLORING_TYPE)) {
-			String coloringTypeStr = json.optString(TAG_COLORING_TYPE);
+		if (json.has(COLORING_TYPE_EXTENSION)) {
+			String coloringTypeStr = json.optString(COLORING_TYPE_EXTENSION);
 			if (ColoringType.Companion.valueOf(ColoringPurpose.TRACK, coloringTypeStr) != null) {
 				coloringType = coloringTypeStr;
 			}
 		}
-		if (coloringType == null && json.has(TAG_GRADIENT_SCALE_TYPE)) {
-			GradientScaleType scaleType = getScaleType(json.optString(TAG_GRADIENT_SCALE_TYPE));
+		if (coloringType == null && json.has(GRADIENT_SCALE_TYPE_EXTENSION)) {
+			GradientScaleType scaleType = getScaleType(json.optString(GRADIENT_SCALE_TYPE_EXTENSION));
 			ColoringType coloringType = ColoringType.Companion.valueOf(scaleType);
 			this.coloringType = coloringType != null ? coloringType.getName(null) : null;
 		}
-		if (json.has(TAG_COLOR_PALETTE)) {
+		if (json.has(COLOR_PALETTE_EXTENSION)) {
 
-			gradientPaletteName = json.optString(TAG_COLOR_PALETTE);
+			gradientPaletteName = json.optString(COLOR_PALETTE_EXTENSION);
 		}
-		if (json.has(TAG_LINE_3D_VISUALIZATION_BY_TYPE)) {
-			String trackVisualizationType = json.optString(TAG_LINE_3D_VISUALIZATION_BY_TYPE);
+		if (json.has(LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION)) {
+			String trackVisualizationType = json.optString(LINE_3D_VISUALIZATION_BY_TYPE_EXTENSION);
 			this.trackVisualizationType = Gpx3DVisualizationType.get3DVisualizationType(trackVisualizationType);
 		}
-		if (json.has(TAG_LINE_3D_VISUALIZATION_WALL_COLOR_TYPE)) {
-			String trackWallColorType = json.optString(TAG_LINE_3D_VISUALIZATION_WALL_COLOR_TYPE);
+		if (json.has(LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION)) {
+			String trackWallColorType = json.optString(LINE_3D_VISUALIZATION_WALL_COLOR_TYPE_EXTENSION);
 			this.trackWallColorType = Gpx3DWallColorType.Companion.get3DWallColorType(trackWallColorType);
 		}
-		if (json.has(TAG_LINE_3D_VISUALIZATION_POSITION_TYPE)) {
-			String trackLinePositionType = json.optString(TAG_LINE_3D_VISUALIZATION_POSITION_TYPE);
+		if (json.has(LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION)) {
+			String trackLinePositionType = json.optString(LINE_3D_VISUALIZATION_POSITION_TYPE_EXTENSION);
 			this.trackLinePositionType = Gpx3DLinePositionType.get3DLinePositionType(trackLinePositionType);
 		}
-		if (json.has(TAG_VERTICAL_EXAGGERATION_SCALE)) {
-			verticalExaggeration = (float) json.optDouble(TAG_VERTICAL_EXAGGERATION_SCALE, MIN_VERTICAL_EXAGGERATION);
+		if (json.has(VERTICAL_EXAGGERATION_SCALE_EXTENSION)) {
+			verticalExaggeration = (float) json.optDouble(VERTICAL_EXAGGERATION_SCALE_EXTENSION, MIN_VERTICAL_EXAGGERATION);
 		}
-		if (json.has(TAG_ELEVATION_METERS)) {
-			elevationMeters = (float) json.optDouble(TAG_ELEVATION_METERS);
+		if (json.has(ELEVATION_METERS_EXTENSION)) {
+			elevationMeters = (float) json.optDouble(ELEVATION_METERS_EXTENSION);
 		}
-		if (json.has(TAG_TIME_SPAN)) {
-			timeSpan = json.optLong(TAG_TIME_SPAN);
+		if (json.has(TIME_SPAN_EXTENSION)) {
+			timeSpan = json.optLong(TIME_SPAN_EXTENSION);
 		}
-		if (json.has(TAG_WPT_POINTS)) {
-			wptPoints = json.optInt(TAG_WPT_POINTS);
+		if (json.has(WPT_POINTS_EXTENSION)) {
+			wptPoints = json.optInt(WPT_POINTS_EXTENSION);
 		}
-		if (json.has(TAG_TOTAL_DISTANCE)) {
-			totalDistance = (float) json.optDouble(TAG_TOTAL_DISTANCE);
+		if (json.has(TOTAL_DISTANCE_EXTENSION)) {
+			totalDistance = (float) json.optDouble(TOTAL_DISTANCE_EXTENSION);
 		}
-		if (json.has(TAG_SMOOTHING_THRESHOLD)) {
-			smoothingThreshold = json.optDouble(TAG_SMOOTHING_THRESHOLD);
+		if (json.has(SMOOTHING_THRESHOLD_EXTENSION)) {
+			smoothingThreshold = json.optDouble(SMOOTHING_THRESHOLD_EXTENSION);
 		}
-		if (json.has(TAG_MIN_FILTER_SPEED)) {
-			minFilterSpeed = json.optDouble(TAG_MIN_FILTER_SPEED);
+		if (json.has(MIN_FILTER_SPEED_EXTENSION)) {
+			minFilterSpeed = json.optDouble(MIN_FILTER_SPEED_EXTENSION);
 		}
-		if (json.has(TAG_MAX_FILTER_SPEED)) {
-			maxFilterSpeed = json.optDouble(TAG_MAX_FILTER_SPEED);
+		if (json.has(MAX_FILTER_SPEED_EXTENSION)) {
+			maxFilterSpeed = json.optDouble(MAX_FILTER_SPEED_EXTENSION);
 		}
-		if (json.has(TAG_MIN_FILTER_ALTITUDE)) {
-			minFilterAltitude = json.optDouble(TAG_MIN_FILTER_ALTITUDE);
+		if (json.has(MIN_FILTER_ALTITUDE_EXTENSION)) {
+			minFilterAltitude = json.optDouble(MIN_FILTER_ALTITUDE_EXTENSION);
 		}
-		if (json.has(TAG_MAX_FILTER_ALTITUDE)) {
-			maxFilterAltitude = json.optDouble(TAG_MAX_FILTER_ALTITUDE);
+		if (json.has(MAX_FILTER_ALTITUDE_EXTENSION)) {
+			maxFilterAltitude = json.optDouble(MAX_FILTER_ALTITUDE_EXTENSION);
 		}
-		if (json.has(TAG_MAX_FILTER_HDOP)) {
-			maxFilterHdop = json.optDouble(TAG_MAX_FILTER_HDOP);
+		if (json.has(MAX_FILTER_HDOP_EXTENSION)) {
+			maxFilterHdop = json.optDouble(MAX_FILTER_HDOP_EXTENSION);
 		}
 	}
 

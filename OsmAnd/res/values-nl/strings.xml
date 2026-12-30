@@ -5875,4 +5875,15 @@
     <string name="contour_label_direction_descr">Bergopwaards: de top van elk hoogtegetal staat naar hogere grond, zoals op papieren topografiekaarten. De korte stippen op de lijnen wijzen bergafwaards.</string>
     <string name="city_type_boundary">Gebied</string>
     <string name="file_name_containes_illegal_char">Naam kan niet bevatten: %1$s</string>
+    <string name="traffic_warning_tram">tramoverweg</string>
+    <string name="media_export_to_gpx">Exporteer naar GPX</string>
+    <string name="copy_poi">Kopieer POI</string>
+    <string name="paste_poi">Plak POI</string>
+    <string name="poi_copied_paste_hint">POI gekopieerd. Houd een andere plaats op de kaart ingedrukt en kies \"POI plakken\".</string>
+    <string name="plan_route_cut_from">Knip vanaf dit punt</string>
+    <string name="plan_route_cut">Knippen</string>
+    <string name="plan_route_cut_hint">Tik op het laatste punt om te verwijderen</string>
+    <string name="speak_street_names_by_local_voice">Straatnamen in de lokale taal</string>
+    <string name="speak_street_names_by_local_voice_descr">Spraakmeldingen lezen straatnamen voor met de TTS-stem van de taal van de kaartregio. Werkt wanneer de kaarttaal op \"Lokale namen\" staat en die stem is geïnstalleerd.</string>
+    <string name="delete_cache">Wis cache</string>
 </resources>
