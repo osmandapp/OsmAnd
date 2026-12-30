@@ -24,8 +24,6 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.helpers.AndroidUiHelper;
-import net.osmand.plus.helpers.MapDisplayPositionManager;
-import net.osmand.plus.helpers.MapDisplayPositionManager.BoundsChangeListener;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.track.TrackMapSyncStart;
 import net.osmand.plus.track.TrackScreenMapSync;
@@ -49,11 +47,9 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 	private static final String MAP_SYNC_START_KEY = "map_sync_start";
 
 	private TrackDetailsMenu menu;
-	private MapDisplayPositionManager displayPositionManager;
 	private View view;
 	private View mainView;
 	private TrackScreenMapSync mapSync;
-	private BoundsChangeListener boundsChangeListener;
 
 	private boolean locationUpdateStarted;
 
@@ -69,8 +65,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		menu = mapActivity.getTrackDetailsMenu();
 		mapSync = TrackScreenMapSync.attach(this, getMapSyncStart(), this::getMapSyncTarget, this::getMapSyncCoveredRects);
 		mapSync.followChart(menu, null);
-		displayPositionManager = mapActivity.getMapViewTrackingUtilities().getMapDisplayPositionManager();
-		boundsChangeListener = new BoundsChangeListener(displayPositionManager, false);
 
 		mapActivity.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
 			public void handleOnBackPressed() {
@@ -169,14 +163,12 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 			menu.onShow();
 		}
 		startLocationUpdate();
-		updateBoundsChangeListener(true);
 	}
 
 	@Override
 	public void onPause() {
 		super.onPause();
 		stopLocationUpdate();
-		updateBoundsChangeListener(false);
 	}
 
 	@NonNull
@@ -201,17 +193,6 @@ public class TrackDetailsMenuFragment extends BaseFullScreenFragment
 		View view = getView();
 		Rect rect = view == null ? null : AndroidUtils.getViewBoundOnScreen(view);
 		return rect != null ? Collections.singletonList(rect) : Collections.emptyList();
-	}
-
-	private void updateBoundsChangeListener(boolean listen) {
-		if (mainView != null) {
-			if (listen) {
-				mainView.addOnLayoutChangeListener(boundsChangeListener);
-			} else {
-				mainView.removeOnLayoutChangeListener(boundsChangeListener);
-			}
-		}
-		displayPositionManager.updateMapDisplayPosition();
 	}
 
 	private void startLocationUpdate() {

@@ -68,7 +68,6 @@ import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.base.ContextMenuFragment.MenuState;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
-import net.osmand.plus.helpers.MapDisplayPositionManager.BoundsChangeListener;
 import net.osmand.plus.helpers.MapDisplayPositionManager.IMapDisplayPositionProvider;
 import net.osmand.plus.helpers.MapFragmentsHelper;
 import net.osmand.plus.helpers.TargetPointsHelper;
@@ -199,7 +198,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	private MapHudLayout mapHudLayout;
 
 	private OnBackPressedCallback onBackPressedCallback;
-	private BoundsChangeListener mainContentBoundsChangeListener;
 	private OnGlobalLayoutListener widgetsLayoutListener;
 
 	private String filePath;
@@ -294,7 +292,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	public void onCreate(@Nullable Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 		mapDisplayPositionManager = app.getMapViewTrackingUtilities().getMapDisplayPositionManager();
-		mainContentBoundsChangeListener = new BoundsChangeListener(mapDisplayPositionManager, true);
 		if (editingCtx == null) {
 			editingCtx = new MeasurementEditingContext(app);
 		}
@@ -698,7 +695,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 		if (!portrait) {
 			shiftMapControls(false);
 		}
-		updateMapDisplayPosition();
 		AndroidUiHelper.updateVisibility(cardsContainer, true);
 		updateUpDownBtn();
 	}
@@ -717,7 +713,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 			shiftMapControls(true);
 		}
 		infoTypeBtn.setSelectedItem(null);
-		updateMapDisplayPosition();
 		updateUpDownBtn();
 	}
 
@@ -836,9 +831,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	public void onResume() {
 		super.onResume();
 		mapDisplayPositionManager.registerMapPositionProvider(this);
-		if (mainContentView != null) {
-			mainContentView.addOnLayoutChangeListener(mainContentBoundsChangeListener);
-		}
 		callMapActivity(mapActivity -> {
 			if (mapActivity.getMapLayers().hasMapActivity()) {
 				mapActivity.getOnBackPressedDispatcher().addCallback(this, onBackPressedCallback);
@@ -846,7 +838,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 				detailsMenu.setMapActivity(mapActivity);
 				mapActivity.getMapLayers().getMapControlsLayer().addThemeInfoProviderTag(TAG);
 				mapActivity.getMapLayers().getMapControlsLayer().showMapControlsIfHidden();
-				updateMapDisplayPosition();
 				addInitialPoint();
 				updateToolbar();
 			}
@@ -859,9 +850,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 	@Override
 	public void onPause() {
 		super.onPause();
-		if (mainContentView != null) {
-			mainContentView.removeOnLayoutChangeListener(mainContentBoundsChangeListener);
-		}
 		mapDisplayPositionManager.unregisterMapPositionProvider(this);
 		callMapActivity(mapActivity -> {
 			mapActivity.getMapLayers().getMapControlsLayer().removeThemeInfoProviderTag(TAG);
@@ -1691,7 +1679,6 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 					selectCutEnd(position);
 				} else if (mapActivity != null) {
 					collapseInfoViewIfExpanded();
-					updateMapDisplayPosition();
 					measurementLayer.moveMapToPoint(position);
 					measurementLayer.selectPoint(position);
 				}
