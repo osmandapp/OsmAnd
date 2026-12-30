@@ -12,11 +12,9 @@ import net.osmand.plus.utils.NativeUtilities
 import net.osmand.plus.views.layers.base.OsmandMapLayer
 import net.osmand.util.MapUtils
 import kotlin.math.atan2
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.sin
 
 class CourseLineLayer(
@@ -36,6 +34,7 @@ class CourseLineLayer(
 	private var lastFix: Location? = null
 	private var velocityEast = 0.0
 	private var velocityNorth = 0.0
+	private var selectedMarks: TimeMarks? = null
 
 	override fun drawInScreenPixels() = true
 
@@ -81,52 +80,44 @@ class CourseLineLayer(
 		canvas: Canvas, tileBox: RotatedTileBox, start: LatLon,
 		course: Double, speed: Double, nightMode: Boolean
 	) {
-		val width = tileBox.pixWidth
-		val height = tileBox.pixHeight
-		val screenSize = tileBox.getDistance(0, 0, width, height)
-		if (screenSize <= 0) {
-			return
-		}
 		val dp = tileBox.density
-		val metersPerPixel = screenSize / hypot(width.toDouble(), height.toDouble())
-		val center = tileBox.centerLatLon
-		val toCenter = FloatArray(2)
-		Location.distanceBetween(start.latitude, start.longitude, center.latitude, center.longitude, toCenter)
-		val alongToCenter = toCenter[0] * cos(Math.toRadians(toCenter[1] - course))
-		val reach = screenSize * VIEW_REACH_FACTOR
-		val from = max(MARKER_GAP_DP * dp * textScale * metersPerPixel, alongToCenter - reach)
-		val to = alongToCenter + reach
-		if (to <= from) {
+		val pixelsPerMeter = tileBox.pixDensity
+		if (pixelsPerMeter <= 0) {
 			return
 		}
-		val points = projectLine(tileBox, start, course, from, to)
-		if (points.size < 2) {
+		val maxLength = app.resources.getDimension(R.dimen.map_ruler_width) * MAX_LENGTH_IN_RULERS / pixelsPerMeter
+		val timeMarks = selectTimeMarks(speed, maxLength)
+		selectedMarks = timeMarks
+		val length = timeMarks?.getLength(speed) ?: maxLength
+		if (length < maxLength * MIN_LENGTH_RATIO) {
 			return
 		}
+		val points = projectLine(tileBox, start, course, MARKER_GAP_DP * dp * textScale / pixelsPerMeter, length)
 		val color = settings.applicationMode.getProfileColor(nightMode)
 		val casingColor = app.getColor(if (nightMode) R.color.widgettext_shadow_night else R.color.widgettext_shadow_day)
 		drawSegments(canvas, points, casingColor, (LINE_WIDTH_DP + 2 * CASING_WIDTH_DP) * dp)
 		drawSegments(canvas, points, color, LINE_WIDTH_DP * dp)
-		val visible = points.filter { isOnScreen(tileBox, it) }
-		if (visible.isNotEmpty()) {
-			drawTimeMarks(canvas, tileBox, start, course, speed, from, to, metersPerPixel, visible, color, casingColor)
+		if (timeMarks != null) {
+			drawTimeMarks(canvas, tileBox, start, course, speed, timeMarks, color, casingColor)
 		}
+	}
+
+	private fun selectTimeMarks(speed: Double, maxLength: Double): TimeMarks? {
+		val current = selectedMarks
+		if (current != null) {
+			val ratio = current.getLength(speed) / maxLength
+			if (ratio in KEEP_MARKS_MIN_RATIO..KEEP_MARKS_MAX_RATIO) {
+				return current
+			}
+		}
+		return TIME_MARKS.lastOrNull { it.getLength(speed) <= maxLength }
 	}
 
 	private fun projectLine(
 		tileBox: RotatedTileBox, start: LatLon, course: Double, from: Double, to: Double
-	): List<PointF> {
-		val points = ArrayList<PointF>(SEGMENTS + 1)
-		for (i in 0..SEGMENTS) {
-			val pixel = project(tileBox, start, course, from + (to - from) * i / SEGMENTS)
-			if (isNearScreen(tileBox, pixel)) {
-				points.add(pixel)
-			} else if (points.isNotEmpty()) {
-				break
-			}
-		}
-		return points
-	}
+	): List<PointF> = (0..SEGMENTS)
+		.map { project(tileBox, start, course, from + (to - from) * it / SEGMENTS) }
+		.filter { isNearScreen(tileBox, it) }
 
 	private fun project(tileBox: RotatedTileBox, start: LatLon, course: Double, distance: Double): PointF {
 		val point = MapUtils.rhumbDestinationPoint(start, distance, course)
@@ -139,11 +130,6 @@ class CourseLineLayer(
 		return pixel.x in -width..2 * width && pixel.y in -height..2 * height
 	}
 
-	private fun isOnScreen(tileBox: RotatedTileBox, pixel: PointF): Boolean =
-		pixel.x in 0f..tileBox.pixWidth.toFloat() && pixel.y in 0f..tileBox.pixHeight.toFloat()
-
-	private fun distance(a: PointF, b: PointF): Float = hypot(b.x - a.x, b.y - a.y)
-
 	private fun drawSegments(canvas: Canvas, points: List<PointF>, color: Int, strokeWidth: Float) {
 		linePaint.color = color
 		linePaint.strokeWidth = strokeWidth
@@ -154,59 +140,25 @@ class CourseLineLayer(
 
 	private fun drawTimeMarks(
 		canvas: Canvas, tileBox: RotatedTileBox, start: LatLon, course: Double, speed: Double,
-		from: Double, to: Double, metersPerPixel: Double, visibleLine: List<PointF>, color: Int, casingColor: Int
+		timeMarks: TimeMarks, color: Int, casingColor: Int
 	) {
 		val dp = tileBox.density
-		val minSpacing = MIN_MARK_SPACING_DP * dp * textScale
+		val step = timeMarks.stepMinutes * 60 * speed
 		textPaint.textSize = TEXT_SIZE_DP * dp * textScale
-		for (stepMinutes in MARK_STEPS_MIN) {
-			val step = stepMinutes * 60 * speed
-			if (step < minSpacing * metersPerPixel) {
-				continue
-			}
-			val minReach = distance(visibleLine.first(), visibleLine.last()) * MIN_MARKS_REACH
-			val marks = findTimeMarks(tileBox, start, course, step, from, to, minSpacing, visibleLine.first(), minReach)
-			if (marks.isNotEmpty() && marks.size <= MAX_MARKS) {
-				for ((index, pixel) in marks) {
-					val before = project(tileBox, start, course, index * step - step * TANGENT_STEP)
-					val dx = pixel.x - before.x
-					val dy = pixel.y - before.y
-					val length = hypot(dx, dy)
-					if (length > 0) {
-						drawTimeMark(canvas, pixel, -dy / length, dx / length, index * stepMinutes, dp, color, casingColor)
-					}
-				}
-				return
-			}
-		}
-	}
-
-	private fun findTimeMarks(
-		tileBox: RotatedTileBox, start: LatLon, course: Double, step: Double,
-		from: Double, to: Double, minSpacing: Float, lineStart: PointF, minReach: Float
-	): List<Pair<Int, PointF>> {
-		val marks = ArrayList<Pair<Int, PointF>>()
-		var index = max(1, ceil(from / step).toInt())
-		while (index * step <= to && marks.size <= MAX_MARKS) {
+		for (index in 1..timeMarks.count) {
 			val pixel = project(tileBox, start, course, index * step)
-			val visible = isOnScreen(tileBox, pixel)
-			val last = marks.lastOrNull()?.second
-			if (!visible && last != null) {
-				break
+			val before = project(tileBox, start, course, index * step - step * TANGENT_STEP)
+			val dx = pixel.x - before.x
+			val dy = pixel.y - before.y
+			val length = hypot(dx, dy)
+			if (length > 0 && isNearScreen(tileBox, pixel)) {
+				drawTimeMark(canvas, tileBox, pixel, -dy / length, dx / length, index * timeMarks.stepMinutes, dp, color, casingColor)
 			}
-			if (last != null && distance(last, pixel) < minSpacing) {
-				return if (distance(lineStart, last) >= minReach) marks else emptyList()
-			}
-			if (visible) {
-				marks.add(index to pixel)
-			}
-			index++
 		}
-		return marks
 	}
 
 	private fun drawTimeMark(
-		canvas: Canvas, pixel: PointF, normalX: Float, normalY: Float, minutes: Int,
+		canvas: Canvas, tileBox: RotatedTileBox, pixel: PointF, normalX: Float, normalY: Float, minutes: Int,
 		dp: Float, color: Int, casingColor: Int
 	) {
 		val half = MARK_HALF_LENGTH_DP * dp
@@ -225,7 +177,10 @@ class CourseLineLayer(
 		val offset = half + TEXT_GAP_DP * dp
 		val anchorX = pixel.x + normalX * side * offset
 		val anchorY = pixel.y + normalY * side * offset
-		val x = anchorX - textWidth * (1 - normalX * side) / 2
+		var x = anchorX - textWidth * (1 - normalX * side) / 2
+		if (pixel.x in 0f..tileBox.pixWidth.toFloat()) {
+			x = x.coerceAtMost(tileBox.pixWidth - textWidth - TEXT_GAP_DP * dp).coerceAtLeast(TEXT_GAP_DP * dp)
+		}
 		val y = anchorY + normalY * side * textPaint.textSize / 2 - (textPaint.ascent() + textPaint.descent()) / 2
 		textPaint.style = Paint.Style.STROKE
 		textPaint.strokeWidth = TEXT_CASING_DP * dp
@@ -236,21 +191,29 @@ class CourseLineLayer(
 		canvas.drawText(text, x, y, textPaint)
 	}
 
+	private data class TimeMarks(val stepMinutes: Int, val count: Int) {
+		fun getLength(speed: Double): Double = stepMinutes * count * 60 * speed
+	}
+
 	companion object {
 		private const val MIN_SPEED_MPS = 0.5f
 		private const val SMOOTHING_SEC = 3.0
 		private const val MAX_FIX_GAP_SEC = 10.0
 
-		private const val SEGMENTS = 48
-		private const val VIEW_REACH_FACTOR = 3.0
+		private const val SEGMENTS = 12
+		private const val MAX_LENGTH_IN_RULERS = 1.75
+		private const val MIN_LENGTH_RATIO = 0.45
+		private const val KEEP_MARKS_MIN_RATIO = 0.57
+		private const val KEEP_MARKS_MAX_RATIO = 1.1
 		private const val MARKER_GAP_DP = 24f
 		private const val LINE_WIDTH_DP = 2.5f
 		private const val CASING_WIDTH_DP = 1f
 
-		private val MARK_STEPS_MIN = intArrayOf(1, 2, 5, 10, 20, 30, 60)
-		private const val MIN_MARK_SPACING_DP = 40f
-		private const val MAX_MARKS = 5
-		private const val MIN_MARKS_REACH = 0.5f
+		private val TIME_MARKS = listOf(
+			TimeMarks(1, 1), TimeMarks(1, 2), TimeMarks(1, 3), TimeMarks(2, 2), TimeMarks(2, 3),
+			TimeMarks(5, 2), TimeMarks(5, 3), TimeMarks(10, 2), TimeMarks(10, 3), TimeMarks(20, 2),
+			TimeMarks(20, 3), TimeMarks(30, 3), TimeMarks(60, 2), TimeMarks(60, 3)
+		)
 		private const val MARK_HALF_LENGTH_DP = 6f
 		private const val TANGENT_STEP = 0.05
 		private const val TEXT_SIZE_DP = 13f
