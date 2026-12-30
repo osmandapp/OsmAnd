@@ -7,8 +7,6 @@ import static net.osmand.plus.measurementtool.MeasurementToolFragment.CALCULATE_
 import static net.osmand.plus.measurementtool.MeasurementToolFragment.FOLLOW_TRACK_MODE;
 import static net.osmand.plus.routepreparationmenu.RoutingOptionsHelper.DRIVING_STYLE;
 import static net.osmand.plus.settings.fragments.RouteParametersFragment.RELIEF_SMOOTHNESS_FACTOR;
-import static net.osmand.plus.settings.fragments.RouteParametersFragment.getRoutingParameterTitle;
-import static net.osmand.plus.settings.fragments.RouteParametersFragment.isRoutingParameterSelected;
 import static net.osmand.router.GeneralRouter.USE_HEIGHT_OBSTACLES;
 
 import android.content.Intent;
@@ -22,7 +20,6 @@ import android.widget.TextView;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -64,7 +61,6 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
-import net.osmand.plus.settings.bottomsheets.ElevationDateBottomSheet;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.fragments.SettingsScreenType;
 import net.osmand.plus.settings.fragments.voice.VoiceLanguageBottomSheetFragment;
@@ -328,53 +324,27 @@ public class RouteOptionsBottomSheet extends MenuBottomSheetDialogFragment imple
 
 	@NonNull
 	private BaseBottomSheetItem inflateElevationParameter(LocalRoutingParameter parameter) {
-		BottomSheetItemWithCompoundButton[] item = new BottomSheetItemWithCompoundButton[1];
-		boolean active = !useHeightPref.getModeValue(applicationMode);
-		View itemView = inflate(R.layout.bottom_sheet_item_with_switch_and_dialog);
-		SwitchCompat switchButton = itemView.findViewById(R.id.compound_button);
-		View itemsContainer = itemView.findViewById(R.id.selectable_list_item);
-		itemsContainer.setOnClickListener(v -> {
-			if (USE_HEIGHT_OBSTACLES.equals(parameter.getKey()) && hasReliefParameters()) {
-				FragmentManager fm = getFragmentManager();
-				if (fm != null) {
-					ElevationDateBottomSheet.showInstance(fm, applicationMode, RouteOptionsBottomSheet.this, false);
-				}
-			}
-		});
-
-		switchButton.setOnClickListener(v -> {
-			applyParameter(item[0], parameter);
-			item[0].setDescription(getElevationDescription(parameter));
-			switchButton.setChecked(parameter.isSelected(settings));
-		});
-
-		item[0] = (BottomSheetItemWithCompoundButton) new BottomSheetItemWithCompoundButton.Builder()
-				.setChecked(!active)
-				.setCompoundButtonColor(selectedModeColor)
-				.setDescription(getElevationDescription(parameter))
-				.setIcon(getContentIcon(active ? parameter.getActiveIconId() : parameter.getDisabledIconId()))
-				.setTitle(getString(R.string.routing_attr_height_obstacles_name))
-				.setCustomView(itemView)
+		PreferredTerrain terrain = new PreferredTerrainSettings(app, applicationMode).getSelected();
+		return new BottomSheetItemWithDescription.Builder()
+				.setDescription(getString(terrain.getTitleId()))
+				.setIcon(getContentIcon(parameter.getActiveIconId()))
+				.setTitle(getString(R.string.preferred_terrain))
+				.setLayoutId(R.layout.bottom_sheet_item_with_right_descr)
+				.setOnClickListener(v -> showPreferredTerrain())
 				.create();
-
-		return item[0];
 	}
 
-	@NonNull
-	private String getElevationDescription(@NonNull LocalRoutingParameter parameter) {
-		String description;
-		if (parameter.isSelected(settings)) {
-			description = getString(R.string.shared_string_enabled);
-			for (RoutingParameter routingParameter : reliefParameters) {
-				if (isRoutingParameterSelected(settings, applicationMode, routingParameter)) {
-					description = getString(R.string.ltr_or_rtl_combine_via_comma,
-							description, getRoutingParameterTitle(app, routingParameter));
-				}
+	private void showPreferredTerrain() {
+		FragmentManager manager = getFragmentManager();
+		if (manager != null) {
+			if (dialogMode == DialogMode.DIRECTIONS
+					&& PreferredTerrainRoutesBottomSheet.canCompareRoutes(app, applicationMode)) {
+				PreferredTerrainRoutesBottomSheet.showInstance(manager, applicationMode);
+				dismiss();
+			} else {
+				PreferredTerrainBottomSheet.showInstance(manager, applicationMode, this);
 			}
-		} else {
-			description = getString(R.string.shared_string_disabled);
 		}
-		return description;
 	}
 
 	@NonNull

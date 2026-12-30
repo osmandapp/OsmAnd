@@ -1481,9 +1481,33 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		}
 	}
 
+	private void createPreferredTerrainButton(@NonNull MapActivity mapActivity, @NonNull LocalRoutingParameter parameter,
+			@NonNull LinearLayout optionsContainer) {
+		OsmandApplication app = mapActivity.getApp();
+		ApplicationMode mode = app.getRoutingHelper().getAppMode();
+		PreferredTerrain terrain = new PreferredTerrainSettings(app, mode).getSelected();
+		String text = app.getString(terrain == PreferredTerrain.NO_PREFERENCE ? R.string.preferred_terrain : terrain.getTitleId());
+		View item = createToolbarOptionView(false, text, parameter.getActiveIconId(), parameter.getDisabledIconId(), v -> {
+			FragmentManager manager = mapActivity.getSupportFragmentManager();
+			if (PreferredTerrainRoutesBottomSheet.canCompareRoutes(app, mode)) {
+				PreferredTerrainRoutesBottomSheet.showInstance(manager, mode);
+			} else {
+				PreferredTerrainBottomSheet.showInstance(manager, mode, null);
+			}
+		});
+		if (item != null) {
+			optionsContainer.addView(item, getContainerButtonLayoutParams(mapActivity, true));
+		}
+	}
+
 	private void createSimpleRoutingParameterButton(MapActivity mapActivity, LocalRoutingParameter parameter, LinearLayout optionsContainer) {
 		OsmandApplication app = mapActivity.getApp();
 		RoutingHelper routingHelper = app.getRoutingHelper();
+		if (parameter.routingParameter != null && GeneralRouter.USE_HEIGHT_OBSTACLES.equals(parameter.routingParameter.getId())
+				&& new PreferredTerrainSettings(app, routingHelper.getAppMode()).isAvailable()) {
+			createPreferredTerrainButton(mapActivity, parameter, optionsContainer);
+			return;
+		}
 		int colorActive = ContextCompat.getColor(app, ColorUtilities.getActiveColorId(nightMode));
 		int colorDisabled = ContextCompat.getColor(app, R.color.icon_color_default_light);
 		int margin = AndroidUtils.dpToPx(app, 3);
