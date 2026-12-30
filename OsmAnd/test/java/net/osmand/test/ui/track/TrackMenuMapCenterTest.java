@@ -813,7 +813,9 @@ public class TrackMenuMapCenterTest extends AndroidTest {
 		assertTrue("The measurement buttons and landscape panel must not overlap", waitUntil(() -> fromActivity(activity -> {
 			View panel = activity.findViewById(R.id.left_side_menu);
 			View buttons = activity.findViewById(R.id.measurement_buttons);
-			if (panel == null || !panel.isShown() || buttons == null || !buttons.isShown()) {
+			View syncButton = buttons != null ? findShownView(buttons, R.id.map_center_on_track) : null;
+			if (panel == null || !panel.isShown() || panel.getWidth() <= 0 || panel.getHeight() <= 0
+					|| buttons == null || !buttons.isShown() || syncButton == null) {
 				return false;
 			}
 			return !Rect.intersects(AndroidUtils.getViewBoundOnScreen(panel), AndroidUtils.getViewBoundOnScreen(buttons));
