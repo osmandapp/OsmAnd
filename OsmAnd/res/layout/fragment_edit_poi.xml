@@ -37,41 +37,9 @@
 			app:liftOnScroll="false">
 			<!-- TODO change theme -->
 			<LinearLayout
-				android:id="@+id/name_container"
-				android:layout_width="fill_parent"
-				android:layout_height="wrap_content"
-				app:layout_scrollFlags="scroll|enterAlwaysCollapsed|snap">
-
-				<net.osmand.plus.widgets.OsmandTextFieldBoxes
-					android:layout_width="match_parent"
-					android:layout_height="wrap_content"
-					android:layout_marginStart="@dimen/divider_color_light_margin_start"
-					android:layout_marginEnd="@dimen/content_padding"
-					android:importantForAutofill="noExcludeDescendants"
-					app:colorControlHighlight="@color/color_transparent"
-					app:labelText="@string/shared_string_name"
-					app:panelBackgroundColor="@color/color_transparent"
-					app:primaryColor="@color/card_and_list_background_light"
-					app:secondaryColor="@color/white_50_transparent"
-					app:useDenseSpacing="true">
-
-					<studio.carbonylgroup.textfieldboxes.ExtendedEditText
-						android:id="@+id/poiNameEditText"
-						android:layout_width="match_parent"
-						android:layout_height="wrap_content"
-						android:background="@color/color_transparent"
-						android:imeOptions="actionNext"
-						android:importantForAutofill="noExcludeDescendants"
-						android:inputType="textCapSentences" />
-
-				</net.osmand.plus.widgets.OsmandTextFieldBoxes>
-			</LinearLayout>
-
-			<LinearLayout
 				android:id="@+id/poi_type_container"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:layout_marginBottom="@dimen/content_padding_half"
 				app:layout_scrollFlags="scroll|enterAlwaysCollapsed|snap">
 				<!--android:layout_marginLeft="72dp"-->
 				<ImageButton
@@ -101,8 +69,10 @@
 						android:layout_width="match_parent"
 						android:layout_height="wrap_content"
 						android:completionThreshold="1"
+						android:dropDownAnchor="@id/poiTypeTextInputLayout"
+						android:dropDownVerticalOffset="@dimen/content_padding_small_half"
 						android:gravity="bottom|start"
-						android:imeOptions="actionSend"
+						android:imeOptions="actionNext"
 						android:importantForAutofill="noExcludeDescendants"
 						android:inputType="text"
 						android:paddingBottom="@dimen/text_margin_small" />
@@ -117,6 +87,41 @@
 					android:background="@null"
 					android:contentDescription="@string/shared_string_help"
 					tools:src="@drawable/ic_action_help" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/name_container"
+				android:layout_width="fill_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginBottom="@dimen/content_padding_half"
+				app:layout_scrollFlags="scroll|enterAlwaysCollapsed|snap">
+
+				<net.osmand.plus.widgets.OsmandTextFieldBoxes
+					android:id="@+id/poiNameTextInputLayout"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="@dimen/divider_color_light_margin_start"
+					android:layout_marginEnd="@dimen/content_padding"
+					android:importantForAutofill="noExcludeDescendants"
+					app:colorControlHighlight="@color/color_transparent"
+					app:helperText="@string/poi_name_optional_hint"
+					app:helperTextColor="@color/white_50_transparent"
+					app:labelText="@string/shared_string_name"
+					app:panelBackgroundColor="@color/color_transparent"
+					app:primaryColor="@color/card_and_list_background_light"
+					app:secondaryColor="@color/white_50_transparent"
+					app:useDenseSpacing="true">
+
+					<studio.carbonylgroup.textfieldboxes.ExtendedEditText
+						android:id="@+id/poiNameEditText"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:background="@color/color_transparent"
+						android:imeOptions="actionSend"
+						android:importantForAutofill="noExcludeDescendants"
+						android:inputType="textCapSentences" />
+
+				</net.osmand.plus.widgets.OsmandTextFieldBoxes>
 			</LinearLayout>
 
 			<FrameLayout

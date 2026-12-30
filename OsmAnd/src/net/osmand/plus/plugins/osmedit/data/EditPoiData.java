@@ -8,6 +8,7 @@ import net.osmand.PlatformUtil;
 import net.osmand.osm.PoiCategory;
 import net.osmand.osm.PoiType;
 import net.osmand.osm.edit.Entity;
+import net.osmand.osm.edit.OSMSettings.OSMTagKey;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.util.Algorithms;
 
@@ -267,6 +268,22 @@ public class EditPoiData {
 
 	public boolean isPoiTypeChanged() {
 		return getChangedTags().contains(POI_TYPE_TAG);
+	}
+
+	public boolean isNameRepeatingType() {
+		String nameTag = OSMTagKey.NAME.getValue();
+		String name = getTag(nameTag);
+		PoiType type = getPoiTypeDefined();
+		if (type == null || Algorithms.isBlank(name)
+				|| !(changedTags.contains(nameTag) || isPoiTypeChanged())) {
+			return false;
+		}
+		String trimmed = name.trim();
+		String osmValue = type.getEditOsmValue();
+		return trimmed.equalsIgnoreCase(getPoiTypeString().trim())
+				|| trimmed.equalsIgnoreCase(type.getTranslation())
+				|| trimmed.equalsIgnoreCase(type.getEnTranslation())
+				|| osmValue != null && trimmed.equalsIgnoreCase(osmValue.replace('_', ' '));
 	}
 
 	public boolean hasEmptyValue() {

@@ -220,6 +220,8 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		poiTypeButton.setOnClickListener(v ->
 				PoiTypeDialogFragment.showInstance(getChildFragmentManager(), this::setPoiCategory));
 
+		OsmandTextFieldBoxes poiNameTextInputLayout = view.findViewById(R.id.poiNameTextInputLayout);
+		poiNameTextInputLayout.setFocusedHelperTextColor(getColor(R.color.card_and_list_background_light));
 		ExtendedEditText poiNameEditText = view.findViewById(R.id.poiNameEditText);
 		AndroidUtils.setTextHorizontalGravity(poiNameEditText, Gravity.START);
 		poiNameEditText.addTextChangedListener(new SimpleTextWatcher() {
@@ -236,8 +238,6 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 			}
 		});
 		poiNameEditText.setText(editPoiData.getTag(OSMTagKey.NAME.getValue()));
-		poiNameEditText.requestFocus();
-		AndroidUtils.showSoftKeyboard(getActivity(), poiNameEditText);
 		poiTypeTextInputLayout = view.findViewById(R.id.poiTypeTextInputLayout);
 		poiTypeEditText = view.findViewById(R.id.poiTypeEditText);
 		AndroidUtils.setTextHorizontalGravity(poiTypeEditText, Gravity.START);
@@ -258,6 +258,10 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 		});
 		poiNameEditText.setOnEditorActionListener(mOnEditorActionListener);
 		poiTypeEditText.setOnEditorActionListener(mOnEditorActionListener);
+
+		ExtendedEditText focusedEditText = isAddingPoi ? poiTypeEditText : poiNameEditText;
+		focusedEditText.requestFocus();
+		AndroidUtils.showSoftKeyboard(getActivity(), focusedEditText);
 
 		AppCompatImageButton expandButton = poiTypeTextInputLayout.getEndIconImageButton();
 		expandButton.setColorFilter(R.color.gpx_chart_red);
@@ -296,7 +300,7 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 			Rect mReact = new Rect();
 			view.getHitRect(mReact);
 
-			boolean clearFocus = poiNameEditText.getLocalVisibleRect(mReact);
+			boolean clearFocus = poiTypeEditText.getLocalVisibleRect(mReact);
 			poiNameEditText.setFocusable(clearFocus);
 			poiNameEditText.setFocusableInTouchMode(clearFocus);
 			poiNameEditText.setClickable(clearFocus);
@@ -374,6 +378,8 @@ public class EditPoiDialogFragment extends BaseFullScreenDialogFragment {
 			poiTypeEditText.setError(getString(R.string.please_specify_poi_type));
 		} else if (editPoiData.getPoiTypeDefined() == null && poiTypeChanged) {
 			poiTypeEditText.setError(getString(R.string.please_specify_poi_type_only_from_list));
+		} else if (editPoiData.isNameRepeatingType()) {
+			SaveExtraValidationDialogFragment.showInstance(getChildFragmentManager(), R.string.save_poi_name_repeats_type);
 		} else {
 			save();
 		}
