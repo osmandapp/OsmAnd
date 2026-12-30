@@ -510,7 +510,9 @@ public class MapHudLayout extends FrameLayout {
 			}
 			position.setMarginY(0);
 		} else if (id == R.id.left_side_menu) {
-			position.setSize(width, (int) Math.ceil(AndroidUtils.pxToDpF(getContext(), view.getHeight()) / CELL_SIZE_DP));
+			position.setSize(
+					(int) Math.ceil(AndroidUtils.pxToDpF(getContext(), view.getWidth()) / CELL_SIZE_DP),
+					(int) Math.ceil(AndroidUtils.pxToDpF(getContext(), view.getHeight()) / CELL_SIZE_DP));
 		} else if (view instanceof RulerWidget || id == R.id.measurement_buttons || id == R.id.track_map_sync_button) {
 			position.setMarginX(0);
 			position.setMarginY(0);
