@@ -1696,6 +1696,12 @@ public class OsmandSettings {
 	public final CommonPreference<Boolean> PREVIEW_NEXT_TURN = new BooleanPreference(this, "preview_next_turn", true).makeProfile().cache();
 	public final CommonPreference<MarkerDisplayOption> VIEW_ANGLE_VISIBILITY = new EnumStringPreference<>(this, "view_angle_visibility", MarkerDisplayOption.RESTING, MarkerDisplayOption.values()).makeProfile().makeShared();
 	public final CommonPreference<MarkerDisplayOption> LOCATION_RADIUS_VISIBILITY = new EnumStringPreference<>(this, "location_radius_visibility", MarkerDisplayOption.RESTING_NAVIGATION, MarkerDisplayOption.values()).makeProfile().makeShared();
+	public final CommonPreference<Boolean> SHOW_COURSE_LINE = new BooleanPreference(this, "show_course_line", false).makeProfile().makeShared().cache();
+
+	{
+		SHOW_COURSE_LINE.setModeDefaultValue(ApplicationMode.BOAT, true);
+		SHOW_COURSE_LINE.setModeDefaultValue(ApplicationMode.AIRCRAFT, true);
+	}
 
 	public final CommonPreference<Boolean> INTERRUPT_MUSIC = new BooleanPreference(this, "interrupt_music", false).makeProfile();
 

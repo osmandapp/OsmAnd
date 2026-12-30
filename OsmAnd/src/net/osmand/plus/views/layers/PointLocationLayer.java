@@ -576,7 +576,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	}
 
 	@Nullable
-	private LatLon getCurrentMarkerLocation() {
+	public LatLon getCurrentMarkerLocation() {
 		PointI pos31 = getCurrentMarkerPosition();
 		return pos31 != null
 				? new LatLon(MapUtils.get31LatitudeY(pos31.getY()), MapUtils.get31LongitudeX(pos31.getX()))
@@ -617,7 +617,7 @@ public class PointLocationLayer extends OsmandMapLayer
 				|| routingHelper.isRouteBeingCalculated() || routingHelper.isRouteCalculated();
 	}
 
-	private boolean isLocationSnappedToRoad() {
+	public boolean isLocationSnappedToRoad() {
 		OsmandApplication app = getApplication();
 		Location projection = app.getOsmandMap().getMapLayers().getRouteLayer().getLastRouteProjection();
 		return app.getSettings().SNAP_TO_ROAD.get() && Algorithms.objectEquals(projection, getPointLocation());
