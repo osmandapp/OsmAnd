@@ -473,7 +473,7 @@ public class MapHudLayout extends FrameLayout {
 			position.setPositionVertical(POS_BOTTOM);
 			position.setPositionHorizontal(portrait ? POS_FULL_WIDTH : POS_LEFT);
 			position.setNonMoveable();
-		} else if (view instanceof RulerWidget) {
+		} else if (view instanceof RulerWidget || id == R.id.measurement_buttons || id == R.id.track_map_sync_button) {
 			position.setMoveHorizontal();
 			position.setPositionVertical(POS_BOTTOM);
 			position.setPositionHorizontal(POS_LEFT);
@@ -484,9 +484,6 @@ public class MapHudLayout extends FrameLayout {
 		} else if (id == R.id.lanes_widget_special_position) {
 			position.setMoveVertical();
 			position.setPositionVertical(POS_TOP);
-			position.setPositionHorizontal(POS_LEFT);
-		} else if (id == R.id.measurement_buttons || id == R.id.track_map_sync_button) {
-			position.setPositionVertical(POS_BOTTOM);
 			position.setPositionHorizontal(POS_LEFT);
 		} else if (id == R.id.layer_param_layout || id == R.id.map_transparency_layout) {
 			position.setMoveVertical();
@@ -512,6 +509,8 @@ public class MapHudLayout extends FrameLayout {
 				calcGridPositionFromPixel(view, position);
 			}
 			position.setMarginY(0);
+		} else if (id == R.id.left_side_menu) {
+			position.setSize(width, (int) Math.ceil(AndroidUtils.pxToDpF(getContext(), view.getHeight()) / CELL_SIZE_DP));
 		} else if (view instanceof RulerWidget || id == R.id.measurement_buttons || id == R.id.track_map_sync_button) {
 			position.setMarginX(0);
 			position.setMarginY(0);
