@@ -410,10 +410,9 @@ public enum WidgetType {
 			}
 
 			return new BaseSimpleWidgetInfoFragment();
-		} else if (widgetInfo != null && widgetInfo.widget instanceof ISupportWidgetResizing) {
-			if (widgetInfo.widgetPanel.isPanelVertical()) {
-				return new BaseResizableWidgetSettingFragment();
-			}
+		} else if (widgetInfo != null && widgetInfo.widget instanceof ISupportWidgetResizing resizableWidget
+				&& resizableWidget.allowResize()) {
+			return new BaseResizableWidgetSettingFragment();
 		}
 		return new WidgetInfoBaseFragment();
 	}
