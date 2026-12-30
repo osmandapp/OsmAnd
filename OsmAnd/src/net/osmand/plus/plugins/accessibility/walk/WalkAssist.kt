@@ -2,8 +2,10 @@ package net.osmand.plus.plugins.accessibility.walk
 
 import net.osmand.Location
 import net.osmand.PlatformUtil
+import net.osmand.data.City
 import net.osmand.data.LatLon
 import net.osmand.plus.GeocodingLookupService.AddressLookupRequest
+import net.osmand.plus.GeocodingLookupService.OnAddressLookupResult
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.plugins.accessibility.AccessibilityPlugin
@@ -16,9 +18,9 @@ import java.util.concurrent.Executors
 import java.util.function.Consumer
 
 /**
- * Walking assistance for blind users, owned by the [AccessibilityPlugin]: where the user is ("Where am I?"). All map
- * reading runs on one background thread, as its parts share the roads and areas they load and the map readers are not
- * thread safe; results come back on the UI thread.
+ * Walking assistance for blind users, owned by the [AccessibilityPlugin]: where the user is ("Where am I?"), and the
+ * announcements made while walking (see [WalkAnnouncements]). All map reading runs on one background thread, as its
+ * parts share the roads and areas they load and the map readers are not thread safe; results come back on the UI thread.
  */
 class WalkAssist(private val app: OsmandApplication, private val plugin: AccessibilityPlugin) {
 
@@ -31,8 +33,15 @@ class WalkAssist(private val app: OsmandApplication, private val plugin: Accessi
 	private val trackPosition = TrackPosition(app, TrackJunctions(RoadNetwork(roads)), wording)
 	private val transitStops = TransitStops(app, wording)
 	private val surroundings = Surroundings(app, freeWalkJunctions, wording, transitStops)
+	private val placeChanges = PlaceChanges(app)
+	private val announcements = WalkAnnouncements(app, plugin, this)
+
+	fun start() {
+		announcements.start()
+	}
 
 	fun stop() {
+		announcements.stop()
 		executor.shutdownNow()
 	}
 
@@ -63,20 +72,56 @@ class WalkAssist(private val app: OsmandApplication, private val plugin: Accessi
 				callback.accept(told)
 				return@run
 			}
-			lookupAddress(location) { address ->
+			lookupAddress(location) { address, _ ->
 				val all = listOfNotNull(address?.ifEmpty { null }?.let { "$it." }, told.ifEmpty { null }).joinToString(" ")
 				callback.accept(all.ifEmpty { app.getString(R.string.track_position_nothing_around) })
 			}
 		}
 	}
 
-	private fun lookupAddress(location: Location, callback: (String?) -> Unit) {
+	/** See [TrackPosition.getHeading]. */
+	internal fun getHeading(location: Location) = trackPosition.getHeading(location)
+
+	/** The displayed track nearest to the user, see [TrackPosition.findDisplayedTrack]; it reads no map file. */
+	fun findDisplayedTrack(location: Location) = trackPosition.findDisplayedTrack(location)
+
+	internal fun computeTrackPosition(location: Location, onTrackDistance: Double,
+	                                  callback: (TrackPosition.Result?) -> Unit) {
+		run({ trackPosition.compute(location, onTrackDistance) }, callback)
+	}
+
+	/** The parks and other places entered or left, as sentences to say. */
+	internal fun checkPlaces(lat: Double, lon: Double, callback: (List<String>) -> Unit) {
+		val describe = plugin.PLACE_SHAPE_ANNOUNCE.get()
+		run({ placeChanges.check(lat, lon, describe) }, callback)
+	}
+
+	/** Whether the town or village of the address is a new one, from the same thread as [checkPlaces]. */
+	internal fun checkLocality(city: City?, callback: (String?) -> Unit) {
+		run({ placeChanges.checkLocality(city) }, callback)
+	}
+
+	/** The metro entrances and bus stops within [radius] metres, nearest first, with their sentence. */
+	internal fun findTransitStops(lat: Double, lon: Double, radius: Double, heading: Float?,
+	                              callback: (List<Pair<TransitStops.Found, String>>) -> Unit) {
+		run({ transitStops.find(lat, lon, radius).map { it to transitStops.describe(it, lat, lon, heading) } }, callback)
+	}
+
+	internal fun lookupAddress(location: Location, callback: (String?, City?) -> Unit) {
 		val latLon = LatLon(location.latitude, location.longitude)
-		app.geocodingLookupService.lookupAddress(AddressLookupRequest(latLon, { callback(it) }, null))
+		app.geocodingLookupService.lookupAddress(AddressLookupRequest(latLon, object : OnAddressLookupResult {
+			override fun geocodingDone(address: String?) {
+				callback(address, null)
+			}
+
+			override fun geocodingDone(address: String?, city: City?) {
+				callback(address, city)
+			}
+		}, null))
 	}
 
 	/** "GPS accuracy: 25 m.", or null when the location has no accuracy. */
-	private fun accuracyText(location: Location): String? {
+	internal fun accuracyText(location: Location): String? {
 		return if (location.hasAccuracy()) {
 			app.getString(R.string.gps_accuracy, OsmAndFormatter.getFormattedDistance(location.accuracy, app))
 		} else {

@@ -1,6 +1,7 @@
 package net.osmand.plus.plugins.accessibility.walk
 
 import net.osmand.Location
+import net.osmand.data.LatLon
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.base.MapViewTrackingUtilities
@@ -27,12 +28,34 @@ class TrackPosition(
 	/** The position, with the sentence to say. */
 	class Result(
 		val text: String,
+		val track: GpxFile,
 		/** The route or track is followed, not only displayed. */
 		val followed: Boolean,
-		val onTrack: Boolean
-	)
+		val onTrack: Boolean,
+		/**
+		 * The route was calculated by OsmAnd, not a GPX track: OsmAnd calculates it again when the user leaves it,
+		 * from a position a little behind, so the user is often "off" the new route for a moment.
+		 */
+		val calculatedRoute: Boolean
+	) {
+		/** The next junction, with "In 35 m: ..." and possibly the following one; null if none is known. */
+		var nextJunction: JunctionText? = null
+		var junctionText: String? = null
+		/** Metres from the user to the next junction. */
+		var junctionDistance = Double.NaN
+		/** Metres along the track of the next junction and of the last one in [junctionText], which may give two. */
+		var junctionAlong = Double.NaN
+		var junctionLastAlong = Double.NaN
+		/** The next junction is the next point given in [text]: it has been told with it. */
+		var textIncludesJunction = false
+		/** "Destination in 30 m, on your left.", and its distance along the route; null when it is not near. */
+		var destinationText: String? = null
+		var destinationDistance = Double.NaN
+		/** Identifies the destination, to tell its side once. */
+		var destination: LatLon? = null
+	}
 
-	private class Feature(val distance: Double, val description: String)
+	private class Feature(val distance: Double, val description: String, val junction: Boolean = false)
 
 	private var cachedGpx: GpxFile? = null
 	private var resampled: ResampledTrack? = null
@@ -52,11 +75,12 @@ class TrackPosition(
 			return null
 		}
 		val followed = gpx == followedTrack
+		val calculatedRoute = followed && app.routingHelper.currentGPX == null
 		val projection = track.project(location.latitude, location.longitude)
 		if (projection.distance > onTrackDistance) {
 			val direction = app.locationProvider.navigationInfo.getDirectionString(projection.point, getHeading(location))
 			val text = app.getString(R.string.track_position_off_track, direction, formatDistance(projection.along))
-			return Result(text, followed, false)
+			return Result(text, gpx, followed, false, calculatedRoute)
 		}
 		val along = app.getString(R.string.track_position_distance_along, formatDistance(projection.along),
 			formatDistance(track.length))
@@ -66,20 +90,50 @@ class TrackPosition(
 		val reversed = movement != null && abs(MapUtils.degreesDiff(movement.toDouble(), projection.bearing)) > OPPOSITE_DIRECTION_ANGLE
 		if (reversed) {
 			text.append(' ').append(app.getString(R.string.track_position_wrong_way))
-			return Result(text.toString(), followed, true)
+			return Result(text.toString(), gpx, followed, true, calculatedRoute)
 		}
-		val ahead = junctions.findAhead(track, projection.along, 1).map { wording.describe(it) }
+		// Three junctions, to know whether the one or two told are the last ones before the destination
+		val ahead = junctions.findAhead(track, projection.along, 3).map { wording.describe(it) }
 		val next = findNextFeature(track, projection.along, gpx, ahead.firstOrNull())
 		if (next != null) {
 			text.append(' ').append(app.getString(R.string.track_position_next, formatDistance(next.distance), next.description))
 		}
 		val remaining = track.length - projection.along
-		if (followed && remaining <= DESTINATION_SIDE_DISTANCE) {
-			destinationSide(gpx)?.let {
-				text.append(' ').append(app.getString(R.string.destination_side, formatDistance(remaining), it))
-			}
+		// The side of the destination is also wanted from the last junction before it, which may be farther
+		val side = if (followed && remaining <= 2 * DESTINATION_SIDE_DISTANCE) destinationSide(gpx) else null
+		var destinationText: String? = null
+		if (side != null && remaining <= DESTINATION_SIDE_DISTANCE) {
+			destinationText = app.getString(R.string.destination_side, formatDistance(remaining), side)
+			text.append(' ').append(destinationText)
 		}
-		return Result(text.toString(), followed, true)
+		val result = Result(text.toString(), gpx, followed, true, calculatedRoute)
+		if (destinationText != null) {
+			result.destinationText = destinationText
+			result.destinationDistance = remaining
+			result.destination = app.targetPointsHelper.pointToNavigate?.latLon
+		}
+		val first = ahead.firstOrNull() ?: return result
+		result.nextJunction = first
+		result.junctionAlong = first.junction.distance
+		result.junctionLastAlong = first.junction.distance
+		result.junctionDistance = first.junction.distance - projection.along
+		result.textIncludesJunction = next?.junction == true
+		var junctionText = app.getString(R.string.track_position_next, formatDistance(result.junctionDistance), first.ahead)
+		val following = ahead.getOrNull(1)
+		if (following != null && following.junction.distance - first.junction.distance <= FOLLOWING_JUNCTION_DISTANCE) {
+			junctionText += " " + app.getString(R.string.intersection_then,
+				formatDistance(following.junction.distance - first.junction.distance), following.ahead)
+			result.junctionLastAlong = following.junction.distance
+		}
+		// No other junction before the destination: say where it is, to cross the street here if needed
+		val told = if (result.junctionLastAlong > first.junction.distance) 2 else 1
+		val toDestination = track.length - result.junctionLastAlong
+		if (side != null && ahead.size <= told && toDestination <= DESTINATION_SIDE_DISTANCE) {
+			junctionText += " " + app.getString(R.string.destination_after_last_intersection,
+				formatDistance(toDestination), side)
+		}
+		result.junctionText = junctionText
+		return result
 	}
 
 	/**
@@ -134,7 +188,7 @@ class TrackPosition(
 		var turn = findNextRouteTurn(gpx) ?: track.getNextTurn(from)?.let { Feature(it.along - from, describeTurn(it.angle)) }
 		val candidates = mutableListOf<Feature?>()
 		if (junction != null) {
-			val crossing = Feature(junction.junction.distance - from, junction.ahead)
+			val crossing = Feature(junction.junction.distance - from, junction.ahead, true)
 			candidates.add(crossing)
 			// A turn at a junction is the branch taken there, told with the junction
 			if (turn != null && abs(turn.distance - crossing.distance) <= TURN_AT_JUNCTION_DISTANCE) {
@@ -262,6 +316,8 @@ class TrackPosition(
 		private const val OPPOSITE_DIRECTION_ANGLE = 120.0
 		/** Metres: points farther ahead are not told as the next point. */
 		private const val LOOK_AHEAD = 10000.0
+		/** Metres: a junction this close after the next one is told with it, there would be no time after. */
+		private const val FOLLOWING_JUNCTION_DISTANCE = 40.0
 		/** Metres: a turn this close to a junction is the branch taken there, told with the junction. */
 		private const val TURN_AT_JUNCTION_DISTANCE = 25.0
 		/** Metres: this close to the destination, its side of the street is told. */

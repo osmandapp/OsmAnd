@@ -12,6 +12,7 @@ import net.osmand.binary.BinaryMapIndexReader;
 import net.osmand.binary.GeocodingUtilities;
 import net.osmand.binary.GeocodingUtilities.GeocodingResult;
 import net.osmand.binary.RouteDataObject;
+import net.osmand.data.City;
 import net.osmand.data.LatLon;
 import net.osmand.plus.resources.BinaryMapReaderResource;
 import net.osmand.plus.resources.ResourceManager.BinaryMapReaderResourceType;
@@ -55,6 +56,8 @@ public class GeocodingLookupService {
 
 	private boolean searchDone;
 	private String lastFoundAddress;
+	@Nullable
+	private City lastFoundCity;
 
 	// roads near a point: one routing context over the maps around the last point asked, used only
 	// from the lookup thread
@@ -88,6 +91,11 @@ public class GeocodingLookupService {
 
 	public interface OnAddressLookupResult {
 		void geocodingDone(String address);
+
+		/** Also gives the town, village or city district of the address, null if it has none. */
+		default void geocodingDone(String address, @Nullable City city) {
+			geocodingDone(address);
+		}
 	}
 
 	public static class AddressLookupRequest {
@@ -379,6 +387,7 @@ public class GeocodingLookupService {
 		}
 
 		lastFoundAddress = result;
+		lastFoundCity = object != null ? object.city : null;
 		searchDone = true;
 	}
 
@@ -444,9 +453,11 @@ public class GeocodingLookupService {
 
 						synchronized (GeocodingLookupService.this) {
 							List<AddressLookupRequest> requests = addressLookupRequestsMap.get(latLon);
+							String address = lastFoundAddress;
+							City city = lastFoundCity;
 							for (AddressLookupRequest request : requests) {
 								if (request.uiResultCallback != null) {
-									app.runInUIThread(() -> request.uiResultCallback.geocodingDone(lastFoundAddress));
+									app.runInUIThread(() -> request.uiResultCallback.geocodingDone(address, city));
 								}
 							}
 							addressLookupRequestsMap.remove(latLon);

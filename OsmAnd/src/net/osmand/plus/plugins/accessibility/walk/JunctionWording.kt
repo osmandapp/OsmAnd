@@ -10,11 +10,13 @@ import net.osmand.router.junction.JunctionShape
 import net.osmand.util.MapUtils
 
 /**
- * The sentence of a junction, built on the [WalkAssist] thread as it reads the areas around unnamed ways.
+ * The sentences of a junction, built on the [WalkAssist] thread as they read the areas around unnamed ways.
  *
  * @param ahead said before reaching it: its shape, and its branches with their clock positions
+ * @param near said when close, the same branches again as a reminder; null for a roundabout, whose branches are told ahead
+ * @param nearWithShape the same, starting with the shape, for a junction found when already close
  */
-class JunctionText(val junction: Junction, val ahead: String)
+class JunctionText(val junction: Junction, val ahead: String, val near: String?, val nearWithShape: String?)
 
 /**
  * Words junctions for a blind walker: clock positions with 12 o'clock along the street they arrive by, streets by
@@ -31,9 +33,10 @@ class JunctionWording(
 	fun describe(junction: Junction): JunctionText {
 		val descriptions = junction.branches.associateWith { describe(it) }
 		return if (junction.isRoundabout) {
-			JunctionText(junction, describeRoundabout(junction, descriptions))
+			JunctionText(junction, describeRoundabout(junction, descriptions), null, null)
 		} else {
-			JunctionText(junction, describeAhead(junction, descriptions))
+			JunctionText(junction, describeAhead(junction, descriptions), describeNear(junction, descriptions, false),
+				describeNear(junction, descriptions, true))
 		}
 	}
 
@@ -69,6 +72,23 @@ class JunctionWording(
 				branchList(junction, others, descriptions) { junction.getClockHour(it) }))
 		}
 		return sentences.joinToString(SENTENCE_SEPARATOR)
+	}
+
+	private fun describeNear(junction: Junction, descriptions: Map<Branch, String>, withShape: Boolean): String? {
+		// Leaving the roads: already told ahead with its clock position
+		val taken = junction.taken ?: return null
+		val sentences = mutableListOf<String>()
+		if (withShape) {
+			sentences.add(title(junction))
+		}
+		sentences.add(app.getString(R.string.intersection_take, clock(junction.getClockHour(taken)),
+			descriptions.getValue(taken)))
+		val others = junction.others
+		if (others.isNotEmpty()) {
+			sentences.add(app.getString(R.string.intersection_other_branches,
+				branchList(junction, others, descriptions) { junction.getClockHour(it) }))
+		}
+		return app.getString(R.string.intersection_near, sentences.joinToString(SENTENCE_SEPARATOR))
 	}
 
 	private fun describeRoundabout(junction: Junction, descriptions: Map<Branch, String>): String {
