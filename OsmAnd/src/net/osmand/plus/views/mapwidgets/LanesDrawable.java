@@ -11,6 +11,7 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import net.osmand.plus.utils.ColorUtilities;
@@ -21,15 +22,19 @@ import net.osmand.plus.views.TurnPathHelper;
 import net.osmand.router.TurnType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class LanesDrawable extends Drawable {
 
 	public int[] lanes;
+	@Nullable
+	public String turnLanes;
 	public boolean imminent;
 	public boolean isTurnByTurn;
 	public boolean isNightMode;
 	private final Context ctx;
+	private final OsmandSettings settings;
 	private final Paint paintBlack;
 	private final Paint paintRouteDirection;
 	private final Paint paintSecondTurn;
@@ -41,6 +46,8 @@ public class LanesDrawable extends Drawable {
 	private final float imgMargin;
 	private final float laneHalfSize;
 
+	@Nullable
+	private int[] mergeTurns;
 	private int height;
 	private int width;
 
@@ -53,7 +60,7 @@ public class LanesDrawable extends Drawable {
 
 	public LanesDrawable(@NonNull Context ctx, float strokeWidth, float size, float imgMinDeltaPx, float imgMarginPx, float laneSizePx) {
 		this.ctx = ctx;
-		OsmandSettings settings = ((OsmandApplication) ctx.getApplicationContext()).getSettings();
+		settings = ((OsmandApplication) ctx.getApplicationContext()).getSettings();
 		leftSide = settings.DRIVING_REGION.get().leftHandDriving;
 		imgMinDelta = imgMinDeltaPx;
 		imgMargin = imgMarginPx;
@@ -75,20 +82,20 @@ public class LanesDrawable extends Drawable {
 	}
 
 	public void updateBounds() {
+		mergeTurns = getMergeTurns();
 		float w = 0;
 		float h = 0;
 		float delta = imgMinDelta;
 		if (lanes != null) {
 			List<RectF> boundsList = new ArrayList<>(lanes.length);
-			for (int lane : lanes) {
-				int turnType = TurnType.getPrimaryTurn(lane);
-				int secondTurnType = TurnType.getSecondaryTurn(lane);
-				int thirdTurnType = TurnType.getTertiaryTurn(lane);
+			for (int i = 0; i < lanes.length; i++) {
+				int[] turns = getShownTurns(i);
+				int secondTurnType = turns[1];
+				int thirdTurnType = turns[2];
 
 				RectF imgBounds = new RectF();
 				if (thirdTurnType > 0) {
-					Path p = TurnPathHelper.getPathFromTurnType(turnType, secondTurnType, thirdTurnType,
-							TurnPathHelper.THIRD_TURN, size, leftSide, true);
+					Path p = getTurnPath(i, turns, TurnPathHelper.THIRD_TURN);
 					if (p != null) {
 						RectF b = new RectF();
 						p.computeBounds(b, true);
@@ -102,8 +109,7 @@ public class LanesDrawable extends Drawable {
 					}
 				}
 				if (secondTurnType > 0) {
-					Path p = TurnPathHelper.getPathFromTurnType(turnType, secondTurnType, thirdTurnType,
-							TurnPathHelper.SECOND_TURN, size, leftSide, true);
+					Path p = getTurnPath(i, turns, TurnPathHelper.SECOND_TURN);
 					if (p != null) {
 						RectF b = new RectF();
 						p.computeBounds(b, true);
@@ -116,8 +122,7 @@ public class LanesDrawable extends Drawable {
 						}
 					}
 				}
-				Path p = TurnPathHelper.getPathFromTurnType(turnType, secondTurnType, thirdTurnType,
-						TurnPathHelper.FIRST_TURN, size, leftSide, true);
+				Path p = getTurnPath(i, turns, TurnPathHelper.FIRST_TURN);
 				if (p != null) {
 					RectF b = new RectF();
 					p.computeBounds(b, true);
@@ -195,9 +200,9 @@ public class LanesDrawable extends Drawable {
 				} else {
 					paintRouteDirection.setColor(ContextCompat.getColor(ctx, R.color.nav_arrow_distant));
 				}
-				int turnType = TurnType.getPrimaryTurn(lanes[i]);
-				int secondTurnType = TurnType.getSecondaryTurn(lanes[i]);
-				int thirdTurnType = TurnType.getTertiaryTurn(lanes[i]);
+				int[] turns = getShownTurns(i);
+				int secondTurnType = turns[1];
+				int thirdTurnType = turns[2];
 
 				RectF imgBounds = new RectF();
 				Path thirdTurnPath = null;
@@ -205,8 +210,7 @@ public class LanesDrawable extends Drawable {
 				Path firstTurnPath = null;
 
 				if (thirdTurnType > 0) {
-					Path p = TurnPathHelper.getPathFromTurnType(turnType, secondTurnType, thirdTurnType,
-							TurnPathHelper.THIRD_TURN, size, leftSide, true);
+					Path p = getTurnPath(i, turns, TurnPathHelper.THIRD_TURN);
 					if (p != null) {
 						RectF b = new RectF();
 						p.computeBounds(b, true);
@@ -221,8 +225,7 @@ public class LanesDrawable extends Drawable {
 					}
 				}
 				if (secondTurnType > 0) {
-					Path p = TurnPathHelper.getPathFromTurnType(turnType, secondTurnType, thirdTurnType,
-							TurnPathHelper.SECOND_TURN, size, leftSide, true);
+					Path p = getTurnPath(i, turns, TurnPathHelper.SECOND_TURN);
 					if (p != null) {
 						RectF b = new RectF();
 						p.computeBounds(b, true);
@@ -236,8 +239,7 @@ public class LanesDrawable extends Drawable {
 						}
 					}
 				}
-				Path p = TurnPathHelper.getPathFromTurnType(turnType, secondTurnType, thirdTurnType,
-						TurnPathHelper.FIRST_TURN, size, leftSide, true);
+				Path p = getTurnPath(i, turns, TurnPathHelper.FIRST_TURN);
 				if (p != null) {
 					RectF b = new RectF();
 					p.computeBounds(b, true);
@@ -289,6 +291,56 @@ public class LanesDrawable extends Drawable {
 			}
 			canvas.restore();
 		}
+	}
+
+	@Nullable
+	private int[] getMergeTurns() {
+		String[] tags = turnLanes != null ? turnLanes.split("\\|", -1) : null;
+		if (lanes == null || tags == null || tags.length != lanes.length || !settings.SHOW_MINOR_TURNS.get()) {
+			return null;
+		}
+		int[] merges = new int[lanes.length];
+		for (int i = 0; i < merges.length; i++) {
+			List<String> turns = Arrays.asList(tags[i].split(";"));
+			boolean left = turns.contains("merge_to_left");
+			boolean right = turns.contains("merge_to_right");
+			if (left != right && !turns.contains("through") && !turns.contains("none")) {
+				merges[i] = left ? TurnType.TSLL : TurnType.TSLR;
+			}
+		}
+		return merges;
+	}
+
+	@NonNull
+	private int[] getShownTurns(int lane) {
+		int[] turns = {TurnType.getPrimaryTurn(lanes[lane]), TurnType.getSecondaryTurn(lanes[lane]), TurnType.getTertiaryTurn(lanes[lane])};
+		int merge = mergeTurns != null ? mergeTurns[lane] : 0;
+		if (merge == 0) {
+			return turns;
+		}
+		boolean turnActive = (lanes[lane] & 1) == 1 && isSameSide(turns[0], merge);
+		int[] shown = new int[turns.length];
+		int count = 0;
+		for (int turn : turns) {
+			boolean hidden = turnActive ? turn == TurnType.C : isSameSide(turn, merge);
+			if (!hidden) {
+				shown[count++] = turn;
+			}
+		}
+		return shown;
+	}
+
+	private boolean isSameSide(int turn, int merge) {
+		return merge == TurnType.TSLL ? TurnType.isLeftTurnNoUTurn(turn) : TurnType.isRightTurnNoUTurn(turn);
+	}
+
+	@Nullable
+	private Path getTurnPath(int lane, @NonNull int[] turns, int turnIndex) {
+		int merge = mergeTurns != null ? mergeTurns[lane] : 0;
+		if (merge != 0 && turns[turnIndex - 1] == TurnType.C) {
+			return TurnPathHelper.getMergePath(merge == TurnType.TSLL, turns[1] != 0, size, true);
+		}
+		return TurnPathHelper.getPathFromTurnType(turns[0], turns[1], turns[2], turnIndex, size, leftSide, true);
 	}
 
 	@Override

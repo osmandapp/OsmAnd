@@ -636,6 +636,44 @@ public class TurnPathHelper {
 		return getPathFromTurnResource(turnResource, size, smallArrow);
 	}
 
+	public static Path getMergePath(boolean left, boolean centered, float size, boolean smallArrow) {
+		int ha = 72;
+		int wa = 72;
+		int lowMargin = 6;
+		int b = left ? -1 : 1;
+		float bendAngle = 32;
+		float bendY = 52;
+		float radius = 16;
+		float lineLength = 16;
+		double angle = Math.toRadians(bendAngle);
+		TurnVariables tv = new TurnVariables(false, 0, 0, wa, ha, smallArrow ? 1.f : 1.5f);
+		float half = tv.widthStepIn / 2;
+		float stemX = wa / 2f - (centered ? 0 : b * half);
+		float centerX = stemX + b * radius;
+		tv.rot = Math.PI + b * angle;
+		tv.cx = (float) (centerX - b * radius * Math.cos(angle) + b * (lineLength - tv.radArrowTriangle1) * Math.sin(angle));
+		tv.cy = (float) (bendY - radius * Math.sin(angle) - (lineLength - tv.radArrowTriangle1) * Math.cos(angle));
+		float rightRadius = radius - b * half;
+		float leftRadius = radius + b * half;
+		float startAngle = left ? 0 : 180;
+		float sweepAngle = b * bendAngle;
+
+		Path path = new Path();
+		path.moveTo(stemX + half, ha - lowMargin);
+		path.arcTo(new RectF(centerX - rightRadius, bendY - rightRadius, centerX + rightRadius, bendY + rightRadius),
+				startAngle, sweepAngle);
+		tv.drawTriangle(path);
+		path.arcTo(new RectF(centerX - leftRadius, bendY - leftRadius, centerX + leftRadius, bendY + leftRadius),
+				startAngle + sweepAngle, -sweepAngle);
+		path.lineTo(stemX - half, ha - lowMargin);
+		path.close();
+
+		Matrix matrix = new Matrix();
+		matrix.postScale(size / 72.f, size / 72.f);
+		path.transform(matrix);
+		return path;
+	}
+
 	private static Path getPathFromTurnResource(TurnResource turnResource, float size, boolean smallArrow) {
 		float coef = size / 72.f;
 		Path p = new Path();

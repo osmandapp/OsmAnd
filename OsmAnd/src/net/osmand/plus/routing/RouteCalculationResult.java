@@ -443,6 +443,10 @@ public class RouteCalculationResult {
 				String actualExitRef = null, actualExitName = null;
 				String currentExitRef = null, currentExitName = null;
 				RouteDirectionInfo info = new RouteDirectionInfo(s.getSegmentSpeed(), turn);
+				if (routeInd > 0) {
+					RouteSegmentResult previous = list.get(routeInd - 1);
+					info.setTurnLanes(previous.getObject().getTurnLanes(previous.isForwardDirection()));
+				}
 				if (routeInd < list.size()) {
 					int lind = routeInd;
 					if (turn.isRoundAbout()) {

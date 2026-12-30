@@ -742,6 +742,13 @@ public class RouteDataObject {
 		return false;
 	}
 
+	public String getTurnLanes(boolean forward) {
+		if (getOneway() != 0) {
+			return getValue("turn:lanes");
+		}
+		return getValue(forward ? "turn:lanes:forward" : "turn:lanes:backward");
+	}
+
 	public int getOneway() {
 		int sz = types.length;
 		for (int i = 0; i < sz; i++) {
