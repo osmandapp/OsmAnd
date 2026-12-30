@@ -1679,6 +1679,7 @@ public class MeasurementToolFragment extends BaseFullScreenFragment implements R
 					selectCutEnd(position);
 				} else if (mapActivity != null) {
 					collapseInfoViewIfExpanded();
+					updateMapDisplayPosition();
 					measurementLayer.moveMapToPoint(position);
 					measurementLayer.selectPoint(position);
 				}

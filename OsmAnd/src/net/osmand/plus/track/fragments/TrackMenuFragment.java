@@ -1052,7 +1052,6 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 	public void onPause() {
 		super.onPause();
 		updateTrackMenuVisibilityState(true);
-		mapDisplayPositionManager.updateMapDisplayPosition();
 	}
 
 	@Override
@@ -1065,6 +1064,9 @@ public class TrackMenuFragment extends ContextMenuScrollFragment implements Card
 
 	private void updateTrackMenuVisibilityState(boolean hidden) {
 		updateMapDisplayPositionProviders(!hidden);
+		if (hidden) {
+			mapDisplayPositionManager.updateMapDisplayPosition();
+		}
 
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {

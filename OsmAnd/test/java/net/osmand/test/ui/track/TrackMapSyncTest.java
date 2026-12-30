@@ -494,9 +494,7 @@ public class TrackMapSyncTest extends AndroidTest {
 		Rect covered = AndroidUtils.getViewBoundOnScreen(mapView.getView());
 		covered.top = covered.centerY();
 		client.coveredRects = Collections.singletonList(covered);
-		MapDisplayPositionManager positionManager = tracking.getMapDisplayPositionManager();
-		positionManager.registerCoveredScreenRectProvider(client);
-		positionManager.updateMapDisplayPosition(true);
+		tracking.getMapDisplayPositionManager().registerCoveredScreenRectProvider(client);
 	}
 
 	private void uncoverMap() {
