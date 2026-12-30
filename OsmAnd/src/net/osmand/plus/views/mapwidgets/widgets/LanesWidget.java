@@ -86,6 +86,7 @@ public class LanesWidget extends MapWidget {
 		int imminent = -1;
 		int[] lanes = null;
 		String turnLanes = null;
+		boolean[] busLanes = null;
 		int distance = 0;
 
 		boolean followingMode = routingHelper.isFollowingMode();
@@ -103,7 +104,9 @@ public class LanesWidget extends MapWidget {
 						: lastKnownLocation.getBearing();
 				lanes = RouteResultPreparation.parseTurnLanes(ro, degree / 180 * Math.PI);
 				double angle = MapUtils.alignAngleDifference(degree / 180 * Math.PI - ro.directionRoute(0, true));
-				turnLanes = ro.getTurnLanes(Math.abs(angle) < Math.PI / 2);
+				boolean forward = Math.abs(angle) < Math.PI / 2;
+				turnLanes = ro.getTurnLanes(forward);
+				busLanes = ro.getBusLanes(forward);
 				if (lanes == null) {
 					lanes = RouteResultPreparation.parseLanes(ro, degree / 180 * Math.PI);
 				}
@@ -120,6 +123,7 @@ public class LanesWidget extends MapWidget {
 					!timeDistances.tooFarToDisplayLanes(turnType, directionInfo.distanceTo)) {
 				lanes = directionInfo.directionInfo.getTurnType().getLanes();
 				turnLanes = directionInfo.directionInfo.getTurnLanes();
+				busLanes = directionInfo.directionInfo.getBusLanes();
 				imminent = directionInfo.imminent;
 				distance = directionInfo.distanceTo;
 			}
@@ -130,7 +134,7 @@ public class LanesWidget extends MapWidget {
 		}
 		boolean visible = lanes != null && lanes.length > 0 && !shouldHide();
 		if (visible) {
-			updateLanes(lanes, turnLanes, imminent, distance);
+			updateLanes(lanes, turnLanes, busLanes, imminent, distance);
 		}
 
 		updateVisibility(visible);
@@ -157,13 +161,15 @@ public class LanesWidget extends MapWidget {
 		return updatedVisibility;
 	}
 
-	private void updateLanes(@NonNull int[] lanes, @Nullable String turnLanes, int imminent, int distance) {
+	private void updateLanes(@NonNull int[] lanes, @Nullable String turnLanes, @Nullable boolean[] busLanes, int imminent, int distance) {
 		boolean updateDrawable = !Arrays.equals(lanesDrawable.lanes, lanes)
-				|| !Objects.equals(lanesDrawable.turnLanes, turnLanes) || (imminent == 0) != lanesDrawable.imminent;
+				|| !Objects.equals(lanesDrawable.turnLanes, turnLanes)
+				|| !Arrays.equals(lanesDrawable.busLanes, busLanes) || (imminent == 0) != lanesDrawable.imminent;
 		if (updateDrawable) {
 			lanesDrawable.imminent = imminent == 0;
 			lanesDrawable.lanes = lanes;
 			lanesDrawable.turnLanes = turnLanes;
+			lanesDrawable.busLanes = busLanes;
 			lanesDrawable.updateBounds();
 			lanesImage.setImageDrawable(null);
 			lanesImage.setImageDrawable(lanesDrawable);

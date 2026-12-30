@@ -12,8 +12,10 @@ import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 
+import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
@@ -27,9 +29,17 @@ import java.util.List;
 
 public class LanesDrawable extends Drawable {
 
+	private static final float LANE_UNITS = 36;
+	private static final float BUS_BADGE_SIZE = 14;
+	private static final float BUS_BADGE_BOTTOM = 34;
+	private static final float BUS_BADGE_RADIUS = 3;
+	private static final float BUS_ICON_SIZE = 11;
+
 	public int[] lanes;
 	@Nullable
 	public String turnLanes;
+	@Nullable
+	public boolean[] busLanes;
 	public boolean imminent;
 	public boolean isTurnByTurn;
 	public boolean isNightMode;
@@ -134,6 +144,9 @@ public class LanesDrawable extends Drawable {
 						}
 					}
 				}
+				if (isBusLane(i)) {
+					imgBounds.union(getBusBadgeBounds(paintBlack.getStrokeWidth() / 2));
+				}
 				if (imgBounds.right > 0) {
 					boundsList.add(imgBounds);
 
@@ -190,7 +203,7 @@ public class LanesDrawable extends Drawable {
 			canvas.save();
 			// canvas.translate((int) (16 * scaleCoefficient), 0);
 			for (int i = 0; i < lanes.length; i++) {
-				if ((lanes[i] & 1) == 1) {
+				if (isHighlighted(i)) {
 					if (isTurnByTurn) {
 						paintRouteDirection.setColor(ColorUtilities.getActiveColor(ctx, isNightMode));
 					} else {
@@ -254,6 +267,9 @@ public class LanesDrawable extends Drawable {
 				}
 
 				if (firstTurnPath != null || secondTurnPath != null || thirdTurnPath != null) {
+					if (isBusLane(i)) {
+						imgBounds.union(getBusBadgeBounds(paintBlack.getStrokeWidth() / 2));
+					}
 					if (i == 0) {
 						imgBounds.set(imgBounds.left - 2, imgBounds.top, imgBounds.right + 2, imgBounds.bottom);
 						canvas.translate(-imgBounds.left, 0);
@@ -285,11 +301,58 @@ public class LanesDrawable extends Drawable {
 					if (firstTurnPath != null) {
 						canvas.drawPath(firstTurnPath, paintRouteDirection);
 					}
+					if (isBusLane(i)) {
+						drawBusBadge(canvas);
+					}
 
 					canvas.translate(laneHalfSize + delta, 0);
 				}
 			}
 			canvas.restore();
+		}
+	}
+
+	private boolean isHighlighted(int lane) {
+		if ((lanes[lane] & 1) == 0 || !isBusLane(lane)) {
+			return (lanes[lane] & 1) == 1;
+		}
+		for (int i = 0; i < lanes.length; i++) {
+			if ((lanes[i] & 1) == 1 && !isBusLane(i)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private boolean isBusLane(int lane) {
+		return busLanes != null && busLanes.length == lanes.length && busLanes[lane]
+				&& settings.getApplicationMode().isDerivedRoutingFrom(ApplicationMode.CAR);
+	}
+
+	@NonNull
+	private RectF getBusBadgeBounds(float border) {
+		float unit = size / LANE_UNITS;
+		float left = (LANE_UNITS - BUS_BADGE_SIZE) / 2;
+		return new RectF(left * unit - border, (BUS_BADGE_BOTTOM - BUS_BADGE_SIZE) * unit,
+				(left + BUS_BADGE_SIZE) * unit + border, BUS_BADGE_BOTTOM * unit);
+	}
+
+	private void drawBusBadge(@NonNull Canvas canvas) {
+		float unit = size / LANE_UNITS;
+		RectF badge = getBusBadgeBounds(0);
+		Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paint.setColor(ContextCompat.getColor(ctx, R.color.active_color_primary_light));
+		canvas.drawRoundRect(badge, BUS_BADGE_RADIUS * unit, BUS_BADGE_RADIUS * unit, paintBlack);
+		canvas.drawRoundRect(badge, BUS_BADGE_RADIUS * unit, BUS_BADGE_RADIUS * unit, paint);
+
+		Drawable icon = AppCompatResources.getDrawable(ctx, R.drawable.ic_action_bus_dark);
+		if (icon != null) {
+			icon = icon.mutate();
+			icon.setTint(Color.WHITE);
+			float inset = (BUS_BADGE_SIZE - BUS_ICON_SIZE) / 2 * unit;
+			icon.setBounds(Math.round(badge.left + inset), Math.round(badge.top + inset),
+					Math.round(badge.right - inset), Math.round(badge.bottom - inset));
+			icon.draw(canvas);
 		}
 	}
 

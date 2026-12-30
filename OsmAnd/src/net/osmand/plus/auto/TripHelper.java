@@ -23,6 +23,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.helpers.TargetPointsHelper;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.routing.NextDirectionInfo;
+import net.osmand.plus.routing.RouteDirectionInfo;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.data.AnnounceTimeDistances;
 import net.osmand.plus.settings.backend.OsmandSettings;
@@ -154,7 +155,7 @@ public class TripHelper {
 			}
 			//int dist = nextDirInfo.distanceTo;
 			if (lanes != null) {
-				Bitmap lanesBitmap = createLanesBitmap(stepBuilder, lanes, nextDirInfo.directionInfo.getTurnLanes(), locimminent, leftSide, density);
+				Bitmap lanesBitmap = createLanesBitmap(stepBuilder, lanes, nextDirInfo.directionInfo, locimminent, leftSide, density);
 				stepBuilder.setLanesImage(new CarIcon.Builder(IconCompat.createWithBitmap(lanesBitmap)).build());
 			}
 		}
@@ -230,7 +231,7 @@ public class TripHelper {
 	}
 
 	@NonNull
-	private Bitmap createLanesBitmap(@NonNull Step.Builder builder, int[] lanes, @Nullable String turnLanes, int imminent, boolean leftSide, float density) {
+	private Bitmap createLanesBitmap(@NonNull Step.Builder builder, int[] lanes, @NonNull RouteDirectionInfo info, int imminent, boolean leftSide, float density) {
 		for (int lane : lanes) {
 			int firstTurnType = TurnType.getPrimaryTurn(lane);
 			int secondTurnType = TurnType.getSecondaryTurn(lane);
@@ -251,7 +252,8 @@ public class TripHelper {
 				TURN_LANE_IMAGE_MARGIN * density,
 				TURN_LANE_IMAGE_SIZE * density);
 		lanesDrawable.lanes = lanes;
-		lanesDrawable.turnLanes = turnLanes;
+		lanesDrawable.turnLanes = info.getTurnLanes();
+		lanesDrawable.busLanes = info.getBusLanes();
 		lanesDrawable.imminent = imminent == 0;
 		lanesDrawable.isNightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.MAP);
 		lanesDrawable.updateBounds(); // prefer 500 x 74 dp

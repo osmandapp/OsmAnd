@@ -749,6 +749,40 @@ public class RouteDataObject {
 		return getValue(forward ? "turn:lanes:forward" : "turn:lanes:backward");
 	}
 
+	public boolean[] getBusLanes(boolean forward) {
+		String direction = getOneway() != 0 ? "" : forward ? ":forward" : ":backward";
+		String[] access = null;
+		for (String tag : new String[] {"motorcar", "motor_vehicle", "vehicle", "access"}) {
+			String[] values = getLaneValues(tag, direction);
+			if (values.length < 2) {
+				continue;
+			}
+			if (access == null) {
+				access = values;
+			}
+			for (int i = 0; values.length == access.length && i < access.length; i++) {
+				if (access[i].isEmpty()) {
+					access[i] = values[i];
+				}
+			}
+		}
+		if (access == null) {
+			return null;
+		}
+		String[] bus = getLaneValues("bus", direction);
+		boolean[] busLanes = new boolean[access.length];
+		for (int i = 0; i < access.length; i++) {
+			boolean busAllowed = bus.length == access.length && (bus[i].equals("yes") || bus[i].equals("designated"));
+			busLanes[i] = access[i].equals("bus") || access[i].equals("psv") || (busAllowed && access[i].equals("no"));
+		}
+		return busLanes;
+	}
+
+	private String[] getLaneValues(String tag, String direction) {
+		String value = getValue(tag + ":lanes" + direction);
+		return value != null ? value.split("\\|", -1) : new String[0];
+	}
+
 	public int getOneway() {
 		int sz = types.length;
 		for (int i = 0; i < sz; i++) {

@@ -35,6 +35,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		val streetName: CurrentStreetName?,
 		val lanes: IntArray?,
 		val turnLanes: String?,
+		val busLanes: BooleanArray?,
 		val lanesImminent: Boolean,
 		val lanesDistance: Int,
 		val leftTime: Int,
@@ -102,6 +103,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 			streetName = if (deviated || spokenTurn == null) null else routingHelper.getCurrentName(spokenTurn, true),
 			lanes = lanesTurn?.lanes?.takeIf { it.isNotEmpty() },
 			turnLanes = nextTurn?.directionInfo?.turnLanes,
+			busLanes = nextTurn?.directionInfo?.busLanes,
 			lanesImminent = nextTurn?.imminent == 0,
 			lanesDistance = nextTurn?.distanceTo?.takeIf { spokenTurn != null && spokenTurn.distanceTo - it >= MIN_LANES_DISTANCE_GAP } ?: 0,
 			leftTime = leftTime,
@@ -148,7 +150,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 			drawStreetName(canvas, street, textLeft, textRight, card.top + card.height() * 0.74f, scale)
 		}
 		if (info.lanes != null) {
-			drawLanes(canvas, info.lanes, info.turnLanes, info.lanesImminent, info.lanesDistance, card, distanceRight + 2 * padding, distanceCenter, scale)
+			drawLanes(canvas, info.lanes, info.turnLanes, info.busLanes, info.lanesImminent, info.lanesDistance, card, distanceRight + 2 * padding, distanceCenter, scale)
 		}
 	}
 
@@ -207,8 +209,8 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		return shieldBitmaps
 	}
 
-	private fun drawLanes(canvas: Canvas, lanes: IntArray, turnLanes: String?, imminent: Boolean, distance: Int, card: RectF, left: Float, centerY: Float, scale: Float) {
-		val drawable = getLanesDrawable(lanes, turnLanes, imminent, scale)
+	private fun drawLanes(canvas: Canvas, lanes: IntArray, turnLanes: String?, busLanes: BooleanArray?, imminent: Boolean, distance: Int, card: RectF, left: Float, centerY: Float, scale: Float) {
+		val drawable = getLanesDrawable(lanes, turnLanes, busLanes, imminent, scale)
 		val width = drawable.intrinsicWidth.toFloat()
 		val height = drawable.intrinsicHeight.toFloat()
 		if (width <= 0 || height <= 0) {
@@ -234,7 +236,7 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 		}
 	}
 
-	private fun getLanesDrawable(lanes: IntArray, turnLanes: String?, imminent: Boolean, scale: Float): LanesDrawable {
+	private fun getLanesDrawable(lanes: IntArray, turnLanes: String?, busLanes: BooleanArray?, imminent: Boolean, scale: Float): LanesDrawable {
 		val drawable = lanesDrawable?.takeIf { lanesScale == scale } ?: LanesDrawable(app, scale, LANE_SIZE * scale,
 			LANE_SIZE * LANE_DELTA_RATIO * scale, LANE_MARGIN * scale, LANE_SIZE * scale).also {
 			it.isNightMode = true
@@ -242,9 +244,10 @@ class ClusterWidgets(private val app: OsmandApplication, private val density: Fl
 			lanesScale = scale
 		}
 		drawable.imminent = imminent
-		if (!lanes.contentEquals(drawable.lanes) || turnLanes != drawable.turnLanes) {
+		if (!lanes.contentEquals(drawable.lanes) || turnLanes != drawable.turnLanes || !busLanes.contentEquals(drawable.busLanes)) {
 			drawable.lanes = lanes
 			drawable.turnLanes = turnLanes
+			drawable.busLanes = busLanes
 			drawable.updateBounds()
 		}
 		return drawable
