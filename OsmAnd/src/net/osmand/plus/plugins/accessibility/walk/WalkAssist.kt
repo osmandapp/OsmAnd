@@ -6,6 +6,7 @@ import net.osmand.data.City
 import net.osmand.data.LatLon
 import net.osmand.plus.GeocodingLookupService.AddressLookupRequest
 import net.osmand.plus.GeocodingLookupService.OnAddressLookupResult
+import net.osmand.plus.NavigationService
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
 import net.osmand.plus.plugins.accessibility.AccessibilityPlugin
@@ -38,11 +39,38 @@ class WalkAssist(private val app: OsmandApplication, private val plugin: Accessi
 
 	fun start() {
 		announcements.start()
+		updateWalkModeService()
 	}
 
 	fun stop() {
 		announcements.stop()
 		executor.shutdownNow()
+		app.navigationService?.let {
+			if (it.isUsedBy(NavigationService.USED_BY_WALK)) {
+				it.stopIfNeeded(app, NavigationService.USED_BY_WALK)
+			}
+		}
+	}
+
+	fun setWalkMode(on: Boolean) {
+		plugin.WALK_MODE.set(on)
+		updateWalkModeService()
+	}
+
+	/**
+	 * Keeps the location running in the background while the walk mode is on, so that it also works with the screen
+	 * off, as navigation and track recording do; Android shows a notification meanwhile. The service can only be
+	 * started while the app is on screen: call it again when the map comes back.
+	 */
+	fun updateWalkModeService() {
+		val service = app.navigationService
+		val running = service != null && service.isUsedBy(NavigationService.USED_BY_WALK)
+		val wanted = plugin.WALK_MODE.get() && plugin.isActive
+		if (wanted && !running) {
+			app.startNavigationService(NavigationService.USED_BY_WALK)
+		} else if (!wanted && running) {
+			service?.stopIfNeeded(app, NavigationService.USED_BY_WALK)
+		}
 	}
 
 	/**
@@ -88,6 +116,11 @@ class WalkAssist(private val app: OsmandApplication, private val plugin: Accessi
 	internal fun computeTrackPosition(location: Location, onTrackDistance: Double,
 	                                  callback: (TrackPosition.Result?) -> Unit) {
 		run({ trackPosition.compute(location, onTrackDistance) }, callback)
+	}
+
+	/** The next junction on the way walked, without route or track, and a close following one. */
+	internal fun findWalkAhead(lat: Double, lon: Double, bearing: Double, callback: (List<JunctionText>) -> Unit) {
+		run({ freeWalkJunctions.findAhead(lat, lon, bearing).map { wording.describe(it) } }, callback)
 	}
 
 	/** The parks and other places entered or left, as sentences to say. */

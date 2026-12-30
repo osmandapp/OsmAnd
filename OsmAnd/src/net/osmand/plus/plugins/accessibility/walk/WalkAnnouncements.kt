@@ -16,8 +16,8 @@ import kotlin.math.min
 /**
  * Speaks while the user walks, without any action, each part having its own setting: the position on the route or
  * track (when leaving it, when coming back, regularly while off it and every chosen period while on it), each junction
- * of the route or track when coming near it, the places entered or left, the metro entrances and bus stops passed by,
- * and the GPS accuracy becoming poor or good again. Use it from the UI thread.
+ * when coming near it, on the route or track or along the way walked (walk mode), the places entered or left, the
+ * metro entrances and bus stops passed by, and the GPS accuracy becoming poor or good again. Use it from the UI thread.
  */
 class WalkAnnouncements(
 	private val app: OsmandApplication,
@@ -41,8 +41,11 @@ class WalkAnnouncements(
 	 */
 	private var announcedFirstAlong = -1.0
 	private var announcedLastAlong = -1.0
-	/** The last junction told near it, with its clock positions. */
+	/** The last junction told near it, with its clock positions, on the track or walking freely. */
 	private var nearAnnouncedId = 0L
+	/** Walk mode: the last junction told ahead, and the following one told with it. */
+	private var walkAnnouncedId = 0L
+	private var walkAnnouncedFollowingId = 0L
 	/** The destination whose side has been told, to tell it once. */
 	private var announcedDestination: LatLon? = null
 	/** Entrances and stops told and still near, with their position, to tell each once while near. */
@@ -54,6 +57,7 @@ class WalkAnnouncements(
 
 	/** Computations running in the background: no other one of the same kind is queued meanwhile. */
 	private var trackComputing = false
+	private var walkComputing = false
 	private var placesComputing = false
 	private var transitComputing = false
 
@@ -69,7 +73,7 @@ class WalkAnnouncements(
 
 	private fun isEnabled(): Boolean {
 		return plugin.TRACK_POSITION_AUTO_ANNOUNCE.get() || plugin.TRACK_INTERSECTION_ANNOUNCE.get()
-				|| plugin.PLACE_CHANGE_ANNOUNCE.get() || plugin.TRANSIT_STOP_ANNOUNCE.get()
+				|| plugin.WALK_MODE.get() || plugin.PLACE_CHANGE_ANNOUNCE.get() || plugin.TRANSIT_STOP_ANNOUNCE.get()
 	}
 
 	private fun resetTrackState() {
@@ -109,7 +113,15 @@ class WalkAnnouncements(
 		val speed = if (location.hasSpeed()) location.speed else 0f
 		if (result == null) {
 			resetTrackState()
+			// No route nor track to follow: the walk mode tells the junctions of the way walked
+			if (plugin.WALK_MODE.get()) {
+				walkAhead(location, speed)
+			}
 			return
+		}
+		if (!result.followed && onTrack == false && plugin.WALK_MODE.get()) {
+			// Off a track only displayed: walking freely
+			walkAhead(location, speed)
 		}
 		val now = SystemClock.elapsedRealtime()
 		var spoken = updatePosition(result, now)
@@ -206,6 +218,46 @@ class WalkAnnouncements(
 		return announce(text)
 	}
 
+	/** Walk mode: the next junction on the way walked, without route or track. */
+	private fun walkAhead(location: Location, speed: Float) {
+		// Below this speed the GPS direction of movement, so the way walked, is not known
+		if (walkComputing || !location.hasBearing() || speed < WALK_MIN_SPEED) {
+			return
+		}
+		walkComputing = true
+		assist.findWalkAhead(location.latitude, location.longitude, location.bearing.toDouble()) { found ->
+			walkComputing = false
+			val first = found.firstOrNull()
+			if (first == null || !plugin.WALK_MODE.get()) {
+				return@findWalkAhead
+			}
+			val id = first.junction.id
+			val announced = id == walkAnnouncedId || id == walkAnnouncedFollowingId
+			if (first.junction.distance <= JUNCTION_NEAR_DISTANCE) {
+				// Found when already close: only the near sentence, with the shape
+				if (!announced) {
+					walkAnnouncedId = id
+					walkAnnouncedFollowingId = 0
+				}
+				announceNear(first, !announced)
+				return@findWalkAhead
+			}
+			if (announced || first.junction.distance > announceDistance(speed)) {
+				return@findWalkAhead
+			}
+			var text = app.getString(R.string.track_position_next, formatDistance(first.junction.distance), first.ahead)
+			walkAnnouncedId = id
+			walkAnnouncedFollowingId = 0
+			val following = found.getOrNull(1)
+			if (following != null) {
+				text += " " + app.getString(R.string.intersection_then,
+					formatDistance(following.junction.distance - first.junction.distance), following.ahead)
+				walkAnnouncedFollowingId = following.junction.id
+			}
+			announce(text)
+		}
+	}
+
 	/** Parks and other places every check; the town or village less often, as it needs an address lookup. */
 	private fun checkPlaces(location: Location, now: Long) {
 		if (!plugin.PLACE_CHANGE_ANNOUNCE.get()) {
@@ -300,6 +352,8 @@ class WalkAnnouncements(
 		return true
 	}
 
+	private fun formatDistance(metres: Double) = OsmAndFormatter.getFormattedDistance(metres.toFloat(), app)
+
 	private companion object {
 		/** Metres from the track, with hysteresis so that GPS noise near the limit does not toggle the state. */
 		const val LEAVE_TRACK_DISTANCE = 40.0
@@ -342,6 +396,8 @@ class WalkAnnouncements(
 		 * with a check every 3 s, a third of the junctions of a replayed walk were passed before a check fell in.
 		 */
 		const val JUNCTION_NEAR_DISTANCE = 10.0
+		/** Metres per second: below this speed the GPS direction of movement is unreliable. */
+		const val WALK_MIN_SPEED = 0.5f
 		/**
 		 * Metres: a metro entrance or bus stop is told when passing this close, about the width of a street, so that
 		 * the ones across a wide avenue or around the corner are not.

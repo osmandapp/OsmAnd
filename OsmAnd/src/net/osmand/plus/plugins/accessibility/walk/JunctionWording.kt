@@ -29,7 +29,7 @@ class JunctionWording(
 	private val shapeAnnounced: () -> Boolean
 ) {
 
-	/** Junction of a track or a route. */
+	/** Junction of a track, a route or the way walked; for the latter, the branch taken is not known. */
 	fun describe(junction: Junction): JunctionText {
 		val descriptions = junction.branches.associateWith { describe(it) }
 		return if (junction.isRoundabout) {
@@ -79,6 +79,12 @@ class JunctionWording(
 	private fun describeAhead(junction: Junction, descriptions: Map<Branch, String>): String {
 		val sentences = mutableListOf(title(junction))
 		val taken = junction.taken
+		if (junction.origin != null && taken == null && junction.departureBearing.isNaN()) {
+			// Walking freely: the branch taken is not known, all the branches ahead are told
+			val ahead = junction.branches.filter { it != junction.origin }
+			sentences.add(app.getString(R.string.intersection_branch_list, nameList(junction, ahead, descriptions)))
+			return sentences.joinToString(SENTENCE_SEPARATOR)
+		}
 		if (taken != null) {
 			sentences.add(app.getString(R.string.intersection_take, clock(junction.getClockHour(taken)),
 				descriptions.getValue(taken)))
@@ -96,17 +102,25 @@ class JunctionWording(
 	}
 
 	private fun describeNear(junction: Junction, descriptions: Map<Branch, String>, withShape: Boolean): String? {
-		// Leaving the roads: already told ahead with its clock position
-		val taken = junction.taken ?: return null
+		val taken = junction.taken
+		if (taken == null && !junction.departureBearing.isNaN()) {
+			// Leaving the roads: already told ahead with its clock position
+			return null
+		}
 		val sentences = mutableListOf<String>()
 		if (withShape) {
 			sentences.add(title(junction))
 		}
-		sentences.add(app.getString(R.string.intersection_take, clock(junction.getClockHour(taken)),
-			descriptions.getValue(taken)))
 		val others = junction.others
-		if (others.isNotEmpty()) {
-			sentences.add(app.getString(R.string.intersection_other_branches,
+		if (taken != null) {
+			sentences.add(app.getString(R.string.intersection_take, clock(junction.getClockHour(taken)),
+				descriptions.getValue(taken)))
+			if (others.isNotEmpty()) {
+				sentences.add(app.getString(R.string.intersection_other_branches,
+					branchList(junction, others, descriptions) { junction.getClockHour(it) }))
+			}
+		} else {
+			sentences.add(app.getString(R.string.intersection_branch_list,
 				branchList(junction, others, descriptions) { junction.getClockHour(it) }))
 		}
 		return app.getString(R.string.intersection_near, sentences.joinToString(SENTENCE_SEPARATOR))

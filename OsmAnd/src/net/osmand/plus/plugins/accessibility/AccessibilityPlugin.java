@@ -11,9 +11,11 @@ import androidx.annotation.Nullable;
 
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.plugins.OsmandPlugin;
 import net.osmand.plus.plugins.accessibility.walk.RejoinTrackAction;
 import net.osmand.plus.plugins.accessibility.walk.WalkAssist;
+import net.osmand.plus.plugins.accessibility.walk.WalkModeAction;
 import net.osmand.plus.plugins.accessibility.walk.WhereAmIAction;
 import net.osmand.plus.quickaction.QuickActionType;
 import net.osmand.plus.settings.backend.OsmandSettings;
@@ -38,6 +40,8 @@ public class AccessibilityPlugin extends OsmandPlugin {
 	public final CommonPreference<Integer> TRACK_POSITION_ANNOUNCE_PERIOD;
 	/** Each junction of the route or track, spoken before reaching it. */
 	public final CommonPreference<Boolean> TRACK_INTERSECTION_ANNOUNCE;
+	/** The junctions ahead on the way walked, without route or track; global, as it is a mode of the app. */
+	public final CommonPreference<Boolean> WALK_MODE;
 	/** The shape of the junctions (crossroads, T junction...) before their branches. */
 	public final CommonPreference<Boolean> INTERSECTION_SHAPE_ANNOUNCE;
 	/** The towns or villages entered, and the parks and other closed places entered or left. */
@@ -69,6 +73,7 @@ public class AccessibilityPlugin extends OsmandPlugin {
 		TRACK_POSITION_AUTO_ANNOUNCE = registerBooleanPreference("accessibility_track_position_auto_announce", false).makeProfile();
 		TRACK_POSITION_ANNOUNCE_PERIOD = registerIntPreference("accessibility_track_position_announce_period", 5 * 60 * 1000).makeProfile();
 		TRACK_INTERSECTION_ANNOUNCE = registerBooleanPreference("accessibility_track_intersection_announce", false).makeProfile();
+		WALK_MODE = registerBooleanPreference("accessibility_walk_mode", false).makeGlobal();
 		INTERSECTION_SHAPE_ANNOUNCE = registerBooleanPreference("accessibility_intersection_shape_announce", true).makeProfile();
 		PLACE_CHANGE_ANNOUNCE = registerBooleanPreference("accessibility_place_change_announce", false).makeProfile();
 		PLACE_SHAPE_ANNOUNCE = registerBooleanPreference("accessibility_place_shape_announce", true).makeProfile();
@@ -93,6 +98,13 @@ public class AccessibilityPlugin extends OsmandPlugin {
 			walkAssist.start();
 		}
 		return true;
+	}
+
+	@Override
+	public void mapActivityResume(@NonNull MapActivity activity) {
+		if (walkAssist != null) {
+			walkAssist.updateWalkModeService();
+		}
 	}
 
 	/** The walking assistance, null while the plugin is off. */
@@ -141,7 +153,7 @@ public class AccessibilityPlugin extends OsmandPlugin {
 
 	@Override
 	protected List<QuickActionType> getQuickActionTypes() {
-		return Arrays.asList(WhereAmIAction.TYPE, RejoinTrackAction.TYPE);
+		return Arrays.asList(WhereAmIAction.TYPE, RejoinTrackAction.TYPE, WalkModeAction.TYPE);
 	}
 
 	@Override

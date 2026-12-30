@@ -32,6 +32,7 @@ public class NotificationHelper {
 	private NavigationNotification navigationNotification;
 	private GpxNotification gpxNotification;
 	private AisNotification aisNotification;
+	private WalkModeNotification walkModeNotification;
 	private CarAppNotification carAppNotification;
 	private DownloadNotification downloadNotification;
 	private FallbackNotification fallbackNotification;
@@ -46,12 +47,14 @@ public class NotificationHelper {
 		navigationNotification = new NavigationNotification(app);
 		gpxNotification = new GpxNotification(app);
 		aisNotification = new AisNotification(app);
+		walkModeNotification = new WalkModeNotification(app);
 		downloadNotification = new DownloadNotification(app);
 		carAppNotification = new CarAppNotification(app);
 		fallbackNotification = new FallbackNotification(app);
 		all.add(navigationNotification);
 		all.add(gpxNotification);
 		all.add(aisNotification);
+		all.add(walkModeNotification);
 		all.add(downloadNotification);
 		all.add(carAppNotification);
 	}
@@ -115,6 +118,9 @@ public class NotificationHelper {
 		}
 		if (aisNotification.isEnabled(service)) {
 			res.add(aisNotification);
+		}
+		if (walkModeNotification.isEnabled(service)) {
+			res.add(walkModeNotification);
 		}
 		return res;
 	}

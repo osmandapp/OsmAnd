@@ -117,6 +117,13 @@
 	<string name="transit_stop_announce_descr">When passing near a metro entrance: the station, the exit number and its name. Near a bus or tram stop: its name, the lines serving it with their direction, and the shelter or bench when the map has them.</string>
 	<string name="transit_tram_stop">Tram stop %1$s</string>
 	<string name="transit_with_details">%1$s: %2$s.</string>
+	<string name="walk_mode">Walk mode</string>
+	<string name="walk_mode_descr">Turns on or off the walk mode: without route or track, the next intersection on the way you walk along is announced about 40 m before it, with its branches as clock positions. It also works with the screen off; a notification is shown meanwhile.</string>
+	<string name="walk_mode_notification">The intersections ahead are announced while you walk.</string>
+	<string name="walk_mode_off">Walk mode off</string>
+	<string name="walk_mode_on">Walk mode on</string>
+	<string name="walk_mode_turn_off">Turn off the walk mode</string>
+	<string name="walk_mode_turn_on">Turn on the walk mode</string>
 	<string name="way_along">%1$s along %2$s</string>
 	<string name="way_leading_to">%1$s towards %2$s</string>
 	<string name="way_type_alley">alley</string>
