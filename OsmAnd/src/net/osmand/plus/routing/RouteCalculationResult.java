@@ -1455,6 +1455,17 @@ public class RouteCalculationResult {
 	}
 
 	@NonNull
+	public List<Integer> getIntermediateLocationIndexes() {
+		List<Integer> indexes = new ArrayList<>();
+		for (int directionIndex : intermediatePoints) {
+			if (directionIndex < directions.size()) {
+				indexes.add(directions.get(directionIndex).routePointOffset);
+			}
+		}
+		return indexes;
+	}
+
+	@NonNull
 	public List<IntermediatePointInfo> getIntermediatePointInfos() {
 		List<IntermediatePointInfo> infos = new ArrayList<>();
 		for (int i = nextIntermediate; i < intermediatePoints.length; i++) {

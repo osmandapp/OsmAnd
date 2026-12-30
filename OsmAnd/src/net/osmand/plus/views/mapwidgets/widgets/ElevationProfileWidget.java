@@ -282,6 +282,7 @@ public class ElevationProfileWidget extends MapWidget {
 				this.slopeDataSet = slopeDataSet;
 			}
 
+			ChartUtils.setupIntermediatePoints(app, chart, gpx, analysis, elevationDataSet);
 			chartAdapter.updateContent(new LineData(dataSets), gpxItem);
 			toMetersMultiplier = ((OrderedLineDataSet) dataSets.get(0)).getDivX();
 

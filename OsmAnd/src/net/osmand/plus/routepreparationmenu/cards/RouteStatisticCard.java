@@ -208,6 +208,7 @@ public class RouteStatisticCard extends MapBaseCard {
 			this.elevationDataSet = elevationDataSet;
 			this.slopeDataSet = slopeDataSet;
 
+			ChartUtils.setupIntermediatePoints(app, mChart, gpxFile, analysis, elevationDataSet);
 			graphAdapter.updateContent(new LineData(dataSets), gpxItem);
 			mChart.setVisibility(View.VISIBLE);
 		} else {
