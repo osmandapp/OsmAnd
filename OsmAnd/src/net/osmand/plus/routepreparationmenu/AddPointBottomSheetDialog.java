@@ -111,10 +111,18 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 		if (args != null && args.containsKey(POINT_TYPE_KEY)) {
 			pointType = PointType.valueOf(args.getString(POINT_TYPE_KEY));
 		}
-		items.add(new TitleItem(pointType.getTitle(requireContext())));
+		items.add(new TitleItem(getTitle()));
 
 		createSearchItem();
+		createPointItems();
+	}
 
+	@NonNull
+	protected String getTitle() {
+		return pointType.getTitle(requireContext());
+	}
+
+	protected void createPointItems() {
 		switch (pointType) {
 			case START:
 				createMyLocItem();
@@ -177,20 +185,22 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 		AndroidUtils.setBackground(getContext(), searchView.findViewById(R.id.second_divider), dividerColor);
 
 		searchView.findViewById(R.id.first_item).setOnClickListener(v -> {
-			MapActivity activity = (MapActivity) getActivity();
-			if (activity != null) {
-				activity.getFragmentsHelper().showQuickSearch(getSearchMode(), QuickSearchTab.HISTORY);
-			}
+			openSearch();
 			dismiss();
 		});
 		searchView.findViewById(R.id.second_item).setOnClickListener(v -> {
-			MapActivity activity = (MapActivity) getActivity();
-			if (activity != null) {
-				activity.getFragmentsHelper().showQuickSearch(getSearchMode(), false);
-			}
+			openAddressSearch();
 			dismiss();
 		});
 		items.add(new BaseBottomSheetItem.Builder().setCustomView(searchView).create());
+	}
+
+	protected void openSearch() {
+		callMapActivity(activity -> activity.getFragmentsHelper().showQuickSearch(getSearchMode(), QuickSearchTab.HISTORY));
+	}
+
+	protected void openAddressSearch() {
+		callMapActivity(activity -> activity.getFragmentsHelper().showQuickSearch(getSearchMode(), false));
 	}
 
 	private ShowQuickSearchMode getSearchMode() {
@@ -261,29 +271,31 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 		items.add(myLocationItem);
 	}
 
-	private void createSelectOnTheMapItem() {
+	protected void selectOnMap() {
+		callMapActivity(activity -> {
+			DialogListener listener = getListener();
+			if (listener != null) {
+				listener.onRequestToSelectOnMap(pointType);
+			} else {
+				activity.getMapRouteInfoMenu().selectOnScreen(pointType);
+			}
+		});
+	}
+
+	protected void createSelectOnTheMapItem() {
 		BaseBottomSheetItem selectOnTheMapItem = new SimpleBottomSheetItem.Builder()
 				.setIcon(getContentIcon(R.drawable.ic_show_on_map))
 				.setTitle(getString(R.string.shared_string_select_on_map))
 				.setLayoutId(R.layout.bottom_sheet_item_simple_56dp)
 				.setOnClickListener(v -> {
-					MapActivity activity = (MapActivity) getActivity();
-					if (activity != null) {
-						DialogListener listener = getListener();
-						if (listener != null) {
-							listener.onRequestToSelectOnMap(pointType);
-						} else {
-							MapRouteInfoMenu menu = activity.getMapRouteInfoMenu();
-							menu.selectOnScreen(pointType);
-						}
-					}
+					selectOnMap();
 					dismiss();
 				})
 				.create();
 		items.add(selectOnTheMapItem);
 	}
 
-	private void createMarkersScrollItem() {
+	protected void createMarkersScrollItem() {
 		List<Object> items = new ArrayList<>();
 		MarkersItemsAdapter adapter = new MarkersItemsAdapter(app, items);
 		adapter.setItemClickListener(getAdapterOnClickListener(items));
@@ -355,7 +367,7 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 		items.add(FAVORITES);
 	}
 
-	private void createFavoritesScrollItem() {
+	protected void createFavoritesScrollItem() {
 		List<Object> items = new ArrayList<>();
 		FavoritesItemsAdapter adapter = new FavoritesItemsAdapter(app, items);
 		adapter.setItemClickListener(getAdapterOnClickListener(items));
@@ -391,6 +403,10 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 		this.items.add(scrollItem);
 	}
 
+	protected boolean onScrollItemClicked(@NonNull MapActivity mapActivity, @NonNull Object item) {
+		return false;
+	}
+
 	@NonNull
 	private OnClickListener getAdapterOnClickListener(@NonNull List<Object> items) {
 		return v -> {
@@ -401,6 +417,9 @@ public class AddPointBottomSheetDialog extends MenuBottomSheetDialogFragment {
 				return;
 			}
 			Object item = items.get(position);
+			if (onScrollItemClicked(mapActivity, item)) {
+				return;
+			}
 			if (item.equals(FAVORITES)) {
 				SelectFavouriteToGoBottomSheet.showInstance(mapActivity, AddPointBottomSheetDialog.this, pointType);
 			} else if (item.equals(MARKERS)) {

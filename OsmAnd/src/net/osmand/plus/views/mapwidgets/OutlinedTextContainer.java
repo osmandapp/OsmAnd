@@ -204,6 +204,11 @@ public class OutlinedTextContainer extends FrameLayoutEx {
 		mainTextView.setMaxWidth(maxPixels);
 	}
 
+	public void setEllipsize(@Nullable TextUtils.TruncateAt where) {
+		outlineTextView.setEllipsize(where);
+		mainTextView.setEllipsize(where);
+	}
+
 	public void setTypeface(@Nullable Typeface tf, int style) {
 		outlineTextView.setTypeface(tf, style);
 		mainTextView.setTypeface(tf, style);

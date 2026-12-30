@@ -287,7 +287,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		DESTINATION_AND_START,
 		INTERMEDIATE,
 		HOME_POINT,
-		WORK_POINT;
+		WORK_POINT,
+		FIXED_MARKER;
 
 		public boolean isTargetPoint() {
 			return this != REGULAR;

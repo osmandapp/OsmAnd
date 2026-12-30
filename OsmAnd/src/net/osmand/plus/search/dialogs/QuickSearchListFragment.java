@@ -49,6 +49,7 @@ import net.osmand.plus.track.helpers.GpxFileLoaderTask;
 import net.osmand.plus.track.helpers.SelectedGpxFile;
 import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.widgets.callback.OnClickListenerContainer;
+import net.osmand.plus.views.mapwidgets.configure.settings.SelectFixedMarkerPlaceBottomSheet;
 import net.osmand.plus.wikivoyage.article.WikivoyageArticleDialogFragment;
 import net.osmand.plus.wikivoyage.data.TravelArticle.TravelArticleIdentifier;
 import net.osmand.plus.wikivoyage.data.TravelGpx;
@@ -345,7 +346,11 @@ public abstract class QuickSearchListFragment extends BaseNestedListFragment {
 		if (mapActivity != null) {
 			OsmandApplication app = mapActivity.getApp();
 			QuickSearchType searchType = dialogFragment.getSearchType();
-			if (searchType.isTargetPoint()) {
+			if (searchType == QuickSearchType.FIXED_MARKER) {
+				String name = pointDescription != null ? pointDescription.getName() : null;
+				SelectFixedMarkerPlaceBottomSheet.setResult(mapActivity, new LatLon(latitude, longitude), name);
+				dialogFragment.dismissAllowingStateLoss();
+			} else if (searchType.isTargetPoint()) {
 				String name = null;
 				if (pointDescription != null) {
 					String typeName = pointDescription.getTypeName();

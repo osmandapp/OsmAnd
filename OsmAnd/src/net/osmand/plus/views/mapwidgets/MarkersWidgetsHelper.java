@@ -1,6 +1,7 @@
 package net.osmand.plus.views.mapwidgets;
 
 import static net.osmand.plus.views.mapwidgets.WidgetType.MARKERS_TOP_BAR;
+import static net.osmand.plus.views.mapwidgets.WidgetType.FIXED_MARKER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.SIDE_MARKER_1;
 import static net.osmand.plus.views.mapwidgets.WidgetType.SIDE_MARKER_2;
 
@@ -20,6 +21,7 @@ import net.osmand.plus.views.AnimateDraggingMapThread;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.mapwidgets.MapWidgetRegistry.WidgetsRegistryListener;
 import net.osmand.plus.views.mapwidgets.widgets.MapWidget;
+import net.osmand.plus.views.mapwidgets.widgets.FixedMarkerWidget;
 import net.osmand.plus.views.mapwidgets.widgets.MapMarkersBarWidget;
 
 import java.util.HashSet;
@@ -34,6 +36,7 @@ public class MarkersWidgetsHelper implements WidgetsRegistryListener {
 	private final Set<MapWidget> barWidgets = new HashSet<>();
 	private final Set<MapWidget> sideFirstWidgets = new HashSet<>();
 	private final Set<MapWidget> sideSecondWidgets = new HashSet<>();
+	private final Set<MapWidget> fixedMarkerWidgets = new HashSet<>();
 
 	public MarkersWidgetsHelper(@NonNull MapActivity mapActivity) {
 		this.mapActivity = mapActivity;
@@ -73,6 +76,11 @@ public class MarkersWidgetsHelper implements WidgetsRegistryListener {
 		for (MapWidget widget : barWidgets) {
 			if (widget instanceof MapMarkersBarWidget && widget.isViewVisible()) {
 				((MapMarkersBarWidget) widget).updateCompassValue(heading);
+			}
+		}
+		for (MapWidget widget : fixedMarkerWidgets) {
+			if (widget instanceof FixedMarkerWidget fixedMarkerWidget && widget.isViewVisible()) {
+				fixedMarkerWidget.updateDirection();
 			}
 		}
 	}
@@ -116,13 +124,15 @@ public class MarkersWidgetsHelper implements WidgetsRegistryListener {
 	}
 
 	private boolean isMarkerWidget(@Nullable WidgetType widgetType) {
-		return widgetType == MARKERS_TOP_BAR || widgetType == SIDE_MARKER_1 || widgetType == SIDE_MARKER_2;
+		return widgetType == MARKERS_TOP_BAR || widgetType == SIDE_MARKER_1 || widgetType == SIDE_MARKER_2
+				|| widgetType == FIXED_MARKER;
 	}
 
 	public void clearWidgets() {
 		barWidgets.clear();
 		sideFirstWidgets.clear();
 		sideSecondWidgets.clear();
+		fixedMarkerWidgets.clear();
 	}
 
 	private void addWidget(@NonNull MapWidgetInfo widgetInfo, @Nullable WidgetType widgetType) {
@@ -132,6 +142,8 @@ public class MarkersWidgetsHelper implements WidgetsRegistryListener {
 			sideFirstWidgets.add(widgetInfo.widget);
 		} else if (widgetType == SIDE_MARKER_2) {
 			sideSecondWidgets.add(widgetInfo.widget);
+		} else if (widgetType == FIXED_MARKER) {
+			fixedMarkerWidgets.add(widgetInfo.widget);
 		}
 	}
 
@@ -142,6 +154,8 @@ public class MarkersWidgetsHelper implements WidgetsRegistryListener {
 			sideFirstWidgets.remove(widgetInfo.widget);
 		} else if (widgetType == SIDE_MARKER_2) {
 			sideSecondWidgets.remove(widgetInfo.widget);
+		} else if (widgetType == FIXED_MARKER) {
+			fixedMarkerWidgets.remove(widgetInfo.widget);
 		}
 	}
 
