@@ -3,6 +3,7 @@ package net.osmand.plus.myplaces.tracks.dialogs;
 import static net.osmand.IndexConstants.GPX_INDEX_DIR;
 import static net.osmand.plus.configmap.tracks.TrackTabType.ON_MAP;
 import static net.osmand.plus.myplaces.tracks.dialogs.TrackFoldersAdapter.TYPE_EMPTY_TRACKS;
+import static net.osmand.plus.myplaces.tracks.dialogs.TrackFoldersAdapter.TYPE_ENABLE_TRIP_RECORDING;
 import static net.osmand.plus.myplaces.tracks.dialogs.TrackFoldersAdapter.TYPE_FREE_BACKUP_CARD;
 import static net.osmand.plus.myplaces.tracks.dialogs.TrackFoldersAdapter.TYPE_SORT_TRACKS;
 import static net.osmand.plus.utils.AndroidUtils.getViewOnScreenY;
@@ -136,6 +137,7 @@ public class AvailableTracksFragment extends BaseTrackFolderFragment implements 
 	protected void setupAdapter(@NonNull View view) {
 		super.setupAdapter(view);
 		adapter.setRecordingTrackListener(getRecordingTrackListener());
+		adapter.setEnableTripRecordingListener(this::enableTripRecording);
 	}
 
 	@Override
@@ -224,6 +226,8 @@ public class AvailableTracksFragment extends BaseTrackFolderFragment implements 
 		}
 		if (osmMonitoringEnabled) {
 			items.add(recordingTrackItem);
+		} else if (!PluginsHelper.isDisabledManually(app, OsmandMonitoringPlugin.class)) {
+			items.add(TYPE_ENABLE_TRIP_RECORDING);
 		}
 
 		if (isTracksEmpty && isSubFoldersEmpty && !osmMonitoringEnabled && isSmartFoldersEmpty) {
@@ -262,6 +266,16 @@ public class AvailableTracksFragment extends BaseTrackFolderFragment implements 
 	@Override
 	public void onCardLayoutNeeded(@NonNull BaseCard card) {
 		updateContent();
+	}
+
+	private void enableTripRecording() {
+		OsmandMonitoringPlugin plugin = PluginsHelper.getPlugin(OsmandMonitoringPlugin.class);
+		if (PluginsHelper.enablePluginIfNeeded(getActivity(), app, plugin, true)) {
+			updateContent();
+			if (app.getLocationProvider().checkGPSEnabled(getActivity())) {
+				plugin.askShowTripRecordingDialog(requireActivity());
+			}
+		}
 	}
 
 	private void updateRecordingTrack() {

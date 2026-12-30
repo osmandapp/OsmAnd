@@ -27,6 +27,8 @@ import net.osmand.plus.myplaces.tracks.EmptySmartFolderListener;
 import net.osmand.plus.myplaces.tracks.VisibleTracksGroup;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.EmptyFolderViewHolder;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.EmptySmartFolderViewHolder;
+import net.osmand.plus.myplaces.tracks.dialogs.viewholders.EnableTripRecordingViewHolder;
+import net.osmand.plus.myplaces.tracks.dialogs.viewholders.EnableTripRecordingViewHolder.EnableTripRecordingListener;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.FolderStatsViewHolder;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.RecordingTrackViewHolder;
 import net.osmand.plus.myplaces.tracks.dialogs.viewholders.RecordingTrackViewHolder.RecordingTrackListener;
@@ -55,18 +57,19 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	// values are used to sort items in TracksComparator
 	public static final int TYPE_SORT_TRACKS = 0;
 	public static final int TYPE_RECORDING_TRACK = 1;
-	public static final int TYPE_VISIBLE_TRACKS = 2;
-	public static final int TYPE_FOLDER = 3;
-	public static final int TYPE_TRACK = 4;
-	public static final int TYPE_EMPTY_FOLDER = 5;
-	public static final int TYPE_FOLDER_STATS = 6;
-	public static final int TYPE_EMPTY_TRACKS = 7;
-	public static final int TYPE_SMART_FOLDER = 8;
-	public static final int TYPE_EMPTY_SMART_FOLDER = 9;
-	public static final int TYPE_EMPTY_SMART_FOLDER_LOADING = 10;
-	public static final int TYPE_EMPTY_FOLDER_LOADING = 11;
-	public static final int TYPE_ORGANIZED_TRACKS = 12;
-	public static final int TYPE_FREE_BACKUP_CARD = 13;
+	public static final int TYPE_ENABLE_TRIP_RECORDING = 2;
+	public static final int TYPE_VISIBLE_TRACKS = 3;
+	public static final int TYPE_FOLDER = 4;
+	public static final int TYPE_TRACK = 5;
+	public static final int TYPE_EMPTY_FOLDER = 6;
+	public static final int TYPE_FOLDER_STATS = 7;
+	public static final int TYPE_EMPTY_TRACKS = 8;
+	public static final int TYPE_SMART_FOLDER = 9;
+	public static final int TYPE_EMPTY_SMART_FOLDER = 10;
+	public static final int TYPE_EMPTY_SMART_FOLDER_LOADING = 11;
+	public static final int TYPE_EMPTY_FOLDER_LOADING = 12;
+	public static final int TYPE_ORGANIZED_TRACKS = 13;
+	public static final int TYPE_FREE_BACKUP_CARD = 14;
 
 	private final OsmandApplication app;
 	private final FragmentActivity activity;
@@ -81,6 +84,8 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 	private TrackSelectionListener trackSelectionListener;
 	@Nullable
 	private RecordingTrackListener recordingTrackListener;
+	@Nullable
+	private EnableTripRecordingListener enableTripRecordingListener;
 	@Nullable
 	private EmptyTracksListener emptyTracksListener;
 	@Nullable
@@ -139,6 +144,10 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 		this.recordingTrackListener = recordingTrackListener;
 	}
 
+	public void setEnableTripRecordingListener(@Nullable EnableTripRecordingListener enableTripRecordingListener) {
+		this.enableTripRecordingListener = enableTripRecordingListener;
+	}
+
 	public void setEmptyTracksListener(@Nullable EmptyTracksListener emptyTracksListener) {
 		this.emptyTracksListener = emptyTracksListener;
 	}
@@ -177,6 +186,9 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 			case TYPE_RECORDING_TRACK:
 				view = inflater.inflate(R.layout.current_gpx_item, parent, false);
 				return new RecordingTrackViewHolder(view, trackSelectionListener, recordingTrackListener, nightMode);
+			case TYPE_ENABLE_TRIP_RECORDING:
+				view = inflater.inflate(R.layout.current_gpx_item, parent, false);
+				return new EnableTripRecordingViewHolder(view, enableTripRecordingListener);
 			case TYPE_EMPTY_FOLDER:
 				view = inflater.inflate(R.layout.track_folder_empty_state, parent, false);
 				return new EmptyFolderViewHolder(view, emptyTracksListener);
@@ -222,6 +234,8 @@ public class TrackFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 			int item = (Integer) object;
 			if (TYPE_SORT_TRACKS == item) {
 				return TYPE_SORT_TRACKS;
+			} else if (TYPE_ENABLE_TRIP_RECORDING == item) {
+				return TYPE_ENABLE_TRIP_RECORDING;
 			} else if (TYPE_EMPTY_FOLDER == item) {
 				return TYPE_EMPTY_FOLDER;
 			} else if (TYPE_EMPTY_SMART_FOLDER_LOADING == item) {
