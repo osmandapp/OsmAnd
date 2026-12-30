@@ -113,6 +113,14 @@ public class TransportRoutePlannerTest {
 	}
 
 	@Test
+	public void rideSlowerThanWalkingIsKeptWhenItSavesWalking() throws Exception {
+		TransportRoutingContext ctx = context(route("N75", "bus", point(0, 150), point(450, 150)));
+		List<TransportRouteResult> routes = new TransportRoutePlanner().buildRoute(ctx, point(0, 0), point(450, 0));
+		assertEquals(1, routes.size());
+		assertTrue(routes.get(0).getRouteTime() > 450 / ctx.cfg.walkSpeed);
+	}
+
+	@Test
 	public void returnToPassedStopIsPointlessTransfer() {
 		TransportRoute there = route("M3", "subway", point(0, 0), point(1100, 0));
 		TransportRoute back = route("M1", "subway", point(1150, 0), point(80, 0), point(0, -1500));

@@ -204,8 +204,7 @@ public class TransportRoutePlanner {
 				if (finishTime > finish.distFromStart) {
 					finishTime = finish.distFromStart;
 				}
-				if (finish.distFromStart < finishTime * ctx.cfg.increaseForAlternativesRoutes && 
-						finish.distFromStart < maxTravelTimeCmpToWalk) {
+				if (finish.distFromStart < finishTime * ctx.cfg.increaseForAlternativesRoutes) {
 					results.add(finish);
 					// Stop when results reached range [1000 min, 2500 (for default limit * changes), 5000 max]
 					int optimalLimitOfResults = 25 * ctx.cfg.ptLimitResultsByNumber * ctx.cfg.maxNumberOfChanges;
