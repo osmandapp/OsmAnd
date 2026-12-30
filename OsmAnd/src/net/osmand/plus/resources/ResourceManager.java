@@ -135,7 +135,9 @@ public class ResourceManager {
 		ADDRESS,
 		QUICK_SEARCH,
 		ROUTING,
-		TRANSPORT_ROUTING
+		TRANSPORT_ROUTING,
+		// Accessibility walk assistance: roads and areas around the user, read from its own background thread
+		WALK_ASSIST
 	}
 
 	protected final Map<String, BinaryMapReaderResource> fileReaders = new ConcurrentHashMap<>();
