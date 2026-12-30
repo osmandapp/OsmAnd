@@ -1039,52 +1039,47 @@ public class OsmandAidlApi {
 	boolean addFavoriteGroup(String name, String colorTag, boolean visible) {
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
 		int color = Algorithms.isEmpty(colorTag) ? 0 : DefaultColors.valueOf(colorTag);
-		boolean[] added = new boolean[1];
-		favoritesHelper.runBulkUpdate(() -> {
+		return favoritesHelper.runBulkUpdate(() -> {
 			if (favoritesHelper.getGroup(name) != null) {
-				return;
+				return false;
 			}
 			FavoriteGroup group = favoritesHelper.addFavoriteGroup(name, color);
 			if (!visible) {
 				favoritesHelper.updateGroupVisibility(group, false, false);
 			}
-			added[0] = true;
-		});
-		if (added[0]) {
 			refreshMap();
-		}
-		return added[0];
+			return true;
+		});
 	}
 
 	boolean removeFavoriteGroup(String name) {
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
-		for (FavoriteGroup group : favoritesHelper.getFavoriteGroups()) {
-			if (group.getName().equals(name)) {
-				favoritesHelper.deleteGroup(group, false);
-				return true;
+		return favoritesHelper.runBulkUpdate(() -> {
+			for (FavoriteGroup group : favoritesHelper.getFavoriteGroups()) {
+				if (group.getName().equals(name)) {
+					favoritesHelper.deleteGroup(group, false);
+					return true;
+				}
 			}
-		}
-		favoritesHelper.saveCurrentPointsIntoFile(true);
-		return false;
+			favoritesHelper.saveCurrentPointsIntoFile(true);
+			return false;
+		});
 	}
 
 	boolean updateFavoriteGroup(String prevGroupName, String newGroupName, String colorTag, boolean visible) {
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
 		int color = Algorithms.isEmpty(colorTag) ? 0 : DefaultColors.valueOf(colorTag);
-		boolean[] updated = new boolean[1];
-		favoritesHelper.runBulkUpdate(() -> {
+		return favoritesHelper.runBulkUpdate(() -> {
 			FavoriteGroup group = favoritesHelper.getGroup(prevGroupName);
 			if (group != null) {
 				favoritesHelper.updateGroupColor(group, color, true, false);
 				favoritesHelper.updateGroupName(group, newGroupName, false);
 				favoritesHelper.updateGroupVisibility(group, visible, false);
-				updated[0] = true;
+				favoritesHelper.saveCurrentPointsIntoFile(true);
+				return true;
 			}
+			return false;
 		});
-		if (updated[0]) {
-			favoritesHelper.saveCurrentPointsIntoFile(true);
-		}
-		return updated[0];
 	}
 
 	boolean addFavorite(double latitude, double longitude, String name, String category, String description, String colorTag, boolean visible) {
@@ -1104,36 +1099,38 @@ public class OsmandAidlApi {
 
 	boolean removeFavorite(String name, String category, double latitude, double longitude) {
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
-		List<FavouritePoint> favorites = favoritesHelper.getFavouritePoints();
-		for (FavouritePoint f : favorites) {
-			if (f.getName().equals(name) && f.getCategory().equals(category) &&
-					f.getLatitude() == latitude && f.getLongitude() == longitude) {
-				favoritesHelper.deleteFavourite(f);
-				refreshMap();
-				return true;
+		return favoritesHelper.runBulkUpdate(() -> {
+			for (FavouritePoint f : favoritesHelper.getFavouritePoints()) {
+				if (f.getName().equals(name) && f.getCategory().equals(category) &&
+						f.getLatitude() == latitude && f.getLongitude() == longitude) {
+					favoritesHelper.deleteFavourite(f);
+					refreshMap();
+					return true;
+				}
 			}
-		}
-		return false;
+			return false;
+		});
 	}
 
 	boolean updateFavorite(String prevName, String prevCategory, double prevLat, double prevLon, String newName, String newCategory, String newDescription, String newAddress, double newLat, double newLon) {
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
-		List<FavouritePoint> favorites = favoritesHelper.getFavouritePoints();
-		for (FavouritePoint f : favorites) {
-			if (f.getName().equals(prevName) && f.getCategory().equals(prevCategory) &&
-					f.getLatitude() == prevLat && f.getLongitude() == prevLon) {
-				if (newLat != f.getLatitude() || newLon != f.getLongitude()) {
-					favoritesHelper.editFavourite(f, newLat, newLon);
+		return favoritesHelper.runBulkUpdate(() -> {
+			for (FavouritePoint f : favoritesHelper.getFavouritePoints()) {
+				if (f.getName().equals(prevName) && f.getCategory().equals(prevCategory) &&
+						f.getLatitude() == prevLat && f.getLongitude() == prevLon) {
+					if (newLat != f.getLatitude() || newLon != f.getLongitude()) {
+						favoritesHelper.editFavourite(f, newLat, newLon);
+					}
+					if (!newName.equals(f.getName()) || !newDescription.equals(f.getDescription()) ||
+							!newCategory.equals(f.getCategory()) || !newAddress.equals(f.getAddress())) {
+						favoritesHelper.editFavouriteName(f, newName, newCategory, newDescription, newAddress);
+					}
+					refreshMap();
+					return true;
 				}
-				if (!newName.equals(f.getName()) || !newDescription.equals(f.getDescription()) ||
-						!newCategory.equals(f.getCategory()) || !newAddress.equals(f.getAddress())) {
-					favoritesHelper.editFavouriteName(f, newName, newCategory, newDescription, newAddress);
-				}
-				refreshMap();
-				return true;
 			}
-		}
-		return false;
+			return false;
+		});
 	}
 
 	boolean addMapMarker(String name, double latitude, double longitude) {

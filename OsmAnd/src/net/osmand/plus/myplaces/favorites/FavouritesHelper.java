@@ -60,6 +60,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 
 public class FavouritesHelper {
@@ -135,7 +136,10 @@ public class FavouritesHelper {
 	}
 
 	public void applyGroupVisibility(@NonNull FavoriteGroup group, boolean visible) {
-		runWithDeferredSync(() -> folderVisibility.applyGroupVisibility(group, visible));
+		runWithDeferredSync(() -> {
+			folderVisibility.applyGroupVisibility(group, visible);
+			return null;
+		});
 	}
 
 	@NonNull
@@ -312,20 +316,26 @@ public class FavouritesHelper {
 	 * copy-on-write, so concurrent sequences overwrite each other's groups.
 	 */
 	public void runBulkUpdate(@NonNull Runnable action) {
+		runBulkUpdate(() -> {
+			action.run();
+			return null;
+		});
+	}
+
+	public <T> T runBulkUpdate(@NonNull Supplier<T> action) {
 		synchronized (bulkUpdateLock) {
-			runWithDeferredSync(action);
+			return runWithDeferredSync(action);
 		}
 	}
 
-	private void runWithDeferredSync(@NonNull Runnable action) {
+	private <T> T runWithDeferredSync(@NonNull Supplier<T> action) {
 		if (deferredSync.get() != null) {
-			action.run();
-			return;
+			return action.get();
 		}
 		Set<FavoriteGroup> groups = Collections.newSetFromMap(new IdentityHashMap<>());
 		deferredSync.set(groups);
 		try {
-			action.run();
+			return action.get();
 		} finally {
 			deferredSync.remove();
 			syncFolderVisibility(groups);
@@ -1352,22 +1362,20 @@ public class FavouritesHelper {
 
 	@Nullable
 	public String updateGroupVisibility(@NonNull FavoriteGroup group, boolean visible, boolean saveImmediately) {
-		String[] shownParent = new String[1];
-		runWithDeferredSync(() -> shownParent[0] = folderVisibility.update(group.getName(), visible, false));
+		String shownParent = runWithDeferredSync(() -> folderVisibility.update(group.getName(), visible, false));
 		if (saveImmediately) {
 			saveCurrentPointsIntoFile(true);
 		}
-		return shownParent[0];
+		return shownParent;
 	}
 
 	@Nullable
 	public String updateFolderVisibility(@NonNull String fullPath, boolean visible, boolean saveImmediately) {
-		String[] shownParent = new String[1];
-		runWithDeferredSync(() -> shownParent[0] = folderVisibility.update(fullPath, visible, true));
+		String shownParent = runWithDeferredSync(() -> folderVisibility.update(fullPath, visible, true));
 		if (saveImmediately) {
 			saveCurrentPointsIntoFile(true);
 		}
-		return shownParent[0];
+		return shownParent;
 	}
 
 	public void updateGroupPin(@NonNull FavoriteGroup group, boolean pinned, boolean saveImmediately) {
