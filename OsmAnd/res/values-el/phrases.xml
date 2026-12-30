@@ -2736,7 +2736,7 @@
     <string name="poi_street_cabinet_postal_service">Τύπος ερμαρίου: ταχυδρομική υπηρεσία</string>
     <string name="poi_street_cabinet_waste">Τύπος ερμαρίου: απορρίμματα</string>
     <string name="poi_street_cabinet_water_management">Τύπος ερμαρίου: διαχείριση νερού</string>
-    <string name="poi_street_cabinet_street_lighting">Τύπος ερμαρίου: οδικός φωτισμός</string>
+    <string name="poi_street_cabinet_street_lighting">Τύπος ερμαρίου: φωτισμός δρόμου</string>
     <string name="poi_military_checkpoint">Στρατιωτικό σημείο ελέγχου</string>
     <string name="poi_bicycle_parking_lockers">Ντουλάπια</string>
     <string name="poi_bicycle_parking_tree">Δένδρο ποδηλάτου</string>
@@ -3045,7 +3045,7 @@
     <string name="poi_party">Προμήθειες γιορτής</string>
     <string name="poi_electrical">Ηλεκτρικό κατάστημα;Μαγαζί ηλεκτρικών ειδών</string>
     <string name="poi_locksmith">Κλειδαράδικο</string>
-    <string name="poi_lighting">Φωτισμός;κατάστημα φωτιστικών</string>
+    <string name="poi_lighting">Φωτισμός;κατάστημα φωτιστικών;φωτιστικά;λάμπες;λαμπτήρες</string>
     <string name="poi_lottery">Λαχείο</string>
     <string name="poi_gambling">Αίθουσα τυχερών παιχνιδιών</string>
     <string name="poi_gambling_type">Τύπος</string>
