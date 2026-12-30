@@ -183,6 +183,8 @@ public class MapLayers {
 		distanceRulerControlLayer = new DistanceRulerControlLayer(app);
 		mapView.addLayer(distanceRulerControlLayer, 7.9f);
 		// 8. context menu layer 
+		// 8.5 alternative routes layer
+		mapView.addLayer(new AlternativeRoutesLayer(app, routeLayer), 8.5f);
 		// 9. map info layer
 		mapInfoLayer = new MapInfoLayer(app, routeLayer);
 		mapView.addLayer(mapInfoLayer, 9);

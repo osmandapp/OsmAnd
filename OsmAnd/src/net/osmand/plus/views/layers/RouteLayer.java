@@ -57,6 +57,8 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 	private final RoutingHelper helper;
 	private final TransportRoutingHelper transportHelper;
 	private Location lastRouteProjection;
+	private RouteCalculationResult preparationRoute;
+	private int preparationZoom;
 
 	private final ChartPointsHelper chartPointsHelper;
 	private TrackChartPoints trackChartPoints;
@@ -222,6 +224,28 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 		}
 		geometry.baseOrder = getBaseOrder();
 		drawRoute(geometry, state, tileBox, null, 0, 0, 0, 0, false);
+	}
+
+	public float getLineWidth(@NonNull RotatedTileBox tileBox) {
+		return getRouteLineWidth(tileBox);
+	}
+
+	private void drawPreparationTurnArrows(@NonNull RotatedTileBox tileBox) {
+		RouteCalculationResult route = helper.getRoute();
+		int zoom = tileBox.getZoom();
+		if (preparationRoute == route && preparationZoom == zoom && !mapActivityInvalidated && !mapRendererChanged) {
+			return;
+		}
+		preparationRoute = route;
+		preparationZoom = zoom;
+		if (zoom >= 14 && shouldShowTurnArrows()) {
+			routeGeometry.setRouteStyleParams(getRouteLineColor(), getRouteLineWidth(tileBox), false,
+					getDirectionArrowsColor(), ColoringType.DEFAULT, null, routeGradientPalette);
+			routeGeometry.buildActionArrows(calculateActionPoints(helper.getLastProjection(),
+					route.getRouteLocations(), route.getCurrentRoute(), zoom), customTurnArrowColor);
+		} else {
+			routeGeometry.resetActionLines();
+		}
 	}
 
 	private void drawLocations(@Nullable Canvas canvas, @NonNull RotatedTileBox tileBox) {
@@ -509,6 +533,13 @@ public class RouteLayer extends BaseRouteLayer implements IContextMenuProvider {
 		} else {
 			routeGeometry.baseOrder = getBaseOrder();
 			publicTransportRouteGeometry.clearRoute();
+			if (routeGeometry.hasMapRenderer() && !isPreviewRouteLineVisible() && helper.getAlternativeRoutes().isRoutePreparation()) {
+				routeGeometry.clearRoute();
+				lastRouteProjection = null;
+				drawPreparationTurnArrows(tileBox);
+				return;
+			}
+			preparationRoute = null;
 			lastRouteProjection = drawRoute(routeGeometry, renderState, tileBox, canvas, topLatitude, leftLongitude,
 					bottomLatitude, rightLongitude, mapActivityInvalidated || mapRendererChanged);
 			boolean directTo = helper.getRoute().getRouteService() == RouteService.DIRECT_TO;

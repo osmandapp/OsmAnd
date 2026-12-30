@@ -71,6 +71,7 @@ public class RoutingHelper {
 	private final TransportRoutingHelper transportRoutingHelper;
 
 	private boolean isFollowingMode;
+	private final AlternativeRoutes alternativeRoutes;
 	private boolean isRoutePlanningMode;
 	private boolean isPauseNavigation;
 	private boolean isPausedOnAADisconnect;
@@ -112,9 +113,24 @@ public class RoutingHelper {
 		transportRoutingHelper = context.getTransportRoutingHelper();
 		transportRoutingHelper.setRoutingHelper(this);
 		setAppMode(settings.APPLICATION_MODE.get());
+		alternativeRoutes = new AlternativeRoutes(this);
+		addListener(alternativeRoutes);
 
 		OsmAndAppCustomizationListener customizationListener = () -> settings = app.getSettings();
 		app.getAppCustomization().addListener(customizationListener);
+	}
+
+	@NonNull
+	public AlternativeRoutes getAlternativeRoutes() {
+		return alternativeRoutes;
+	}
+
+	void selectRoute(@NonNull RouteCalculationResult route) {
+		synchronized (this) {
+			this.route = route;
+		}
+		app.getWaypointHelper().setNewRoute(route);
+		newRouteCalculated(false, route);
 	}
 
 	RouteProvider getProvider() {

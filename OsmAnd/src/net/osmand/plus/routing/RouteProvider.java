@@ -299,6 +299,11 @@ public class RouteProvider {
 
 		router.setHHRouteCpp(!settings.SAFE_MODE.get());
 		router.setUseOnlyHHRouting(method.isFastRoutingOnly(params.mode));
+		if (params.alternativesCount > 0) {
+			router.setHHRouteCpp(false);
+			router.setUseOnlyHHRouting(true);
+			router.getHHRoutingConfig().calcAlternative(params.alternativesCount);
+		}
 
 		ApproximationType approximationType = settings.APPROXIMATION_TYPE.getModeValue(params.mode);
 		router.setUseNativeApproximation(approximationType.isNativeApproximation());
@@ -491,6 +496,13 @@ public class RouteProvider {
 				// something really strange better to see that message on the scren
 				return emptyResult();
 			} else {
+				for (List<RouteSegmentResult> alternative : result.getAlternatives()) {
+					if (!alternative.isEmpty()) {
+						router.makeSegmentPointPrecise(ctx, alternative.get(0), st, true);
+						router.makeSegmentPointPrecise(ctx, alternative.get(alternative.size() - 1), en, false);
+						params.alternativeRoutes.add(new RouteCalculationResult(alternative, params, ctx, null, true));
+					}
+				}
 				return new RouteCalculationResult(result.getList(), params, ctx,
 						params.gpxRoute == null ? null : params.gpxRoute.wpt, true);
 			}
