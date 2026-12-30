@@ -2594,6 +2594,9 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 								.addSearchResults(results, !spatialSearchApi, true);
 						showRegionResults(object.file, regionPhrase, regionResultCollection, resultListener);
 						break;
+					case SEARCH_API_PARTIAL_RESULTS:
+						showPartialResults(object.requiredSearchPhrase, (List<SearchResult>) object.object, resultListener);
+						break;
 					case PARTIAL_LOCATION:
 						showLocationToolbar();
 						break;
@@ -2682,6 +2685,19 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 				break;
 			}
 		}
+	}
+
+	private void showPartialResults(SearchPhrase phrase, List<SearchResult> partialResults,
+	                                SearchResultListener resultListener) {
+		CompletableFuture.runAsync(() -> {
+			if (!paused && !cancelPrev && resultListener != null) {
+				SearchResultCollection partial = new SearchResultCollection(phrase, true)
+						.addSearchResults(partialResults, false, true);
+				SearchResultCollection current = getResultCollection();
+				boolean append = current != null;
+				resultListener.publish(append ? current.combineWithCollection(partial, false, true) : partial, append);
+			}
+		}, app::runInUIThread).join();
 	}
 
 	private void showRegionResults(BinaryMapIndexReader region,

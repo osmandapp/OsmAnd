@@ -1365,6 +1365,19 @@ public class SearchUICore {
 			}
 		}
 
+		public boolean hasMatcher() {
+			return matcher != null;
+		}
+
+		public void apiSearchPartialResults(SearchPhrase phrase, List<SearchResult> results) {
+			if (matcher != null) {
+				SearchResult sr = new SearchResult(phrase);
+				sr.objectType = ObjectType.SEARCH_API_PARTIAL_RESULTS;
+				sr.object = results;
+				matcher.publish(sr);
+			}
+		}
+
 		public void apiSearchRegionFinished(SearchCoreAPI api, BinaryMapIndexReader region, SearchPhrase phrase) {
 			if (matcher != null) {
 				SearchResult sr = new SearchResult(phrase);

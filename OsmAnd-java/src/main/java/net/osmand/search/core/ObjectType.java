@@ -21,6 +21,7 @@ public enum ObjectType {
 	SEARCH_FINISHED(false),
 	SEARCH_API_FINISHED(false),
 	SEARCH_API_REGION_FINISHED(false),
+	SEARCH_API_PARTIAL_RESULTS(false),
 	UNKNOWN_NAME_FILTER(false),
 	// the whole query with a misspelled word corrected: tapping it searches the corrected query
 	SUGGESTION(false);
