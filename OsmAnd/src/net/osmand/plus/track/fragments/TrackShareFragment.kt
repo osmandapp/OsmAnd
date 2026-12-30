@@ -7,6 +7,8 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
+import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.PixelCopy
 import android.view.SurfaceView
@@ -14,15 +16,20 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.allViews
 import androidx.core.view.doOnLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePaddingRelative
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.FragmentManager
 import androidx.gridlayout.widget.GridLayout
 import com.github.mikephil.charting.charts.LineChart
+import com.google.android.material.card.MaterialCardView
 import net.osmand.data.RotatedTileBox
 import net.osmand.plus.R
 import net.osmand.plus.base.BaseFullScreenFragment
@@ -35,7 +42,11 @@ import net.osmand.plus.track.helpers.GpxUiHelper
 import net.osmand.plus.track.helpers.SelectedGpxFile
 import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.ColorUtilities
+import net.osmand.plus.utils.InsetTarget
+import net.osmand.plus.utils.InsetTargetsCollection
+import net.osmand.plus.utils.InsetsUtils.InsetSide
 import net.osmand.plus.views.controls.maphudbuttons.MapButton
+import net.osmand.plus.views.layers.base.OsmandMapLayer.CustomMapObjects
 import net.osmand.plus.widgets.dialogbutton.DialogButton
 import net.osmand.plus.widgets.dialogbutton.DialogButtonType
 import net.osmand.shared.gpx.GpxHelper
@@ -45,25 +56,37 @@ import java.util.Date
 
 class TrackShareFragment : BaseFullScreenFragment() {
 
-	var ratio: String? = RATIOS.first()
-		private set
-	var nameVisible = true
-		private set
-	var graphVisible = true
-		private set
+	private val layoutPref by lazy { settings.registerStringPreference("track_share_layout", RATIOS.first()).makeGlobal() }
+	private val namePref by lazy { settings.registerBooleanPreference("track_share_name", true).makeGlobal() }
+	private val graphPref by lazy { settings.registerBooleanPreference("track_share_graph", true).makeGlobal() }
+	private val blocksPref by lazy { settings.registerStringPreference("track_share_blocks", null).makeGlobal() }
+
+	val imageLayouts get() = if (wide) WIDE_LAYOUTS else RATIOS
+	val imageLayout: String?
+		get() {
+			val saved = layoutPref.get()
+			return if (saved.isEmpty()) null else saved.takeIf { it in imageLayouts } ?: imageLayouts.first()
+		}
+	val nameVisible: Boolean get() = namePref.get()
+	val graphVisible: Boolean get() = graphPref.get()
 	val visibleBlocks = HashSet<Int>()
 	val blocks by lazy { createBlocks() }
 	val hasGraph get() = gpxItem?.chartTypes != null
 
+	private var wide = false
+	private var fittedLayout: String? = null
 	private lateinit var selected: SelectedGpxFile
 	private var gpxItem: GpxDisplayItem? = null
 	private var graph: ShareGraph? = null
 	private var initialMap: RotatedTileBox? = null
+	private var initialTracks: CustomMapObjects<SelectedGpxFile>? = null
 	private val mapButtons = ArrayList<MapButton>()
 
 	private val trackMenu get() = targetFragment as? TrackMenuFragment
 	private val trackName get() = GpxHelper.getGpxTitle(Algorithms.getFileWithoutDirs(selected.gpxFile.path))
-	private val isText get() = ratio == null && !(graphVisible && hasGraph)
+	private val graphShown get() = graphVisible && hasGraph
+	private val isText get() = imageLayout == null && !graphShown
+	private val sideCard get() = imageLayout == HORIZONTAL && graphShown
 
 	override fun getStatusBarColorId(): Int {
 		AndroidUiHelper.setStatusBarContentColor(view, nightMode)
@@ -72,19 +95,40 @@ class TrackShareFragment : BaseFullScreenFragment() {
 
 	override fun getContentStatusBarNightMode() = nightMode
 
+	override fun getInsetTargets(): InsetTargetsCollection {
+		val collection = super.getInsetTargets()
+		if (wide) {
+			collection.removeType(InsetTarget.Type.LANDSCAPE_SIDES)
+			collection.replace(InsetTarget.createBottomContainer(R.id.bottom_buttons_container).landscapeSides(InsetSide.BOTTOM))
+		}
+		return collection
+	}
+
+	override fun onApplyInsets(insets: WindowInsetsCompat) {
+		super.onApplyInsets(insets)
+		val sides = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+		val rtl = AndroidUtils.isLayoutRtl(app)
+		view?.findViewById<View>(R.id.start_space)?.updateLayoutParams { width = if (rtl) sides.right else sides.left }
+		view?.findViewById<View>(R.id.options_panel)?.apply {
+			val end = if (rtl) sides.left else sides.right
+			updatePaddingRelative(end = end)
+			updateLayoutParams { width = dpToPx(OPTIONS_WIDTH_DP) + end }
+		}
+	}
+
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
 		updateNightMode()
 		selected = trackMenu?.selectedGpxFile ?: return null
-		if (savedInstanceState != null) {
-			ratio = savedInstanceState.getString(RATIO_KEY)
-			nameVisible = savedInstanceState.getBoolean(NAME_KEY)
-			graphVisible = savedInstanceState.getBoolean(GRAPH_KEY)
-			visibleBlocks.addAll(savedInstanceState.getIntegerArrayList(BLOCKS_KEY).orEmpty())
+		val savedBlocks = blocksPref.get()
+		if (savedBlocks != null) {
+			BLOCKS.keys.filterIndexedTo(visibleBlocks) { index, _ -> index.toString() in savedBlocks.split(",") }
 		} else {
+			visibleBlocks.addAll(BLOCKS.keys.take(DEFAULT_BLOCKS_COUNT))
 			blocks.take(DEFAULT_BLOCKS_COUNT).mapTo(visibleBlocks) { it.imageResId }
 		}
 
 		val view = inflate(R.layout.fragment_track_share, container, false)
+		wide = view.findViewById<View>(R.id.size_grid) != null
 		AndroidUtils.addStatusBarPadding21v(requireMapActivity(), view)
 		view.findViewById<View>(R.id.toolbar).setBackgroundColor(ColorUtilities.getListBgColor(app, nightMode))
 		view.findViewById<TextView>(R.id.toolbar_title).apply {
@@ -96,7 +140,7 @@ class TrackShareFragment : BaseFullScreenFragment() {
 			setOnClickListener { activity?.onBackPressedDispatcher?.onBackPressed() }
 		}
 		view.findViewById<ImageButton>(R.id.action_button).apply {
-			isVisible = true
+			isVisible = !wide
 			setImageDrawable(getContentIcon(R.drawable.ic_action_settings_outlined))
 			contentDescription = getString(R.string.shared_string_options)
 			setOnClickListener { TrackShareOptionsBottomSheet.showInstance(parentFragmentManager, this@TrackShareFragment) }
@@ -114,6 +158,11 @@ class TrackShareFragment : BaseFullScreenFragment() {
 		listOf(R.id.map_zoom_in_button, R.id.map_zoom_out_button, R.id.map_my_location_button).mapTo(mapButtons) { view.findViewById(it) }
 		activity.mapLayers.mapControlsLayer.addCustomizedDefaultMapButtons(mapButtons)
 		activity.mapLayers.contextMenuLayer.enterGpxDetailsMode()
+		activity.mapLayers.locationLayer.setMarkerHidden(true)
+		initialTracks = activity.mapLayers.gpxLayer.customObjectsDelegate
+		activity.mapLayers.gpxLayer.customObjectsDelegate = CustomMapObjects<SelectedGpxFile>().apply {
+			setCustomMapObjects(arrayListOf(selected))
+		}
 
 		gpxItem = GpxUiHelper.makeGpxDisplayItem(app, selected.gpxFile, TrackDetailsMenu.ChartPointLayer.GPX, selected.getTrackAnalysisToDisplay(app))?.also {
 			GPXItemPagerAdapter.prepareGpxItemChartTypes(it, null, settings)
@@ -121,6 +170,7 @@ class TrackShareFragment : BaseFullScreenFragment() {
 			val graphView = view.findViewById<View>(R.id.graph)
 			(graphView.findViewById<View>(R.id.y_axis).parent as View).isVisible = false
 			graphView.findViewById<View>(R.id.divider_bottom).isVisible = false
+			graphView.findViewById<View>(R.id.top_bar_layout)?.isVisible = false
 			graphView.findViewById<View>(R.id.main_view).apply {
 				background = null
 				setPadding(0, 0, 0, 0)
@@ -133,7 +183,11 @@ class TrackShareFragment : BaseFullScreenFragment() {
 			}
 		}
 		updateContent()
-		view.findViewById<View>(R.id.content).doOnLayout { it.post { updateSize() } }
+		view.findViewById<View>(R.id.content).addOnLayoutChangeListener { v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+			if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+				v.post { updateSize() }
+			}
+		}
 	}
 
 	override fun onResume() {
@@ -142,19 +196,13 @@ class TrackShareFragment : BaseFullScreenFragment() {
 		app.mapViewTrackingUtilities.setMapLinkedToLocation(false)
 	}
 
-	override fun onSaveInstanceState(outState: Bundle) {
-		super.onSaveInstanceState(outState)
-		outState.putString(RATIO_KEY, ratio)
-		outState.putBoolean(NAME_KEY, nameVisible)
-		outState.putBoolean(GRAPH_KEY, graphVisible)
-		outState.putIntegerArrayList(BLOCKS_KEY, ArrayList(visibleBlocks))
-	}
-
 	override fun onDestroyView() {
 		super.onDestroyView()
 		app.mapViewTrackingUtilities.mapDisplayPositionManager.restoreMapRatio()
 		mapActivity?.let { activity ->
 			activity.mapLayers.contextMenuLayer.exitGpxDetailsMode()
+			activity.mapLayers.locationLayer.setMarkerHidden(false)
+			activity.mapLayers.gpxLayer.customObjectsDelegate = initialTracks
 			activity.mapLayers.gpxLayer.setTrackChartPoints(null)
 			activity.mapLayers.mapControlsLayer.removeCustomMapButtons(mapButtons)
 			activity.mapLayers.mapControlsLayer.showMapControlsIfHidden()
@@ -174,22 +222,21 @@ class TrackShareFragment : BaseFullScreenFragment() {
 		}
 	}
 
-	fun selectRatio(value: String?) {
-		if ((value == null) != (ratio == null)) {
-			graphVisible = value != null
+	fun selectImageLayout(value: String?) {
+		if ((value == null) != (imageLayout == null)) {
+			graphPref.set(value != null)
 		}
-		ratio = value
+		layoutPref.set(value ?: "")
 		updateContent()
-		updateSize()
 	}
 
 	fun toggleName() {
-		nameVisible = !nameVisible
+		namePref.set(!nameVisible)
 		updateContent()
 	}
 
 	fun toggleGraph() {
-		graphVisible = !graphVisible
+		graphPref.set(!graphVisible)
 		updateContent()
 	}
 
@@ -197,6 +244,7 @@ class TrackShareFragment : BaseFullScreenFragment() {
 		if (!visibleBlocks.remove(id)) {
 			visibleBlocks.add(id)
 		}
+		blocksPref.set(BLOCKS.keys.withIndex().filter { it.value in visibleBlocks }.joinToString(",") { it.index.toString() })
 		updateContent()
 	}
 
@@ -215,7 +263,7 @@ class TrackShareFragment : BaseFullScreenFragment() {
 
 	private fun updateContent() {
 		val view = view ?: return
-		view.findViewById<View>(R.id.map_window).isVisible = ratio != null
+		view.findViewById<View>(R.id.map_window).isVisible = imageLayout != null
 		view.findViewById<View>(R.id.card).isVisible = !isText
 		view.findViewById<TextView>(R.id.text).apply {
 			isVisible = isText
@@ -228,8 +276,62 @@ class TrackShareFragment : BaseFullScreenFragment() {
 			text = trackName
 			isVisible = nameVisible
 		}
-		val grid = view.findViewById<GridLayout>(R.id.statistics)
+		view.findViewById<View>(R.id.graph).isVisible = graphShown
+		if (wide) {
+			updateOptions(view) { openGraphAxis() }
+		}
+		updateSize()
+	}
+
+	fun updateOptions(view: View, onAxisClick: () -> Unit) {
+		val theme = if (nightMode) R.style.OsmandMaterialDarkTheme else R.style.OsmandMaterialLightTheme
+		val inflater = LayoutInflater.from(ContextThemeWrapper(requireContext(), theme))
+		val size = view.findViewById<GridLayout>(R.id.size_grid)
+		val information = view.findViewById<GridLayout>(R.id.information_grid)
+		val graph = view.findViewById<GridLayout>(R.id.graph_grid)
+		listOf(size, information, graph).forEach { it.removeAllViews() }
+
+		fun addTile(grid: GridLayout, iconId: Int, title: String, checked: Boolean, onClick: () -> Unit) {
+			val tile = inflater.inflate(R.layout.item_track_share_tile, grid, false)
+			val card = tile.findViewById<MaterialCardView>(R.id.card)
+			card.isChecked = checked
+			card.findViewById<TextView>(R.id.title).apply {
+				text = title
+				isSingleLine = true
+				ellipsize = TextUtils.TruncateAt.END
+			}
+			card.findViewById<ImageView>(R.id.icon).setImageDrawable(uiUtilities.getIcon(iconId, ColorUtilities.getActiveIconColorId(nightMode)))
+			card.setOnClickListener {
+				onClick()
+				updateOptions(view, onAxisClick)
+			}
+			grid.addView(tile)
+		}
+
+		imageLayouts.forEach { layout ->
+			val (iconId, title) = when (layout) {
+				"1:1" -> R.drawable.ic_action_ratio_square to layout
+				"16:9" -> R.drawable.ic_action_ratio_wide to layout
+				HORIZONTAL -> R.drawable.ic_action_ratio_wide to getString(R.string.image_layout_horizontal)
+				VERTICAL -> R.drawable.ic_action_ratio_tall to getString(R.string.image_layout_vertical)
+				else -> R.drawable.ic_action_read_text to getString(R.string.shared_string_none)
+			}
+			addTile(size, iconId, title, imageLayout == layout) { selectImageLayout(layout) }
+		}
+		addTile(information, R.drawable.ic_action_name_field, getString(R.string.shared_string_name), nameVisible) { toggleName() }
+		blocks.forEach {
+			addTile(information, it.imageResId, it.title, it.imageResId in visibleBlocks) { toggleBlock(it.imageResId) }
+		}
+		view.findViewById<View>(R.id.graph_title).isVisible = hasGraph
+		if (hasGraph) {
+			addTile(graph, R.drawable.ic_action_elevation_profile, getString(R.string.shared_string_graph), graphVisible) { toggleGraph() }
+			addTile(graph, R.drawable.ic_action_settings_outlined, getString(R.string.graph_axis), false, onAxisClick)
+		}
+	}
+
+	private fun updateStatistics(grid: GridLayout, columns: Int) {
 		grid.removeAllViews()
+		grid.columnCount = columns
 		blocks.filter { it.imageResId in visibleBlocks }.forEach {
 			val block = inflate(R.layout.item_track_share_block, grid, false)
 			block.findViewById<TextView>(R.id.value).text = it.value
@@ -237,25 +339,78 @@ class TrackShareFragment : BaseFullScreenFragment() {
 			block.findViewById<ImageView>(R.id.image).setImageDrawable(getContentIcon(it.imageResId))
 			grid.addView(block)
 		}
-		view.findViewById<View>(R.id.graph).isVisible = graphVisible && hasGraph
 	}
 
 	private fun updateSize() {
-		val content = view?.findViewById<View>(R.id.content) ?: return
+		val content = view?.findViewById<View>(R.id.content)?.takeIf { it.width > 0 } ?: return
 		val window = content.findViewById<View>(R.id.map_window)
-		var width = content.width
-		ratio?.let {
-			val (x, y) = it.split(":").map(String::toInt)
-			width = minOf(width, (content.height * MAX_MAP_PART * x / y).toInt())
-			window.updateLayoutParams { height = width * y / x }
+		val layout = imageLayout
+		val sideCard = sideCard
+		val flat = layout == HORIZONTAL && !sideCard
+		val maxWidth = content.width
+		val maxHeight = content.height
+		val sideCardWidth = maxOf(maxWidth * SIDE_CARD_PART, minOf(dpToPx(MIN_SIDE_CARD_WIDTH_DP).toFloat(), maxWidth / 2f)).toInt()
+
+		var cardWidth = maxWidth
+		var mapWidth = 0
+		var mapHeight = 0
+		when {
+			layout == null -> if (wide) cardWidth = minOf(maxWidth, dpToPx(MAX_CARD_WIDTH_DP))
+			sideCard -> {
+				cardWidth = minOf(sideCardWidth, dpToPx(MAX_CARD_WIDTH_DP))
+				mapWidth = minOf(maxHeight, maxWidth - cardWidth)
+				mapHeight = mapWidth
+			}
+			!flat -> {
+				val (x, y) = if (wide) listOf(1, 1) else layout.split(":").map(String::toInt)
+				mapWidth = minOf(maxWidth, (maxHeight * (if (wide) MAX_WIDE_MAP_PART else MAX_MAP_PART) * x / y).toInt())
+				mapHeight = mapWidth * y / x
+				cardWidth = mapWidth
+			}
 		}
-		content.findViewById<View>(R.id.picture).updateLayoutParams { this.width = width }
-		if (ratio != null) {
-			window.doOnLayout { it.post { fitTrack(it) } }
+		val card = content.findViewById<View>(R.id.card)
+		card.findViewById<View>(R.id.chart).minimumHeight = dpToPx(if (sideCard) MIN_SIDE_GRAPH_HEIGHT_DP else GRAPH_HEIGHT_DP)
+		updateStatistics(card.findViewById(R.id.statistics), when {
+			flat && cardWidth >= dpToPx(MIN_ROW_WIDTH_DP) -> 6
+			sideCard || cardWidth < dpToPx(MIN_THREE_COLUMNS_WIDTH_DP) -> 2
+			else -> 3
+		})
+		card.measure(View.MeasureSpec.makeMeasureSpec(cardWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+		if (sideCard) {
+			mapHeight = card.measuredHeight.coerceIn(mapHeight, maxHeight)
+		} else if (flat) {
+			mapHeight = minOf(maxHeight - card.measuredHeight, maxWidth * 9 / 16)
+			mapWidth = minOf(maxWidth, mapHeight * 2)
+			cardWidth = mapWidth
+		}
+		val centered = sideCard || flat
+		content.findViewById<View>(R.id.top_space).isVisible = centered
+		content.findViewById<View>(R.id.bottom_space).isVisible = centered
+		content.findViewById<View>(R.id.row).updateLayoutParams<LinearLayout.LayoutParams> {
+			height = if (sideCard) mapHeight else if (flat) mapHeight + card.measuredHeight else 0
+			weight = if (centered) 0f else 1f
+		}
+		content.findViewById<LinearLayout>(R.id.picture).apply {
+			orientation = if (sideCard) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+			updateLayoutParams { width = if (sideCard) mapWidth + cardWidth else cardWidth }
+		}
+		content.findViewById<NestedScrollView>(R.id.card_scroll).apply {
+			isFillViewport = sideCard
+			updateLayoutParams {
+				width = if (sideCard) 0 else ViewGroup.LayoutParams.MATCH_PARENT
+				height = if (sideCard) ViewGroup.LayoutParams.MATCH_PARENT else 0
+			}
+		}
+		if (layout != null) {
+			window.updateLayoutParams {
+				width = mapWidth
+				height = mapHeight
+			}
+			window.doOnLayout { it.post { fitTrack(it, "$layout $flat") } }
 		}
 	}
 
-	private fun fitTrack(window: View) {
+	private fun fitTrack(window: View, layout: String) {
 		val mapView = mapActivity?.mapView ?: return
 		if (!isAdded) {
 			return
@@ -264,6 +419,11 @@ class TrackShareFragment : BaseFullScreenFragment() {
 		val location = IntArray(2).also { window.getLocationInWindow(it) }
 		app.mapViewTrackingUtilities.mapDisplayPositionManager.setCustomMapRatio(
 			(location[0] + window.width / 2f) / tileBox.pixWidth, (location[1] + window.height / 2f) / tileBox.pixHeight)
+		if (fittedLayout == layout) {
+			mapView.refreshMap()
+			return
+		}
+		fittedLayout = layout
 		val rect = selected.gpxFile.getRect()
 		mapView.fitRectToMapCenter(rect.left, rect.right, rect.top, rect.bottom, window.width, window.height)
 	}
@@ -277,7 +437,7 @@ class TrackShareFragment : BaseFullScreenFragment() {
 
 	private fun shareImage() {
 		val window = view?.findViewById<View>(R.id.map_window) ?: return
-		if (ratio == null) {
+		if (imageLayout == null) {
 			shareImage(null)
 			return
 		}
@@ -296,16 +456,19 @@ class TrackShareFragment : BaseFullScreenFragment() {
 	private fun shareImage(map: Bitmap?) {
 		val view = view ?: return
 		val card = view.findViewById<View>(R.id.card)
-		val image = Bitmap.createBitmap(card.width, card.height + (map?.height ?: 0), Bitmap.Config.ARGB_8888)
+		val cardX = if (sideCard) map?.width ?: 0 else 0
+		val cardY = if (sideCard) 0 else map?.height ?: 0
+		val image = Bitmap.createBitmap(cardX + card.width, maxOf(cardY + card.height, map?.height ?: 0), Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(image)
+		canvas.drawColor(ColorUtilities.getListBgColor(app, nightMode))
 		if (map != null) {
 			val controls = view.findViewById<View>(R.id.map_hud_controls)
 			canvas.drawBitmap(map, 0f, 0f, null)
 			controls.isInvisible = true
 			view.findViewById<View>(R.id.map_window).draw(canvas)
 			controls.isInvisible = false
-			canvas.translate(0f, map.height.toFloat())
 		}
+		canvas.translate(cardX.toFloat(), cardY.toFloat())
 		card.draw(canvas)
 		val file = File(File(app.cacheDir, "share").apply { mkdirs() }, "$trackName.jpg")
 		file.outputStream().use { image.compress(Bitmap.CompressFormat.JPEG, 92, it) }
@@ -336,13 +499,21 @@ class TrackShareFragment : BaseFullScreenFragment() {
 	companion object {
 		private val TAG: String = TrackShareFragment::class.java.simpleName
 		private const val DEFAULT_BLOCKS_COUNT = 6
+		private const val OPTIONS_WIDTH_DP = 340f
 		private const val MAX_MAP_PART = 0.62f
-		private const val RATIO_KEY = "ratio"
-		private const val NAME_KEY = "name"
-		private const val GRAPH_KEY = "graph"
-		private const val BLOCKS_KEY = "blocks"
+		private const val MAX_WIDE_MAP_PART = 0.58f
+		private const val SIDE_CARD_PART = 0.4f
+		private const val MIN_SIDE_CARD_WIDTH_DP = 280f
+		private const val MAX_CARD_WIDTH_DP = 400f
+		private const val MIN_THREE_COLUMNS_WIDTH_DP = 340f
+		private const val MIN_ROW_WIDTH_DP = 780f
+		private const val MIN_SIDE_GRAPH_HEIGHT_DP = 110f
+		private const val GRAPH_HEIGHT_DP = 150f
+		private const val HORIZONTAL = "horizontal"
+		private const val VERTICAL = "vertical"
 
-		val RATIOS = listOf("1:1", "16:9", null)
+		private val RATIOS = listOf("1:1", "16:9", null)
+		private val WIDE_LAYOUTS = listOf(HORIZONTAL, VERTICAL, null)
 
 		private val BLOCKS = linkedMapOf(
 			R.drawable.ic_action_track_16 to "\uD83D\uDCCF",

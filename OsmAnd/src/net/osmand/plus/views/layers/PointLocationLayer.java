@@ -121,6 +121,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	private CoreMapMarker navigationMarkerWithHeading;
 
 	private boolean markersInvalidated = true;
+	private boolean markerHidden;
 	private boolean showHeadingCached = false;
 	private Float lastBearingCached;
 	private Float lastHeadingCached;
@@ -334,7 +335,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	// called from onPrepareBufferImage both by the phone map (RenderingBaseImage thread) and by the Android Auto
 	// screen (drawOverMap on main): the marker icons are drawn into bitmaps here and must not be drawn from both at once
 	private synchronized boolean recreateMarkerCollection() {
-		if (view == null || !hasMapRenderer()) {
+		if (view == null || !hasMapRenderer() || markerHidden) {
 			return false;
 		}
 		clearMapMarkersCollections();
@@ -344,6 +345,10 @@ public class PointLocationLayer extends OsmandMapLayer
 		navigationMarkerWithHeading = recreateMarker(navigationIcon, navigationModel, MARKER_ID_NAVIGATION_HEADING, profileColor, true);
 		setMarkerProvider();
 		return true;
+	}
+
+	public void setMarkerHidden(boolean markerHidden) {
+		this.markerHidden = markerHidden;
 	}
 
 	private void updateMarkerState(boolean showHeading) {
@@ -699,7 +704,7 @@ public class PointLocationLayer extends OsmandMapLayer
 		super.onPrepareBufferImage(canvas, tileBox, settings);
 		Location lastKnownLocation = locationProvider.getLastStaleKnownLocation();
         MapRendererView mapRenderer = getMapRenderer();
-		if (view == null || (mapRenderer == null && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null) {
+		if (view == null || (mapRenderer == null && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null || markerHidden) {
 			clearMapMarkersCollections();
 			return;
 		}
@@ -734,7 +739,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	@Override
 	public void onDraw(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
 		Location lastKnownLocation = locationProvider.getLastStaleKnownLocation();
-		if (view == null || (!hasMapRenderer() && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null) {
+		if (view == null || (!hasMapRenderer() && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null || markerHidden) {
 			return;
 		}
 		if (!hasMapRenderer()) {
