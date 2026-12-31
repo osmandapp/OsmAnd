@@ -56,6 +56,7 @@ object OpeningHoursParser {
 	private const val CURRENT_DAY_TIME_LIMIT = -2
 
 	private const val NO_TIME_MINUTES = -1
+	private const val LAST_DAY_MINUTE = 24 * 60 - 1
 	private const val NO_NTH_WEEKDAY = 0
 	private const val FIRST_NTH_WEEKDAY = 1
 	private const val LAST_NTH_WEEKDAY = 5
@@ -326,49 +327,47 @@ object OpeningHoursParser {
 
 		fun getOpeningTomorrow(calendar: OpeningHoursTime, sequenceIndex: Int): String {
 			val cal = calendar.copy()
-			var openingTime = ""
-			val rules = getRules(sequenceIndex)
 			cal.addDays(1)
-			var openingTimeCal: OpeningHoursTime? = null
-			var openingRule: OpeningHoursRule? = null
-			for (r in rules) {
-				if (r.contains(cal)) {
-					val time = r.getTime(cal, false, WITHOUT_TIME_LIMIT, true)
-					if (KAlgorithms.isEmpty(time) || openingTimeCal == null || cal.isBefore(openingTimeCal)
-						|| r.hasOverlapTimes(cal, openingRule, false)
-					) {
-						openingTime = time
-						openingRule = r
-					}
-					openingTimeCal = cal.copy()
-				}
-			}
-			return openingTime
+			return getOpeningTimeOfDay(cal, getRules(sequenceIndex))
 		}
 
 		fun getOpeningDay(calendar: OpeningHoursTime, sequenceIndex: Int): String {
 			val cal = calendar.copy()
-			var openingTime = ""
 			val rules = getRules(sequenceIndex)
 			for (i in 0 until 7) {
 				cal.addDays(1)
-				var openingRule: OpeningHoursRule? = null
-				var openingTimeCal: OpeningHoursTime? = null
-				for (r in rules) {
-					if (r.contains(cal)) {
-						val time = r.getTime(cal, false, WITHOUT_TIME_LIMIT, true)
-						if (KAlgorithms.isEmpty(time) || openingTimeCal == null || cal.isBefore(openingTimeCal)
-							|| r.hasOverlapTimes(cal, openingRule, false)
-						) {
-							openingTime = time
-							openingRule = r
-						}
-						openingTimeCal = cal.copy()
-					}
-				}
+				val openingTime = getOpeningTimeOfDay(cal, rules)
 				if (!KAlgorithms.isEmpty(openingTime)) {
-					openingTime += " " + localDaysStr[cal.dayOfWeek]
-					break
+					return openingTime + " " + localDaysStr[cal.dayOfWeek]
+				}
+			}
+			return ""
+		}
+
+		private fun getOpeningTimeOfDay(cal: OpeningHoursTime, rules: List<OpeningHoursRule>): String {
+			var openingTime = ""
+			var openingMinutes = NO_TIME_MINUTES
+			var openingRule: OpeningHoursRule? = null
+			val offRules = mutableListOf<BasicOpeningHourRule>()
+			var ruleFound = false
+			for (r in rules) {
+				if (r is BasicOpeningHourRule && isTimeRestrictedOffRule(r)) {
+					// the end of an "off" range is an opening time only if the place is open afterwards
+					val basicRule = openingRule as? BasicOpeningHourRule
+					if (basicRule != null && openingMinutes >= 0 && appliesToDay(r, cal)) {
+						offRules.add(r)
+						openingTime = basicRule.getOpeningOutsideOff(openingMinutes, LAST_DAY_MINUTE, offRules)
+					}
+				} else if (r.contains(cal)) {
+					val time = r.getTime(cal, false, WITHOUT_TIME_LIMIT, true)
+					if (KAlgorithms.isEmpty(time) || !ruleFound || r.hasOverlapTimes(cal, openingRule, false)) {
+						openingTime = time
+						openingRule = r
+						offRules.clear()
+						openingMinutes = if (r is BasicOpeningHourRule)
+							r.getTimeMinutes(cal, false, WITHOUT_TIME_LIMIT, true) else NO_TIME_MINUTES
+					}
+					ruleFound = true
 				}
 			}
 			return openingTime
@@ -405,6 +404,8 @@ object OpeningHoursParser {
 			var atTimeMinutes = NO_TIME_MINUTES
 			val rules = getRules(sequenceIndex)
 			var prevRule: OpeningHoursRule? = null
+			var openingRule: BasicOpeningHourRule? = null
+			val offRules = mutableListOf<BasicOpeningHourRule>()
 			for (r in rules) {
 				val appliesToDay = appliesToDay(r, cal)
 				val timeRestrictedOff = isTimeRestrictedOffRule(r)
@@ -420,16 +421,13 @@ object OpeningHoursParser {
 					// so they adjust a time found by previous rules instead of discarding it
 					val currentTimeMinutes = cal.hourOfDay * 60 + cal.minute
 					if (opening) {
-						val offLimit = if (limit == CURRENT_DAY_TIME_LIMIT) WITHOUT_TIME_LIMIT else limit
-						val offTimeMinutes = r.getTimeMinutes(cal, false, offLimit, true)
-						val currentlyOff = offTimeMinutes != NO_TIME_MINUTES && r.containsTime(currentTimeMinutes)
-								&& prevRule is BasicOpeningHourRule && prevRule.containsTime(offTimeMinutes)
-						if (offTimeMinutes != NO_TIME_MINUTES &&
-							((atTimeMinutes >= 0 && r.containsTime(atTimeMinutes)) || currentlyOff)
-						) {
-							// the opening time found before is turned off, it moves to the end of the "off" range
-							atTimeMinutes = offTimeMinutes
-							atTime = r.formatResult(offTimeMinutes)
+						offRules.add(r)
+						val currentlyOff = offRules.any { it.containsTime(currentTimeMinutes) }
+						if (openingRule != null && (currentlyOff || atTimeMinutes >= 0)) {
+							// an opening time which is turned off moves to the end of the "off" range or,
+							// if the place stays closed there, to the next time range of the opening rule
+							val toMinutes = if (limit >= 0) minOf(currentTimeMinutes + limit, LAST_DAY_MINUTE) else LAST_DAY_MINUTE
+							atTime = openingRule.getOpeningOutsideOff(if (currentlyOff) currentTimeMinutes else atTimeMinutes, toMinutes, offRules)
 						}
 					} else {
 						val offTimeAbsolute = getNextTimeRestrictedOffStart(cal, r, limit)
@@ -448,6 +446,8 @@ object OpeningHoursParser {
 						atTimeMinutes = r.getTimeMinutes(cal, false, WITHOUT_TIME_LIMIT, false)
 					}
 					atTime = r.formatResult(displayTimeMinutes)
+					openingRule = r
+					offRules.clear()
 				} else if (appliesToDay) {
 					atTime = r.getTime(cal, false, limit, opening)
 					atTimeMinutes = NO_TIME_MINUTES
@@ -1205,6 +1205,23 @@ object OpeningHoursParser {
 				res += " - " + comment
 			}
 			return res
+		}
+
+		/**
+		 * The first time between [fromMinutes] and [toMinutes], counted from midnight, which falls inside
+		 * the time ranges of this rule and outside the time ranges of all [offRules].
+		 */
+		internal fun getOpeningOutsideOff(fromMinutes: Int, toMinutes: Int, offRules: List<BasicOpeningHourRule>): String {
+			var commentRule = this
+			for (time in fromMinutes..toMinutes) {
+				val offRule = offRules.firstOrNull { it.containsTime(time) }
+				if (offRule != null) {
+					commentRule = offRule
+				} else if (containsTime(time)) {
+					return (if (startTimes.contains(time)) this else commentRule).formatResult(time)
+				}
+			}
+			return ""
 		}
 
 		/** Whether [timeMinutes], counted from midnight, falls inside the time ranges of this rule. */
