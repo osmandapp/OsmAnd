@@ -2,11 +2,11 @@ package net.osmand.aidl
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import net.osmand.data.FavouritePoint
 import net.osmand.data.LatLon
 import net.osmand.plus.OsmandApplication
+import net.osmand.plus.auto.CarTestUtils
 import net.osmand.plus.myplaces.favorites.FavouritesHelper
-import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions
+import net.osmand.test.common.addTestFavorite
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +17,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class OsmandAidlApiFavoriteGroupTest {
@@ -26,15 +25,12 @@ class OsmandAidlApiFavoriteGroupTest {
 	private lateinit var helper: FavouritesHelper
 	private var showFavoritesBefore = true
 	private val prefix = "test-aidl-26433-${UUID.randomUUID()}"
+	private val aidlLocation = LatLon(50.264331, 30.264332)
 
 	@Before
 	fun setup() {
 		app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as OsmandApplication
-		val deadline = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(2)
-		while (app.isApplicationInitializing && System.currentTimeMillis() < deadline) {
-			Thread.sleep(200)
-		}
-		assertFalse("application initialization timed out", app.isApplicationInitializing)
+		CarTestUtils.waitForAppInitialization(app)
 		helper = app.favoritesHelper
 		showFavoritesBefore = app.settings.SHOW_FAVORITES.get()
 	}
@@ -44,7 +40,7 @@ class OsmandAidlApiFavoriteGroupTest {
 		if (!::helper.isInitialized) {
 			return
 		}
-		app.geocodingLookupService.cancel(LatLon(50.0, 30.0))
+		app.geocodingLookupService.cancel(aidlLocation)
 		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 		for (group in helper.favoriteGroups.toList()) {
 			if (group.name.startsWith(prefix)) {
@@ -86,7 +82,7 @@ class OsmandAidlApiFavoriteGroupTest {
 		addPoint("p", "$prefix/A/B")
 		assertNull(helper.getGroup("$prefix/A"))
 
-		assertTrue(app.aidlApi.addFavorite(50.0, 30.0, "$prefix-h", "$prefix/A", "", "", false))
+		assertTrue(app.aidlApi.addFavorite(aidlLocation.latitude, aidlLocation.longitude, "$prefix-h", "$prefix/A", "", "", false))
 		assertTrue(helper.getGroup("$prefix/A")!!.isVisible)
 		assertPointVisible("h", true)
 		assertPointVisible("p", true)
@@ -100,9 +96,7 @@ class OsmandAidlApiFavoriteGroupTest {
 	}
 
 	private fun addPoint(suffix: String, category: String) {
-		val point = FavouritePoint(50.0, 30.0, "$prefix-$suffix", category)
-		point.altitude = 10.0
-		helper.addFavourite(point, AddFavoriteOptions().setSortAndSave(false).setLookupAddress(false))
+		addTestFavorite(helper, "$prefix-$suffix", category)
 	}
 
 	private fun assertPointVisible(suffix: String, expected: Boolean) {

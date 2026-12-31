@@ -100,10 +100,12 @@ class FavoritesImportDestinationTest {
 		val existing = "$target/Existing"
 		helper.addFavoriteGroup(existing, LOCAL_COLOR)
 		val source = gpx(waypoint("existing", "Existing"), waypoint("new", "New"))
-		source.pointsGroups["Existing"] = importedAppearance("Existing")
+		source.pointsGroups["Existing"] = PointsGroup("Existing", "special_star", "square", IMPORTED_COLOR, true)
 		source.pointsGroups["New"] = importedAppearance("New")
 		importNow(source, target)
+		assertEquals(listOf("existing"), pointNames(existing))
 		assertEquals(LOCAL_COLOR, helper.getGroup(existing)!!.color)
+		assertEquals("hidden flag of the file is ignored", true, helper.getGroup(existing)?.isVisible)
 		assertEquals(IMPORTED_COLOR, helper.getGroup("$target/New")!!.color)
 
 		// Imports without a chosen folder keep restyling existing groups, as before.

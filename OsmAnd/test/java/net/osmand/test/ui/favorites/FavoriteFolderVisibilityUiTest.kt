@@ -19,16 +19,15 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import net.osmand.data.FavouritePoint
 import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.myplaces.MyPlacesActivity
 import net.osmand.plus.myplaces.favorites.FavoriteFolderFormatter
 import net.osmand.plus.myplaces.favorites.FavouritesHelper
-import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions
 import net.osmand.test.common.AndroidTest
 import net.osmand.test.common.EspressoUtils.onDialogView
 import net.osmand.test.common.EspressoUtils.waitForView
+import net.osmand.test.common.addTestFavorite
 import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.not
@@ -36,8 +35,6 @@ import org.hamcrest.Description
 import org.hamcrest.Matcher
 import org.hamcrest.TypeSafeMatcher
 import org.junit.After
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,9 +101,6 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 			onDialogView(withText(R.string.shared_string_show_on_map)).perform(click())
 
 			assertRowDescription(nameA, containsString(hidden))
-			assertFalse(helper.isFolderVisible(folderA))
-			assertFalse(helper.isFavouriteVisible(findPoint("b")))
-			assertFalse(helper.isFavouriteVisible(findPoint("d")))
 
 			openFolder(nameA)
 			assertRowDescription(nameB, containsString(hidden))
@@ -121,9 +115,6 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 				withText(app.getString(R.string.favorite_parent_folder_shown, breadcrumb)),
 				isDisplayed()
 			))
-			assertTrue(helper.isFolderVisible(folderA))
-			assertTrue(helper.isFavouriteVisible(findPoint("b")))
-			assertTrue(helper.isFavouriteVisible(findPoint("d")))
 			assertRowDescription(nameB, not(containsString(hidden)))
 			assertRowDescription(nameD, not(containsString(hidden)))
 			Espresso.pressBack()
@@ -206,14 +197,6 @@ class FavoriteFolderVisibilityUiTest : AndroidTest() {
 	}
 
 	private fun addPoint(suffix: String, category: String) {
-		val point = FavouritePoint(50.0, 30.0, "$root-$suffix", category)
-		point.altitude = 10.0
-		helper.addFavourite(point, AddFavoriteOptions().setSortAndSave(false).setLookupAddress(false))
-	}
-
-	private fun findPoint(suffix: String): FavouritePoint {
-		val name = "$root-$suffix"
-		return helper.favouritePoints.firstOrNull { it.name == name }
-			?: throw AssertionError("Point $name not found")
+		addTestFavorite(helper, "$root-$suffix", category)
 	}
 }

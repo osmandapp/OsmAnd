@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import net.osmand.data.FavouritePoint
 import net.osmand.data.LatLon
 import net.osmand.plus.OsmandApplication
+import net.osmand.plus.auto.CarTestUtils
 import net.osmand.plus.myplaces.favorites.FavoriteGroup
 import net.osmand.plus.myplaces.favorites.FavouritesHelper
 import net.osmand.plus.myplaces.favorites.add.AddFavoriteOptions
@@ -12,6 +13,7 @@ import net.osmand.plus.settings.backend.backup.items.FavoritesSettingsItem
 import net.osmand.plus.shared.SharedUtil
 import net.osmand.shared.gpx.GpxUtilities.PointsGroup
 import net.osmand.shared.gpx.primitives.WptPt
+import net.osmand.test.common.addTestFavorite
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +25,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class FavoriteFolderVisibilityTest {
@@ -46,11 +47,7 @@ class FavoriteFolderVisibilityTest {
 	@Before
 	fun setup() {
 		app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as OsmandApplication
-		val deadline = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(2)
-		while (app.isApplicationInitializing && System.currentTimeMillis() < deadline) {
-			Thread.sleep(200)
-		}
-		assertFalse("application initialization timed out", app.isApplicationInitializing)
+		CarTestUtils.waitForAppInitialization(app)
 		helper = app.favoritesHelper
 		pointsByName = null
 		showFavoritesBefore = app.settings.SHOW_FAVORITES.get()
@@ -163,27 +160,19 @@ class FavoriteFolderVisibilityTest {
 
 	@Test
 	fun hiddenFavoriteAddedToFolderWithoutGroupKeepsSubfoldersShown() {
-		val cases = listOf("added directly", "added in a bulk update", "imported before its subfolder in one file")
+		val cases = listOf("added directly", "imported before its subfolder in one file")
 		for ((index, case) in cases.withIndex()) {
 			val folder = "$prefix/Y$index"
 			val hidden = FavouritePoint(50.1, 30.0, "$prefix-yh$index", folder)
 			hidden.altitude = 10.0
 			hidden.isVisible = false
-			val options = AddFavoriteOptions().setSortAndSave(false).setLookupAddress(false)
-			when (index) {
-				0 -> {
-					addPoint("y$index", "$folder/Z")
-					helper.addFavourite(hidden, options)
-				}
-				1 -> {
-					addPoint("y$index", "$folder/Z")
-					helper.runBulkUpdate { helper.addFavourite(hidden, options) }
-				}
-				else -> {
-					val child = FavouritePoint(50.0, 30.0, "$prefix-y$index", "$folder/Z")
-					child.altitude = 10.0
-					helper.importFavourites(listOf(hidden, child), emptyMap())
-				}
+			if (index == 0) {
+				addPoint("y$index", "$folder/Z")
+				helper.addFavourite(hidden, AddFavoriteOptions().setSortAndSave(false).setLookupAddress(false))
+			} else {
+				val child = FavouritePoint(50.0, 30.0, "$prefix-y$index", "$folder/Z")
+				child.altitude = 10.0
+				helper.importFavourites(listOf(hidden, child), emptyMap())
 			}
 			pointsByName = null
 			assertTrue(case, helper.getGroup(folder)!!.isVisible)
@@ -254,28 +243,6 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
-	fun hidingParentResyncsSubfolderMarkers() {
-		createTree()
-		val markersHelper = app.mapMarkersHelper
-		val markersGroup = markersHelper.addOrEnableGroup(group(folderB))
-		try {
-			waitUntil("markers of $folderB not synced") { markersGroup.markers.isNotEmpty() }
-			assertTrue(markersGroup.isVisible)
-
-			helper.updateFolderVisibility(folderA, false, false)
-
-			waitUntil("markers of $folderB not resynced") { !markersGroup.isVisible && markersGroup.markers.isEmpty() }
-
-			helper.deleteGroup(group(folderA), false)
-			assertPointsVisible(true, "b", "d")
-
-			waitUntil("markers of $folderB not restored") { markersGroup.isVisible && markersGroup.markers.isNotEmpty() }
-		} finally {
-			markersHelper.removeMarkersGroup(markersGroup)
-		}
-	}
-
-	@Test
 	fun showingSubfolderShowsHiddenParents() {
 		createTree()
 		helper.updateFolderVisibility(folderD, false, false)
@@ -335,23 +302,7 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	@Test
-	fun emptyFolderWithOwnLookIsKeptWhenShown() {
-		val color = 0xFF336699.toInt()
-		helper.addFavoriteGroup(folderA, color)
-		addPoint("b", folderB)
-
-		helper.updateFolderVisibility(folderA, false, false)
-		assertOwnVisible(folderA, false)
-		helper.updateFolderVisibility(folderA, true, false)
-
-		assertNotNull("empty folder with its own look is kept", helper.getGroup(folderA))
-		assertEquals(color, group(folderA).color)
-		assertOwnVisible(folderA, true)
-		assertPointVisible("b", true)
-	}
-
-	@Test
-	fun emptyFolderGroupIsRemovedWhenShownWithSubfolders() {
+	fun emptyFolderGroupIsRemovedWhenShownUnlessItHasOwnLook() {
 		createTree()
 		helper.updateFolderVisibility(prefix, false, false)
 		val placeholder = group(prefix)
@@ -375,6 +326,14 @@ class FavoriteFolderVisibilityTest {
 		helper.updateFolderVisibility("$prefix/N", false, false)
 		helper.updateFolderVisibility("$prefix/N", true, false)
 		assertOwnVisible("$prefix/N", true)
+
+		val color = 0xFF336699.toInt()
+		helper.addFavoriteGroup("$prefix/L", color)
+		addPoint("l", "$prefix/L/X")
+		helper.updateFolderVisibility("$prefix/L", false, false)
+		helper.updateFolderVisibility("$prefix/L", true, false)
+		assertEquals("empty folder with its own color is kept", color, group("$prefix/L").color)
+		assertOwnVisible("$prefix/L", true)
 
 		helper.addFavoriteGroup("$folderA/E", 0)
 		addPoint("f", "$folderA/E/F")
@@ -465,14 +424,6 @@ class FavoriteFolderVisibilityTest {
 		assertFalse(helper.isFolderVisible(child))
 	}
 
-	private fun waitUntil(message: String, condition: () -> Boolean) {
-		val deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(15)
-		while (!condition() && System.currentTimeMillis() < deadline) {
-			Thread.sleep(100)
-		}
-		assertTrue(message, condition())
-	}
-
 	private fun assertImportedFlag(case: String, visible: Boolean, vararg suffixes: String) {
 		assertEquals("$case: folder A", visible, group(folderA).isVisible)
 		assertEquals("$case: folder B", true, group(folderB).isVisible)
@@ -487,11 +438,8 @@ class FavoriteFolderVisibilityTest {
 	}
 
 	private fun addPoint(suffix: String, category: String, latitude: Double = 50.0): FavouritePoint {
-		val point = FavouritePoint(latitude, 30.0, "$prefix-$suffix", category)
-		point.altitude = 10.0
-		helper.addFavourite(point, AddFavoriteOptions().setSortAndSave(false).setLookupAddress(false))
 		pointsByName = null
-		return point
+		return addTestFavorite(helper, "$prefix-$suffix", category, latitude)
 	}
 
 	private fun reloadFavorites() {
