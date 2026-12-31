@@ -140,6 +140,7 @@ public class LocalOperationHelper {
 		ITileSource source = (ITileSource) item.getAttachedObject();
 		if (source != null) {
 			source.deleteTiles(item.getFile().getAbsolutePath());
+			app.getResourceManager().clearTilesCache(source);
 			clearStreetLevelImageryTiles(item);
 		}
 		return source != null;

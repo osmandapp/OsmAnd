@@ -253,6 +253,7 @@ public abstract class TilesCache<T> {
 	protected synchronized void clearAllTiles() {
 		log.info("Cleaning tiles - size = " + cache.size());
 		cache.clear();
+		tilesOnFS.clear();
 	}
 
 	public synchronized T get(String key, long accessTime) {
