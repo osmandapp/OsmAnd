@@ -8,7 +8,6 @@ import static net.osmand.plus.settings.backend.backup.SettingsItemType.QUICK_ACT
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import net.osmand.IndexConstants;
 import net.osmand.OperationLog;
 import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
@@ -46,7 +45,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 class BackupImporter {
 
 	private static final Log LOG = PlatformUtil.getLog(BackupImporter.class);
-	private static final String LEGACY_TRACK_PREFIX = SettingsItemType.FILE.name() + "/" + IndexConstants.GPX_INDEX_DIR;
 
 	private final BackupHelper backupHelper;
 	private final NetworkImportProgressListener listener;
@@ -111,13 +109,10 @@ class BackupImporter {
 		return result;
 	}
 
-	private static boolean isLegacyTrackDuplicate(@NonNull String fileTypeKey, @NonNull Map<String, RemoteFile> remoteFiles) {
-		if (!fileTypeKey.startsWith(LEGACY_TRACK_PREFIX)) {
-			return false;
-		}
-		String trackName = fileTypeKey.substring(LEGACY_TRACK_PREFIX.length());
-		String gpxTypeKey = SettingsItemType.GPX.name() + "/" + trackName;
-		return remoteFiles.containsKey(gpxTypeKey);
+	private static boolean shouldSkipLegacyTrackOnImport(@NonNull String fileTypeKey,
+	                                                     @NonNull Map<String, RemoteFile> remoteFiles) {
+		String gpxTypeKey = BackupUtils.getGpxKeyForLegacyTrack(fileTypeKey);
+		return gpxTypeKey != null && remoteFiles.containsKey(gpxTypeKey);
 	}
 
 	void importItems(@NonNull List<SettingsItem> items, @NonNull Map<String, RemoteFile> remoteFiles,
@@ -135,7 +130,7 @@ class BackupImporter {
 		for (Entry<String, RemoteFile> entry : remoteFiles.entrySet()) {
 			// Skip FILE/tracks/Ride.GPX when GPX/Ride.GPX exists, as in GenerateBackupInfoTask.
 			// Both restore to tracks/Ride.GPX, so the old FILE copy could overwrite the edited track.
-			if (filesType == RemoteFilesType.UNIQUE && isLegacyTrackDuplicate(entry.getKey(), remoteFiles)) {
+			if (filesType == RemoteFilesType.UNIQUE && shouldSkipLegacyTrackOnImport(entry.getKey(), remoteFiles)) {
 				continue;
 			}
 			RemoteFile remoteFile = entry.getValue();
