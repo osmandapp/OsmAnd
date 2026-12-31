@@ -175,8 +175,7 @@ public class SearchHelper {
 		}
 	}
 
-	// Clear only this screen. The phone and Android Auto share the search core.
-	public void clearSearch() {
+	public void clearSearchState() {
 		searching = false;
 		searchQuery = null;
 		searchResults = null;

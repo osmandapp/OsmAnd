@@ -156,7 +156,7 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 	private void doSearch(String searchText) {
 		if (!getApp().isApplicationInitializing()) {
 			if (searchText.isEmpty()) {
-				getSearchHelper().clearSearch();
+				getSearchHelper().clearSearchState();
 				showResult = false;
 				showRecents();
 			} else {
