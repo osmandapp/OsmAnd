@@ -124,7 +124,11 @@ public class OsmBugsRemoteUtil implements OsmBugsUtil {
 				return loginResult;
 			}
 		}
-		return editingPOI(b.toString(), POST, msg, anonymous);
+		OsmBugResult result = editingPOI(b.toString(), POST, msg, anonymous);
+		if (result.warning == null && (action == Action.DELETE || action == Action.REOPEN)) {
+			plugin.getSavedOsmNotes().setOpened(point.getId(), action == Action.REOPEN);
+		}
+		return result;
 	}
 
 	public OsmBugResult validateLoginDetails() {

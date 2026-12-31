@@ -153,6 +153,8 @@ public class OsmEditingPlugin extends OsmandPlugin {
 	private OpenstreetmapRemoteUtil remoteUtil;
 	private OsmBugsRemoteUtil remoteNotesUtil;
 	private OsmBugsLocalUtil localNotesUtil;
+	private SavedOsmNotes savedOsmNotes;
+	private SavedOsmNotes savedDevOsmNotes;
 	@Nullable
 	private Map<String, String> copiedPoiTags;
 
@@ -223,6 +225,20 @@ public class OsmEditingPlugin extends OsmandPlugin {
 			localNotesUtil = new OsmBugsLocalUtil(app, getDBBug());
 		}
 		return localNotesUtil;
+	}
+
+	@NonNull
+	public synchronized SavedOsmNotes getSavedOsmNotes() {
+		if (OSM_USE_DEV_URL.get()) {
+			if (savedDevOsmNotes == null) {
+				savedDevOsmNotes = new SavedOsmNotes(app, "saved_osm_notes_dev");
+			}
+			return savedDevOsmNotes;
+		}
+		if (savedOsmNotes == null) {
+			savedOsmNotes = new SavedOsmNotes(app, "saved_osm_notes");
+		}
+		return savedOsmNotes;
 	}
 
 	public String getOsmUrl() {
