@@ -201,6 +201,7 @@ public class MapLayers {
 		transparencyListener = change -> app.runInUIThread(() -> {
 			mapTileLayer.setAlpha(change);
 			mapVectorLayer.setAlpha(change);
+			applyOverlaySymbolsAlpha();
 			mapView.refreshMap();
 		});
 		app.getSettings().MAP_TRANSPARENCY.addListener(transparencyListener);
@@ -279,6 +280,15 @@ public class MapLayers {
 		PluginsHelper.refreshLayers(app, mapActivity);
 	}
 
+	// setAlpha() also sets the symbols alpha, but with an overlay the symbols follow the overlay
+	private void applyOverlaySymbolsAlpha() {
+		OsmandSettings settings = app.getSettings();
+		if (app.useOpenGlRenderer() && PluginsHelper.isEnabled(OsmandRasterMapsPlugin.class)
+				&& settings.MAP_OVERLAY.get() != null) {
+			mapVectorLayer.setSymbolsAlpha(255 - settings.MAP_OVERLAY_TRANSPARENCY.get());
+		}
+	}
+
 	public void updateMapSource(@NonNull OsmandMapTileView mapView, CommonPreference<String> settingsToWarnAboutMap) {
 		OsmandSettings settings = app.getSettings();
 		boolean useOpenGLRender = app.useOpenGlRenderer();
@@ -295,6 +305,7 @@ public class MapLayers {
 		}
 		mapTileLayer.setAlpha(mapTransparency);
 		mapVectorLayer.setAlpha(mapTransparency);
+		applyOverlaySymbolsAlpha();
 
 		ITileSource newSource = settings.getMapTileSource(settings.MAP_TILE_SOURCES == settingsToWarnAboutMap);
 		ITileSource oldMap = mapTileLayer.getMap();
