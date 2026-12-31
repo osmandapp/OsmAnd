@@ -63,6 +63,7 @@ public class DownloadIndexesThread {
 	private final FreeVersionMapDownloads freeVersionMapDownloads;
 	private final List<BasicProgressAsyncTask<?, ?, ?, ?>> currentRunningTask = Collections.synchronizedList(new ArrayList<>());
 	private final ConcurrentLinkedQueue<IndexItem> indexItemDownloading = new ConcurrentLinkedQueue<>();
+	private final DownloadBatch batch;
 	private final Map<String, List<File>> pendingFilesToDelete = new ConcurrentHashMap<>();
 
 	private DownloadEvents uiActivity;
@@ -94,11 +95,17 @@ public class DownloadIndexesThread {
 		downloadFileHelper = new DownloadFileHelper(app);
 		dbHelper = new DatabaseHelper(app);
 		freeVersionMapDownloads = new FreeVersionMapDownloads(app);
+		batch = new DownloadBatch(app.getSettings());
 	}
 
 	@NonNull
 	public FreeVersionMapDownloads getFreeVersionMapDownloads() {
 		return freeVersionMapDownloads;
+	}
+
+	@NonNull
+	public DownloadBatch getBatch() {
+		return batch;
 	}
 
 	public void updateLoadedFiles() {
@@ -276,11 +283,15 @@ public class DownloadIndexesThread {
 		if (uiActivity instanceof Activity) {
 			app.logEvent("download_files");
 		}
+		if (!isDownloading()) {
+			batch.startNew();
+		}
 		for (IndexItem item : items) {
 			if (!isCurrentDownloading(item) && !indexItemDownloading.contains(item)) {
 				if (!filesToDelete.isEmpty()) {
 					pendingFilesToDelete.put(getTargetFileKey(item.getTargetFile(app)), new ArrayList<>(filesToDelete));
 				}
+				batch.add(item);
 				indexItemDownloading.add(item);
 			}
 		}
@@ -322,6 +333,7 @@ public class DownloadIndexesThread {
 
 	public void cancelDownload(IndexItem item, boolean forceUpdateProgress) {
 		app.logMapDownloadEvent("cancel", item);
+		batch.remove(item);
 		if (isCurrentDownloading(item)) {
 			downloadFileHelper.setInterruptDownloading(true);
 		} else {
@@ -552,6 +564,8 @@ public class DownloadIndexesThread {
 						currentDownloads.add(item);
 						if (!validateEnoughSpace(item) || !validateNotExceedsFreeLimit(item)) {
 							clearPendingFilesToDelete(item);
+							batch.onFinished(item, false);
+							dropQueue();
 							break;
 						}
 						setTag(item);
@@ -560,6 +574,7 @@ public class DownloadIndexesThread {
 						boolean backuped = localItem != null && localItem.isBackuped(app);
 
 						boolean success = downloadFile(item, filesToReindex, forceWifi);
+						batch.onFinished(item, success);
 						if (success) {
 							if (item.getBasename().equalsIgnoreCase(DownloadResources.WORLD_SEAMARKS_KEY)) {
 								File folder = app.getAppPath(IndexConstants.MAPS_PATH);
@@ -609,6 +624,14 @@ public class DownloadIndexesThread {
 				// do not dismiss dialog
 			}
 			return null;
+		}
+
+		private void dropQueue() {
+			IndexItem item;
+			while ((item = indexItemDownloading.poll()) != null) {
+				clearPendingFilesToDelete(item);
+				batch.onFinished(item, false);
+			}
 		}
 
 		private boolean validateEnoughSpace(IndexItem item) {

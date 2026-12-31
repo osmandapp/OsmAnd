@@ -6,6 +6,8 @@ import androidx.car.app.model.Action;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
+import androidx.car.app.model.OnClickListener;
+import androidx.car.app.model.ParkedOnlyOnClickListener;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.SectionedItemList;
 import androidx.car.app.model.Template;
@@ -16,6 +18,7 @@ import androidx.lifecycle.LifecycleOwner;
 import net.osmand.StateChangedListener;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.Version;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.AndroidAutoMapMode;
 
@@ -50,9 +53,39 @@ public final class SettingsScreen extends BaseAndroidAutoScreen {
 	}
 
 	@NonNull
+	private Row createAccountRow() {
+		boolean signedIn = getApp().getBackupHelper().isRegistered();
+		OnClickListener listener = () -> getScreenManager().push(
+				signedIn ? new AccountScreen(getCarContext()) : new SignInScreen(getCarContext()));
+		return new Row.Builder()
+				.setTitle(getApp().getString(R.string.osmand_cloud))
+				.addText(signedIn ? getApp().getBackupHelper().getEmail() : getApp().getString(R.string.car_sign_in_descr))
+				.setImage(new CarIcon.Builder(IconCompat.createWithResource(getApp(), R.drawable.ic_action_user_account)).build())
+				.setBrowsable(true)
+				// the host shows the sign in only when the car is parked
+				.setOnClickListener(signedIn ? listener : ParkedOnlyOnClickListener.create(listener))
+				.build();
+	}
+
+	@NonNull
 	@Override
 	public Template getTemplate() {
 		ListTemplate.Builder templateBuilder = new ListTemplate.Builder();
+
+		ItemList.Builder mapsBuilder = new ItemList.Builder();
+		mapsBuilder.addItem(new Row.Builder()
+				.setTitle(getApp().getString(R.string.welmode_download_maps))
+				.setImage(new CarIcon.Builder(IconCompat.createWithResource(getApp(), R.drawable.ic_action_import)).build())
+				.setBrowsable(true)
+				.setOnClickListener(() -> getScreenManager().push(new DownloadMapsScreen(getCarContext())))
+				.build());
+		templateBuilder.addSectionedList(
+				SectionedItemList.create(mapsBuilder.build(), getApp().getString(R.string.shared_string_maps)));
+
+		if (Version.isAutomotive(getApp())) {
+			templateBuilder.addSectionedList(SectionedItemList.create(
+					new ItemList.Builder().addItem(createAccountRow()).build(), getApp().getString(R.string.car_account)));
+		}
 
 		// Create 2 sections with three settings each.
 		ItemList.Builder sectionABuilder = new ItemList.Builder();

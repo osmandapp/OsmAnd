@@ -11,6 +11,23 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="car_account">Account</string>
+	<string name="car_sign_in_descr">Sign in to use Maps+ or OsmAnd Pro and your favorites</string>
+	<string name="car_verification_code">Verification code</string>
+	<string name="car_automatic_sync">Automatic sync</string>
+	<string name="car_sync_in_progress">Synchronizing…</string>
+	<string name="car_maps_nearby">Nearby</string>
+	<string name="car_all_maps_of_region">All %1$s</string>
+	<string name="car_downloaded_maps">Downloaded maps</string>
+	<string name="car_delete_downloaded_maps">Delete downloaded maps</string>
+	<string name="car_cancel_all_downloads">Cancel all downloads</string>
+	<string name="car_map_waiting">Waiting</string>
+	<string name="car_map_not_downloaded">Not downloaded</string>
+	<string name="car_free_space">Free space: %1$s.</string>
+	<plurals name="car_maps_count">
+		<item quantity="one">%1$d map</item>
+		<item quantity="other">%1$d maps</item>
+	</plurals>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>

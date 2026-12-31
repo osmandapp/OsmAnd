@@ -296,7 +296,7 @@ class FreeVersionMapDownloads(private val app: OsmandApplication) {
 	}
 
 	/** The country of the region, or its first-level region in a federation. */
-	private fun getFreeRegionOf(region: WorldRegion): WorldRegion? {
+	fun getFreeRegionOf(region: WorldRegion): WorldRegion? {
 		val country = region.countryRegion
 		if (country != null && country.regionId in FEDERATIONS && country != region) {
 			var state = region

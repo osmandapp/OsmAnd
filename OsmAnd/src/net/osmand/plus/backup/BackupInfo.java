@@ -97,6 +97,8 @@ public class BackupInfo {
 			ExportType type = ExportType.findBy(remoteFile);
 			// manual sync warns about a name too long for the device, auto sync would repeat it on every run
 			boolean skip = autoSync && BackupUtils.isFileNameTooLong(remoteFile.getName());
+			// a free account in a car syncs only the types of the free version
+			skip |= autoSync && type != null && !InAppPurchaseUtils.isExportTypeAvailable(app, type);
 			if (type != null && !skip && helper.getBackupTypePref(type, autoSync).get()) {
 				files.add(remoteFile);
 			}
