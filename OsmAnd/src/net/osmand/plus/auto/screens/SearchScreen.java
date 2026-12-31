@@ -156,6 +156,8 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 	private void doSearch(String searchText) {
 		if (!getApp().isApplicationInitializing()) {
 			if (searchText.isEmpty()) {
+				getSearchHelper().clearSearch();
+				showResult = false;
 				showRecents();
 			} else {
 				getSearchHelper().runSearch(searchText);
@@ -219,7 +221,7 @@ public final class SearchScreen extends BaseSearchScreen implements DefaultLifec
 
 	@NonNull
 	private ItemList.Builder withNoResults(@NonNull ItemList.Builder builder) {
-		return builder.setNoItemsMessage(getCarContext().getString(R.string.search_nothing_found));
+		return builder.setNoItemsMessage(getCarContext().getString(R.string.search_hint));
 	}
 
 	public void reloadHistory() {
