@@ -18,19 +18,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * "Show on map" of favorites folders. {@link FavoriteGroup#isVisible()} is the user's own choice for a folder, and the
- * favorites files keep it. A favorite keeps its own flag in {@link FavouritePoint#isVisible()} too, and it is shown only
- * when that flag is set and no parent folder is hidden ({@link #isShown(FavouritePoint)}).
- * A folder without own favorites keeps its choice in an empty group, removed again when the folder is shown while it
- * still has subfolders and the default look.
- */
 final class FavoriteFolderVisibility {
 
 	private final OsmandApplication app;
 	private final FavouritesHelper helper;
 
-	// Built for one map of groups: the helper replaces the map on every change and never mutates it.
 	private volatile FolderGroups folderGroups;
 
 	@Nullable
@@ -69,12 +61,6 @@ final class FavoriteFolderVisibility {
 		return point.isVisible() && !hiddenByParent;
 	}
 
-	/**
-	 * Sets the own flag of a folder and of its favorites. Showing a folder inside a hidden one
-	 * shows the hidden parents too; every other folder keeps its own flag.
-	 *
-	 * @return the topmost parent folder that was shown too, or null
-	 */
 	@Nullable
 	String update(@NonNull String fullPath, boolean visible, boolean removePlaceholders) {
 		FolderGroups groups = getFolderGroups();
@@ -116,10 +102,6 @@ final class FavoriteFolderVisibility {
 		return shownParent;
 	}
 
-	/**
-	 * Sets a group's own visibility and its favorites' visibility. Parent folders are left unchanged (import).
-	 * {@link #update(String, boolean, boolean)} also shows hidden parents when a folder is shown.
-	 */
 	void applyGroupVisibility(@NonNull FavoriteGroup group, boolean visible) {
 		if (group.isVisible() == visible && (Algorithms.isEmpty(group.getPoints()) || hasVisiblePoint(group) == visible)) {
 			return;
@@ -138,7 +120,7 @@ final class FavoriteFolderVisibility {
 		Map<String, Boolean> hiddenPaths = new HashMap<>();
 		Set<String> current = new HashSet<>();
 		Set<String> previous = hiddenByParentPaths;
-		for (FavoriteGroup group : helper.getFavoriteGroups()) {
+		for (FavoriteGroup group : groups.source().values()) {
 			String path = groups.pathOf(group.getName());
 			boolean hiddenByParent = isHiddenPath(groups.byPath(), normalizedParent(path), hiddenPaths);
 			if (hiddenByParent) {
@@ -202,10 +184,6 @@ final class FavoriteFolderVisibility {
 		return groups;
 	}
 
-	/**
-	 * Whether the folder at a normalized path or one of its parents is hidden. Answers are kept in
-	 * {@code hiddenPaths}, so one pass over the folder tree checks every path once.
-	 */
 	private static boolean isHiddenPath(@NonNull Map<String, FavoriteGroup> byPath, @NonNull String path,
 	                                    @NonNull Map<String, Boolean> hiddenPaths) {
 		List<String> visited = new ArrayList<>();
@@ -229,7 +207,6 @@ final class FavoriteFolderVisibility {
 		return hidden;
 	}
 
-	/** The parent of a normalized path: it has no empty segments, so the last delimiter splits it. */
 	@NonNull
 	private static String normalizedParent(@NonNull String path) {
 		int index = path.lastIndexOf(FavoriteFolderPath.DELIMITER);
@@ -252,7 +229,6 @@ final class FavoriteFolderVisibility {
 		return null;
 	}
 
-	// An empty group that only keeps the flag of a folder without own favorites, as hiding the folder created it.
 	private static boolean isPlaceholder(@NonNull FavoriteGroup group) {
 		return !Algorithms.isEmpty(normalize(group.getName()))
 				&& Algorithms.isEmpty(group.getPoints()) && group.getColor() == 0 && !group.isPinned()

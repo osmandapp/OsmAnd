@@ -190,15 +190,17 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		List<Pair<FavouritePoint, MapMarker>> fullObjects = new ArrayList<>();
 
 		for (FavouritePoint favoritePoint : pointsToDraw) {
-			boolean pointHiddenByParent = hiddenByParent;
-			if (customObjectsDelegate != null) {
-				pointHiddenByParent = favouritesHelper.isFolderHiddenByParent(favoritePoint.getCategory());
-			}
 			double lat = favoritePoint.getLatitude();
 			double lon = favoritePoint.getLongitude();
-			if (isPointVisibleOnMap(favoritePoint, pointHiddenByParent) && favoritePoint != contextMenuLayer.getMoveableObject()
-					&& lat >= latLonBounds.bottom && lat <= latLonBounds.top
-					&& lon >= latLonBounds.left && lon <= latLonBounds.right) {
+			if (!(lat >= latLonBounds.bottom && lat <= latLonBounds.top
+					&& lon >= latLonBounds.left && lon <= latLonBounds.right)
+					|| favoritePoint == contextMenuLayer.getMoveableObject()) {
+				continue;
+			}
+			boolean pointHiddenByParent = customObjectsDelegate != null
+					? favouritesHelper.isFolderHiddenByParent(favoritePoint.getCategory())
+					: hiddenByParent;
+			if (isPointVisibleOnMap(favoritePoint, pointHiddenByParent)) {
 				MapMarker marker = null;
 				if (isSyncedPoint(favoritePoint, synced, pointHiddenByParent)) {
 					marker = mapMarkersHelper.getMapMarker(favoritePoint);
@@ -257,8 +259,8 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 
 	public boolean hasPointOnMapAt(@NonNull LatLon latLon) {
 		for (FavouritePoint point : favouritesHelper.getFavouritePoints()) {
-			if (isPointVisibleOnMap(point, favouritesHelper.isFolderHiddenByParent(point.getCategory()))
-					&& MapUtils.areLatLonEqual(latLon, point.getLatitude(), point.getLongitude())) {
+			if (MapUtils.areLatLonEqual(latLon, point.getLatitude(), point.getLongitude())
+					&& isPointVisibleOnMap(point, favouritesHelper.isFolderHiddenByParent(point.getCategory()))) {
 				return true;
 			}
 		}
@@ -368,9 +370,11 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 	private void showFavoritePoints(@NonNull FavoritesTileProvider provider, float textScale, boolean synced,
 	                                boolean hiddenByParent, @NonNull List<FavouritePoint> points) {
 		for (FavouritePoint favoritePoint : points) {
-			boolean pointHiddenByParent = hiddenByParent;
+			boolean pointHiddenByParent;
 			if (customObjectsDelegate != null) {
 				pointHiddenByParent = favouritesHelper.isFolderHiddenByParent(favoritePoint.getCategory());
+			} else {
+				pointHiddenByParent = hiddenByParent;
 			}
 			if (isPointVisibleOnMap(favoritePoint, pointHiddenByParent) && favoritePoint != contextMenuLayer.getMoveableObject()) {
 				MapMarker marker = null;
@@ -423,17 +427,13 @@ public class FavouritesLayer extends OsmandMapLayer implements IContextMenuProvi
 		}
 
 		for (FavouritePoint favouritePoint : favouritePoints) {
-			if (!isPointVisibleOnMap(favouritePoint, favouritesHelper.isFolderHiddenByParent(favouritePoint.getCategory()))) {
-				continue;
-			}
-
 			double lat = favouritePoint.getLatitude();
 			double lon = favouritePoint.getLongitude();
 
 			boolean add = mapRenderer != null
 					? NativeUtilities.isPointInsidePolygon(lat, lon, touchPolygon31)
 					: tb.isLatLonNearPixel(lat, lon, point.x, point.y, radius);
-			if (add) {
+			if (add && isPointVisibleOnMap(favouritePoint, favouritesHelper.isFolderHiddenByParent(favouritePoint.getCategory()))) {
 				result.collect(favouritePoint, this);
 			}
 		}
