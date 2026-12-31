@@ -64,7 +64,15 @@ public class FavoritesImportTask extends BaseImportAsyncTask<Void, Void, GpxFile
 		FavouritesHelper favoritesHelper = app.getFavoritesHelper();
 		ParkingPositionPlugin plugin = PluginsHelper.getPlugin(ParkingPositionPlugin.class);
 
-		favoritesHelper.importFavourites(favourites, pointsGroups);
+		if (hasTargetFolder) {
+			Map<String, PointsGroup> movedGroups = pointsGroups;
+			favoritesHelper.runBulkUpdate(() -> {
+				movedGroups.keySet().removeIf(category -> favoritesHelper.getGroup(category) != null);
+				favoritesHelper.importFavourites(favourites, movedGroups);
+			});
+		} else {
+			favoritesHelper.importFavourites(favourites, pointsGroups);
+		}
 		if (plugin != null) {
 			for (FavouritePoint favourite : favourites) {
 				if (favourite.getSpecialPointType() == SpecialPointType.PARKING) {
@@ -93,7 +101,7 @@ public class FavoritesImportTask extends BaseImportAsyncTask<Void, Void, GpxFile
 					pointsGroup = null;
 				}
 			}
-			if (pointsGroup != null && app.getFavoritesHelper().getGroup(category) == null) {
+			if (pointsGroup != null) {
 				movedGroups.put(category, pointsGroup);
 			}
 			favourite.setCategory(category);
