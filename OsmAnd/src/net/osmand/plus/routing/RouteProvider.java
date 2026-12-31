@@ -13,7 +13,9 @@ import net.osmand.ResultMatcher;
 import net.osmand.plus.settings.enums.RouteCalculationMethod;
 import net.osmand.plus.shared.SharedUtil;
 import net.osmand.binary.BinaryMapIndexReader;
+import net.osmand.binary.BinaryMapDataObject;
 import net.osmand.data.LatLon;
+import net.osmand.map.WorldRegion;
 import net.osmand.gpx.GPXFile;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
@@ -118,10 +120,27 @@ public class RouteProvider {
 		return locations;
 	}
 
+	// The automatic driving region follows the device, but the route may start in another country
+	private void applyDrivingSideOfStart(@NonNull RouteCalculationParams params) {
+		if (params.ctx.getSettings().DRIVING_REGION_AUTOMATIC.get()) {
+			try {
+				LatLon start = new LatLon(params.start.getLatitude(), params.start.getLongitude());
+				Map.Entry<WorldRegion, BinaryMapDataObject> region =
+						params.ctx.getRegions().getSmallestBinaryMapDataObjectAt(start);
+				if (region != null) {
+					params.leftSide = "yes".equals(region.getKey().getParams().getRegionLeftHandDriving());
+				}
+			} catch (IOException e) {
+				log.error(e.getMessage(), e);
+			}
+		}
+	}
+
 	public RouteCalculationResult calculateRouteImpl(@NonNull RouteCalculationParams params) {
 		long time = System.currentTimeMillis();
 		if (params.start != null && params.end != null) {
 			params.calculationProgress.routeCalculationStartTime = time;
+			applyDrivingSideOfStart(params);
 			if (log.isInfoEnabled()) {
 				log.info("Start finding route from " + params.start + " to " + params.end + " using " +
 						params.mode.getRouteService().getName()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$

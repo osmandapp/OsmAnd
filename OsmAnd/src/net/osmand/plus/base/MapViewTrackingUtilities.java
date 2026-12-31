@@ -284,9 +284,10 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		boolean showViewAngle = false;
 		if (location != null) {
 			locationProvider = location.getProvider();
-			if (settings.DRIVING_REGION_AUTOMATIC.get() && !drivingRegionUpdated && !app.isApplicationInitializing()) {
+			if (settings.DRIVING_REGION_AUTOMATIC.get() && !app.isApplicationInitializing()) {
+				// Forced for the first location, afterwards only when far from the last detection point
+				RoutingHelperUtils.updateDrivingRegionIfNeeded(app, location, !drivingRegionUpdated);
 				drivingRegionUpdated = true;
-				RoutingHelperUtils.updateDrivingRegionIfNeeded(app, location, true);
 			}
 		}
 		if (mapView != null) {
