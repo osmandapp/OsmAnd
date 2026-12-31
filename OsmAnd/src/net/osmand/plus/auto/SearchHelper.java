@@ -49,6 +49,7 @@ public class SearchHelper {
 	private final int maxSearchRadiusLevel;
 	private final boolean silentRadiusSearchIncrement;
 	private boolean searching;
+	private int searchId;
 	private boolean useMapCenter;
 	private LatLon searchLocation;
 	private String searchHint;
@@ -174,7 +175,14 @@ public class SearchHelper {
 		}
 	}
 
+	public void clearSearchState() {
+		searching = false;
+		searchQuery = null;
+		searchResults = null;
+	}
+
 	public void runSearch(@NonNull String query) {
+		int requestId = ++searchId;
 		searching = true;
 		searchQuery = query;
 		SearchSettings searchSettings = setupSearchSettings(false);
@@ -206,12 +214,12 @@ public class SearchHelper {
 					}
 				}
 			}
-			SearchPhrase phrase = searchUICore.getPhrase();
+			SearchPhrase phrase = resultCollection.getPhrase();
 			if (searchUICore.isSearchMoreAvailable(phrase)) {
 				if (count == 0 && silentRadiusSearchIncrement && searchRadiusLevel < maxSearchRadiusLevel) {
 					app.runInUIThread(() -> {
-						searchRadiusLevel++;
-						if (!Algorithms.isEmpty(searchQuery)) {
+						if (searching && requestId == searchId) {
+							searchRadiusLevel++;
 							runSearch(searchQuery);
 						}
 					});
@@ -232,6 +240,9 @@ public class SearchHelper {
 			}
 			int resultsCount = count;
 			app.runInUIThread(() -> {
+				if (!searching || requestId != searchId) {
+					return;
+				}
 				this.searchResults = searchResults;
 				searching = false;
 				if (listener != null) {
