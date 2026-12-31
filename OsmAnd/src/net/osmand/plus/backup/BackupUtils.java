@@ -48,14 +48,14 @@ public class BackupUtils {
 
 	// file systems of the device limit a file or folder name to 255 bytes
 	private static final int MAX_FILE_NAME_BYTES = 255;
-	private static final String LEGACY_TRACK_PREFIX = SettingsItemType.FILE.name() + "/" + IndexConstants.GPX_INDEX_DIR;
+	private static final String FILE_TYPE_TRACK_PREFIX = SettingsItemType.FILE.name() + "/" + IndexConstants.GPX_INDEX_DIR;
 
 	@Nullable
-	static String getGpxKeyForLegacyTrack(@NonNull String fileTypeKey) {
-		if (!fileTypeKey.startsWith(LEGACY_TRACK_PREFIX)) {
+	static String getGpxTypeKeyForFileTypeTrack(@NonNull String fileTypeKey) {
+		if (!fileTypeKey.startsWith(FILE_TYPE_TRACK_PREFIX)) {
 			return null;
 		}
-		String trackPath = fileTypeKey.substring(LEGACY_TRACK_PREFIX.length());
+		String trackPath = fileTypeKey.substring(FILE_TYPE_TRACK_PREFIX.length());
 		return SettingsItemType.GPX.name() + "/" + trackPath;
 	}
 

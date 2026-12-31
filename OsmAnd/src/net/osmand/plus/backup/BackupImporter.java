@@ -109,9 +109,9 @@ class BackupImporter {
 		return result;
 	}
 
-	private static boolean shouldSkipLegacyTrackOnImport(@NonNull String fileTypeKey,
-	                                                     @NonNull Map<String, RemoteFile> remoteFiles) {
-		String gpxTypeKey = BackupUtils.getGpxKeyForLegacyTrack(fileTypeKey);
+	private static boolean shouldSkipFileTypeTrackOnImport(@NonNull String fileTypeKey,
+	                                                       @NonNull Map<String, RemoteFile> remoteFiles) {
+		String gpxTypeKey = BackupUtils.getGpxTypeKeyForFileTypeTrack(fileTypeKey);
 		return gpxTypeKey != null && remoteFiles.containsKey(gpxTypeKey);
 	}
 
@@ -130,7 +130,7 @@ class BackupImporter {
 		for (Entry<String, RemoteFile> entry : remoteFiles.entrySet()) {
 			// Skip FILE/tracks/Ride.GPX when GPX/Ride.GPX exists, as in GenerateBackupInfoTask.
 			// Both restore to tracks/Ride.GPX, so the old FILE copy could overwrite the edited track.
-			if (filesType == RemoteFilesType.UNIQUE && shouldSkipLegacyTrackOnImport(entry.getKey(), remoteFiles)) {
+			if (filesType == RemoteFilesType.UNIQUE && shouldSkipFileTypeTrackOnImport(entry.getKey(), remoteFiles)) {
 				continue;
 			}
 			RemoteFile remoteFile = entry.getValue();
