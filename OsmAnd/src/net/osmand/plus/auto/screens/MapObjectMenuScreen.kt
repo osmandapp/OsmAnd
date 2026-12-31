@@ -12,7 +12,6 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import net.osmand.PlatformUtil
 import net.osmand.data.FavouritePoint
-import net.osmand.data.LatLon
 import net.osmand.plus.R
 import net.osmand.plus.render.RenderingIcons
 import net.osmand.plus.search.history.HistoryEntry
@@ -122,9 +121,7 @@ class MapObjectMenuScreen(
 	}
 
 	private fun isFavorite(): Boolean {
-		return app.favoritesHelper.favouritePoints.any {
-			it.isVisible && MapUtils.areLatLonEqual(mapObject.latLon, LatLon(it.latitude, it.longitude))
-		}
+		return app.favoritesHelper.getVisibleFavByLatLon(mapObject.latLon) != null
 	}
 
 	private fun addFavorite() {
