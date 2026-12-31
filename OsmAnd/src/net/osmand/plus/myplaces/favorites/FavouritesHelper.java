@@ -1495,6 +1495,8 @@ public class FavouritesHelper {
 
 	public void doAddFavorite(String name, String category, String description, String address, @ColorInt int color,
 	                          BackgroundType backgroundType, @DrawableRes int iconId, @NonNull FavouritePoint favorite) {
+		// an address which was removed in the editor stays empty, only an unknown one is looked up
+		boolean addressRemoved = favorite.isAddressSpecified() && Algorithms.isEmpty(address);
 		favorite.setName(name);
 		favorite.setCategory(category);
 		favorite.setDescription(description);
@@ -1503,6 +1505,6 @@ public class FavouritesHelper {
 		favorite.setBackgroundType(backgroundType);
 		favorite.setIconId(iconId);
 		app.getSettings().LAST_FAV_CATEGORY_ENTERED.set(category);
-		addFavourite(favorite);
+		addFavourite(favorite, new AddFavoriteOptions().enableAll().setLookupAddress(!addressRemoved));
 	}
 }

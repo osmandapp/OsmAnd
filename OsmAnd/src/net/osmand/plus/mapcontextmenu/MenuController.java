@@ -718,6 +718,10 @@ public abstract class MenuController extends BaseMenuController implements Colla
 		return getSubTransportStopRoutes(true);
 	}
 
+	public int getNearbyTransportStopsRadius() {
+		return TransportStopMatcher.SHOW_STOPS_RADIUS_METERS;
+	}
+
 	public void share(LatLon latLon, String title, String address) {
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
