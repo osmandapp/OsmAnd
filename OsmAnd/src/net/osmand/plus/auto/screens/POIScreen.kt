@@ -40,6 +40,7 @@ class POIScreen(
     private val categoryResult: SearchResult
 ) : BaseSearchScreen(carContext), LifecycleObserver {
     private lateinit var itemList: ItemList
+    private var points: List<SearchResult> = emptyList()
     private var searchRadius = 0.0
     private var initialCompassMode: CompassMode? = null
 
@@ -57,7 +58,7 @@ class POIScreen(
     @Suppress("DEPRECATION") // PlaceListNavigationTemplate, needs migration to MapWithContentTemplate
     override fun getTemplate(): Template {
         val templateBuilder = androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder()
-        if (loading) {
+        if (loading || pageLoading) {
             templateBuilder.setLoading(true)
         } else {
             templateBuilder.setLoading(false)
@@ -97,27 +98,35 @@ class POIScreen(
             if (resultsCount == 0) {
                 this.itemList = withNoResults(ItemList.Builder()).build()
             } else {
-                val builder = ItemList.Builder()
-                setupPOI(builder, searchResults)
-                this.itemList = builder.build()
+                points = searchResults?.filter { it.location != null } ?: emptyList()
+                pages.reset()
+                showPage()
             }
             invalidate()
         }
     }
 
-    private fun setupPOI(listBuilder: ItemList.Builder, searchResults: List<SearchResult>?) {
+    private fun showPage() {
+        val builder = ItemList.Builder()
+        setupPOI(builder, pages.getPage(points, contentLimit))
+        if (pages.hasNext) {
+            builder.addItem(createNextPageRow())
+        }
+        itemList = builder.build()
+    }
+
+    override fun onPageChanged() {
+        showPage()
+        super.onPageChanged()
+    }
+
+    private fun setupPOI(listBuilder: ItemList.Builder, searchResults: List<SearchResult>) {
         val location = app.mapViewTrackingUtilities.defaultLocation
         val mapPoint = ArrayList<Amenity>()
         val mapRect = QuadRect()
-        searchResults?.let {
+        searchResults.let {
             var counter = 0
             for (point in searchResults) {
-                if (point.location == null) {
-                    continue
-                }
-                if (counter >= contentLimit) {
-                    break
-                }
                 var description = ""
                 var openHour = ""
                 if (point.`object` is Amenity) {
@@ -162,7 +171,7 @@ class POIScreen(
                 listBuilder.addItem(rowBuilder.build())
                 counter++
             }
-            if (counter > 0) {
+            if (counter > 0 && initialCompassMode == null) {
                 initialCompassMode = app.settings.compassMode
                 app.mapViewTrackingUtilities.switchCompassModeTo(CompassMode.NORTH_IS_UP)
             }

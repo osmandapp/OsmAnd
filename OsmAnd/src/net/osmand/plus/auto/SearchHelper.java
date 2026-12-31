@@ -16,6 +16,7 @@ import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.auto.screens.ListPages;
 import net.osmand.plus.search.dialogs.QuickSearchListAdapter;
 import net.osmand.plus.search.listitems.QuickSearchListItem;
 import net.osmand.plus.utils.AndroidUtils;
@@ -29,7 +30,9 @@ import net.osmand.util.MapUtils;
 import net.osmand.util.OpeningHoursParser;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SearchHelper {
 
@@ -43,6 +46,12 @@ public class SearchHelper {
 	@Nullable
 	private String searchQuery;
 	private List<SearchResult> searchResults;
+	private SearchPhrase searchPhrase;
+	private boolean searchMoreAvailable;
+	private int searchRequest;
+	private boolean listScrolled;
+	private final ListPages pages = new ListPages();
+	private final Set<String> shownResultKeys = new HashSet<>();
 
 	private int searchRadiusLevel;
 	private final int minSearchRadiusLevel;
@@ -87,6 +96,7 @@ public class SearchHelper {
 
 	public void resetSearchRadius() {
 		searchRadiusLevel = minSearchRadiusLevel;
+		shownResultKeys.clear();
 	}
 
 	public boolean isSearching() {
@@ -176,70 +186,126 @@ public class SearchHelper {
 
 	public void runSearch(@NonNull String query) {
 		searching = true;
+		searchRequest++;
 		searchQuery = query;
 		SearchSettings searchSettings = setupSearchSettings(false);
 		searchUICore.setOnResultsComplete(() -> {
-			ItemList.Builder itemList = new ItemList.Builder();
-			SearchUICore.SearchResultCollection resultCollection = searchUICore.getCurrentSearchResult();
-			int count = 0;
-			List<SearchResult> searchResults = new ArrayList<>();
-			for (SearchResult r : resultCollection.getCurrentSearchResults()) {
-				String name = QuickSearchListItem.getName(app, r);
-				if (Algorithms.isEmpty(name) || r.objectType == INDEX_ITEM) {
-					continue;
-				}
-				Drawable icon = QuickSearchListItem.getIcon(app, r);
-				itemList.setNoItemsMessage(app.getString(R.string.search_nothing_found));
-				String description = composeDescription(r);
-				Row.Builder builder = buildSearchRow(searchSettings.getOriginalLocation(), r.location, name, icon, description);
-				if (builder != null) {
-					builder.setOnClickListener(() -> {
-						if (listener != null) {
-							listener.onClickSearchResult(r);
-						}
-					});
-					itemList.addItem(builder.build());
-					searchResults.add(r);
-					count++;
-					if (count >= contentLimit) {
-						break;
-					}
+			List<SearchResult> results = new ArrayList<>();
+			for (SearchResult r : searchUICore.getCurrentSearchResult().getCurrentSearchResults()) {
+				if (r.objectType != INDEX_ITEM && !Algorithms.isEmpty(QuickSearchListItem.getName(app, r))) {
+					results.add(r);
 				}
 			}
 			SearchPhrase phrase = searchUICore.getPhrase();
-			if (searchUICore.isSearchMoreAvailable(phrase)) {
-				if (count == 0 && silentRadiusSearchIncrement && searchRadiusLevel < maxSearchRadiusLevel) {
-					app.runInUIThread(() -> {
-						searchRadiusLevel++;
-						if (!Algorithms.isEmpty(searchQuery)) {
-							runSearch(searchQuery);
-						}
-					});
-					return;
-				}
-				if (!silentRadiusSearchIncrement) {
-					Row.Builder builder = new Row.Builder();
-					builder.setTitle(app.getString(R.string.increase_search_radius));
-					int minimalSearchRadius = searchUICore.getMinimalSearchRadius(phrase);
-					if (count == 0 && minimalSearchRadius != Integer.MAX_VALUE) {
-						builder.addText(app.getString(R.string.nothing_found_in_radius) + " "
-								+ QuickSearchListAdapter.getFormattedSearchRadius(app, phrase, minimalSearchRadius));
-					}
-					builder.setOnClickListener(this::onClickSearchMore);
-					builder.setBrowsable(true);
-					itemList.addItem(builder.build());
-				}
-			}
-			int resultsCount = count;
-			app.runInUIThread(() -> {
-				this.searchResults = searchResults;
-				searching = false;
-				if (listener != null) {
-					listener.onSearchDone(phrase, searchResults, itemList.build(), resultsCount);
-				}
-			});
+			boolean searchMoreAvailable = searchUICore.isSearchMoreAvailable(phrase)
+					&& searchRadiusLevel < maxSearchRadiusLevel;
+			app.runInUIThread(() -> onResultsReady(phrase, results, searchMoreAvailable));
 		});
 		searchUICore.search(searchQuery, true, null, searchSettings);
+	}
+
+	private void onResultsReady(@NonNull SearchPhrase phrase, @NonNull List<SearchResult> results,
+	                            boolean searchMoreAvailable) {
+		List<SearchResult> newResults = new ArrayList<>();
+		List<SearchResult> shownResults = new ArrayList<>();
+		for (SearchResult result : results) {
+			(shownResultKeys.contains(getResultKey(result)) ? shownResults : newResults).add(result);
+		}
+		boolean nothingNew = newResults.isEmpty() && (silentRadiusSearchIncrement || !shownResults.isEmpty());
+		if (nothingNew && searchMoreAvailable && !Algorithms.isEmpty(searchQuery)) {
+			searchRadiusLevel++;
+			runSearch(searchQuery);
+			return;
+		}
+		this.searchPhrase = phrase;
+		boolean showFromTop = false;
+		if (!newResults.isEmpty() || shownResults.isEmpty()) {
+			newResults.addAll(shownResults);
+			this.searchResults = newResults;
+			pages.reset();
+			showFromTop = listScrolled;
+			listScrolled = false;
+		}
+		this.searchMoreAvailable = searchMoreAvailable && !silentRadiusSearchIncrement;
+		searching = false;
+		if (showFromTop) {
+			showPageFromTop();
+		} else {
+			showPage();
+		}
+	}
+
+	private void showPage() {
+		if (listener != null && searchPhrase != null && searchResults != null) {
+			listener.onSearchDone(searchPhrase, searchResults, buildItemList(searchPhrase, searchResults), searchResults.size());
+		}
+	}
+
+	@NonNull
+	private ItemList buildItemList(@NonNull SearchPhrase phrase, @NonNull List<SearchResult> results) {
+		ItemList.Builder itemList = new ItemList.Builder();
+		itemList.setNoItemsMessage(app.getString(R.string.search_nothing_found));
+		for (SearchResult result : pages.getPage(results, contentLimit, searchMoreAvailable ? 1 : 0)) {
+			Row.Builder builder = buildSearchRow(searchLocation, result.location, QuickSearchListItem.getName(app, result),
+					QuickSearchListItem.getIcon(app, result), composeDescription(result));
+			builder.setOnClickListener(() -> {
+				if (listener != null) {
+					listener.onClickSearchResult(result);
+				}
+			});
+			itemList.addItem(builder.build());
+		}
+		if (pages.getHasNext()) {
+			itemList.addItem(pages.createNextRow(app, this::showNextPage));
+		} else if (searchMoreAvailable) {
+			Row.Builder builder = new Row.Builder();
+			builder.setTitle(app.getString(R.string.increase_search_radius));
+			int minimalSearchRadius = searchUICore.getMinimalSearchRadius(phrase);
+			if (results.isEmpty() && minimalSearchRadius != Integer.MAX_VALUE) {
+				builder.addText(app.getString(R.string.nothing_found_in_radius) + " "
+						+ QuickSearchListAdapter.getFormattedSearchRadius(app, phrase, minimalSearchRadius));
+			}
+			builder.setOnClickListener(this::onClickSearchMore);
+			builder.setBrowsable(true);
+			itemList.addItem(builder.build());
+		}
+		return itemList.build();
+	}
+
+	private void showNextPage() {
+		listScrolled = true;
+		pages.showNext();
+		showPageFromTop();
+	}
+
+	// SearchTemplate keeps its scroll position even after a loading state, only a one-row list resets it
+	private void showPageFromTop() {
+		int request = searchRequest;
+		if (listener != null && searchPhrase != null && searchResults != null) {
+			ItemList loadingList = new ItemList.Builder()
+					.addItem(new Row.Builder().setTitle(app.getString(R.string.shared_string_loading)).build())
+					.build();
+			listener.onSearchDone(searchPhrase, searchResults, loadingList, searchResults.size());
+		}
+		app.runInUIThread(() -> {
+			if (request == searchRequest) {
+				showPage();
+			}
+		}, ListPages.LOADING_TIME_MS);
+	}
+
+	public void clearResults() {
+		pages.reset();
+		shownResultKeys.clear();
+		searchRequest++;
+		searching = false;
+		searchPhrase = null;
+		searchResults = null;
+	}
+
+	@NonNull
+	private String getResultKey(@NonNull SearchResult result) {
+		return QuickSearchListItem.getName(app, result) + "|" + result.location;
 	}
 
 	private String composeDescription(@NonNull SearchResult searchResult) {
@@ -287,10 +353,11 @@ public class SearchHelper {
 		if (searchRadiusLevel != 1) {
 			searchRadiusLevel = minSearchRadiusLevel;
 		}
+		shownResultKeys.clear();
 		runSearch(searchQuery);
 	}
 
-	@Nullable
+	@NonNull
 	public Row.Builder buildSearchRow(@Nullable LatLon searchLocation, @Nullable LatLon placeLocation,
 	                                  @NonNull String name, @Nullable Drawable icon, @Nullable String description) {
 		Row.Builder builder = new Row.Builder();
@@ -325,6 +392,12 @@ public class SearchHelper {
 
 	private void onClickSearchMore() {
 		searchRadiusLevel++;
+		listScrolled = true;
+		if (searchResults != null) {
+			for (SearchResult result : searchResults) {
+				shownResultKeys.add(getResultKey(result));
+			}
+		}
 		if (!Algorithms.isEmpty(searchQuery)) {
 			runSearch(searchQuery);
 		}

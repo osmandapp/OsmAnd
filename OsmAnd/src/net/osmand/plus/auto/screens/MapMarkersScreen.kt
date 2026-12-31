@@ -3,6 +3,7 @@ package net.osmand.plus.auto.screens
 import android.text.SpannableString
 import android.text.Spanned
 import androidx.car.app.CarContext
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
@@ -39,12 +40,26 @@ class MapMarkersScreen(
 
     override fun shouldRestoreMapState() = true
 
+    override fun getConstraintLimitType(): Int = ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST
+
     @Suppress("DEPRECATION") // PlaceListNavigationTemplate, needs migration to MapWithContentTemplate
     override fun getTemplate(): Template {
+        val templateBuilder = androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder()
+        if (pageLoading) {
+            templateBuilder.setLoading(true)
+        } else {
+            templateBuilder.setItemList(createMarkersList())
+        }
+        return templateBuilder
+            .setTitle(app.getString(R.string.map_markers))
+            .setActionStrip(ActionStrip.Builder().addAction(createSearchAction()).build())
+            .setHeaderAction(Action.BACK)
+            .build()
+    }
+
+    private fun createMarkersList(): ItemList {
         val listBuilder = ItemList.Builder()
-        val markersSize = app.mapMarkersHelper.mapMarkers.size
-        val markers =
-            app.mapMarkersHelper.mapMarkers.subList(0, markersSize.coerceAtMost(contentLimit - 1))
+        val markers = pages.getPage(app.mapMarkersHelper.mapMarkers, contentLimit)
         val location = app.mapViewTrackingUtilities.defaultLocation
         app.osmandMap.mapLayers.mapMarkersLayer.setCustomMapObjects(markers)
         val mapRect = QuadRect()
@@ -82,13 +97,11 @@ class MapMarkersScreen(
             }
             listBuilder.addItem(rowBuilder.build())
         }
+        if (pages.hasNext) {
+            listBuilder.addItem(createNextPageRow())
+        }
         adjustMapToRect(location, mapRect)
-        return androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder()
-            .setItemList(listBuilder.build())
-            .setTitle(app.getString(R.string.map_markers))
-            .setActionStrip(ActionStrip.Builder().addAction(createSearchAction()).build())
-            .setHeaderAction(Action.BACK)
-            .build()
+        return listBuilder.build()
     }
 
     private fun onClickMarkerItem(mapMarker: MapMarker) {

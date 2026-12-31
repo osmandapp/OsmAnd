@@ -3,6 +3,7 @@ package net.osmand.plus.auto.screens
 import android.os.Handler
 import android.os.Looper
 import androidx.car.app.CarContext
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.*
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -47,24 +48,23 @@ class POICategoriesScreen(
 	@Suppress("DEPRECATION") // PlaceListNavigationTemplate, needs migration to MapWithContentTemplate
 	override fun getTemplate(): Template {
 		val templateBuilder = androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder()
-		if (!loading) {
+		if (!loading && !pageLoading) {
 			val listBuilder = ItemList.Builder()
 			setupPOICategories(listBuilder)
 			templateBuilder.setItemList(listBuilder.build())
 		}
 		return templateBuilder
-			.setLoading(loading)
+			.setLoading(loading || pageLoading)
 			.setTitle(app.getString(R.string.poi_categories))
 			.setActionStrip(ActionStrip.Builder().addAction(createSearchAction()).build())
 			.setHeaderAction(Action.BACK)
 			.build()
 	}
 
-	private fun setupPOICategories(listBuilder: ItemList.Builder) {
-		val categoriesSize = categories.size
-		val limitedCategories = categories.subList(0, categoriesSize.coerceAtMost(contentLimit - 1))
+	override fun getConstraintLimitType(): Int = ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST
 
-		for (result in limitedCategories) {
+	private fun setupPOICategories(listBuilder: ItemList.Builder) {
+		for (result in pages.getPage(categories, contentLimit)) {
 			var title = QuickSearchListItem.getName(app, result);
 			if (Algorithms.isEmpty(title)) {
 				title = QuickSearchListItem.getTypeName(app, result);
@@ -83,6 +83,9 @@ class POICategoriesScreen(
 					.setBrowsable(true)
 					.setOnClickListener { onClickPOICategory(result) }
 					.build())
+		}
+		if (pages.hasNext) {
+			listBuilder.addItem(createNextPageRow())
 		}
 	}
 

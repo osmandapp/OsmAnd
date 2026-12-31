@@ -6,12 +6,11 @@ import android.util.Log
 import androidx.car.app.CarContext
 import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
+import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.CarLocation
 import androidx.car.app.model.DistanceSpan
-import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
-import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Metadata
 import androidx.car.app.model.Place
 import androidx.car.app.model.Row
@@ -24,7 +23,8 @@ import net.osmand.data.LatLon
 import net.osmand.plus.OsmAndTaskManager
 import net.osmand.plus.R
 import net.osmand.plus.auto.TripUtils
-import net.osmand.plus.search.history.SearchHistoryHelper
+import net.osmand.plus.search.history.HistoryEntry
+import net.osmand.plus.settings.enums.HistorySource
 import net.osmand.plus.search.QuickSearchHelper.SearchHistoryAPI
 import net.osmand.plus.search.listitems.QuickSearchListItem
 import net.osmand.plus.track.data.GPXInfo
@@ -41,11 +41,21 @@ class HistoryScreen(
     carContext: CarContext,
     private val settingsAction: Action) : BaseAndroidAutoScreen(carContext) {
 	private lateinit var updateItemsTask: UpdateHistoryItemsTask
-	private lateinit var searchItems: ArrayList<QuickSearchListItem>
+	private var searchItems: List<QuickSearchListItem> = emptyList()
+	private var historyEntries: List<HistoryEntry>? = null
 	val gpxDbHelper: GpxDbHelper = app.gpxDbHelper
 
 	override fun onFirstGetTemplate() {
 		super.onFirstGetTemplate()
+		loadPage()
+	}
+
+	override fun onPageChanged() {
+		loadPage()
+		super.onPageChanged()
+	}
+
+	private fun loadPage() {
 		updateItemsTask = UpdateHistoryItemsTask()
 		OsmAndTaskManager.executeTask(updateItemsTask)
 	}
@@ -64,11 +74,12 @@ class HistoryScreen(
 	}
 
 
+    @Suppress("DEPRECATION") // PlaceListNavigationTemplate, needs migration to MapWithContentTemplate
     override fun getTemplate(): Template {
-        val templateBuilder = ListTemplate.Builder()
+        val templateBuilder = androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder()
         val app = app
 	    @Suppress("DEPRECATION") // AsyncTask, needs migration
-	    val isLoading = updateItemsTask.status != android.os.AsyncTask.Status.FINISHED
+	    val isLoading = pageLoading || updateItemsTask.status != android.os.AsyncTask.Status.FINISHED
 	    if (!isLoading) {
 		    prepareList(templateBuilder)
 	    }
@@ -80,24 +91,18 @@ class HistoryScreen(
                             carContext, R.drawable.ic_action_search_dark)).build())
                 .setOnClickListener { openSearch() }
                 .build()
-        val header = Header.Builder()
-            .setTitle(app.getString(R.string.shared_string_history))
-            .setStartHeaderAction(Action.BACK)
-            .addEndHeaderAction(searchAction)
-            .build()
         return templateBuilder
 	        .setLoading(isLoading)
-            .setHeader(header)
+            .setTitle(app.getString(R.string.shared_string_history))
+            .setHeaderAction(Action.BACK)
+            .setActionStrip(ActionStrip.Builder().addAction(searchAction).build())
             .build()
     }
 
 	private fun prepareHistoryItems() {
-		val historyHelper = app.getSearchHistoryHelper()
-		val results = historyHelper.getHistoryEntries(true)
-		val resultsSize = results.size
-		searchItems = ArrayList()
-		val limitedResults = results.subList(0, resultsSize.coerceAtMost(contentLimit - 1))
-		for (result in limitedResults) {
+		val entries = historyEntries ?: loadHistoryEntries().also { historyEntries = it }
+		val items = ArrayList<QuickSearchListItem>()
+		for (result in pages.getPage(entries, contentLimit)) {
 			val searchResult =
 				SearchHistoryAPI.createSearchResult(app, result, SearchPhrase.emptyPhrase(app.getSearchUICore().getCore().getSearchSettings()))
 			val listItem = QuickSearchListItem(app, searchResult)
@@ -120,8 +125,25 @@ class HistoryScreen(
 					}
 				}
 			}
-			searchItems.add(listItem)
+			items.add(listItem)
 		}
+		searchItems = items
+	}
+
+	private fun loadHistoryEntries(): List<HistoryEntry> {
+		val entries = ArrayList(app.searchHistoryHelper.getHistoryEntries(true))
+		for (marker in ArrayList(app.mapMarkersHelper.mapMarkers)) {
+			val exists = entries.any {
+				!it.name.isGpxFile && MapUtils.areLatLonEqual(it.lat, it.lon, marker.latitude, marker.longitude)
+			}
+			if (!exists) {
+				val entry = HistoryEntry(
+					marker.latitude, marker.longitude, marker.getPointDescription(app), HistorySource.SEARCH)
+				entry.lastAccessTime = marker.creationDate
+				entries.add(entry)
+			}
+		}
+		return entries.sortedByDescending { it.lastAccessTime }
 	}
 
 	private fun updateSearchResult(searchResult: SearchResult, dataItem: GpxDataItem) {
@@ -133,7 +155,8 @@ class HistoryScreen(
 		}
 	}
 
-	private fun prepareList(templateBuilder: ListTemplate.Builder) {
+	@Suppress("DEPRECATION") // PlaceListNavigationTemplate, needs migration to MapWithContentTemplate
+	private fun prepareList(templateBuilder: androidx.car.app.navigation.model.PlaceListNavigationTemplate.Builder) {
 		val listBuilder = ItemList.Builder()
 		val location = app.mapViewTrackingUtilities.defaultLocation
 		for (item in searchItems) {
@@ -171,7 +194,10 @@ class HistoryScreen(
 				listBuilder.addItem(rowBuilder.build())
 			}
 		}
-		templateBuilder.setSingleList(listBuilder.build())
+		if (pages.hasNext) {
+			listBuilder.addItem(createNextPageRow())
+		}
+		templateBuilder.setItemList(listBuilder.build())
 	}
 
     override fun getConstraintLimitType(): Int {
