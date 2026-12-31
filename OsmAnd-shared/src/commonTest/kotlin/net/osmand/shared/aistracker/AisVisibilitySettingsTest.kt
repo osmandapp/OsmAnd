@@ -27,6 +27,14 @@ class AisVisibilitySettingsTest {
 	}
 
 	@Test
+	fun timeoutsCountSecondsAndDoNotWaitForTheNextWholeMinute() {
+		for (hideAfter in hideAfterValues) {
+			assertTrue(vesselSeen(hideAfter).isLost(hideAfter),
+				"a vessel seen $hideAfter min and 1 s ago is past 'Hide after' $hideAfter")
+		}
+	}
+
+	@Test
 	fun markAsOutdatedOffNeverCrossesOutAVesselThatIsStillOnTheMap() {
 		val longestHideAfter = hideAfterValues.max()
 		for (age in 0..longestHideAfter) {

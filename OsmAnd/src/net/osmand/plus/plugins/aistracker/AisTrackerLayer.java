@@ -396,8 +396,8 @@ public class AisTrackerLayer extends OsmandMapLayer implements IContextMenuProvi
 	 * the map: redraw once when the next shown moving vessel passes "Mark as outdated".
 	 */
 	private void scheduleOutdatedRefresh() {
-		// AisObject.isLost() needs more than the timeout in whole minutes
-		long outdatedAfterMs = (plugin.getVesselLostTimeoutInMinutes() + 1) * 60_000L;
+		// AisObject.isLost() needs more than the timeout
+		long outdatedAfterMs = plugin.getVesselLostTimeoutInMinutes() * 60_000L + 1;
 		long nextOutdatedTime = Long.MAX_VALUE;
 		for (RenderRecord record : renderedRecords.values()) {
 			if (record.isMoving()) {
