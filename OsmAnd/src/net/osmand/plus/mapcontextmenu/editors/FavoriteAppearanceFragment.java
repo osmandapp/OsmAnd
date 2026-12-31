@@ -250,7 +250,7 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 			dismissDialog.setTitle(getString(R.string.exit_without_saving));
 			dismissDialog.setMessage(getString(R.string.dismiss_changes_descr));
 			dismissDialog.setNegativeButton(R.string.shared_string_cancel, null);
-			dismissDialog.setPositiveButton(R.string.shared_string_exit, (dialog, which) -> super.dismiss());
+			dismissDialog.setPositiveButton(R.string.shared_string_discard, (dialog, which) -> super.dismiss());
 			dismissDialog.show();
 		} else {
 			super.dismiss();

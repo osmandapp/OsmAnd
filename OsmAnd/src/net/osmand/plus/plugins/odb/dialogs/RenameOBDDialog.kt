@@ -122,7 +122,7 @@ class RenameOBDDialog : BaseFullScreenDialogFragment() {
 		val dialogData = AlertDialogData(requireContext(), nightMode)
 			.setTitle(R.string.shared_string_dismiss)
 			.setNegativeButton(R.string.shared_string_cancel, null)
-			.setPositiveButton(R.string.shared_string_exit) { _: DialogInterface?, _: Int -> dismiss() }
+			.setPositiveButton(R.string.shared_string_discard) { _: DialogInterface?, _: Int -> dismiss() }
 		CustomAlert.showSimpleMessage(dialogData, R.string.exit_without_saving)
 	}
 

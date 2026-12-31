@@ -96,7 +96,7 @@ class GradientEditorController(
 				val dialogData = AlertDialogData(activity, nightMode)
 					.setTitle(R.string.exit_without_saving)
 					.setNegativeButton(R.string.shared_string_cancel, null)
-					.setPositiveButton(R.string.shared_string_exit) { _, _ ->
+					.setPositiveButton(R.string.shared_string_discard) { _, _ ->
 						view?.dismiss()
 					}
 				CustomAlert.showSimpleMessage(dialogData, R.string.dismiss_changes_descr)

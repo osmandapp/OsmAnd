@@ -156,7 +156,7 @@ public class ProfileAppearanceController extends BaseDialogController {
 		if (hasChanges()) {
 			createWarningDialog(activity, R.string.shared_string_dismiss,
 					R.string.exit_without_saving, R.string.shared_string_cancel)
-					.setPositiveButton(R.string.shared_string_exit, (dialog, which) -> {
+					.setPositiveButton(R.string.shared_string_discard, (dialog, which) -> {
 						changedProfile = profile;
 						screen.goBackWithoutSaving();
 					}).show();

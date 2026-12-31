@@ -256,7 +256,7 @@ public class MapillaryPlugin extends OsmandPlugin {
 			mapillaryRowController = new MapillaryRowController(app, key);
 		}
 		menuBuilder.buildGalleryRow(view, mapillaryRowController, R.drawable.ic_action_photo_street,
-				app.getString(R.string.street_level_imagery),
+				app.getString(R.string.mapillary),
 				MAPILLARY_PHOTOS_ROW_COLLAPSED);
 	}
 
