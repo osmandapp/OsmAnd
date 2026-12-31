@@ -346,13 +346,15 @@ class CarMapDownloads(private val carContext: CarContext) {
 			onConfirmed()
 			return
 		}
-		val freeSpace = AndroidUtils.formatSize(app, AndroidUtils.getAvailableSpace(app))
-		val question = StringBuilder("$name: ${getSummary(items)}. ")
-			.append(app.getString(R.string.car_free_space, freeSpace))
-		if (!wifi) {
-			question.append(" ").append(app.getString(R.string.download_using_mobile_internet))
+		val summary = "$name: ${getSummary(items)}"
+		if (wifi) {
+			val freeSpace = AndroidUtils.formatSize(app, AndroidUtils.getAvailableSpace(app))
+			val question = "$summary. ${app.getString(R.string.car_free_space, freeSpace)}"
+			screenManager.push(ConfirmScreen(carContext, app.getString(R.string.shared_string_download), question, onConfirmed))
+		} else {
+			// a narrow panel cuts the text after two lines, so the size goes to the title
+			screenManager.push(ConfirmScreen(carContext, summary, app.getString(R.string.download_using_mobile_internet), onConfirmed))
 		}
-		screenManager.push(ConfirmScreen(carContext, app.getString(R.string.shared_string_download), question.toString(), onConfirmed))
 	}
 
 	fun askCancel(items: List<IndexItem>, name: String) {

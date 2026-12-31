@@ -6,6 +6,7 @@ import androidx.car.app.OnDoneCallback
 import androidx.car.app.Screen
 import androidx.car.app.ScreenManager
 import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.PaneTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.signin.InputSignInMethod
@@ -102,6 +103,8 @@ class CarAccountTest {
 		val screen = push { SignInScreen(carContext) }
 		CarTestUtils.onMain { screen.onRegisterUser(BackupHelper.STATUS_SUCCESS, null, null) }
 		val codeScreen = top() as SignInCodeScreen
+		assertTrue(CarTestUtils.onMain { codeScreen.onGetTemplate() } is MessageTemplate)
+		Thread.sleep(1000)
 		assertTrue(signIn(codeScreen).instructions.toString().contains(EMAIL))
 		assertNull(input(codeScreen).errorMessage)
 

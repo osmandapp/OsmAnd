@@ -2,7 +2,9 @@ package net.osmand.plus.auto.screens
 
 import androidx.car.app.CarContext
 import androidx.car.app.model.Action
+import androidx.car.app.model.Header
 import androidx.car.app.model.InputCallback
+import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.ParkedOnlyOnClickListener
 import androidx.car.app.model.Template
 import androidx.car.app.model.signin.InputSignInMethod
@@ -20,10 +22,17 @@ class SignInCodeScreen(carContext: CarContext) : BaseAndroidAutoScreen(carContex
 
 	private val backupHelper: BackupHelper = app.backupHelper
 	private var loading = false
+
+	/** The host keeps the email of the previous screen in the field unless another kind of template is shown between them. */
+	private var opening = true
 	private var error: String? = null
 
 	init {
 		lifecycle.addObserver(this)
+		app.runInUIThread({
+			opening = false
+			invalidate()
+		}, OPENING_TIME_MS)
 	}
 
 	override fun onStart(owner: LifecycleOwner) {
@@ -37,6 +46,15 @@ class SignInCodeScreen(carContext: CarContext) : BaseAndroidAutoScreen(carContex
 	}
 
 	override fun getTemplate(): Template {
+		if (opening) {
+			return MessageTemplate.Builder(app.getString(R.string.shared_string_loading))
+				.setHeader(Header.Builder()
+					.setTitle(app.getString(R.string.verify_email_address))
+					.setStartHeaderAction(Action.BACK)
+					.build())
+				.setLoading(true)
+				.build()
+		}
 		val input = InputSignInMethod.Builder(object : InputCallback {
 			override fun onInputSubmitted(text: String) {
 				if (text.isNotBlank()) {
@@ -91,5 +109,9 @@ class SignInCodeScreen(carContext: CarContext) : BaseAndroidAutoScreen(carContex
 		loading = false
 		error = errorText
 		invalidate()
+	}
+
+	companion object {
+		private const val OPENING_TIME_MS = 500L
 	}
 }
