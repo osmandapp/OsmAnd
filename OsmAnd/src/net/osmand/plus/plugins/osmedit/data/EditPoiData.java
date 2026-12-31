@@ -41,6 +41,7 @@ public class EditPoiData {
 		this.entity = entity;
 		initTags(entity);
 		updateTypeTag(getPoiTypeString(), false);
+		initTagValues.putAll(tagValues);
 	}
 
 	public Map<String, PoiType> getAllTranslatedSubTypes() {
@@ -54,6 +55,7 @@ public class EditPoiData {
 			changedTags.add(POI_TYPE_TAG);
 			removeCurrentTypeTag();
 			currentPoiType = null;
+			notifyDatasetChanged(POI_TYPE_TAG);
 		}
 	}
 
@@ -84,12 +86,18 @@ public class EditPoiData {
 		return tagValues.get(key);
 	}
 
-	public void updateTags(Map<String, String> mp) {
+	public void restoreTags(Map<String, String> tags, Set<String> changed, @Nullable PoiCategory restoredCategory) {
 		checkNotInEdit();
-		this.tagValues.clear();
-		this.tagValues.putAll(mp);
+		tagValues.clear();
+		tagValues.putAll(tags);
 		changedTags.clear();
-		retrieveType();
+		changedTags.addAll(changed);
+		currentPoiType = getPoiTypeDefined();
+		if (restoredCategory != null) {
+			category = restoredCategory;
+		} else {
+			retrieveType();
+		}
 	}
 
 	private void tryAddTag(String key, String value) {
@@ -108,11 +116,6 @@ public class EditPoiData {
 			this.changedTags.addAll(changedTags);
 		}
 		retrieveType();
-	}
-
-	public void setupInitPoint() {
-		initTagValues.clear();
-		initTagValues.putAll(tagValues);
 	}
 
 	private void retrieveType() {
@@ -134,11 +137,14 @@ public class EditPoiData {
 		try {
 			isInEdit = true;
 			tagValues.remove(Entity.REMOVE_TAG_PREFIX + tag);
-			String oldValue = tagValues.get(tag);
-			if (oldValue == null || !oldValue.equals(value)) {
-				changedTags.add(tag);
-			}
 			String tagVal = value != null ? value : "";
+			Set<String> previousChanges = entity.getChangedTags();
+			boolean changedBefore = previousChanges != null && previousChanges.contains(tag);
+			if (changedBefore || !tagVal.equals(initTagValues.get(tag))) {
+				changedTags.add(tag);
+			} else {
+				changedTags.remove(tag);
+			}
 			tagValues.put(tag, tagVal);
 			notifyDatasetChanged(tag);
 		} finally {
@@ -166,7 +172,11 @@ public class EditPoiData {
 		checkNotInEdit();
 		try {
 			isInEdit = true;
-			tagValues.put(Entity.REMOVE_TAG_PREFIX + tag, REMOVE_TAG_VALUE);
+			// Undoing an addition to this draft must not delete a tag on the server.
+			String removedKey = Entity.REMOVE_TAG_PREFIX + tag;
+			if (initTagValues.containsKey(tag) || initTagValues.containsKey(removedKey)) {
+				tagValues.put(removedKey, REMOVE_TAG_VALUE);
+			}
 			tagValues.remove(tag);
 			changedTags.remove(tag);
 			notifyDatasetChanged(tag);

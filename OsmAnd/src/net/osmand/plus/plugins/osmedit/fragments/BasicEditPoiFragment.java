@@ -26,7 +26,6 @@ import net.osmand.plus.base.BaseFullScreenFragment;
 import net.osmand.plus.helpers.LocaleHelper;
 import net.osmand.plus.plugins.osmedit.data.EditPoiData;
 import net.osmand.plus.plugins.osmedit.dialogs.EditPoiDialogFragment;
-import net.osmand.plus.plugins.osmedit.dialogs.EditPoiDialogFragment.OnFragmentActivatedListener;
 import net.osmand.plus.plugins.osmedit.dialogs.OpeningHoursDaysDialogFragment;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
@@ -41,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFragmentActivatedListener {
+public class BasicEditPoiFragment extends BaseFullScreenFragment {
 
 	private static final String OPENING_HOURS = "opening_hours";
 	private OpeningHoursAdapter openingHoursAdapter;
@@ -103,24 +102,35 @@ public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFr
 				return BasicEditPoiFragment.this.getChildFragmentManager();
 			}
 
-			@Override
-			public boolean isFragmentResumed() {
-				return BasicEditPoiFragment.this.isResumed();
-			}
-
-			@Override
-			public boolean isBasicTagsInitialized() {
-				return BasicEditPoiFragment.this.basicTagsInitialized;
-			}
 		};
 
 		contentAdapter = new EditPoiContentAdapter(requireActivity(), getContentList(),
 				null, null, openingHoursAdapter, nightMode, getEditPoiFragment(), editPoiListener);
 		recyclerView.setLayoutManager(new LinearLayoutManager(app));
 		recyclerView.setAdapter(contentAdapter);
-		onFragmentActivated();
+		refreshFromData();
 
 		return view;
+	}
+
+	@Override
+	public void onResume() {
+		super.onResume();
+		contentAdapter.setBasicInfoActive(true);
+	}
+
+	@Override
+	public void onPause() {
+		contentAdapter.setBasicInfoActive(false);
+		super.onPause();
+	}
+
+	@Override
+	public void onDestroyView() {
+		RecyclerView recycler = requireView().findViewById(R.id.content_recycler_view);
+		recycler.setAdapter(null);
+		contentAdapter = null;
+		super.onDestroyView();
 	}
 
 	@Override
@@ -203,8 +213,7 @@ public class BasicEditPoiFragment extends BaseFullScreenFragment implements OnFr
 		return fragment.getEditPoiData();
 	}
 
-	@Override
-	public void onFragmentActivated() {
+	public void refreshFromData() {
 		EditPoiData data = getData();
 		if (data == null) {
 			return;

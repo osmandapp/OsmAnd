@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -121,7 +122,8 @@ data class OsmAndDropdownMenuOption<T>(
 	val trailingBadgeColor: Color? = null,
 	@DrawableRes val trailingIconId: Int? = null,
 	val trailingIconDrawable: Drawable? = null,
-	val trailingText: String? = null
+	val trailingText: String? = null,
+	val titleMaxLines: Int = 1
 )
 
 data class OsmAndDropdownMenuColors(
@@ -285,7 +287,7 @@ fun <T> OsmAndDropdownMenuContent(
 								text = option.title,
 								color = titleColor,
 								fontWeight = if (option.titleBold) FontWeight.Bold else FontWeight.Normal,
-								maxLines = 1,
+								maxLines = option.titleMaxLines,
 								overflow = TextOverflow.Ellipsis
 							)
 							Text(
@@ -305,7 +307,7 @@ fun <T> OsmAndDropdownMenuContent(
 							text = option.title,
 							color = titleColor,
 							fontWeight = if (option.titleBold) FontWeight.Bold else FontWeight.Normal,
-							maxLines = 1,
+							maxLines = option.titleMaxLines,
 							overflow = TextOverflow.Ellipsis
 						)
 					}
@@ -698,7 +700,9 @@ fun showComposeDropdownMenu(displayData: PopUpMenuDisplayData): PopupWindow? {
 	val actualMenuHeightDp = (totalHeight - MENU_SCREEN_MARGIN).value
 	val actualMenuHeightPx = AndroidUtils.dpToPx(context, actualMenuHeightDp)
 
-	val maxMenuHeightDp = if (menuItems != null && actualMenuHeightDp > availableSpaceDp) {
+	// Wrapped rows have variable heights, so a half-row scroll hint cannot be estimated.
+	val wrapTitles = displayData.itemTitleMaxLines > 1
+	val maxMenuHeightDp = if (!wrapTitles && menuItems != null && actualMenuHeightDp > availableSpaceDp) {
 		var currentContentHeightDp = (MENU_CONTAINER_VERTICAL_PADDING * 2).value
 		var peekingTargetDp: Float = minSensibleHeightDp
 
@@ -789,6 +793,16 @@ fun showComposeDropdownMenu(displayData: PopUpMenuDisplayData): PopupWindow? {
 		}
 	}
 
+	if (wrapTitles && shouldShowAbove) {
+		// Align the bottom of the measured menu with the anchor, excluding the shadow.
+		composeView.doOnLayout {
+			val offset = -anchorView.height - it.height + shadowPaddingPx - verticalSpacingPx
+			if (popupWindow.isShowing && offset != vOffset) {
+				popupWindow.update(anchorView, hOffset, offset, -1, -1)
+			}
+		}
+	}
+
 	try {
 		popupWindow.showAsDropDown(anchorView, hOffset, vOffset, gravity)
 	} catch (e: Exception) {
@@ -814,6 +828,7 @@ fun PopUpMenuItem.toDropdownOption(displayData: PopUpMenuDisplayData? = null): O
 	return OsmAndDropdownMenuOption(
 		value = this,
 		title = title?.toString() ?: "",
+		titleMaxLines = displayData?.itemTitleMaxLines ?: 1,
 		iconDrawable = icon,
 		iconColor = iconColor?.let { Color(it) },
 		isDestructive = isDestructive,
