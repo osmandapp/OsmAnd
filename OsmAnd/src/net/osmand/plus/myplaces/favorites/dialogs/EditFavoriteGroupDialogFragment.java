@@ -126,9 +126,7 @@ public class EditFavoriteGroupDialogFragment extends MenuBottomSheetDialogFragme
 				.setOnClickListener(v -> {
 					boolean visible = !helper.isFolderVisible(group.getName());
 					String shownParent = helper.updateFolderVisibility(group.getName(), visible, true);
-					Fragment parent = getParentFragment();
-					new FavoriteFolderAppearance(app).showParentShownSnackbar(
-							parent != null ? parent.getView() : null, shownParent, nightMode);
+					new FavoriteFolderAppearance(app).showParentShownSnackbar(getParentFragment(), shownParent);
 					updateParentFragment();
 					dismiss();
 				})

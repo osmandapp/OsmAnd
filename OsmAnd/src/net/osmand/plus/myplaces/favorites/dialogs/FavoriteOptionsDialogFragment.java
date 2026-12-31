@@ -137,9 +137,7 @@ public class FavoriteOptionsDialogFragment extends MenuBottomSheetDialogFragment
 					.setOnClickListener(v -> {
 						String shownParent = helper.updateFolderVisibility(path, !helper.isFolderVisible(path), true);
 						updateAll();
-						BaseFavoriteListFragment fragment = getFavoriteListFragment();
-						View view = fragment != null ? fragment.getView() : null;
-						appearance.showParentShownSnackbar(view, shownParent, fragment != null ? fragment.isNightMode() : nightMode);
+						appearance.showParentShownSnackbar(getFavoriteListFragment(), shownParent);
 						dismiss();
 					})
 					.create();

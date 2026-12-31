@@ -1,10 +1,8 @@
 package net.osmand.plus.mapmarkers;
 
 import android.os.Bundle;
-import android.view.View;
 
 import androidx.annotation.NonNull;
-import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
 import net.osmand.plus.mapmarkers.adapters.FavouritesGroupsAdapter;
@@ -54,11 +52,9 @@ public class AddFavouritesGroupBottomSheetDialogFragment extends AddGroupBottomS
 	@Override
 	protected void onItemClick(int position) {
 		FavoriteGroup favoriteGroup = favouritesHelper.getFavoriteGroups().get(position - 1);
-		if (!app.getFavoritesHelper().isFolderVisible(favoriteGroup.getName())) {
+		if (!favouritesHelper.isFolderVisible(favoriteGroup.getName())) {
 			String shownParent = favouritesHelper.updateGroupVisibility(favoriteGroup, true, true);
-			Fragment fragment = getParentFragment();
-			View view = fragment != null ? fragment.getView() : null;
-			new FavoriteFolderAppearance(app).showParentShownSnackbar(view, shownParent, nightMode);
+			new FavoriteFolderAppearance(app).showParentShownSnackbar(getParentFragment(), shownParent);
 		}
 		app.getMapMarkersHelper().addOrEnableGroup(favoriteGroup);
 		dismiss();
