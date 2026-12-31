@@ -2,7 +2,6 @@ package net.osmand.plus.auto;
 
 import static android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE;
 import static net.osmand.search.core.ObjectType.INDEX_ITEM;
-import static net.osmand.search.core.ObjectType.SEARCH_FINISHED;
 
 import android.graphics.drawable.Drawable;
 import android.text.SpannableString;
@@ -13,7 +12,6 @@ import androidx.car.app.model.*;
 import androidx.core.graphics.drawable.IconCompat;
 
 import net.osmand.Location;
-import net.osmand.ResultMatcher;
 import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
 import net.osmand.plus.OsmandApplication;
@@ -51,8 +49,7 @@ public class SearchHelper {
 	private final int maxSearchRadiusLevel;
 	private final boolean silentRadiusSearchIncrement;
 	private boolean searching;
-	private volatile int searchRequest;
-	private boolean useRemoteMapCenter;
+	private boolean useMapCenter;
 	private LatLon searchLocation;
 	private String searchHint;
 
@@ -80,7 +77,7 @@ public class SearchHelper {
 		setupSearchSettings(true);
 	}
 
-	// Keep the completed list intact, but disable its rows while looking up streets or houses.
+	// Keep the current results and radius available if a street opens a preview.
 	public SearchHelper(@NonNull SearchHelper parent) {
 		app = parent.app;
 		searchUICore = parent.searchUICore.createSearchSession(true);
@@ -90,8 +87,6 @@ public class SearchHelper {
 		maxSearchRadiusLevel = parent.maxSearchRadiusLevel;
 		silentRadiusSearchIncrement = parent.silentRadiusSearchIncrement;
 		searchRadiusLevel = minSearchRadiusLevel;
-		useRemoteMapCenter = parent.useRemoteMapCenter;
-		searchLocation = parent.searchLocation;
 		listener = parent.listener;
 		parent.listener = null;
 	}
@@ -145,9 +140,9 @@ public class SearchHelper {
 	@NonNull
 	public SearchSettings setupSearchSettings(boolean resetPhrase) {
 		Location location = app.getLocationProvider().getLastKnownLocation();
+		SearchUICore core = app.getSearchUICore().getCore();
 		if (resetPhrase) {
 			searchUICore.resetPhrase();
-			useRemoteMapCenter = false;
 		}
 		int radiusLevel = this.searchRadiusLevel;
 		if (radiusLevel < 1) {
@@ -155,33 +150,39 @@ public class SearchHelper {
 		} else if (radiusLevel > maxSearchRadiusLevel) {
 			radiusLevel = maxSearchRadiusLevel;
 		}
-		// Before the first fix the map center is provisional. Only keep a remote
-		// search area across route previews once we know the car's location.
-		LatLon center = useRemoteMapCenter
-				? searchLocation : app.getOsmandMap().getMapView().getCurrentRotatedTileBox().getCenterLatLon();
+		LatLon searchLatLon;
+		LatLon clt = app.getOsmandMap().getMapView().getCurrentRotatedTileBox().getCenterLatLon();
+		searchLatLon = clt;
 		if (location != null) {
-			boolean followLocation = !useRemoteMapCenter && app.getMapViewTrackingUtilities().isMapLinkedToLocation();
-			useRemoteMapCenter = !followLocation
-					&& MapUtils.getDistance(center, location.getLatitude(), location.getLongitude()) >= DISTANCE_THRESHOLD;
+			double d = MapUtils.getDistance(clt, location.getLatitude(), location.getLongitude());
+			if (d < DISTANCE_THRESHOLD) {
+				searchLatLon = new LatLon(location.getLatitude(), location.getLongitude());
+				useMapCenter = false;
+			} else {
+				useMapCenter = true;
+			}
+		} else {
+			useMapCenter = true;
 		}
-		searchLocation = location == null || useRemoteMapCenter ? center : location.toLatlon();
+		searchLocation = searchLatLon;
 		String locale = app.getSettings().MAP_PREFERRED_LOCALE.get();
 		boolean transliterate = app.getSettings().MAP_TRANSLITERATE_NAMES.get();
-		// Fetch the current map indexes even if this screen predates app initialization.
-		SearchSettings searchSettings = new SearchSettings(app.getSearchUICore().getCore().getSearchSettings())
+		SearchSettings searchSettings = new SearchSettings(core.getSearchSettings())
 				.resetSearchTypes()
 				.setRadiusLevel(radiusLevel)
 				.setEmptyQueryAllowed(false)
 				.setSortByName(false)
 				.setLang(locale, transliterate)
-				.setOriginalLocation(searchLocation);
+				.setOriginalLocation(searchLatLon);
 
-		updateSearchHint(location);
+		updateSearchHint(searchSettings);
 		return searchSettings;
 	}
 
-	private void updateSearchHint(@Nullable Location location) {
-		if (useRemoteMapCenter && location != null) {
+	private void updateSearchHint(@NonNull SearchSettings searchSettings) {
+		Location location = app.getLocationProvider().getLastKnownLocation();
+		LatLon searchLocation = searchSettings.getOriginalLocation();
+		if (useMapCenter && location != null && searchLocation != null) {
 			double d = MapUtils.getDistance(searchLocation, location.getLatitude(), location.getLongitude());
 			String dist = OsmAndFormatter.getFormattedDistance((float) d, app);
 			searchHint = app.getString(R.string.dist_away_from_my_location, dist);
@@ -191,32 +192,19 @@ public class SearchHelper {
 	}
 
 	public void clearSearch() {
-		searchRequest++;
+		searchUICore.cancelSearch();
 		searching = false;
 		searchQuery = null;
 		searchResults = null;
-		searchUICore.resetPhrase();
-	}
-
-	public void setResultClickListener(@NonNull Row.Builder builder, @NonNull SearchResult result) {
-		setResultClickListener(builder, result, searchRequest);
-	}
-
-	private void setResultClickListener(@NonNull Row.Builder builder, @NonNull SearchResult result, int request) {
-		builder.setOnClickListener(() -> {
-			if (request == searchRequest && listener != null) {
-				listener.onClickSearchResult(result);
-			}
-		});
 	}
 
 	public void runSearch(@NonNull String query) {
-		int request = ++searchRequest;
 		searching = true;
 		searchQuery = query;
 		SearchSettings searchSettings = setupSearchSettings(false);
-		Runnable onResultsComplete = () -> {
+		searchUICore.setOnResultsComplete(() -> {
 			ItemList.Builder itemList = new ItemList.Builder();
+			itemList.setNoItemsMessage(app.getString(R.string.search_nothing_found));
 			SearchUICore.SearchResultCollection resultCollection = searchUICore.getCurrentSearchResult();
 			int count = 0;
 			List<SearchResult> searchResults = new ArrayList<>();
@@ -226,11 +214,14 @@ public class SearchHelper {
 					continue;
 				}
 				Drawable icon = QuickSearchListItem.getIcon(app, r);
-				itemList.setNoItemsMessage(app.getString(R.string.search_nothing_found));
 				String description = composeDescription(r);
 				Row.Builder builder = buildSearchRow(searchSettings.getOriginalLocation(), r.location, name, icon, description);
 				if (builder != null) {
-					setResultClickListener(builder, r, request);
+					builder.setOnClickListener(() -> {
+						if (listener != null) {
+							listener.onClickSearchResult(r);
+						}
+					});
 					itemList.addItem(builder.build());
 					searchResults.add(r);
 					count++;
@@ -243,9 +234,9 @@ public class SearchHelper {
 			if (searchUICore.isSearchMoreAvailable(phrase)) {
 				if (count == 0 && silentRadiusSearchIncrement && searchRadiusLevel < maxSearchRadiusLevel) {
 					app.runInUIThread(() -> {
-						if (request == searchRequest) {
+						if (searching && phrase == searchUICore.getPhrase()) {
 							searchRadiusLevel++;
-							runSearch(query);
+							runSearch(searchQuery);
 						}
 					});
 					return;
@@ -258,19 +249,15 @@ public class SearchHelper {
 						builder.addText(app.getString(R.string.nothing_found_in_radius) + " "
 								+ QuickSearchListAdapter.getFormattedSearchRadius(app, phrase, minimalSearchRadius));
 					}
-					builder.setOnClickListener(() -> {
-						if (request == searchRequest && listener != null) {
-							onClickSearchMore();
-						}
-					});
+					builder.setOnClickListener(this::onClickSearchMore);
 					builder.setBrowsable(true);
 					itemList.addItem(builder.build());
 				}
 			}
 			int resultsCount = count;
 			app.runInUIThread(() -> {
-				// The query may have changed while the results were queued for the UI thread.
-				if (request != searchRequest) {
+				// A newer request may have started while the result was queued for the UI.
+				if (!searching || phrase != searchUICore.getPhrase()) {
 					return;
 				}
 				this.searchResults = searchResults;
@@ -279,21 +266,8 @@ public class SearchHelper {
 					listener.onSearchDone(phrase, searchResults, itemList.build(), resultsCount);
 				}
 			});
-		};
-		searchUICore.search(query, true, new ResultMatcher<SearchResult>() {
-			@Override
-			public boolean publish(SearchResult result) {
-				if (result.objectType == SEARCH_FINISHED && !isCancelled()) {
-					onResultsComplete.run();
-				}
-				return true;
-			}
-
-			@Override
-			public boolean isCancelled() {
-				return request != searchRequest;
-			}
-		}, searchSettings);
+		});
+		searchUICore.search(searchQuery, true, null, searchSettings);
 	}
 
 	private String composeDescription(@NonNull SearchResult searchResult) {
@@ -378,12 +352,11 @@ public class SearchHelper {
 	}
 
 	private void onClickSearchMore() {
+		if (listener == null || searchQuery == null || searching) {
+			return;
+		}
 		searchRadiusLevel++;
-		if (!Algorithms.isEmpty(searchQuery)) {
-			runSearch(searchQuery);
-		}
-		if (listener != null) {
-			listener.onClickSearchMore();
-		}
+		runSearch(searchQuery);
+		listener.onClickSearchMore();
 	}
 }

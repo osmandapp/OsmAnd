@@ -131,6 +131,10 @@ public class SearchUICore {
 		return new SearchUICore(this, keepPhrase);
 	}
 
+	public void cancelSearch() {
+		requestNumber.incrementAndGet();
+	}
+
 	public static void setDebugMode(boolean debugMode) {
 		SearchUICore.debugMode = debugMode;
 	}
