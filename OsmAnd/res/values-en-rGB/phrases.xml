@@ -113,7 +113,7 @@
     <string name="poi_counselling_type_marriage_yes">Counselling (marriage): yes</string>
     <string name="poi_counselling_type_marriage_no">Counselling (marriage): no</string>
     <string name="poi_counselling_type_nutrition_yes">Counselling (nutrition): yes</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Counselling (nutrition): no</string>
+    <string name="poi_counselling_type_nutrition_no">Counselling (nutrition): no</string>
     <string name="poi_counselling_type_rehabilitation_yes">Counselling (rehabilitation): yes</string>
     <string name="poi_counselling_type_rehabilitation_no">Counselling (rehabilitation): no</string>
     <string name="poi_counselling_type_sexual_yes">Counselling (sexual): yes</string>

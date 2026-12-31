@@ -2513,7 +2513,7 @@
     <string name="poi_counselling_type_marriage_yes">Tanácsadás (házasság)</string>
     <string name="poi_counselling_type_marriage_no">Tanácsadás (házasság) nincs</string>
     <string name="poi_counselling_type_nutrition_yes">Tanácsadás (táplálkozás)</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Tanácsadás (táplálkozás): nincs</string>
+    <string name="poi_counselling_type_nutrition_no">Tanácsadás (táplálkozás): nincs</string>
     <string name="poi_counselling_type_rehabilitation_yes">Tanácsadás (rehabilitáció)</string>
     <string name="poi_counselling_type_rehabilitation_no">Tanácsadás (rehabilitáció) nincs</string>
     <string name="poi_counselling_type_victim_yes">Tanácsadás (áldozat)</string>

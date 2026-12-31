@@ -2658,7 +2658,7 @@
     <string name="poi_counselling_type_marriage_yes">Rådgivning (äktenskap): Ja</string>
     <string name="poi_counselling_type_marriage_no">Rådgivning (äktenskap): Nej</string>
     <string name="poi_counselling_type_nutrition_yes">Rådgivning (näring): Ja</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Rådgivning (näring): Nej</string>
+    <string name="poi_counselling_type_nutrition_no">Rådgivning (näring): Nej</string>
     <string name="poi_counselling_type_rehabilitation_yes">Rådgivning (rehabilitering): Ja</string>
     <string name="poi_counselling_type_rehabilitation_no">Rådgivning (rehabilitering): Nej</string>
     <string name="poi_counselling_type_sexual_yes">Rådgivning (sexuell): Ja</string>

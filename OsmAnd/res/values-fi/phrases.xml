@@ -1685,7 +1685,7 @@
     <string name="poi_counselling_type_couple_yes">Neuvonta (parisuhde): kyllä</string>
     <string name="poi_counselling_type_family_no">Neuvonta (perhe): ei</string>
     <string name="poi_counselling_type_homeless_no">Neuvonta (kodittomuus): ei</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Neuvonta (ravitsemus): ei</string>
+    <string name="poi_counselling_type_nutrition_no">Neuvonta (ravitsemus): ei</string>
     <string name="poi_home_visit_no">Kotikäynti: ei</string>
     <string name="poi_motorcycle_clothes_no">Moottoripyörävaatteet: ei</string>
     <string name="poi_motorcycle_tyres_no">Renkaat: ei</string>

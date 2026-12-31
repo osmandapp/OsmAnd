@@ -3259,7 +3259,7 @@
     <string name="poi_counselling_type_sexual_yes">Саветовање (сексуално): да</string>
     <string name="poi_counselling_type_rehabilitation_no">Саветовање (рехабилитација): не</string>
     <string name="poi_counselling_type_rehabilitation_yes">Саветовање (рехабилитација): да</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Саветовање (исхрана): не</string>
+    <string name="poi_counselling_type_nutrition_no">Саветовање (исхрана): не</string>
     <string name="poi_counselling_type_nutrition_yes">Саветовање (исхрана): да</string>
     <string name="poi_atoll">Атол</string>
     <string name="poi_blood_donation">Донација крви;dobrovoljno davanje krvi;Добровољно давање крви</string>

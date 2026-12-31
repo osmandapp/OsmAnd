@@ -3279,7 +3279,7 @@
     <string name="poi_counselling_type_marriage_yes">Conseiller (mariage) : oui</string>
     <string name="poi_counselling_type_marriage_no">Conseiller (mariage) : non</string>
     <string name="poi_counselling_type_nutrition_yes">Conseiller (nutrition) : oui</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Conseiller (nutrition) : non</string>
+    <string name="poi_counselling_type_nutrition_no">Conseiller (nutrition) : non</string>
     <string name="poi_counselling_type_rehabilitation_yes">Conseiller (réadaptation) : oui</string>
     <string name="poi_counselling_type_rehabilitation_no">Conseiller (réadaptation) : non</string>
     <string name="poi_counselling_type_sexual_yes">Conseiller (sexuel) : oui</string>

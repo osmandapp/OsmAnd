@@ -3004,7 +3004,7 @@
     <string name="poi_counselling_type_sexual_yes">Danışma (cinsellik): evet</string>
     <string name="poi_counselling_type_rehabilitation_no">Danışma (rehabilitasyon): hayır</string>
     <string name="poi_counselling_type_rehabilitation_yes">Danışma (rehabilitasyon): evet</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Danışma (beslenme): hayır</string>
+    <string name="poi_counselling_type_nutrition_no">Danışma (beslenme): hayır</string>
     <string name="poi_counselling_type_nutrition_yes">Danışma (beslenme): evet</string>
     <string name="poi_counselling_type_marriage_no">Danışma (evlilik): hayır</string>
     <string name="poi_counselling_type_marriage_yes">Danışma (evlilik): evet</string>

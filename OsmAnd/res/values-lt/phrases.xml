@@ -3766,7 +3766,7 @@
     <string name="poi_counselling_type_marriage_yes">Konsultavimas (santuokos): taip</string>
     <string name="poi_counselling_type_marriage_no">Konsultavimas (santuokos): ne</string>
     <string name="poi_counselling_type_nutrition_yes">Konsultavimas (mitybos): taip</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Konsultavimas (mitybos): ne</string>
+    <string name="poi_counselling_type_nutrition_no">Konsultavimas (mitybos): ne</string>
     <string name="poi_counselling_type_rehabilitation_yes">Konsultavimas (reabilitacijos): taip</string>
     <string name="poi_counselling_type_rehabilitation_no">Konsultavimas (reabilitacijos): ne</string>
     <string name="poi_counselling_type_sexual_yes">Konsultavimas (lytinių santykių): taip</string>

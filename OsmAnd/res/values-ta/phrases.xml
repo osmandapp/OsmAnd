@@ -472,7 +472,7 @@
     <string name="poi_health_person_type_assistant">சுகாதார பணியாளரின் பங்கு: உதவியாளர்</string>
     <string name="poi_counselling_type_child_guidance_no">அறிவுரை (குழந்தை வழிகாட்டுதல்): இல்லை</string>
     <string name="poi_counselling_type_family_yes">அறிவுரை (குடும்பம்): ஆம்</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">அறிவுரை (ஊட்டச்சத்து): இல்லை</string>
+    <string name="poi_counselling_type_nutrition_no">அறிவுரை (ஊட்டச்சத்து): இல்லை</string>
     <string name="poi_disease_malaria_yes">மலேரியா: ஆம்</string>
     <string name="poi_disease_ebola_yes">எபோலா: ஆம்</string>
     <string name="poi_disease_aids_yes">எய்ட்ச்: ஆம்</string>

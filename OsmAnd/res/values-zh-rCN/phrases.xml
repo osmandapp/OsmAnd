@@ -1943,7 +1943,7 @@
     <string name="poi_service_bicycle_diy_no">用于DIY维修的自行车工具：没有</string>
     <string name="poi_bicycle_repair_station">自行车维修站;自行车自助维修站;单车维修站;单车自助维修站</string>
     <string name="poi_counselling_type_nutrition_yes">咨询（营养）：是</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">咨询（营养）：否</string>
+    <string name="poi_counselling_type_nutrition_no">咨询（营养）：否</string>
     <string name="poi_public_bookcase">公共书柜;公共书架</string>
     <string name="poi_cuisine_donut">甜甜圈</string>
     <string name="poi_gambling_pachinko">弹珠机</string>

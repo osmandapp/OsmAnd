@@ -1541,7 +1541,7 @@
     <string name="poi_counselling_type_marriage_yes">Orientabidea (ezkontza): bai</string>
     <string name="poi_counselling_type_marriage_no">Orientabidea (ezkontza): ez</string>
     <string name="poi_counselling_type_nutrition_yes">Orientabidea (nutrizioa): bai</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Orientabidea (nutrizioa): ez</string>
+    <string name="poi_counselling_type_nutrition_no">Orientabidea (nutrizioa): ez</string>
     <string name="poi_counselling_type_rehabilitation_yes">Orientabidea (errehabilitazioa): bai</string>
     <string name="poi_counselling_type_rehabilitation_no">Orientabidea (errehabilitazioa): ez</string>
     <string name="poi_counselling_type_sexual_yes">Orientabidea (sexuala): bai</string>

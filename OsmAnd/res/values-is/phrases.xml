@@ -3199,7 +3199,7 @@
     <string name="poi_counselling_type_marriage_yes">Ráðgjafarþjónusta (hjónabönd): já</string>
     <string name="poi_counselling_type_marriage_no">Ráðgjafarþjónusta (hjónabönd): nei</string>
     <string name="poi_counselling_type_nutrition_yes">Ráðgjafarþjónusta (næring): já</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Ráðgjafarþjónusta (næring): nei</string>
+    <string name="poi_counselling_type_nutrition_no">Ráðgjafarþjónusta (næring): nei</string>
     <string name="poi_counselling_type_rehabilitation_yes">Ráðgjafarþjónusta (endurhæfing): já</string>
     <string name="poi_counselling_type_rehabilitation_no">Ráðgjafarþjónusta (endurhæfing): nei</string>
     <string name="poi_counselling_type_sexual_yes">Ráðgjafarþjónusta (kynlíf): já</string>

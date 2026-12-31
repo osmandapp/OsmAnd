@@ -2751,7 +2751,7 @@
     <string name="poi_support_pedestal">Podpora: podstavek</string>
     <string name="poi_healthcare_speciality_ophthalmology">Oftalmologija</string>
     <string name="poi_healthcare_speciality_chiropractic">Kiropraktika</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Svetovanje (prehrana): ne</string>
+    <string name="poi_counselling_type_nutrition_no">Svetovanje (prehrana): ne</string>
     <string name="poi_counselling_type_sexual_no">Svetovanje (spolno): ne</string>
     <string name="poi_nuclear_explosion_yield">Moč eksplozije</string>
     <string name="poi_hackerspace">Heklab</string>

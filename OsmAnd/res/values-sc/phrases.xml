@@ -2710,7 +2710,7 @@
     <string name="poi_counselling_type_marriage_yes">Consulèntzia professionale (coja): eja</string>
     <string name="poi_counselling_type_marriage_no">Consulèntzia professionale (coja): nono</string>
     <string name="poi_counselling_type_nutrition_yes">Consulèntzia professionale (nutritzione): eja</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Consulèntzia professionale (nutritzione): nono</string>
+    <string name="poi_counselling_type_nutrition_no">Consulèntzia professionale (nutritzione): nono</string>
     <string name="poi_counselling_type_rehabilitation_yes">Consulèntzia professionale (riabilitatzione): eja</string>
     <string name="poi_counselling_type_rehabilitation_no">Consulèntzia professionale (riabilitatzione): nono</string>
     <string name="poi_counselling_type_sexual_yes">Consulèntzia professionale (sessuale): eja</string>

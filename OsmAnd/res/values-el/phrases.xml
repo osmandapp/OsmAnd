@@ -2660,7 +2660,7 @@
     <string name="poi_counselling_type_marriage_yes">Συμβουλευτική (γάμος): ναι</string>
     <string name="poi_counselling_type_marriage_no">Συμβουλευτική (γάμος): όχι</string>
     <string name="poi_counselling_type_nutrition_yes">Συμβουλευτική (διατροφή): ναι</string>
-    <string name="poi_counselling_type_nutrition_nfire_hydo">Συμβουλευτική (διατροφή): όχι</string>
+    <string name="poi_counselling_type_nutrition_no">Συμβουλευτική (διατροφή): όχι</string>
     <string name="poi_counselling_type_rehabilitation_yes">Συμβουλευτική (αποκατάσταση): ναι</string>
     <string name="poi_counselling_type_rehabilitation_no">Συμβουλευτική (αποκατάσταση): όχι</string>
     <string name="poi_counselling_type_sexual_yes">Συμβουλευτική (σεξουαλική): ναι</string>
