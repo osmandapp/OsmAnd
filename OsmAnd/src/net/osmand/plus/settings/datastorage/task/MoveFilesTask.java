@@ -134,6 +134,8 @@ public class MoveFilesTask extends AsyncTask<Void, Object, Map<String, Pair<Stri
 				if (error != null) {
 					errors.put(fileName, new Pair<>(error, fileLength));
 				} else {
+					// cloud backup takes a newer time for a local change
+					destFile.setLastModified(file.lastModified());
 					file.delete();
 				}
 				fileCopyListener.onFileCopyFinished(fileName, FileUtils.APPROXIMATE_FILE_SIZE_BYTES / 1024);
