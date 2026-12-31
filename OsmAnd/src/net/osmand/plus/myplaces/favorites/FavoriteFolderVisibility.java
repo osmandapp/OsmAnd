@@ -54,11 +54,24 @@ final class FavoriteFolderVisibility {
 	}
 
 	boolean isShown(@NonNull FavouritePoint point) {
-		return isShown(point, isHiddenByParent(point.getCategory()));
+		return point.isVisible() && !isHiddenByParent(point.getCategory());
 	}
 
 	boolean isShown(@NonNull FavouritePoint point, boolean hiddenByParent) {
 		return point.isVisible() && !hiddenByParent;
+	}
+
+	boolean isShown(@NonNull FavouritePoint point, @NonNull Map<String, Boolean> hiddenByParentCache) {
+		if (!point.isVisible()) {
+			return false;
+		}
+		String category = point.getCategory();
+		Boolean hidden = hiddenByParentCache.get(category);
+		if (hidden == null) {
+			hidden = isHiddenByParent(category);
+			hiddenByParentCache.put(category, hidden);
+		}
+		return !hidden;
 	}
 
 	@Nullable
@@ -122,7 +135,7 @@ final class FavoriteFolderVisibility {
 		Set<String> previous = hiddenByParentPaths;
 		for (FavoriteGroup group : groups.source().values()) {
 			String path = groups.pathOf(group.getName());
-			boolean hiddenByParent = isHiddenPath(groups.byPath(), normalizedParent(path), hiddenPaths);
+			boolean hiddenByParent = isHiddenPath(groups.byPath(), FavoriteFolderPath.parentPath(path), hiddenPaths);
 			if (hiddenByParent) {
 				current.add(path);
 			}
@@ -188,7 +201,7 @@ final class FavoriteFolderVisibility {
 	                                    @NonNull Map<String, Boolean> hiddenPaths) {
 		List<String> visited = new ArrayList<>();
 		boolean hidden = false;
-		for (String current = path; !Algorithms.isEmpty(current); current = normalizedParent(current)) {
+		for (String current = path; !Algorithms.isEmpty(current); current = FavoriteFolderPath.parentPath(current)) {
 			Boolean known = hiddenPaths.get(current);
 			if (known != null) {
 				hidden = known;
@@ -205,12 +218,6 @@ final class FavoriteFolderVisibility {
 			hiddenPaths.put(visitedPath, hidden);
 		}
 		return hidden;
-	}
-
-	@NonNull
-	private static String normalizedParent(@NonNull String path) {
-		int index = path.lastIndexOf(FavoriteFolderPath.DELIMITER);
-		return index > 0 ? path.substring(0, index) : "";
 	}
 
 	private static boolean hasHiddenParent(@NonNull Map<String, FavoriteGroup> byPath, @NonNull String fullPath) {
@@ -242,7 +249,7 @@ final class FavoriteFolderVisibility {
 
 	private void commitGroupVisibility(@NonNull FavoriteGroup group) {
 		setPointsVisible(group, group.isVisible());
-		helper.deferSyncWithMarkers(group);
+		helper.runSyncWithMarkers(group);
 	}
 
 	private void removeShownPlaceholder(@NonNull FolderGroups groups, @NonNull FavoriteGroup group) {

@@ -70,8 +70,8 @@ public class FavoriteComparator implements Comparator<Object> {
 		}
 
 		if (o1 instanceof FavouritePoint p1 && o2 instanceof FavouritePoint p2) {
-			boolean visible1 = isFavoriteVisible(p1);
-			boolean visible2 = isFavoriteVisible(p2);
+			boolean visible1 = app.getFavoritesHelper().isFavouriteVisible(p1, hiddenByParentByCategory);
+			boolean visible2 = app.getFavoritesHelper().isFavouriteVisible(p2, hiddenByParentByCategory);
 			if (visible1 != visible2) return visible1 ? -1 : 1;
 
 			return compareFavoritePoints(p1, p2);
@@ -158,12 +158,6 @@ public class FavoriteComparator implements Comparator<Object> {
 	private boolean isPinnedFolder(@NonNull Object object) {
 		FavoriteGroup group = getFavoriteGroup(object);
 		return group != null && group.isPinned();
-	}
-
-	private boolean isFavoriteVisible(@NonNull FavouritePoint point) {
-		boolean hidden = hiddenByParentByCategory.computeIfAbsent(point.getCategory(),
-				app.getFavoritesHelper()::isFolderHiddenByParent);
-		return app.getFavoritesHelper().isFavouriteVisible(point, hidden);
 	}
 
 	private boolean isVisibleFolder(@NonNull Object object) {

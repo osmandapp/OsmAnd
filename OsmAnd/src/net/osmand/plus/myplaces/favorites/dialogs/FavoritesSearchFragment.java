@@ -320,8 +320,8 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 			}
 			Map<String, Boolean> hiddenByParent = new HashMap<>();
 			Collections.sort(points, (p1, p2) -> {
-				boolean visible1 = isFavouriteVisible(p1, hiddenByParent);
-				boolean visible2 = isFavouriteVisible(p2, hiddenByParent);
+				boolean visible1 = helper.isFavouriteVisible(p1, hiddenByParent);
+				boolean visible2 = helper.isFavouriteVisible(p2, hiddenByParent);
 				if (visible1 == visible2) {
 					int d1 = (int) (MapUtils.getDistance(p1.getLatitude(), p1.getLongitude(),
 							location.getLatitude(), location.getLongitude()));
@@ -333,11 +333,6 @@ public class FavoritesSearchFragment extends BaseFullScreenDialogFragment {
 				}
 			});
 			notifyDataSetChanged();
-		}
-
-		private boolean isFavouriteVisible(@NonNull FavouritePoint point, @NonNull Map<String, Boolean> hiddenByParent) {
-			boolean hidden = hiddenByParent.computeIfAbsent(point.getCategory(), helper::isFolderHiddenByParent);
-			return helper.isFavouriteVisible(point, hidden);
 		}
 
 		public LatLon getLocation() {

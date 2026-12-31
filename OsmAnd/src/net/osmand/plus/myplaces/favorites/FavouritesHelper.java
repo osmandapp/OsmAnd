@@ -39,6 +39,7 @@ import net.osmand.shared.favorites.FavoriteFolderPath;
 import net.osmand.shared.gpx.GpxUtilities.PointsGroup;
 import net.osmand.util.Algorithms;
 import net.osmand.util.CollectionUtils;
+import net.osmand.util.MapUtils;
 
 import org.apache.commons.logging.Log;
 
@@ -133,6 +134,10 @@ public class FavouritesHelper {
 
 	public boolean isFavouriteVisible(@NonNull FavouritePoint point, boolean hiddenByParent) {
 		return folderVisibility.isShown(point, hiddenByParent);
+	}
+
+	public boolean isFavouriteVisible(@NonNull FavouritePoint point, @NonNull Map<String, Boolean> hiddenByParentCache) {
+		return folderVisibility.isShown(point, hiddenByParentCache);
 	}
 
 	public void applyGroupVisibility(@NonNull FavoriteGroup group, boolean visible) {
@@ -342,12 +347,16 @@ public class FavouritesHelper {
 		}
 	}
 
-	void deferSyncWithMarkers(@NonNull FavoriteGroup favGroup) {
+	void runSyncWithMarkers(@NonNull FavoriteGroup favGroup) {
 		Set<FavoriteGroup> groups = deferredSync.get();
 		if (groups != null) {
 			groups.add(favGroup);
 		} else {
-			runSyncWithMarkersImmediate(favGroup);
+			MapMarkersHelper helper = app.getMapMarkersHelper();
+			MapMarkersGroup group = helper.getMarkersGroup(favGroup);
+			if (group != null) {
+				helper.runSynchronization(group);
+			}
 		}
 	}
 
@@ -532,18 +541,6 @@ public class FavouritesHelper {
 			}
 		}
 		return changed;
-	}
-
-	private void runSyncWithMarkers(@NonNull FavoriteGroup favGroup) {
-		deferSyncWithMarkers(favGroup);
-	}
-
-	private void runSyncWithMarkersImmediate(@NonNull FavoriteGroup favGroup) {
-		MapMarkersHelper helper = app.getMapMarkersHelper();
-		MapMarkersGroup group = helper.getMarkersGroup(favGroup);
-		if (group != null) {
-			helper.runSynchronization(group);
-		}
 	}
 
 	private boolean removeFromMarkers(FavoriteGroup favGroup) {
@@ -781,7 +778,7 @@ public class FavouritesHelper {
 			if (newGroup || points.size() != group.getPoints().size() || !groupAddedPoints.isEmpty()) {
 				points.sort(comparator);
 				group.setPoints(points);
-				deferSyncWithMarkers(group);
+				runSyncWithMarkers(group);
 			}
 			addedPoints.addAll(groupAddedPoints);
 		}
@@ -1206,7 +1203,8 @@ public class FavouritesHelper {
 	@Nullable
 	public FavouritePoint getVisibleFavByLatLon(@NonNull LatLon latLon) {
 		for (FavouritePoint point : getFavouritePoints()) {
-			if (folderVisibility.isShown(point) && latLon.equals(new LatLon(point.getLatitude(), point.getLongitude()))) {
+			if (MapUtils.areLatLonEqual(latLon, point.getLatitude(), point.getLongitude())
+					&& folderVisibility.isShown(point)) {
 				return point;
 			}
 		}
