@@ -944,6 +944,14 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		UiUtilities.updateSystemBarColors(this);
 	}
 
+	@Override
+	public void onAttachedToWindow() {
+		super.onAttachedToWindow();
+		// Until now the bottom panel was not "shown", so a recreated activity got no background
+		// behind the navigation bar. The child views are attached after this call.
+		getWindow().getDecorView().post(this::updateStatusBarColor);
+	}
+
 	@Nullable
 	@Override
 	public Integer getNavigationBarColor() {
