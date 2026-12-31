@@ -79,8 +79,7 @@ public class SearchUICore {
 	private SearchPhrase phrase;
 	private SearchResultCollection currentSearchResult;
 
-	private ThreadPoolExecutor singleThreadedExecutor;
-	private LinkedBlockingQueue<Runnable> taskQueue;
+	private final ThreadPoolExecutor singleThreadedExecutor;
 	private Runnable onSearchStart = null;
 	private Runnable onResultsComplete = null;
 	private AtomicInteger requestNumber = new AtomicInteger();
@@ -106,12 +105,34 @@ public class SearchUICore {
 		this.internetConnectionAvailable = internetConnectionAvailable != null
 				? internetConnectionAvailable
 				: () -> true;
-		taskQueue = new LinkedBlockingQueue<Runnable>();
 		searchSettings = new SearchSettings(new ArrayList<BinaryMapIndexReader>());
 		searchSettings = searchSettings.setLang(locale, transliterate);
 		phrase = SearchPhrase.emptyPhrase(searchSettings);
 		currentSearchResult = new SearchResultCollection(phrase);
-		singleThreadedExecutor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, taskQueue);
+		singleThreadedExecutor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
+	}
+
+	private SearchUICore(SearchUICore source, boolean keepPhrase) {
+		poiTypes = source.poiTypes;
+		internetConnectionAvailable = source.internetConnectionAvailable;
+		apis = source.apis;
+		singleThreadedExecutor = source.singleThreadedExecutor;
+		searchSettings = new SearchSettings(source.searchSettings);
+		phrase = keepPhrase ? source.phrase : SearchPhrase.emptyPhrase(searchSettings);
+		currentSearchResult = new SearchResultCollection(phrase);
+	}
+
+	/**
+	 * Keep the phrase, results and cancellation independent for each search screen.
+	 * The original core owns the API registry and runs all searches on the same worker.
+	 * A nested address lookup starts with the selected words of its parent.
+	 */
+	public SearchUICore createSearchSession(boolean keepPhrase) {
+		return new SearchUICore(this, keepPhrase);
+	}
+
+	public void cancelSearch() {
+		requestNumber.incrementAndGet();
 	}
 
 	public static void setDebugMode(boolean debugMode) {

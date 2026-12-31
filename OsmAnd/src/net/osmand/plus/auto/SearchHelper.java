@@ -67,7 +67,7 @@ public class SearchHelper {
 	public SearchHelper(@NonNull OsmandApplication app, boolean showDescription, int contentLimit,
 	                    int minSearchRadiusLevel, int maxSearchRadiusLevel, boolean silentRadiusSearchIncrement) {
 		this.app = app;
-		this.searchUICore = app.getSearchUICore().getCore();
+		this.searchUICore = app.getSearchUICore().getCore().createSearchSession(false);
 		this.showDescription = showDescription;
 		this.contentLimit = contentLimit;
 		this.minSearchRadiusLevel = minSearchRadiusLevel;
@@ -75,6 +75,20 @@ public class SearchHelper {
 		this.silentRadiusSearchIncrement = silentRadiusSearchIncrement;
 		this.searchRadiusLevel = minSearchRadiusLevel;
 		setupSearchSettings(true);
+	}
+
+	// Keep the current results and radius available if a street opens a preview.
+	public SearchHelper(@NonNull SearchHelper parent) {
+		app = parent.app;
+		searchUICore = parent.searchUICore.createSearchSession(true);
+		showDescription = parent.showDescription;
+		contentLimit = parent.contentLimit;
+		minSearchRadiusLevel = parent.minSearchRadiusLevel;
+		maxSearchRadiusLevel = parent.maxSearchRadiusLevel;
+		silentRadiusSearchIncrement = parent.silentRadiusSearchIncrement;
+		searchRadiusLevel = minSearchRadiusLevel;
+		listener = parent.listener;
+		parent.listener = null;
 	}
 
 	public int getContentLimit() {
@@ -118,6 +132,9 @@ public class SearchHelper {
 
 	public void setListener(SearchHelperListener listener) {
 		this.listener = listener;
+		if (listener == null) {
+			clearSearch();
+		}
 	}
 
 	@NonNull
@@ -125,7 +142,7 @@ public class SearchHelper {
 		Location location = app.getLocationProvider().getLastKnownLocation();
 		SearchUICore core = app.getSearchUICore().getCore();
 		if (resetPhrase) {
-			core.resetPhrase();
+			searchUICore.resetPhrase();
 		}
 		int radiusLevel = this.searchRadiusLevel;
 		if (radiusLevel < 1) {
@@ -174,12 +191,20 @@ public class SearchHelper {
 		}
 	}
 
+	public void clearSearch() {
+		searchUICore.cancelSearch();
+		searching = false;
+		searchQuery = null;
+		searchResults = null;
+	}
+
 	public void runSearch(@NonNull String query) {
 		searching = true;
 		searchQuery = query;
 		SearchSettings searchSettings = setupSearchSettings(false);
 		searchUICore.setOnResultsComplete(() -> {
 			ItemList.Builder itemList = new ItemList.Builder();
+			itemList.setNoItemsMessage(app.getString(R.string.search_nothing_found));
 			SearchUICore.SearchResultCollection resultCollection = searchUICore.getCurrentSearchResult();
 			int count = 0;
 			List<SearchResult> searchResults = new ArrayList<>();
@@ -189,7 +214,6 @@ public class SearchHelper {
 					continue;
 				}
 				Drawable icon = QuickSearchListItem.getIcon(app, r);
-				itemList.setNoItemsMessage(app.getString(R.string.search_nothing_found));
 				String description = composeDescription(r);
 				Row.Builder builder = buildSearchRow(searchSettings.getOriginalLocation(), r.location, name, icon, description);
 				if (builder != null) {
@@ -206,12 +230,12 @@ public class SearchHelper {
 					}
 				}
 			}
-			SearchPhrase phrase = searchUICore.getPhrase();
+			SearchPhrase phrase = resultCollection.getPhrase();
 			if (searchUICore.isSearchMoreAvailable(phrase)) {
 				if (count == 0 && silentRadiusSearchIncrement && searchRadiusLevel < maxSearchRadiusLevel) {
 					app.runInUIThread(() -> {
-						searchRadiusLevel++;
-						if (!Algorithms.isEmpty(searchQuery)) {
+						if (searching && phrase == searchUICore.getPhrase()) {
+							searchRadiusLevel++;
 							runSearch(searchQuery);
 						}
 					});
@@ -232,6 +256,10 @@ public class SearchHelper {
 			}
 			int resultsCount = count;
 			app.runInUIThread(() -> {
+				// A newer request may have started while the result was queued for the UI.
+				if (!searching || phrase != searchUICore.getPhrase()) {
+					return;
+				}
 				this.searchResults = searchResults;
 				searching = false;
 				if (listener != null) {
@@ -282,7 +310,7 @@ public class SearchHelper {
 	}
 
 	public void completeQueryWithObject(@NonNull SearchResult result) {
-		app.getSearchHistoryHelper().selectSearchResult(result);
+		app.getSearchHistoryHelper().selectSearchResult(result, searchUICore);
 		String searchQuery = searchUICore.getPhrase().getText(true);
 		if (searchRadiusLevel != 1) {
 			searchRadiusLevel = minSearchRadiusLevel;
@@ -324,12 +352,11 @@ public class SearchHelper {
 	}
 
 	private void onClickSearchMore() {
+		if (listener == null || searchQuery == null || searching) {
+			return;
+		}
 		searchRadiusLevel++;
-		if (!Algorithms.isEmpty(searchQuery)) {
-			runSearch(searchQuery);
-		}
-		if (listener != null) {
-			listener.onClickSearchMore();
-		}
+		runSearch(searchQuery);
+		listener.onClickSearchMore();
 	}
 }
