@@ -938,6 +938,7 @@ public class SearchUICore {
 			this.searchSettings = overrideSettings;
 		}
 		final int request = requestNumber.incrementAndGet();
+		final Runnable resultsCallback = onResultsComplete;
 		final SearchPhrase phrase = this.phrase.generateNewPhrase(text, resetSearchSettingsForNewRequest(searchSettings));
 		phrase.setAcceptPrivate(this.phrase.isAcceptPrivate());
 		this.phrase = phrase;
@@ -1039,8 +1040,8 @@ public class SearchUICore {
 							rm.createTestJSON(collection);
 						}
 						rm.searchFinished(phrase);
-						if (onResultsComplete != null) {
-							onResultsComplete.run();
+						if (resultsCallback != null) {
+							resultsCallback.run();
 						}
 						performanceStats.finish(rm.getRequestResults().size());
 						if (debugMode) {
