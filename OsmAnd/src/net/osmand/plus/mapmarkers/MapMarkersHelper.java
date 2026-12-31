@@ -1060,6 +1060,9 @@ public class MapMarkersHelper {
 		int colorIndex = -1;
 		List<FavouritePoint> points = new ArrayList<>(favGroup.getPoints());
 		for (FavouritePoint point : points) {
+			if (!point.isVisible()) {
+				continue;
+			}
 			if (colorIndex == -1) {
 				colorIndex = mapMarkers.isEmpty() ? 0 : (mapMarkers.get(0).colorIndex + 1) % MAP_MARKERS_COLORS_COUNT;
 			} else {
