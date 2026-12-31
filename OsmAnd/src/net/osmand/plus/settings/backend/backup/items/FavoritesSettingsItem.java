@@ -208,13 +208,12 @@ public class FavoritesSettingsItem extends CollectionSettingsItem<FavoriteGroup>
 			}
 			List<FavouritePoint> points = new ArrayList<>();
 			for (FavoriteGroup group : appliedItems) {
-				// Empty groups have no points to import, but still need a local file.
+				// Empty groups have no points to trigger addFavourite(), but still need a local file.
 				FavoriteGroup localGroup = favoritesHelper.getGroup(group.getName());
 				if (localGroup == null) {
 					localGroup = favoritesHelper.addFavoriteGroup(group.getName(), group.getColor(),
 							group.getIconName(), group.getBackgroundType());
 				}
-				// loadFavorites() below recalculates the favorites' flags but does not sync map markers; this call does
 				favoritesHelper.applyGroupVisibility(localGroup, group.isVisible());
 				localGroup.copyAppearance(group);
 				// addFavoriteGroup() may resolve the name, so collect it from the local group.

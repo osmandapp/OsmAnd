@@ -93,7 +93,6 @@ public class FavoritesImportTask extends BaseImportAsyncTask<Void, Void, GpxFile
 					pointsGroup = null;
 				}
 			}
-			// Groups that already exist in the chosen folder keep the user's appearance.
 			if (pointsGroup != null && app.getFavoritesHelper().getGroup(category) == null) {
 				movedGroups.put(category, pointsGroup);
 			}
