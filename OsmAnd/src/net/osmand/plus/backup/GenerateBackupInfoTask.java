@@ -14,7 +14,6 @@ import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.backup.BackupListeners.OnGenerateBackupInfoListener;
 import net.osmand.plus.plugins.PluginsHelper;
-import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
 import net.osmand.plus.settings.backend.backup.items.CollectionSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
@@ -87,7 +86,7 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 				continue;
 			}
 			String typeNamePath = remoteFile.getTypeNamePath();
-			if (isLegacyTrackDuplicate(typeNamePath)) {
+			if (isFileTypeTrackDuplicate(typeNamePath)) {
 				continue;
 			}
 			LocalFile localFile = localFiles.get(typeNamePath);
@@ -187,12 +186,11 @@ public class GenerateBackupInfoTask extends AsyncTask<Void, Void, BackupInfo> {
 	 * This prevents overwriting local changes or bringing back a deleted track.
 	 * If the legacy entry is the only copy, keep it available for restore.
 	 */
-	private boolean isLegacyTrackDuplicate(@NonNull String path) {
-		String prefix = SettingsItemType.FILE.name() + "/" + IndexConstants.GPX_INDEX_DIR;
-		if (!path.startsWith(prefix) || !path.toLowerCase(Locale.ROOT).endsWith(IndexConstants.GPX_FILE_EXT)) {
+	private boolean isFileTypeTrackDuplicate(@NonNull String path) {
+		String key = BackupUtils.getGpxTypeKeyForFileTypeTrack(path); // GPX/...
+		if (key == null || !path.toLowerCase(Locale.ROOT).endsWith(IndexConstants.GPX_FILE_EXT)) {
 			return false; // the path is not FILE/tracks/*.GPX
 		}
-		String key = SettingsItemType.GPX.name() + "/" + path.substring(prefix.length()); // GPX/...
 		return localFiles.containsKey(key) || uniqueRemoteFiles.containsKey(key) || deletedRemoteFiles.containsKey(key);
 	}
 

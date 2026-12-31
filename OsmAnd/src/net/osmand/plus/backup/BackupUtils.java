@@ -11,12 +11,14 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.IndexConstants;
 import net.osmand.OperationLog;
 import net.osmand.plus.AppInitializer;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.mapmarkers.MapMarkersGroup;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.audionotes.AudioVideoNotesPlugin;
+import net.osmand.plus.settings.backend.backup.SettingsItemType;
 import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
 import net.osmand.plus.settings.backend.backup.items.CollectionSettingsItem;
 import net.osmand.plus.settings.backend.backup.items.FileSettingsItem;
@@ -46,6 +48,17 @@ public class BackupUtils {
 
 	// file systems of the device limit a file or folder name to 255 bytes
 	private static final int MAX_FILE_NAME_BYTES = 255;
+	private static final String FILE_TYPE_TRACK_PREFIX =
+			SettingsItemType.FILE.name() + "/" + IndexConstants.GPX_INDEX_DIR;
+
+	@Nullable
+	static String getGpxTypeKeyForFileTypeTrack(@NonNull String fileTypeKey) {
+		if (!fileTypeKey.startsWith(FILE_TYPE_TRACK_PREFIX)) {
+			return null;
+		}
+		String trackPath = fileTypeKey.substring(FILE_TYPE_TRACK_PREFIX.length());
+		return SettingsItemType.GPX.name() + "/" + trackPath;
+	}
 
 	public static void setLastModifiedTime(@NonNull Context ctx, @NonNull String name) {
 		setLastModifiedTime(ctx, name, System.currentTimeMillis());

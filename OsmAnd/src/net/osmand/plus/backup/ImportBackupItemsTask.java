@@ -10,8 +10,8 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.backup.PrepareBackupResult.RemoteFilesType;
 import net.osmand.plus.settings.backend.backup.items.SettingsItem;
 
-import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 public class ImportBackupItemsTask extends AsyncTask<Void, Void, Boolean> {
 
@@ -51,8 +51,8 @@ public class ImportBackupItemsTask extends AsyncTask<Void, Void, Boolean> {
 	protected Boolean doInBackground(Void... voids) {
 		try {
 			PrepareBackupResult backup = app.getBackupHelper().getBackup();
-			Collection<RemoteFile> remoteFiles = backup.getRemoteFiles(filesType).values();
-			importer.importItems(items, remoteFiles, forceReadData, restoreDeleted);
+			Map<String, RemoteFile> remoteFiles = backup.getRemoteFiles(filesType);
+			importer.importItems(items, remoteFiles, filesType, forceReadData, restoreDeleted);
 			return !importer.isCancelled();
 		} catch (IllegalArgumentException e) {
 			NetworkSettingsHelper.LOG.error("Failed to import items from backup", e);
