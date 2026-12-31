@@ -3,6 +3,7 @@ package net.osmand.plus.myplaces.tracks.dialogs;
 import static net.osmand.plus.utils.AndroidUtils.getViewOnScreenY;
 
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -35,7 +36,9 @@ import net.osmand.shared.gpx.data.TrackFolder;
 import net.osmand.shared.gpx.data.TracksGroup;
 import net.osmand.util.Algorithms;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 public class TrackFolderFragment extends BaseTrackFolderFragment {
@@ -176,7 +179,21 @@ public class TrackFolderFragment extends BaseTrackFolderFragment {
 		ActionBar actionBar = activity != null ? activity.getSupportActionBar() : null;
 		if (actionBar != null && group != null) {
 			actionBar.setTitle(group.getName());
+			actionBar.setSubtitle(getParentFoldersPath(group));
 		}
+	}
+
+	@Nullable
+	private String getParentFoldersPath(@NonNull TracksGroup group) {
+		if (!(group instanceof TrackFolder folder)) {
+			return null;
+		}
+		List<String> names = new ArrayList<>();
+		for (TrackFolder parent = folder.getParentFolder(); parent != null && !parent.isRootFolder();
+		     parent = parent.getParentFolder()) {
+			names.add(0, parent.getName());
+		}
+		return names.isEmpty() ? null : TextUtils.join(" / ", names);
 	}
 
 	@Override

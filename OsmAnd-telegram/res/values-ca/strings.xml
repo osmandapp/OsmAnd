@@ -22,7 +22,7 @@
     <string name="disconnect_from_telegram_desc">Per aturar l\'accés a compartir la posició. Obriu Telegram, aneu a Configuració → Seguretat i Privacitat→ Sessions, i tanqueu la sessió d\'OsmAnd Tracker.</string>
     <string name="disconnect_from_telegram">Com aturar des de Telegram l\'enregistrador OsmAnd</string>
     <string name="logout_help_desc">Com aturar des de Telegram l\'enregistrador OsmAnd</string>
-    <string name="in_time">dins %@</string>
+    <string name="in_time">dins %1$s</string>
     <string name="osmand_connect_desc">Seleccioneu la versió d\'OsmAnd que OsmAnd Tracker utilitzarà per mostrar la posició.</string>
     <string name="osmand_connect">Connecta a OsmAnd</string>
     <string name="location_history_desc">Amaga els contactes quiets més d\'un temps determinat.</string>
@@ -214,7 +214,7 @@
     <string name="nm_h">nusos</string>
     <string name="mile_per_hour">mph</string>
     <string name="shared_string_second_short">seg</string>
-    <string name="welcome_descr"><b>OsmAnd Tracker</b> us permet compartir la vostra posició i veure la dels altres a OsmAnd.<br></br> <br></br>L\'aplicació utilitza l\'API de Telegram, per tant us cal un compte de Telegram.</string>
+    <string name="welcome_descr"><b>OsmAnd Tracker</b> us permet compartir la vostra posició i veure la dels altres a OsmAnd.<br/> <br/>L\'aplicació utilitza l\'API de Telegram, per tant us cal un compte de Telegram.</string>
     <string name="direction">Adreça</string>
     <string name="precision">Precisió</string>
     <string name="altitude">Altitud</string>

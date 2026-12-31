@@ -740,7 +740,7 @@ class HHRoutePlanner private constructor(ctx: RoutingContext) {
 						val y = if (reverse) hctx.startY else hctx.endY
 						val road = routePlannerFrontEnd.calcPreciseRouteSegmentPoint(o.getRoad(), x, y)
 						if (road != null) {
-							o.distanceFromStart += planner.calculatePreciseStartTime(rctx, road.preciseX, road.preciseY, o)
+							o.distanceFromStart += planner.calculatePreciseStartTime(rctx, road.preciseX, road.preciseY, o, reverse)
 						}
 					} else {
 						val obstacle = rctx.getRouter().defineRoutingObstacle(
@@ -749,7 +749,7 @@ class HHRoutePlanner private constructor(ctx: RoutingContext) {
 						if (obstacle < 0) {
 							continue
 						}
-						o.distanceFromStart += planner.calcRoutingSegmentTimeOnlyDist(rctx.getRouter(), o) / 2 + obstacle
+						o.distanceFromStart += planner.calcRoutingSegmentTimeOnlyDist(rctx.getRouter(), o, reverse) / 2 + obstacle
 					}
 					if (pnt.rt(reverse).rtCost != 0.0) {
 						throw IllegalStateException()

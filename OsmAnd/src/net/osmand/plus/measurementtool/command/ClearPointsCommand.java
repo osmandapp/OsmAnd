@@ -19,11 +19,13 @@ public class ClearPointsCommand extends MeasurementModeCommand {
 	private Map<Pair<WptPt, WptPt>, RoadSegmentData> roadSegmentData;
 	private final ClearCommandMode clearMode;
 	private int pointPosition;
+	private int endPosition = -1;
 
 	public enum ClearCommandMode {
 		ALL,
 		BEFORE,
-		AFTER
+		AFTER,
+		BETWEEN
 	}
 
 	public ClearPointsCommand(@NonNull MeasurementToolLayer measurementLayer, @NonNull ClearCommandMode clearMode) {
@@ -31,9 +33,17 @@ public class ClearPointsCommand extends MeasurementModeCommand {
 		this.clearMode = clearMode;
 	}
 
+	public ClearPointsCommand(@NonNull MeasurementToolLayer measurementLayer, int startPosition, int endPosition) {
+		this(measurementLayer, ClearCommandMode.BETWEEN);
+		this.pointPosition = startPosition;
+		this.endPosition = endPosition;
+	}
+
 	@Override
 	public boolean execute() {
-		pointPosition = getEditingCtx().getSelectedPointPosition();
+		if (clearMode != ClearCommandMode.BETWEEN) {
+			pointPosition = getEditingCtx().getSelectedPointPosition();
+		}
 		executeCommand();
 		return true;
 	}
@@ -53,6 +63,9 @@ public class ClearPointsCommand extends MeasurementModeCommand {
 				break;
 			case AFTER:
 				ctx.trimAfter(pointPosition);
+				break;
+			case BETWEEN:
+				ctx.cutBetween(pointPosition, endPosition);
 		}
 		refreshMap();
 	}

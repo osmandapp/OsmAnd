@@ -159,7 +159,7 @@ public abstract class MultiColoringGeometryWay<C extends MultiColoringGeometryWa
 
 			RouteColorize colorize = new RouteColorize(gpxFile, null, colorizationType, colorPalette, 0, fixedValues);
 			List<RouteColorizationPoint> points = colorize.getResult();
-			updateWay(new GradientGeometryWayProvider(colorize, points, null), createGradientStyles(points), tb);
+			updateWay(new GradientGeometryWayProvider(colorize, points, null, locations), createGradientStyles(points), tb);
 		}
 	}
 

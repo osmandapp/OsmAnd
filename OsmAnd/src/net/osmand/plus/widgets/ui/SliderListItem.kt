@@ -10,9 +10,9 @@ import net.osmand.plus.R
 
 /**
  * Binds a row of a segmented settings list with a title, the value on the right and a slider
- * below ([R.layout.item_ui_slider_list_item]). The row has no background of its own -
- * [SegmentedList] gives it the shape of its position, like any other row, so a slider can follow
- * the switch it depends on in the same group. Never put a slider into a card of its own.
+ * below ([R.layout.item_ui_slider_list_item]). The row is a native list item card like any other
+ * row: [SegmentedList] tells it its position in the group, so a slider can follow the switch it
+ * depends on in the same group. Never put a slider into a card of its own.
  *
  * - The value is committed immediately, there is no Save button: the listener is called while the
  *   handle moves.

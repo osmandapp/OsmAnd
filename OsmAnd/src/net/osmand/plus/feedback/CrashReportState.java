@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.Version;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.plugins.OsmandPlugin;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.resources.BinaryMapReaderResource;
@@ -84,7 +85,7 @@ public class CrashReportState {
 		}
 		sb.append(" package=").append(app.getPackageName());
 		sb.append(" variant=").append(Version.getBuildVariant());
-		sb.append(" paid=").append(Version.isPaidVersion(app));
+		sb.append(" paid=").append(InAppPurchaseUtils.isPaidVersion(app));
 		sb.append(" uptime=").append(uptimeSeconds()).append("s\n");
 	}
 

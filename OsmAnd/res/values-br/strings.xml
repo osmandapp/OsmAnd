@@ -157,4 +157,5 @@
     <string name="shared_string_about">Diwar-benn</string>
     <string name="prefer_in_routing_title">Kavout gwelloc\'h…</string>
     <string name="lang_os">Osetieg</string>
+    <string name="duration_ago">%1$s \'zo</string>
 </resources>

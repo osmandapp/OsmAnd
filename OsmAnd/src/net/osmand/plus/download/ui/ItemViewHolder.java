@@ -34,7 +34,6 @@ import net.osmand.map.WorldRegion;
 import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
-import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.chooseplan.ChoosePlanFragment;
 import net.osmand.plus.chooseplan.OsmAndFeature;
@@ -446,14 +445,14 @@ public class ItemViewHolder {
 				action = RightButtonAction.ASK_FOR_SEAMARKS_PLUGIN;
 			} else if ((type == SRTM_COUNTRY_FILE || type == HILLSHADE_FILE || type == SLOPE_FILE || type == GEOTIFF_FILE) && srtmDisabled) {
 				action = srtmNeedsInstallation ? ASK_FOR_SRTM_PLUGIN_PURCHASE : ASK_FOR_SRTM_PLUGIN_ENABLE;
-			} else if ((type == WIKIPEDIA_FILE || type == TRAVEL_FILE) && !Version.isPaidVersion(app)) {
+			} else if ((type == WIKIPEDIA_FILE || type == TRAVEL_FILE) && !InAppPurchaseUtils.isPaidVersion(app)) {
 				action = RightButtonAction.ASK_FOR_FULL_VERSION_PURCHASE;
 			} else if ((type == DEPTH_CONTOUR_FILE || type == DEPTH_MAP_FILE) && !depthContoursPurchased) {
 				action = RightButtonAction.ASK_FOR_DEPTH_CONTOURS_PURCHASE;
 			} else if (item.getType() == WEATHER_FORECAST && !weatherAvailable) {
 				action = RightButtonAction.ASK_FOR_WEATHER_PURCHASE;
 			} else if ((item.getType() == WIKIPEDIA_FILE || item.getType() == TRAVEL_FILE)
-					&& !Version.isPaidVersion(app)) {
+					&& !InAppPurchaseUtils.isPaidVersion(app)) {
 				action = RightButtonAction.ASK_FOR_FULL_VERSION_PURCHASE;
 			} else if ((item.getType() == DEPTH_CONTOUR_FILE || item.getType() == DEPTH_MAP_FILE) && !depthContoursPurchased) {
 				action = RightButtonAction.ASK_FOR_DEPTH_CONTOURS_PURCHASE;

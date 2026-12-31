@@ -2,6 +2,7 @@ package net.osmand.plus.views.corenative
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
@@ -97,6 +98,10 @@ abstract class SecondaryMapOverlays(protected val map: SecondaryMap) {
 	 * A scale gesture sent by the screen.
 	 */
 	open fun onScale(scaleFactor: Float) {}
+
+	open fun refreshWidgets() {}
+
+	open fun drawWidgets(canvas: Canvas, area: Rect) {}
 
 	/**
 	 * Removes everything the overlays added to the renderer, before the renderer is released.

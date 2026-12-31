@@ -69,22 +69,24 @@ public record PlanRoutePoint(int position) {
 		return builder.toString();
 	}
 
+	public float getDistanceTo(@NonNull MeasurementEditingContext editingCtx, int endPosition) {
+		return getDistance(editingCtx, position + 1, endPosition);
+	}
+
 	private float getTrimmedDistance(@NonNull MeasurementEditingContext editingCtx, int position, boolean before) {
 		List<WptPt> points = editingCtx.getPoints();
 		if (points.isEmpty() || position >= points.size()) {
 			return 0;
 		}
+		return before
+				? getDistance(editingCtx, 1, position)
+				: getDistance(editingCtx, position + 1, points.size() - 1);
+	}
+
+	private float getDistance(@NonNull MeasurementEditingContext editingCtx, int startIdx, int endIdx) {
+		List<WptPt> points = editingCtx.getPoints();
 		Map<Pair<WptPt, WptPt>, RoadSegmentData> roadSegmentData = editingCtx.getRoadSegmentData();
 		float dist = 0;
-		int startIdx;
-		int endIdx;
-		if (before) {
-			startIdx = 1;
-			endIdx = position;
-		} else {
-			startIdx = position + 1;
-			endIdx = points.size() - 1;
-		}
 		for (int i = startIdx; i <= endIdx; i++) {
 			WptPt first = points.get(i - 1);
 			WptPt second = points.get(i);

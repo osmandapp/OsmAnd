@@ -105,24 +105,25 @@ class SettingsImporter {
 			}
 		}
 		Map<FileSettingsItem, Long> foldersSizes = new IdentityHashMap<>();
-		ZipFile zipfile = new ZipFile(file.getPath());
-		Enumeration<? extends ZipEntry> zipEnum = zipfile.entries();
-		while (zipEnum.hasMoreElements()) {
-			ZipEntry zipEntry = zipEnum.nextElement();
-			long size = zipEntry.getSize();
-			String entryName = checkEntryName(zipEntry.getName());
-			for (SettingsItem settingsItem : settingsItemList) {
-				if (settingsItem instanceof FileSettingsItem
-						&& zipEntry.getName().equals(settingsItem.getFileName())) {
-					FileSettingsItem fileSettingsItem = (FileSettingsItem) settingsItem;
-					fileSettingsItem.setSize(size);
-					fileSettingsItem.setLastModifiedTime(zipEntry.getTime());
-					break;
-				}
-				if (settingsItem instanceof FileSettingsItem fileSettingsItem
-						&& entryName.startsWith(foldersPrefixes.get(fileSettingsItem))) {
-					foldersSizes.merge(fileSettingsItem, size, Long::sum);
-					break;
+		try (ZipFile zipfile = new ZipFile(file.getPath())) {
+			Enumeration<? extends ZipEntry> zipEnum = zipfile.entries();
+			while (zipEnum.hasMoreElements()) {
+				ZipEntry zipEntry = zipEnum.nextElement();
+				long size = zipEntry.getSize();
+				String entryName = checkEntryName(zipEntry.getName());
+				for (SettingsItem settingsItem : settingsItemList) {
+					if (settingsItem instanceof FileSettingsItem
+							&& zipEntry.getName().equals(settingsItem.getFileName())) {
+						FileSettingsItem fileSettingsItem = (FileSettingsItem) settingsItem;
+						fileSettingsItem.setSize(size);
+						fileSettingsItem.setLastModifiedTime(zipEntry.getTime());
+						break;
+					}
+					if (settingsItem instanceof FileSettingsItem fileSettingsItem
+							&& entryName.startsWith(foldersPrefixes.get(fileSettingsItem))) {
+						foldersSizes.merge(fileSettingsItem, size, Long::sum);
+						break;
+					}
 				}
 			}
 		}

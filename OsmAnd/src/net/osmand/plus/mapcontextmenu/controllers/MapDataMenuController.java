@@ -5,33 +5,56 @@ import static net.osmand.IndexConstants.TIF_EXT;
 import static net.osmand.plus.download.DownloadActivityType.HILLSHADE_FILE;
 import static net.osmand.plus.download.DownloadActivityType.SLOPE_FILE;
 import static net.osmand.plus.download.DownloadActivityType.SRTM_COUNTRY_FILE;
+import static net.osmand.plus.download.local.OperationType.BACKUP_OPERATION;
+import static net.osmand.plus.download.local.OperationType.DELETE_OPERATION;
+import static net.osmand.plus.download.local.OperationType.RESTORE_OPERATION;
 
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.AsyncTask;
+import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.snackbar.Snackbar;
 
 import net.osmand.IProgress;
 import net.osmand.IndexConstants;
 import net.osmand.data.LatLon;
 import net.osmand.data.PointDescription;
+import net.osmand.map.WorldRegion;
 import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.chooseplan.ChoosePlanFragment;
+import net.osmand.plus.chooseplan.OsmAndFeature;
+import net.osmand.plus.download.DownloadActivity;
 import net.osmand.plus.download.DownloadActivityType;
 import net.osmand.plus.download.DownloadIndexesThread;
+import net.osmand.plus.download.DownloadItem;
+import net.osmand.plus.download.DownloadResources;
+import net.osmand.plus.download.DownloadValidationManager;
 import net.osmand.plus.download.IndexItem;
+import net.osmand.plus.download.MultipleDownloadItem;
+import net.osmand.plus.download.SelectIndexesHelper;
+import net.osmand.plus.download.SelectIndexesHelper.MultiSelectionMode;
 import net.osmand.plus.download.freeregion.FreeRegionActivationDialog;
 import net.osmand.plus.download.SrtmDownloadItem;
+import net.osmand.plus.download.local.BaseLocalItem;
 import net.osmand.plus.download.local.LocalIndexHelper;
 import net.osmand.plus.download.local.LocalItem;
 import net.osmand.plus.download.local.LocalItemType;
+import net.osmand.plus.download.local.LocalItemUtils;
+import net.osmand.plus.download.local.LocalOperationTask;
+import net.osmand.plus.download.local.LocalOperationTask.OperationListener;
+import net.osmand.plus.download.local.OperationType;
 import net.osmand.plus.helpers.FileNameTranslationHelper;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
+import net.osmand.plus.liveupdates.LiveUpdatesFragment;
 import net.osmand.plus.liveupdates.LiveUpdatesHelper;
 import net.osmand.plus.mapcontextmenu.MenuController;
 import net.osmand.plus.mapcontextmenu.TitleButtonController;
@@ -41,10 +64,16 @@ import net.osmand.plus.plugins.OsmandPlugin;
 import net.osmand.plus.plugins.PluginsFragment;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.srtm.SRTMPlugin;
+import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.utils.AndroidUtils;
+import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.layers.ContextMenuLayer.IContextMenuProvider;
 import net.osmand.plus.views.layers.DownloadedRegionsLayer.DownloadMapObject;
 import net.osmand.plus.views.layers.SelectedMapObject;
+import net.osmand.plus.widgets.popup.PopUpMenu;
+import net.osmand.plus.widgets.popup.PopUpMenuDisplayData;
+import net.osmand.plus.widgets.popup.PopUpMenuItem;
+import net.osmand.plus.widgets.popup.PopUpMenuWidthMode;
 import net.osmand.util.Algorithms;
 
 import java.io.File;
@@ -105,6 +134,8 @@ public class MapDataMenuController extends MenuController {
 				MapActivity activity = getMapActivity();
 				if (backuped) {
 					restoreFromBackup();
+				} else if (indexItem == null && activity != null) {
+					selectRegionMapsToDownload(activity);
 				} else if (indexItem != null && activity != null) {
 					if ((indexItem.getType() == SRTM_COUNTRY_FILE
 							|| indexItem.getType() == HILLSHADE_FILE
@@ -126,8 +157,8 @@ public class MapDataMenuController extends MenuController {
 						}
 					} else if (!downloaded || indexItem.isOutdated()) {
 						startDownload(mapActivity, indexItem);
-					} else if (isLiveUpdatesOn()) {
-						LiveUpdatesHelper.runLiveUpdate(activity, indexItem.getTargetFileName(), true, null);
+					} else {
+						runLiveUpdate(activity);
 					}
 				}
 			}
@@ -138,49 +169,15 @@ public class MapDataMenuController extends MenuController {
 		rightDownloadButtonController = new TitleButtonController(this) {
 			@Override
 			public void buttonPressed() {
-				MapActivity activity = getMapActivity();
-				if (activity != null) {
-					activity.getContextMenu().close();
-
-					List<SelectedMapObject> selectedObjects = new ArrayList<>();
-					IContextMenuProvider provider = activity.getMapLayers().getDownloadedRegionsLayer();
-					if (!Algorithms.isEmpty(otherIndexItems)) {
-						for (IndexItem item : otherIndexItems) {
-							selectedObjects.add(new SelectedMapObject(new DownloadMapObject(
-									mapObject.getDataObject(), mapObject.getWorldRegion(),
-									item, null), provider));
-						}
-					} else if (!Algorithms.isEmpty(otherLocalItems)) {
-						for (LocalItem info : otherLocalItems) {
-							selectedObjects.add(new SelectedMapObject(new DownloadMapObject(
-									mapObject.getDataObject(), mapObject.getWorldRegion(),
-									null, info), provider));
-						}
-					}
-					activity.getContextMenu().getMultiSelectionMenu().show(
-							activity.getContextMenu().getLatLon(), selectedObjects);
-				}
 			}
-		};
-		rightDownloadButtonController.caption = mapActivity.getString(R.string.download_select_map_types);
-		rightDownloadButtonController.startIconId = R.drawable.ic_plugin_srtm;
 
-		bottomTitleButtonController = new TitleButtonController(this) {
 			@Override
-			public void buttonPressed() {
-				if (indexItem != null) {
-					if (backuped) {
-						deleteItem(indexItem.getBackupFile(app));
-					} else {
-						deleteItem(indexItem.getTargetFile(app));
-					}
-				} else if (localItem != null) {
-					deleteItem(new File(localItem.getPath()));
-				}
+			public void buttonPressed(@NonNull View view) {
+				showManageMenu(view);
 			}
 		};
-		bottomTitleButtonController.caption = mapActivity.getString(R.string.shared_string_delete);
-		bottomTitleButtonController.startIconId = R.drawable.ic_action_delete_dark;
+		rightDownloadButtonController.caption = mapActivity.getString(R.string.shared_string_manage);
+		rightDownloadButtonController.startIconId = R.drawable.ic_action_settings_outlined;
 
 		titleProgressController = new TitleProgressController() {
 			@Override
@@ -200,13 +197,15 @@ public class MapDataMenuController extends MenuController {
 		updateData();
 	}
 
-	private boolean isLiveUpdatesOn() {
-		MapActivity activity = getMapActivity();
-		if (activity != null) {
-			OsmandApplication app = activity.getApp();
-			return InAppPurchaseUtils.isLiveUpdatesAvailable(app) && app.getSettings().IS_LIVE_UPDATES_ON.get();
+	private void runLiveUpdate(@NonNull MapActivity activity) {
+		OsmandApplication app = activity.getApp();
+		if (!InAppPurchaseUtils.isLiveUpdatesAvailable(app)) {
+			ChoosePlanFragment.showInstance(activity, OsmAndFeature.HOURLY_MAP_UPDATES);
+		} else if (!app.getSettings().IS_LIVE_UPDATES_ON.get()) {
+			LiveUpdatesFragment.showInstance(activity.getSupportFragmentManager(), null);
+		} else {
+			LiveUpdatesHelper.runLiveUpdate(activity, indexItem.getTargetFileName(), true, null);
 		}
-		return false;
 	}
 
 	@Override
@@ -224,7 +223,7 @@ public class MapDataMenuController extends MenuController {
 		double mb = 0;
 		if (backuped) {
 			if (localItem != null) {
-				mb = localItem.getSize();
+				mb = ((double) localItem.getSize()) / (1 << 20);
 			} else if (indexItem != null) {
 				mb = indexItem.getArchiveSizeMB();
 			}
@@ -342,7 +341,7 @@ public class MapDataMenuController extends MenuController {
 			}
 			StringBuilder sizeStr = new StringBuilder();
 			if (localItem.getSize() >= 0) {
-				sizeStr.append(AndroidUtils.formatSize(mapActivity, localItem.getSize() * 1024L));
+				sizeStr.append(localItem.getSizeDescription(mapActivity));
 			}
 			if (backuped) {
 				if (sizeStr.length() > 0) {
@@ -443,18 +442,19 @@ public class MapDataMenuController extends MenuController {
 				leftDownloadButtonController.caption = mapActivity.getString(R.string.shared_string_update);
 			} else if (!downloaded) {
 				leftDownloadButtonController.caption = mapActivity.getString(R.string.shared_string_download);
-			} else if (isLiveUpdatesOn()) {
+			} else if (indexItem.getType() == DownloadActivityType.NORMAL_FILE) {
+				// shown to everyone: without OsmAnd Live it leads to the purchase or to the Live updates settings
 				leftDownloadButtonController.caption = mapActivity.getString(R.string.live_update);
 			} else {
 				leftDownloadButtonController.visible = false;
 			}
+		} else if (getRegionMultipleDownloadItem() != null) {
+			leftDownloadButtonController.caption = mapActivity.getString(R.string.shared_string_download);
 		} else {
 			leftDownloadButtonController.visible = false;
 		}
 
-		bottomTitleButtonController.visible = downloaded;
-		rightDownloadButtonController.visible = (otherIndexItems != null && otherIndexItems.size() > 0)
-				|| (otherLocalItems != null && otherLocalItems.size() > 0);
+		rightDownloadButtonController.visible = downloaded || backuped || hasOtherMaps();
 
 		boolean internetConnectionAvailable =
 				mapActivity.getSettings().isInternetConnectionAvailable();
@@ -501,8 +501,17 @@ public class MapDataMenuController extends MenuController {
 				AlertDialog.Builder confirm = new AlertDialog.Builder(getMapActivity());
 				confirm.setPositiveButton(R.string.shared_string_yes, (dialog, which) -> {
 					MapActivity activity = getMapActivity();
-					if (activity != null) {
-						OsmAndTaskManager.executeTask(new DeleteFileTask(activity, file));
+					LocalItemType itemType = LocalItemUtils.getItemType(app, file);
+					if (activity != null && itemType != null) {
+						activity.getContextMenu().close();
+						OperationListener listener = new OperationListener() {
+							@Override
+							public void onOperationFinished(@NonNull OperationType type, @NonNull String result) {
+								app.getOsmandMap().refreshMap();
+							}
+						};
+						OsmAndTaskManager.executeTask(new LocalOperationTask(app, DELETE_OPERATION, listener),
+								new LocalItem(file, itemType));
 					}
 				});
 				confirm.setNegativeButton(R.string.shared_string_no, null);
@@ -516,6 +525,198 @@ public class MapDataMenuController extends MenuController {
 				confirm.setMessage(mapActivity.getString(R.string.delete_confirmation_msg, fn));
 				confirm.show();
 			}
+		}
+	}
+
+	private void showManageMenu(@NonNull View anchorView) {
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity == null) {
+			return;
+		}
+		boolean fileExists = downloaded || backuped;
+		List<PopUpMenuItem> items = new ArrayList<>();
+		OperationType activation = backuped ? RESTORE_OPERATION : BACKUP_OPERATION;
+		LocalItem currentItem = getCurrentLocalItem();
+		if (backuped || (downloaded && currentItem != null && currentItem.getType().isBackupSupported())) {
+			items.add(new PopUpMenuItem.Builder(mapActivity)
+					.setTitleId(activation.getTitleId())
+					.setIcon(getIcon(activation.getIconId()))
+					.setOnClickListener(item -> {
+						if (backuped) {
+							restoreFromBackup();
+						} else {
+							deactivate();
+						}
+					})
+					.create());
+		}
+		if (hasOtherMaps()) {
+			items.add(new PopUpMenuItem.Builder(mapActivity)
+					.setTitleId(R.string.download_select_map_types)
+					.setIcon(getIcon(R.drawable.ic_plugin_srtm))
+					.setOnClickListener(item -> showOtherMaps())
+					.create());
+		}
+		items.add(new PopUpMenuItem.Builder(mapActivity)
+				.setTitleId(R.string.maps_and_resources)
+				.setIcon(getIcon(R.drawable.ic_action_folder_stroke))
+				.setOnClickListener(item -> openInMapsAndResources())
+				.create());
+		if (fileExists) {
+			items.add(new PopUpMenuItem.Builder(mapActivity)
+					.setTitleId(DELETE_OPERATION.getTitleId())
+					.setIcon(getIcon(DELETE_OPERATION.getIconId()))
+					.setDestructive(true)
+					.showTopDivider(true)
+					.setOnClickListener(item -> deleteCurrentFile())
+					.create());
+		}
+
+		PopUpMenuDisplayData displayData = new PopUpMenuDisplayData();
+		displayData.anchorView = anchorView;
+		displayData.menuItems = items;
+		displayData.nightMode = !isLight();
+		displayData.widthMode = PopUpMenuWidthMode.STANDARD;
+		PopUpMenu.show(displayData);
+	}
+
+	private boolean hasOtherMaps() {
+		return !Algorithms.isEmpty(otherIndexItems) || !Algorithms.isEmpty(otherLocalItems);
+	}
+
+	private void showOtherMaps() {
+		MapActivity activity = getMapActivity();
+		if (activity != null) {
+			activity.getContextMenu().close();
+
+			List<SelectedMapObject> selectedObjects = new ArrayList<>();
+			IContextMenuProvider provider = activity.getMapLayers().getDownloadedRegionsLayer();
+			if (!Algorithms.isEmpty(otherIndexItems)) {
+				for (IndexItem item : otherIndexItems) {
+					selectedObjects.add(new SelectedMapObject(new DownloadMapObject(
+							mapObject.getDataObject(), mapObject.getWorldRegion(),
+							item, null), provider));
+				}
+			} else if (!Algorithms.isEmpty(otherLocalItems)) {
+				for (LocalItem info : otherLocalItems) {
+					selectedObjects.add(new SelectedMapObject(new DownloadMapObject(
+							mapObject.getDataObject(), mapObject.getWorldRegion(),
+							null, info), provider));
+				}
+			}
+			activity.getContextMenu().getMultiSelectionMenu().show(
+					activity.getContextMenu().getLatLon(), selectedObjects);
+		}
+	}
+
+	private void deleteCurrentFile() {
+		// updateData() sets indexItem to the standard map also in a menu for a local file
+		if (localItem != null) {
+			deleteItem(new File(localItem.getPath()));
+		} else if (indexItem != null) {
+			deleteItem(backuped ? indexItem.getBackupFile(app) : indexItem.getTargetFile(app));
+		}
+	}
+
+	@Nullable
+	private LocalItem getCurrentLocalItem() {
+		return localItem != null ? localItem : indexItem != null ? indexItem.toLocalItem(app) : null;
+	}
+
+	private void deactivate() {
+		MapActivity mapActivity = getMapActivity();
+		LocalItem item = getCurrentLocalItem();
+		if (mapActivity == null || item == null) {
+			return;
+		}
+		mapActivity.getContextMenu().close();
+		runActivationOperation(mapActivity, BACKUP_OPERATION, item, true);
+	}
+
+	private static void runActivationOperation(@NonNull MapActivity mapActivity, @NonNull OperationType type,
+	                                           @NonNull LocalItem item, boolean offerUndo) {
+		OsmandApplication app = mapActivity.getApp();
+		WeakReference<MapActivity> activityRef = new WeakReference<>(mapActivity);
+		File backupFile = getBackupFile(app, item);
+		OperationListener listener = new OperationListener() {
+			@Override
+			public void onOperationFinished(@NonNull OperationType type, @NonNull String result) {
+				MapActivity activity = activityRef.get();
+				if (activity == null || !AndroidUtils.isActivityNotDestroyed(activity)) {
+					return;
+				}
+				activity.refreshMap();
+				if (offerUndo) {
+					boolean nightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.OVER_MAP);
+					Snackbar snackbar = Snackbar.make(activity.getLayout(), result, Snackbar.LENGTH_LONG)
+							.setAction(R.string.shared_string_undo, v -> {
+								MapActivity a = activityRef.get();
+								LocalItem restored = new LocalItem(backupFile, item.getType());
+								if (a != null) {
+									runActivationOperation(a, RESTORE_OPERATION, restored, false);
+								}
+							});
+					UiUtilities.setupSnackbar(snackbar, nightMode);
+					snackbar.show();
+				} else if (!Algorithms.isEmpty(result)) {
+					app.showShortToastMessage(result);
+				}
+			}
+		};
+		LocalOperationTask task = new LocalOperationTask(app, type, listener) {
+			@Override
+			protected String doInBackground(BaseLocalItem... params) {
+				String result = super.doInBackground(params);
+				app.getResourceManager().reloadIndexes(IProgress.EMPTY_PROGRESS, new ArrayList<>());
+				app.getDownloadThread().updateLoadedFiles();
+				return result;
+			}
+		};
+		OsmAndTaskManager.executeTask(task, item);
+	}
+
+	@NonNull
+	private static File getBackupFile(@NonNull OsmandApplication app, @NonNull LocalItem item) {
+		File dir = item.isHidden(app)
+				? app.getAppInternalPath(IndexConstants.HIDDEN_BACKUP_DIR)
+				: app.getAppPath(IndexConstants.BACKUP_INDEX_DIR);
+		return new File(dir, item.getFile().getName());
+	}
+
+	/** A region without a map of its own (e.g. a French region split into departments): the maps of its parts */
+	@Nullable
+	private MultipleDownloadItem getRegionMultipleDownloadItem() {
+		WorldRegion region = mapObject.getWorldRegion();
+		DownloadResources indexes = app.getDownloadThread().getIndexes();
+		if (region != null && indexes.isDownloadedFromInternet) {
+			for (DownloadItem item : indexes.getDownloadItems(region)) {
+				if (item instanceof MultipleDownloadItem multipleItem && item.getType() == DownloadActivityType.NORMAL_FILE) {
+					return multipleItem;
+				}
+			}
+		}
+		return null;
+	}
+
+	private void selectRegionMapsToDownload(@NonNull MapActivity mapActivity) {
+		MultipleDownloadItem item = getRegionMultipleDownloadItem();
+		if (item != null) {
+			DateFormat dateFormat = android.text.format.DateFormat.getMediumDateFormat(mapActivity);
+			SelectIndexesHelper.showDialog(item, mapActivity, dateFormat, true, MultiSelectionMode.DOWNLOAD,
+					indexes -> new DownloadValidationManager(app).startDownload(mapActivity, indexes.toArray(new IndexItem[0])));
+		}
+	}
+
+	private void openInMapsAndResources() {
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity != null) {
+			LocalItem item = getCurrentLocalItem();
+			Intent intent = new Intent(mapActivity, app.getAppCustomization().getDownloadIndexActivity());
+			intent.putExtra(DownloadActivity.TAB_TO_OPEN, DownloadActivity.LOCAL_TAB);
+			if (item != null) {
+				intent.putExtra(DownloadActivity.LOCAL_ITEM_TYPE, item.getType().name());
+			}
+			mapActivity.startActivity(intent);
 		}
 	}
 
@@ -572,45 +773,6 @@ public class MapDataMenuController extends MenuController {
 			}
 		}
 		return null;
-	}
-
-	private static class DeleteFileTask extends AsyncTask<Void, Void, Void> {
-
-		private final File file;
-		private final WeakReference<MapActivity> mapActivityRef;
-		private final OsmandApplication app;
-
-		DeleteFileTask(@NonNull MapActivity mapActivity, @NonNull File file) {
-			this.file = file;
-			this.mapActivityRef = new WeakReference<>(mapActivity);
-			this.app = mapActivity.getApp();
-		}
-
-		@Override
-		protected void onPreExecute() {
-			MapActivity mapActivity = mapActivityRef.get();
-			if (mapActivity != null) {
-				mapActivity.getContextMenu().close();
-			}
-		}
-
-		@Override
-		protected Void doInBackground(Void... params) {
-			boolean successfull = Algorithms.removeAllFiles(file.getAbsoluteFile());
-			if (successfull) {
-				app.getResourceManager().closeFile(file.getName());
-			}
-			app.getDownloadThread().updateLoadedFiles();
-			return null;
-		}
-
-		protected void onPostExecute(Void result) {
-			MapActivity mapActivity = mapActivityRef.get();
-			if (mapActivity != null) {
-				mapActivity.refreshMap();
-			}
-		}
-
 	}
 
 	private static class RestoreFromBackupTask extends AsyncTask<Void, Void, Void> {

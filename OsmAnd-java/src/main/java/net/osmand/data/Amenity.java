@@ -169,6 +169,11 @@ public class Amenity extends MapObject {
 		return regionName;
 	}
 
+	@Override
+	public String getTransliterationRegion() {
+		return regionName != null ? regionName : super.getTransliterationRegion();
+	}
+
     public static class AmenityRoutePoint {
 		public double deviateDistance;
 		public boolean deviationDirectionRight;

@@ -38,7 +38,7 @@
     <string name="by_distance">按距離</string>
     <string name="by_name">按名稱</string>
     <string name="by_group">按群組</string>
-    <string name="shared_string_sort">排序</string>
+    <string name="shared_string_sort">排序列表</string>
     <string name="shared_string_sort_by">排序方式</string>
     <string name="disable_all_sharing">停用所有分享</string>
     <string name="turn_off_all">關閉全部</string>

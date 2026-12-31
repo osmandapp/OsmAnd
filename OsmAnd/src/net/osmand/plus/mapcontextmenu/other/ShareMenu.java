@@ -54,6 +54,8 @@ public class ShareMenu extends BaseMenuController {
 
 	private static final String KEY_SHARE_MENU_LATLON = "key_share_menu_latlon";
 	private static final String KEY_SHARE_MENU_POINT_TITLE = "key_share_menu_point_title";
+	private static final String KEY_SHARE_MENU_ADDRESS = "key_share_menu_address";
+	private static final String KEY_SHARE_MENU_URL_LINK = "key_share_menu_url_link";
 	private static final String KEY_SHARE_MENU_IS_FAVORITE = "key_share_menu_is_favorite";
 	public static final String KEY_SAVE_FILE_NAME = "key_save_file_name";
 
@@ -288,13 +290,17 @@ public class ShareMenu extends BaseMenuController {
 	public void saveMenu(@NonNull Bundle bundle) {
 		bundle.putSerializable(KEY_SHARE_MENU_LATLON, latLon);
 		bundle.putString(KEY_SHARE_MENU_POINT_TITLE, title);
+		bundle.putString(KEY_SHARE_MENU_ADDRESS, address);
+		bundle.putString(KEY_SHARE_MENU_URL_LINK, urlLink);
 		bundle.putBoolean(KEY_SHARE_MENU_IS_FAVORITE, isFavorite);
 	}
 
 	@NonNull
-	public static ShareMenu restoreMenu(@NonNull Bundle bundle, @NonNull MapActivity activity) {
+	public static ShareMenu restoreMenu(@NonNull Bundle bundle, @NonNull FragmentActivity activity) {
 		ShareMenu menu = new ShareMenu(activity);
 		menu.title = bundle.getString(KEY_SHARE_MENU_POINT_TITLE);
+		menu.address = bundle.getString(KEY_SHARE_MENU_ADDRESS);
+		menu.urlLink = bundle.getString(KEY_SHARE_MENU_URL_LINK);
 		menu.isFavorite = bundle.getBoolean(KEY_SHARE_MENU_IS_FAVORITE);
 		menu.latLon = AndroidUtils.getSerializable(bundle, KEY_SHARE_MENU_LATLON, LatLon.class);
 		return menu;

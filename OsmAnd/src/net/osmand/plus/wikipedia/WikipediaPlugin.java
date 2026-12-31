@@ -29,7 +29,6 @@ import net.osmand.osm.AbstractPoiType;
 import net.osmand.osm.MapPoiTypes;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
-import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.chooseplan.OsmAndFeature;
 import net.osmand.plus.chooseplan.button.PurchasingUtils;
@@ -40,6 +39,7 @@ import net.osmand.plus.download.DownloadIndexesThread;
 import net.osmand.plus.download.DownloadResources;
 import net.osmand.plus.download.IndexItem;
 import net.osmand.plus.gallery.online.OnlinePhotosHolder;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.shared.media.RemoteMediaFactory;
 import net.osmand.plus.plugins.OsmandPlugin;
 import net.osmand.plus.poi.PoiFiltersHelper;
@@ -138,7 +138,7 @@ public class WikipediaPlugin extends OsmandPlugin {
 
 	@Override
 	public boolean isLocked() {
-		return !Version.isPaidVersion(app);
+		return !InAppPurchaseUtils.isPaidVersion(app);
 	}
 
 	@Override
@@ -515,7 +515,7 @@ public class WikipediaPlugin extends OsmandPlugin {
 	protected boolean searchFinished(QuickSearchDialogFragment searchFragment, SearchPhrase phrase,
 			boolean isResultEmpty) {
 		if (isResultEmpty && isSearchByWiki(phrase)) {
-			if (!Version.isPaidVersion(app)) {
+			if (!InAppPurchaseUtils.isPaidVersion(app)) {
 				searchFragment.addSearchListItem(new QuickSearchFreeBannerListItem(app));
 			} else {
 				DownloadIndexesThread downloadThread = app.getDownloadThread();

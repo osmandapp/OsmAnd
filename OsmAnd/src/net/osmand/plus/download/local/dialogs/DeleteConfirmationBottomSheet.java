@@ -34,6 +34,7 @@ public class DeleteConfirmationBottomSheet extends MenuBottomSheetDialogFragment
 	public void createMenuItems(Bundle savedInstanceState) {
 		items.add(new BottomSheetItemWithDescription.Builder()
 				.setDescription(controller.getDialogSummary())
+				.setDescriptionMaxLines(Integer.MAX_VALUE)
 				.setTitle(controller.getDialogTitle())
 				.setLayoutId(R.layout.bottom_sheet_item_title_with_description)
 				.create());

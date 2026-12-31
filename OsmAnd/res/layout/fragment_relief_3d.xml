@@ -57,9 +57,10 @@
 					<LinearLayout
 						android:id="@+id/vertical_exaggeration_button"
 						android:layout_width="match_parent"
-						android:layout_height="@dimen/setting_list_item_large_height"
+						android:layout_height="wrap_content"
 						android:background="?attr/selectableItemBackground"
 						android:gravity="center_vertical"
+						android:minHeight="@dimen/setting_list_item_large_height"
 						android:orientation="horizontal">
 
 						<ImageView
@@ -101,9 +102,10 @@
 					<LinearLayout
 						android:id="@+id/terrain_shadows_button"
 						android:layout_width="match_parent"
-						android:layout_height="@dimen/setting_list_item_large_height"
+						android:layout_height="wrap_content"
 						android:background="?attr/selectableItemBackground"
 						android:gravity="center_vertical"
+						android:minHeight="@dimen/setting_list_item_large_height"
 						android:orientation="horizontal">
 
 						<ImageView

@@ -1,6 +1,7 @@
 package net.osmand.plus.views.corenative
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
@@ -107,6 +108,14 @@ class SecondaryMap private constructor(
 	fun setVisibleArea(visibleArea: Rect) {
 		this.visibleArea = if (visibleArea.isEmpty) Rect(0, 0, width, height) else Rect(visibleArea)
 		update()
+	}
+
+	fun refreshWidgets() {
+		overlays.refreshWidgets()
+	}
+
+	fun drawWidgets(canvas: Canvas) {
+		overlays.drawWidgets(canvas, visibleArea)
 	}
 
 	fun scaleBy(scaleFactor: Float) {

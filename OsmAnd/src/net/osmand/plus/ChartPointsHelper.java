@@ -21,16 +21,26 @@ import java.util.List;
 
 public class ChartPointsHelper {
 
+	// Order of the point selected on a chart relative to my location: drawn right below it, above favorites,
+	// POI, transport stops, track splits and start/finish icons
+	private static final int HIGHLIGHTED_POINT_ORDER_OFFSET = 10000;
+
+	private final OsmandApplication app;
 	private final Drawable highlightedPointIcon;
 
 	private final Paint innerCirclePaint;
 	private final Paint outerCirclePaint;
 
 	public ChartPointsHelper(@NonNull Context context) {
+		this.app = (OsmandApplication) context.getApplicationContext();
 		this.highlightedPointIcon = AppCompatResources.getDrawable(context, R.drawable.map_location_default);
 		this.innerCirclePaint = createPaint(0);
 		this.outerCirclePaint = createPaint(Color.WHITE);
 		outerCirclePaint.setAlpha(204);
+	}
+
+	public int getHighlightedPointOrder() {
+		return app.getOsmandMap().getMapLayers().getLocationLayer().getBaseOrder() + HIGHLIGHTED_POINT_ORDER_OFFSET;
 	}
 
 	@NonNull

@@ -44,7 +44,7 @@ public class MultiColoringGeometryWayDrawer<T extends MultiColoringGeometryWayCo
 		if (DRAW_BORDER && zoom < BORDER_TYPE_ZOOM_THRESHOLD && requireDrawingBorder()) {
 			Path fullPath = new Path();
 			for (DrawPathData data : pathsData) {
-				if (data.style != null && data.style.color != 0) {
+				if (data.style != null && data.style.getColor(0) != 0) {
 					fullPath.addPath(data.path);
 				}
 			}
@@ -68,7 +68,8 @@ public class MultiColoringGeometryWayDrawer<T extends MultiColoringGeometryWayCo
 		List<DrawPathData31> dataArr = new ArrayList<>();
 		int lineId = LINE_ID;
 		for (DrawPathData31 data : pathsData) {
-			if (!dataArr.isEmpty() && prevStyle != null && data.style == null) {
+			if (!dataArr.isEmpty() && prevStyle != null
+					&& (data.style == null || prevStyle.hasPathLine() != data.style.hasPathLine())) {
 				drawVectorLine(collection, lineId++, baseOrder--, shouldDrawArrows, true, prevStyle, dataArr);
 				dataArr.clear();
 			}
@@ -185,7 +186,7 @@ public class MultiColoringGeometryWayDrawer<T extends MultiColoringGeometryWayCo
 	@Override
 	protected void drawSegmentBorder(@NonNull Canvas canvas, int zoom, @NonNull DrawPathData pathData) {
 		if (DRAW_BORDER && zoom >= BORDER_TYPE_ZOOM_THRESHOLD && requireDrawingBorder()) {
-			if (pathData.style.color != 0) {
+			if (pathData.style.getColor(0) != 0) {
 				canvas.drawPath(pathData.path, getContext().getBorderPaint());
 			}
 		}

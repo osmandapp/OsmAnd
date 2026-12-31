@@ -384,6 +384,7 @@ class StarMapSearchDialogFragment : BaseFullScreenDialogFragment() {
 			shouldShowInfoHeader = ::shouldShowInfoHeader,
 			useExploreRowLayout = ::isMyDataMode,
 			categoryPresetProvider = searchState::categoryPreset,
+			catalogDescriptionProvider = ::getOpenedCatalogDescription,
 			eventTextProvider = searchHelper::resolveEventText,
 			onEntrySelected = ::onSearchEntrySelected
 		)
@@ -1129,7 +1130,9 @@ class StarMapSearchDialogFragment : BaseFullScreenDialogFragment() {
 		catalogDescriptionsJob = viewLifecycleOwner.lifecycleScope.launch {
 			val descriptions = searchPreparedDataFactory.loadCatalogDescriptions(app)
 			catalogDescriptions = descriptions
-			val updatedEntries = preparedCatalogEntries.map { it.copy(description = descriptions[it.catalog.wid]) }
+			val updatedEntries = preparedCatalogEntries.map {
+				it.copy(description = searchPreparedDataFactory.getCatalogDescription(it.catalog, descriptions))
+			}
 			preparedCatalogEntries.clear()
 			preparedCatalogEntries.addAll(updatedEntries)
 			if (shouldShowCatalogEntries()) {
@@ -1142,7 +1145,17 @@ class StarMapSearchDialogFragment : BaseFullScreenDialogFragment() {
 		return currentMode == ScreenMode.FULL_SEARCH &&
 			currentFullSearchMode == FullSearchMode.BROWSE &&
 			!shouldShowCatalogEntries() &&
-			searchState.categoryPreset() != null
+			(searchState.categoryPreset() != null || getOpenedCatalogDescription() != null)
+	}
+
+	/** The description of the opened catalog, shown in the info header above its objects. */
+	private fun getOpenedCatalogDescription(): String? {
+		if (searchState.quickPresetType != StarMapSearchQuickPresetType.CATALOG_WID) {
+			return null
+		}
+		val catalog = dataProvider.getCatalogs(requireContext()).firstOrNull { it.wid == searchState.quickPresetCatalogWid }
+			?: return null
+		return searchPreparedDataFactory.getCatalogDescription(catalog, catalogDescriptions.orEmpty())?.takeIf { it.isNotBlank() }
 	}
 
 	private fun getBrowseTitle(): String {

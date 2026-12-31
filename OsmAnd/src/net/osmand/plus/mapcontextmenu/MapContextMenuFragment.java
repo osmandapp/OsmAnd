@@ -285,7 +285,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 		rightDownloadButtonView.setOnClickListener(v -> {
 			TitleButtonController rightDownloadButtonController = menu.getRightDownloadButtonController();
 			if (rightDownloadButtonController != null) {
-				rightDownloadButtonController.buttonPressed();
+				rightDownloadButtonController.buttonPressed(v);
 			}
 		});
 
@@ -484,6 +484,7 @@ public class MapContextMenuFragment extends BaseFullScreenFragment implements Do
 
 		mainView.setListener(slideTouchListener);
 		mainView.setOnTouchListener(slideTouchListener);
+		mainView.setOnHoverListener((v, event) -> true);
 
 		buildHeader();
 

@@ -9,6 +9,7 @@ import static net.osmand.plus.settings.fragments.ExportSettingsFragment.SELECTED
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -150,7 +151,7 @@ public class ItemMenuProvider extends AbstractBaseMenuProvider {
 				menuItem.setIcon(getIcon(R.drawable.ic_action_gshare_dark, iconColorId));
 				menuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
 				menuItem.setOnMenuItemClickListener(item -> {
-					shareFile(localItem.getFile());
+					shareCache(localItem);
 					return true;
 				});
 			}
@@ -181,9 +182,19 @@ public class ItemMenuProvider extends AbstractBaseMenuProvider {
 		MapActivity.launchMapActivityMoveToTop(activity, null, null, bundle);
 	}
 
-	private void shareFile(@NonNull File file) {
+	private void shareCache(@NonNull LocalItem item) {
 		Intent intent = new Intent(Intent.ACTION_SEND);
-		intent.putExtra(Intent.EXTRA_STREAM, AndroidUtils.getUriForFile(app, file));
+		List<File> files = item.getFiles();
+		if (files.size() > 1) {
+			ArrayList<Uri> uris = new ArrayList<>();
+			for (File file : files) {
+				uris.add(AndroidUtils.getUriForFile(app, file));
+			}
+			intent.setAction(Intent.ACTION_SEND_MULTIPLE);
+			intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+		} else {
+			intent.putExtra(Intent.EXTRA_STREAM, AndroidUtils.getUriForFile(app, item.getFile()));
+		}
 		intent.setType("application/octet-stream");
 		intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 		Intent chooserIntent = Intent.createChooser(intent, app.getString(R.string.shared_string_share));

@@ -13,6 +13,8 @@ import net.osmand.plus.R;
 import net.osmand.plus.utils.FileUtils;
 
 import java.io.File;
+import java.util.Collections;
+import java.util.List;
 
 public class LocalItem extends BaseLocalItem implements Comparable<LocalItem> {
 
@@ -40,6 +42,11 @@ public class LocalItem extends BaseLocalItem implements Comparable<LocalItem> {
 	@NonNull
 	public File getFile() {
 		return file;
+	}
+
+	@NonNull
+	public List<File> getFiles() {
+		return Collections.singletonList(file);
 	}
 
 	@NonNull

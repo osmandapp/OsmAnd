@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.plugins.astronomy.AstroDataProvider
+import net.osmand.plus.plugins.astronomy.Catalog
 import net.osmand.plus.plugins.astronomy.StarMapFragment
 import net.osmand.plus.plugins.astronomy.utils.AstroUtils
 import net.osmand.plus.utils.ColorUtilities
@@ -90,6 +91,10 @@ internal class StarMapSearchPreparedDataFactory(
 	suspend fun loadCatalogDescriptions(app: OsmandApplication): Map<String, String> =
 		withContext(Dispatchers.IO) { dataProvider.getCatalogDescriptions(app) }
 
+	/** The catalog's own description from the database first, then its Wikipedia description. */
+	fun getCatalogDescription(catalog: Catalog, wikipediaDescriptions: Map<String, String>): String? =
+		catalog.description?.takeIf { it.isNotBlank() } ?: wikipediaDescriptions[catalog.wid]
+
 	private fun buildCatalogEntries(
 		context: Context,
 		preparedEntries: List<StarMapSearchEntry>,
@@ -103,7 +108,7 @@ internal class StarMapSearchPreparedDataFactory(
 			StarMapCatalogEntry(
 				catalog = catalog,
 				displayName = catalog.name,
-				description = catalogDescriptions[catalog.wid],
+				description = getCatalogDescription(catalog, catalogDescriptions),
 				objectCount = objectCountByCatalogWid[catalog.wid] ?: 0
 			)
 		}

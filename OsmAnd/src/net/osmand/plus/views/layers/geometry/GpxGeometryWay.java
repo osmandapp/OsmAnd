@@ -138,7 +138,7 @@ public class GpxGeometryWay extends MultiColoringGeometryWay<GpxGeometryWayConte
 			point.setPrimaryColor(getPointGradientColor(coloringType, wptPt));
 			colorizationPoints.add(point);
 		}
-		updateWay(new GradientGeometryWayProvider(null, colorizationPoints, pointHeights), createGradientStyles(colorizationPoints), tb);
+		updateWay(new GradientGeometryWayProvider(null, colorizationPoints, pointHeights, null), createGradientStyles(colorizationPoints), tb);
 	}
 
 	protected void updateGpx3dWay(@NonNull RotatedTileBox tileBox, @NonNull List<WptPt> points,

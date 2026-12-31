@@ -892,7 +892,7 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 						RouteSegmentPoint road = routePlannerFrontEnd.calcPreciseRouteSegmentPoint(o.getRoad(), x, y);
 						if (road != null) {
 							o.distanceFromStart +=
-									planner.calculatePreciseStartTime(hctx.rctx, road.preciseX, road.preciseY, o);
+									planner.calculatePreciseStartTime(hctx.rctx, road.preciseX, road.preciseY, o, reverse);
 						}
 					} else {
 						float obstacle = hctx.rctx.getRouter().defineRoutingObstacle(
@@ -900,7 +900,7 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 						if (obstacle < 0) {
 							continue;
 						}
-						o.distanceFromStart += planner.calcRoutingSegmentTimeOnlyDist(hctx.rctx.getRouter(), o) / 2 + obstacle;
+						o.distanceFromStart += planner.calcRoutingSegmentTimeOnlyDist(hctx.rctx.getRouter(), o, reverse) / 2 + obstacle;
 					}
 					if (pnt.rt(reverse).rtCost != 0) {
 						throw new IllegalStateException();

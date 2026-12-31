@@ -158,7 +158,8 @@ public class FavoritePointEditor extends PointEditor {
 		return iconName != null && RenderingIcons.getBigIconResourceId(iconName) != 0 ? iconName : null;
 	}
 
-	public void add(LatLon latLon, String title, String categoryName, int categoryColor, boolean autoFill) {
+	public void add(LatLon latLon, String title, String categoryName, int categoryColor,
+	                @Nullable String iconName, @Nullable String backgroundType, boolean autoFill) {
 		MapActivity mapActivity = getMapActivity();
 		if (latLon == null || mapActivity == null) {
 			return;
@@ -177,7 +178,7 @@ public class FavoritePointEditor extends PointEditor {
 		favorite = new FavouritePoint(latLon.getLatitude(), latLon.getLongitude(), title, categoryName);
 		favorite.setDescription("");
 		favorite.setAddress("");
-		FavoritePointEditorFragment.showInstance(mapActivity, autoFill);
+		FavoritePointEditorFragment.showInstance(mapActivity, autoFill, iconName, backgroundType);
 	}
 
 	public void edit(FavouritePoint favorite) {

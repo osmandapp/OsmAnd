@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.card.MaterialCardView
 import net.osmand.plus.R
 import net.osmand.plus.base.BaseMaterialBottomSheetWithHeader
@@ -78,6 +79,10 @@ class FullscreenModeBottomSheet : BaseMaterialBottomSheetWithHeader() {
 		setupContent()
 		return mainView
 	}
+
+	override fun initialBottomSheetState(): Int = BottomSheetBehavior.STATE_EXPANDED
+
+	override fun shouldSkipCollapsed(): Boolean = true
 
 	private fun surfaceColorId(): Int =
 		if (nightMode) R.color.surface_dark else R.color.surface_light

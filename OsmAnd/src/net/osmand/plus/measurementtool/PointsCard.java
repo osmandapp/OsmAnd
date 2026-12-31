@@ -25,6 +25,8 @@ public class PointsCard extends MapBaseCard implements OnUpdateInfoListener {
 	@Override
 	public void onUpdateInfo() {
 		if (adapter != null) {
+			adapter.setPoints(fragment.getEditingCtx().getPoints());
+			adapter.setCutRange(fragment.getCutStartPosition(), fragment.getCutFromPosition(), fragment.getCutToPosition());
 			adapter.notifyDataSetChanged();
 		}
 	}
@@ -38,6 +40,7 @@ public class PointsCard extends MapBaseCard implements OnUpdateInfoListener {
 	protected void updateContent() {
 		MeasurementEditingContext editingCtx = fragment.getEditingCtx();
 		adapter = new MeasurementToolAdapter(mapActivity, editingCtx.getPoints());
+		adapter.setCutRange(fragment.getCutStartPosition(), fragment.getCutFromPosition(), fragment.getCutToPosition());
 		RecyclerView pointsRv = view.findViewById(R.id.measure_points_recycler_view);
 		ItemTouchHelper touchHelper = new ItemTouchHelper(new ReorderItemTouchHelperCallback(adapter));
 		touchHelper.attachToRecyclerView(pointsRv);

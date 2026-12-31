@@ -61,6 +61,10 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 	private FavoriteGroup group;
 	@Nullable
 	private String originalIconKey;
+	@Nullable
+	private String presetIconName;
+	@Nullable
+	private BackgroundType presetBackgroundType;
 
 	private boolean saved;
 
@@ -83,6 +87,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			setColor(getInitialColor());
 			setIcon(getInitialIconId());
 			setBackgroundType(getInitialBackgroundType());
+			applyPresetAppearance();
 			if (savedInstanceState != null) {
 				restoreEditorState(savedInstanceState);
 			}
@@ -104,6 +109,15 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			return null;
 		}
 		return RenderingIcons.getBigIconName(iconId);
+	}
+
+	private void applyPresetAppearance() {
+		if (presetIconName != null && RenderingIcons.containsBigIcon(presetIconName)) {
+			setIconName(presetIconName);
+		}
+		if (presetBackgroundType != null) {
+			setBackgroundType(presetBackgroundType);
+		}
 	}
 
 	private void setupEditor() {
@@ -585,10 +599,11 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 	}
 
 	public static void showInstance(@NonNull MapActivity mapActivity) {
-		showInstance(mapActivity, false);
+		showInstance(mapActivity, false, null, null);
 	}
 
-	public static void showInstance(MapActivity mapActivity, boolean skipConfirmationDialog) {
+	public static void showInstance(@NonNull MapActivity mapActivity, boolean skipConfirmationDialog,
+	                                @Nullable String presetIconName, @Nullable String presetBackgroundType) {
 		FavoritePointEditor editor = mapActivity.getContextMenu().getFavoritePointEditor();
 		if (editor != null) {
 			FragmentManager fragmentManager = mapActivity.getSupportFragmentManager();
@@ -596,6 +611,8 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			if (AndroidUtils.isFragmentCanBeAdded(fragmentManager, tag, true)) {
 				FavoritePointEditorFragment fragment = new FavoritePointEditorFragment();
 				fragment.skipConfirmationDialog = skipConfirmationDialog;
+				fragment.presetIconName = presetIconName;
+				fragment.presetBackgroundType = BackgroundType.getByTypeName(presetBackgroundType, null);
 				fragmentManager.beginTransaction()
 						.add(R.id.fragmentContainer, fragment, tag)
 						.addToBackStack(null)

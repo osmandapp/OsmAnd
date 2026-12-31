@@ -18,6 +18,7 @@ import net.osmand.plus.download.local.LocalItemUtils
 import net.osmand.plus.download.local.LocalOperationTask
 import net.osmand.plus.download.local.OperationType
 import net.osmand.plus.helpers.FileNameTranslationHelper
+import net.osmand.plus.inapp.InAppPurchaseUtils
 import net.osmand.plus.inapp.InstallReferrer
 import net.osmand.plus.utils.AndroidNetworkUtils
 import net.osmand.util.Algorithms
@@ -50,7 +51,7 @@ class FreeVersionMapDownloads(private val app: OsmandApplication) {
 		app.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
 	val isFreeVersion: Boolean
-		get() = !Version.isPaidVersion(app)
+		get() = !InAppPurchaseUtils.isPaidVersion(app)
 
 	/**
 	 * The region tree is loaded in the background on app start. Before that no map has a region and

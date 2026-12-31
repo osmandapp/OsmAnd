@@ -84,6 +84,8 @@ class Amenity : MapObject() {
 
 	fun getRegionName(): String? = regionName
 
+	override fun getTransliterationRegion(): String? = regionName ?: super.getTransliterationRegion()
+
 	fun getMapIconName(): String? = mapIconName
 
 	fun setMapIconName(mapIconName: String?) {
@@ -230,6 +232,11 @@ class Amenity : MapObject() {
 
 	fun copyAdditionalInfo(amenity: Amenity, overwrite: Boolean) {
 		copyAdditionalInfo(amenity.getInternalAdditionalInfoMap(), overwrite)
+	}
+
+	/** Copy a stored tag under its normalized key without decoding a compressed value. */
+	fun copyAdditionalInfo(amenity: Amenity, sourceTag: String, targetTag: String) {
+		amenity.additionalInfo?.get(sourceTag)?.let { setAdditionalInfo(targetTag, it) }
 	}
 
 	fun copyAdditionalInfo(map: Map<String, String>, overwrite: Boolean) {

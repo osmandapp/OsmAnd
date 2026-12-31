@@ -1,8 +1,11 @@
 package net.osmand.plus.views.layers.geometry;
 
+import static net.osmand.plus.routing.RouteCalculationResult.FIRST_LAST_LOCATION_PROVIDER;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.osmand.Location;
 import net.osmand.plus.views.layers.geometry.GeometryWay.GeometryWayProvider;
 import net.osmand.shared.routing.RouteColorize;
 import net.osmand.shared.routing.RouteColorize.RouteColorizationPoint;
@@ -14,13 +17,16 @@ class GradientGeometryWayProvider implements GeometryWayProvider {
 	private final RouteColorize routeColorize;
 	private final List<RouteColorizationPoint> points;
 	private final List<Float> heights;
+	private final List<Location> routeLocations;
 
 	public GradientGeometryWayProvider(@Nullable RouteColorize routeColorize,
 	                                   @NonNull List<RouteColorizationPoint> points,
-	                                   @Nullable List<Float> heights) {
+	                                   @Nullable List<Float> heights,
+	                                   @Nullable List<Location> routeLocations) {
 		this.routeColorize = routeColorize;
 		this.points = points;
 		this.heights = heights;
+		this.routeLocations = routeLocations;
 	}
 
 	@Nullable
@@ -54,6 +60,7 @@ class GradientGeometryWayProvider implements GeometryWayProvider {
 
 	@Override
 	public boolean isFirstLastLocation(int index) {
-		return false;
+		return routeLocations != null
+				&& FIRST_LAST_LOCATION_PROVIDER.equals(routeLocations.get(index).getProvider());
 	}
 }

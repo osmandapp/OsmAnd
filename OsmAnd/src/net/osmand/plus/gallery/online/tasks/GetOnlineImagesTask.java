@@ -17,8 +17,8 @@ import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
 import net.osmand.osm.io.NetworkUtils;
 import net.osmand.plus.OsmandApplication;
-import net.osmand.plus.Version;
 import net.osmand.plus.gallery.online.OnlinePhotosHolder;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.mapillary.MapillaryOsmTagHelper;
 import net.osmand.plus.utils.AndroidNetworkUtils;
@@ -85,7 +85,7 @@ public class GetOnlineImagesTask extends AsyncTask<Void, Void, OnlinePhotosHolde
 			if (myLocation != null) {
 				httpPms.put("mloc", (float) myLocation.getLatitude() + "," + (float) myLocation.getLongitude());
 			}
-			httpPms.put("app", Version.isPaidVersion(app) ? "paid" : "free");
+			httpPms.put("app", InAppPurchaseUtils.isPaidVersion(app) ? "paid" : "free");
 			String preferredLang = app.getSettings().MAP_PREFERRED_LOCALE.get();
 			if (Algorithms.isEmpty(preferredLang)) {
 				preferredLang = app.getLanguage();

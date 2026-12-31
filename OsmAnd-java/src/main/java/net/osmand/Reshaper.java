@@ -14,10 +14,19 @@ public class Reshaper {
 	private final static Log LOG = PlatformUtil.getLog(Reshaper.class);
 	
 	public static String reshape(byte[] bytes) {
+		String s;
 		try {
-			return reshape(new String(bytes, "UTF-8"), false);
+			s = new String(bytes, "UTF-8");
 		} catch (UnsupportedEncodingException e) {
 			return "";
+		}
+		try {
+			return reshape(s, false);
+		} catch (LinkageError e) {
+			// Called from native rendering, where a pending exception aborts the process.
+			// A system copy of com.ibm.icu can be loaded instead of the bundled one and not match it.
+			LOG.error("ICU is not usable, text is left unshaped", e);
+			return s;
 		}
 	}
 	

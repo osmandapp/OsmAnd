@@ -553,7 +553,7 @@ public class ResourceManager {
 		FileUtils.collectFiles(appPath, BINARY_MAP_INDEX_EXT, files);
 		renameRoadsFiles(files, roadsPath);
 		FileUtils.collectFiles(roadsPath, BINARY_MAP_INDEX_EXT, files);
-		if (Version.isPaidVersion(app)) {
+		if (InAppPurchaseUtils.isPaidVersion(app)) {
 			FileUtils.collectFiles(app.getAppPath(WIKI_INDEX_DIR), BINARY_MAP_INDEX_EXT, files);
 			FileUtils.collectFiles(app.getAppPath(WIKIVOYAGE_INDEX_DIR), BINARY_TRAVEL_GUIDE_MAP_INDEX_EXT, files);
 		}
@@ -627,7 +627,7 @@ public class ResourceManager {
 				}
 				boolean wikiMap = WikipediaPlugin.containsWikipediaExtension(fileName);
 				boolean srtmMap = SrtmDownloadItem.containsSrtmExtension(fileName);
-				if (mapReader == null || (!Version.isPaidVersion(app) && wikiMap)) {
+				if (mapReader == null || (!InAppPurchaseUtils.isPaidVersion(app) && wikiMap)) {
 					warnings.add(MessageFormat.format(app.getString(R.string.version_index_is_not_supported), fileName)); //$NON-NLS-1$
 				} else {
 					if (mapReader.isBasemap()) {

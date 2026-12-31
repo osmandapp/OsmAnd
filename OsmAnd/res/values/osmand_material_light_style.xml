@@ -3,8 +3,8 @@
 
 	<!-- Material 3 Expressive: the same colour system as Material 3 plus the component styles the
 	     Material 3 screens are designed with (connected button groups, sized sliders, expressive
-	     buttons and dialogs). The switch is the native M3 one; the legacy profile coloured switch
-	     (Widget.App.Material.Switch) has to be set explicitly. -->
+	     buttons and dialogs). The switch is the native M3 one with the colours of the UI Library
+	     (Widget.OsmAnd.Material3.Switch); a screen sets no style on a switch. -->
 	<style name="OsmandMaterialLightTheme" parent="Theme.Material3Expressive.Light">
 
 		<item name="colorSurface">@color/surface_light</item>
@@ -138,6 +138,8 @@
 		<item name="borderlessButtonStyle">@style/Widget.OsmAnd.Material3Expressive.Button.TextButton</item>
 		<item name="materialButtonToggleGroupStyle">@style/Widget.OsmAnd.Material3Expressive.MaterialButtonToggleGroup</item>
 		<item name="materialAlertDialogTheme">@style/ThemeOverlay.OsmAnd.Material3Expressive.MaterialAlertDialog</item>
+		<item name="listItemCardViewStyle">@style/Widget.OsmAnd.Material3.ListItemCardView</item>
+		<item name="listItemCardViewSegmentedStyle">@style/Widget.OsmAnd.Material3.ListItemCardView</item>
 		<item name="focusRingsEnabled">true</item>
 
 		<item name="android:windowAnimationStyle">@style/Animation.Material3.BottomSheetDialog

@@ -134,7 +134,7 @@
     <string name="logout_help_desc">Coma arrestar lo Traçador d\'OsmAnd partent de Telegrama</string>
     <string name="connected_account">Còmpte connectat</string>
     <string name="shared_string_account">Còmpte</string>
-    <string name="in_time">dins %@</string>
+    <string name="in_time">dins %1$s</string>
     <string name="osmand_connect_desc">Seleccionatz la version d\'OsmAnd que lo Traçador emplegarà per indicar la posicion.</string>
     <string name="osmand_connect">Connexion OsmAnd</string>
     <string name="location_history_desc">Amagar lei contactes quiets d\'un bòn moment.</string>
