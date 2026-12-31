@@ -39,6 +39,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.download.DownloadActivityType;
 import net.osmand.plus.download.IndexItem;
+import net.osmand.plus.download.OutdatedIndexesCollection;
 import net.osmand.plus.download.local.LocalIndexHelper;
 import net.osmand.plus.download.local.LocalItem;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
@@ -105,6 +106,8 @@ public class DownloadedRegionsLayer extends OsmandMapLayer implements IContextMe
 	private boolean needRedrawOpenGL;
 	private boolean indexRegionBoundaries;
 	private boolean onMapsChanged;
+	// the list of updates can be loaded after the polygons were built
+	private OutdatedIndexesCollection cachedOutdatedItems;
 	private boolean cachedShowDownloadedMaps;
 	List<WorldRegion> downloadedRegions;
 	List<WorldRegion> outdatedRegions;
@@ -623,7 +626,10 @@ public class DownloadedRegionsLayer extends OsmandMapLayer implements IContextMe
 		boolean showDownloadedMaps = isShowDownloadedMaps();
 		boolean showDownloadedMapsChanged = cachedShowDownloadedMaps != showDownloadedMaps;
 		cachedShowDownloadedMaps = showDownloadedMaps;
-		if (onMapsChanged || showDownloadedMapsChanged) {
+		OutdatedIndexesCollection outdatedItems = app.getDownloadThread().getIndexes().getOutdatedItems();
+		boolean outdatedItemsChanged = cachedOutdatedItems != outdatedItems;
+		cachedOutdatedItems = outdatedItems;
+		if (onMapsChanged || showDownloadedMapsChanged || outdatedItemsChanged) {
 			clearPolygonsCollections();
 			onMapsChanged = false;
 			downloadedRegions = null;
