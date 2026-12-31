@@ -285,8 +285,12 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 					view.findViewById(R.id.dashboard_content_container)));
 			targetsCollection.add(InsetTarget.createLeftSideContainer(true, true,
 					view.findViewById(R.id.dashboard_toolbar_container)));
+			// the bottom padding lets the last item scroll above the navigation bar
 			targetsCollection.add(InsetTarget.createLeftSideContainer(true, true,
-					view.findViewById(R.id.dash_list_view)));
+					view.findViewById(R.id.dash_list_view))
+					.portraitSides(InsetSide.BOTTOM)
+					.landscapeSides(InsetSide.BOTTOM)
+					.clipToPadding(true));
 
 			if (isCurrentType(DASHBOARD)) {
 				targetsCollection.add(InsetTarget.createScrollable(scrollView).landscapeSides().build());
