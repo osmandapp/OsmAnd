@@ -29,8 +29,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import net.osmand.PlatformUtil
 import net.osmand.plus.OsmandApplication
+import net.osmand.plus.backup.BackupHelper.SERVER_ERROR_CODE_PROVIDED_TOKEN_IS_NOT_VALID
 import net.osmand.plus.backup.BackupHelper.SERVER_URL
-import net.osmand.plus.backup.commands.RegisterDeviceCommand
 import net.osmand.plus.utils.AndroidNetworkUtils
 import net.osmand.util.Algorithms
 import org.json.JSONArray
@@ -38,10 +38,11 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
 import java.nio.ByteBuffer
 import java.security.SecureRandom
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 
 /** Zero-tap OsmAnd Cloud sign-in on a new phone: https://developer.android.com/identity/sign-in/restore-credentials-implementation */
 class CloudRestoreKey(
@@ -69,6 +70,10 @@ class CloudRestoreKey(
 		private const val KEY_CREATED_MARKER = "cloud_restore_key_created"
 		private const val RESTORE_CHECKED_MARKER = "cloud_restore_key_checked"
 		private const val LOGOUT_PENDING_PREFIX = "cloud_restore_key_logout_"
+		private const val KEY_FINAL = ""
+		private const val KEY_DEVICE_TO_DEVICE_ONLY = "device_to_device_only"
+		private const val KEY_NOT_SUPPORTED = "not_supported"
+		private val KEY_RECHECK_INTERVAL_MS = TimeUnit.DAYS.toMillis(7)
 	}
 
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -115,13 +120,20 @@ class CloudRestoreKey(
 	}
 
 	private fun createIfMissing() {
-		if (!marker(KEY_CREATED_MARKER).exists()) {
+		val created = marker(KEY_CREATED_MARKER)
+		if (!created.exists()) {
 			create()
+			return
+		}
+		val state = created.readText()
+		if (state != KEY_FINAL && abs(System.currentTimeMillis() - created.lastModified()) > KEY_RECHECK_INTERVAL_MS) {
+			create(keepDeviceToDeviceKey = state == KEY_DEVICE_TO_DEVICE_ONLY)
 		}
 	}
 
 	/** After every sign-in: one key per app on a device, a new one replaces the old one. */
-	fun create() {
+	@JvmOverloads
+	fun create(keepDeviceToDeviceKey: Boolean = false) {
 		if (!isSupported()) {
 			return
 		}
@@ -136,31 +148,41 @@ class CloudRestoreKey(
 		}
 		val options = createOptions(userId, backupHelper.email ?: "")
 		scope.launch {
-			keyLock.withLock { createAndRegister(options, deviceId, accessToken) }
+			keyLock.withLock { createAndRegister(options, deviceId, accessToken, keepDeviceToDeviceKey) }
 		}
 	}
 
-	private suspend fun createAndRegister(options: String, deviceId: String, accessToken: String) {
+	private suspend fun createAndRegister(options: String, deviceId: String, accessToken: String,
+	                                      keepDeviceToDeviceKey: Boolean) {
+		val created = marker(KEY_CREATED_MARKER)
+		var state = KEY_FINAL
 		try {
 			val auth = mapOf("deviceid" to deviceId, "accessToken" to accessToken)
 			val response = try {
 				credentialManager.createCredential(app, CreateRestoreCredentialRequest(options))
 			} catch (e: E2eeUnavailableException) {
 				// no screen lock or no encrypted backup: the key still moves device to device
+				state = KEY_DEVICE_TO_DEVICE_ONLY
+				if (keepDeviceToDeviceKey) {
+					created.writeText(state)
+					return
+				}
 				credentialManager.createCredential(app, CreateRestoreCredentialRequest(options, false))
 			} as CreateRestoreCredentialResponse
 			val registered = request(REGISTER_URL, auth + ("response" to response.responseJson))
 			// a rejected key would be rejected again: do not make a new one on every start
-			if (registered.result != null || registered.rejected) {
-				marker(KEY_CREATED_MARKER).createNewFile()
+			if (registered.result != null) {
+				created.writeText(state)
+			} else if (registered.rejected) {
+				created.writeText(KEY_FINAL)
 			}
 		} catch (e: CreateCredentialProviderConfigurationException) {
 			// no Google Play services or an old one: do not try again on every start
 			LOG.warn("Restore key is not supported: ${e.message}")
-			marker(KEY_CREATED_MARKER).createNewFile()
+			created.writeText(KEY_NOT_SUPPORTED)
 		} catch (e: CreateCredentialUnsupportedException) {
 			LOG.warn("Restore key is not supported: ${e.message}")
-			marker(KEY_CREATED_MARKER).createNewFile()
+			created.writeText(KEY_NOT_SUPPORTED)
 		} catch (e: CreateCredentialException) {
 			LOG.warn("Restore key is not created: ${e.type} ${e.message}")
 		} catch (e: Exception) {
@@ -201,7 +223,7 @@ class CloudRestoreKey(
 					return@withLock
 				}
 				// no new key with the revoked token: the next sign-in makes one
-				marker(KEY_CREATED_MARKER).createNewFile()
+				marker(KEY_CREATED_MARKER).writeText(KEY_FINAL)
 				if (clearKey()) {
 					revokedToken = accessToken
 					LOG.info("Restore key deleted: the server no longer accepts this device")
@@ -312,8 +334,7 @@ class CloudRestoreKey(
 		var response = Response(null, false)
 		AndroidNetworkUtils.sendRequest(app, url, params, "Restore key", false, true) { result, error, code ->
 			val failed = !Algorithms.isEmpty(error)
-			val rejected = failed && code != null && code >= HttpURLConnection.HTTP_BAD_REQUEST &&
-					!RegisterDeviceCommand.isTemporallyUnavailableErrorCode(code)
+			val rejected = failed && BackupError(error!!).code == SERVER_ERROR_CODE_PROVIDED_TOKEN_IS_NOT_VALID
 			response = Response(if (failed) null else result, rejected)
 			if (failed) {
 				LOG.warn("Restore key request $url failed: $code $error")
@@ -331,7 +352,7 @@ class CloudRestoreKey(
 		val authenticator = JSONObject()
 			.put("requireResidentKey", true)
 			.put("residentKey", "required")
-			.put("userVerification", "required")
+			.put("userVerification", "discouraged")
 		return JSONObject()
 			.put("challenge", newChallenge())
 			.put("rp", JSONObject().put("id", RP_ID).put("name", RP_NAME))
