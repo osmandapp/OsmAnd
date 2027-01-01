@@ -12,6 +12,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask;
+import android.text.TextUtils;
 import android.view.ContextThemeWrapper;
 import android.view.View;
 
@@ -60,6 +61,7 @@ import net.osmand.util.Algorithms;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -73,11 +75,15 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 	private static final int DOWNLOAD_MAP_ITEM_ORDER = 12600;
 	private static final float ZORDER_UNDERLAY = -0.5f;
 	private static final float ZORDER_OVERLAY = 0.7f;
+	// Extra overlays stack above the main one, using native layer indexes 71..79
+	private static final float ZORDER_OVERLAY_STEP = 0.01f;
+	private static final int MAX_EXTRA_OVERLAYS = 9;
 
 	private final OsmandSettings settings;
 
 	private MapTileLayer overlayLayer;
 	private MapTileLayer underlayLayer;
+	private final List<MapTileLayer> extraOverlayLayers = new ArrayList<>();
 	private StateChangedListener<String> underlayListener;
 	private StateChangedListener<Integer> overlayLayerListener;
 	private CallbackWithObject<Boolean> updateConfigureMapItemCallback;
@@ -145,9 +151,18 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 		if (overlayLayer != null) {
 			mapView.removeLayer(overlayLayer);
 		}
+		for (MapTileLayer layer : extraOverlayLayers) {
+			mapView.removeLayer(layer);
+		}
+		extraOverlayLayers.clear();
 		underlayLayer = new MapTileLayer(context, false);
 		overlayLayer = new MapTileLayer(context, false);
-		overlayLayerListener = change -> app.runInUIThread(() -> overlayLayer.setAlpha(change));
+		overlayLayerListener = change -> app.runInUIThread(() -> {
+			overlayLayer.setAlpha(change);
+			for (MapTileLayer layer : extraOverlayLayers) {
+				layer.setAlpha(change);
+			}
+		});
 		settings.MAP_OVERLAY_TRANSPARENCY.addListener(overlayLayerListener);
 	}
 
@@ -171,6 +186,7 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 			mapView.removeLayer(overlayLayer);
 			overlayLayer.setMap(null);
 		}
+		updateExtraOverlayLayers(context, mapView);
 		// Underlay
 		if (isActive()) {
 			updateLayer(mapView, settings, underlayLayer, settings.MAP_UNDERLAY, ZORDER_UNDERLAY, settings.MAP_UNDERLAY == settingsToWarnAboutMap);
@@ -201,6 +217,11 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 	                           MapTileLayer layer, CommonPreference<String> preference,
 	                           float layerOrder, boolean warnWhenSelected) {
 		ITileSource overlay = settings.getTileSourceByName(preference.get(), warnWhenSelected);
+		return updateLayer(mapView, layer, overlay, layerOrder);
+	}
+
+	private boolean updateLayer(@NonNull OsmandMapTileView mapView, @NonNull MapTileLayer layer,
+	                            @Nullable ITileSource overlay, float layerOrder) {
 		if (!Algorithms.objectEquals(overlay, layer.getMap())) {
 			if (overlay == null) {
 				mapView.removeLayer(layer);
@@ -214,6 +235,74 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 		return false;
 	}
 
+	private void updateExtraOverlayLayers(@NonNull Context context, @NonNull OsmandMapTileView mapView) {
+		List<String> names = isActive() ? getExtraOverlays() : Collections.emptyList();
+		while (extraOverlayLayers.size() < names.size()) {
+			extraOverlayLayers.add(new MapTileLayer(context, false));
+		}
+		int alpha = settings.MAP_OVERLAY_TRANSPARENCY.get();
+		for (int i = 0; i < extraOverlayLayers.size(); i++) {
+			MapTileLayer layer = extraOverlayLayers.get(i);
+			ITileSource source = i < names.size() ? settings.getTileSourceByName(names.get(i), false) : null;
+			layer.setAlpha(alpha);
+			updateLayer(mapView, layer, source, ZORDER_OVERLAY + ZORDER_OVERLAY_STEP * (i + 1));
+		}
+	}
+
+	/**
+	 * Overlays drawn on top of the main one ({@link OsmandSettings#MAP_OVERLAY}), bottom to top.
+	 * Empty while the main overlay is off.
+	 */
+	@NonNull
+	public List<String> getExtraOverlays() {
+		String main = settings.MAP_OVERLAY.get();
+		List<String> stored = settings.MAP_OVERLAY_EXTRA.getStringsList();
+		List<String> result = new ArrayList<>();
+		if (main != null && stored != null) {
+			for (String name : stored) {
+				if (!Algorithms.isEmpty(name) && !name.equals(main) && !result.contains(name)
+						&& result.size() < MAX_EXTRA_OVERLAYS) {
+					result.add(name);
+				}
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * All overlays shown on the map, bottom to top.
+	 */
+	@NonNull
+	public List<String> getSelectedOverlays() {
+		List<String> result = new ArrayList<>();
+		String main = settings.MAP_OVERLAY.get();
+		if (main != null) {
+			result.add(main);
+			result.addAll(getExtraOverlays());
+		}
+		return result;
+	}
+
+	public void setSelectedOverlays(@NonNull List<String> overlays) {
+		if (overlays.isEmpty()) {
+			settings.MAP_OVERLAY.set(null);
+			settings.MAP_OVERLAY_EXTRA.set(null);
+		} else {
+			settings.MAP_OVERLAY.set(overlays.get(0));
+			settings.MAP_OVERLAY_PREVIOUS.set(overlays.get(0));
+			settings.MAP_OVERLAY_EXTRA.setStringsList(overlays.subList(1, overlays.size()));
+		}
+	}
+
+	@NonNull
+	public String getSelectedOverlaysTitle() {
+		List<String> titles = new ArrayList<>();
+		for (String name : getSelectedOverlays()) {
+			titles.add(settings.getTileSourceTitle(name));
+		}
+		return TextUtils.join(", ", titles);
+	}
+
 	public void clearLayer(@NonNull String tileSourceName) {
 		int idx = tileSourceName.lastIndexOf(SQLiteTileSource.EXT);
 		if (idx > 0) {
@@ -223,8 +312,17 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 				&& tileSourceName.equals(overlayLayer.getMap().getName())) {
 			overlayLayer.setMap(null);
 		}
-		if (Algorithms.stringsEqual(tileSourceName, settings.MAP_OVERLAY.get())) {
-			settings.MAP_OVERLAY.set(null);
+		for (MapTileLayer layer : extraOverlayLayers) {
+			if (layer.getMap() != null && tileSourceName.equals(layer.getMap().getName())) {
+				layer.setMap(null);
+			}
+		}
+		List<String> overlays = getSelectedOverlays();
+		if (overlays.remove(tileSourceName)) {
+			// the next overlay takes the place of a removed main one
+			setSelectedOverlays(overlays);
+		} else if (settings.MAP_OVERLAY_EXTRA.containsValue(tileSourceName)) {
+			settings.MAP_OVERLAY_EXTRA.removeValue(tileSourceName);
 		}
 		if (Algorithms.stringsEqual(tileSourceName, settings.MAP_OVERLAY_PREVIOUS.get())) {
 			settings.MAP_OVERLAY_PREVIOUS.set(null);
@@ -253,6 +351,10 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 			if (callback != null) {
 				callback.onMapSelected(false);
 			}
+			return;
+		}
+		if (mapPref == settings.MAP_OVERLAY) {
+			selectOverlays(mapActivity, callback);
 			return;
 		}
 		OsmandSettings settings = app.getSettings();
@@ -332,6 +434,71 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 		builder.show();
 	}
 
+	private void selectOverlays(@NonNull MapActivity mapActivity, @Nullable OnMapSelectedCallback callback) {
+		WeakReference<MapActivity> mapActivityRef = new WeakReference<>(mapActivity);
+		Map<String, String> entriesMap = settings.getTileSourceEntriesSortedByTitle();
+		List<String> keys = new ArrayList<>(entriesMap.keySet());
+		String[] titles = entriesMap.values().toArray(new String[0]);
+		// kept in the order the user checks them: the first one is drawn at the bottom
+		List<String> selected = getSelectedOverlays();
+		boolean[] checked = new boolean[keys.size()];
+		for (int i = 0; i < keys.size(); i++) {
+			checked[i] = selected.contains(keys.get(i));
+		}
+		boolean nightMode = isNightMode(mapActivity);
+		AlertDialogData dialogData = new AlertDialogData(mapActivity, nightMode)
+				.setTitle(R.string.map_overlay)
+				.setControlsColor(ColorUtilities.getAppModeColor(app, nightMode))
+				.setNegativeButton(R.string.shared_string_cancel, null)
+				.setNeutralButton(R.string.install_more, (dialog, which) -> {
+					MapActivity activity = mapActivityRef.get();
+					if (AndroidUtils.isActivityNotDestroyed(activity)) {
+						installMapLayers(activity, new ResultMatcher<TileSourceTemplate>() {
+							@Override
+							public boolean publish(TileSourceTemplate object) {
+								MapActivity mapActv = mapActivityRef.get();
+								if (object == null && AndroidUtils.isActivityNotDestroyed(mapActv)) {
+									selectOverlays(mapActv, callback);
+								}
+								return false;
+							}
+
+							@Override
+							public boolean isCancelled() {
+								return !AndroidUtils.isActivityNotDestroyed(mapActivityRef.get());
+							}
+						});
+					}
+				})
+				.setPositiveButton(R.string.shared_string_apply, (dialog, which) -> {
+					MapActivity activity = mapActivityRef.get();
+					if (AndroidUtils.isActivityNotDestroyed(activity)) {
+						setSelectedOverlays(selected);
+						updateMapLayers(activity, activity, settings.MAP_OVERLAY);
+						if (callback != null) {
+							callback.onMapSelected(false);
+						}
+					}
+				})
+				.setOnDismissListener(dialog -> {
+					if (callback != null) {
+						callback.onMapSelected(true);
+					}
+				});
+		CustomAlert.showMultiSelection(dialogData, titles, checked, v -> {
+			int which = (int) v.getTag();
+			checked[which] = !checked[which];
+			String key = keys.get(which);
+			if (checked[which]) {
+				if (!selected.contains(key)) {
+					selected.add(key);
+				}
+			} else {
+				selected.remove(key);
+			}
+		});
+	}
+
 	@Override
 	protected void registerLayerContextMenuActions(@NonNull ContextMenuAdapter adapter, @NonNull MapActivity mapActivity, @NonNull List<RenderingRuleProperty> customRules) {
 		if (!isEnabled()) {
@@ -374,6 +541,9 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 								MapActivity mapActv = mapActivityRef.get();
 								if (mapActv != null && !mapActv.isFinishing()) {
 									String overlayMapDescr = mapActv.getSettings().MAP_OVERLAY.get();
+									if (overlayMapDescr != null) {
+										overlayMapDescr = getSelectedOverlaysTitle();
+									}
 									boolean hasOverlayDescription = overlayMapDescr != null;
 									overlayMapDescr = hasOverlayDescription ? overlayMapDescr
 											: mapActv.getString(R.string.shared_string_none);
@@ -429,7 +599,7 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 
 		String overlayMapDescr = settings.MAP_OVERLAY.get();
 		if (overlayMapDescr != null) {
-			overlayMapDescr = settings.getTileSourceTitle(overlayMapDescr);
+			overlayMapDescr = getSelectedOverlaysTitle();
 		}
 		boolean hasOverlayDescription = overlayMapDescr != null;
 		overlayMapDescr = hasOverlayDescription ? overlayMapDescr : mapActivity.getString(R.string.shared_string_none);
@@ -441,7 +611,7 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 				.setIcon(R.drawable.ic_layer_top)
 				.setSecondaryIcon(R.drawable.ic_action_additional_option)
 				.setListener(listener)
-				.setItemDeleteAction(settings.MAP_OVERLAY, settings.MAP_OVERLAY_PREVIOUS, settings.MAP_OVERLAY_TRANSPARENCY));
+				.setItemDeleteAction(settings.MAP_OVERLAY, settings.MAP_OVERLAY_EXTRA, settings.MAP_OVERLAY_PREVIOUS, settings.MAP_OVERLAY_TRANSPARENCY));
 		String underlayMapDescr = settings.MAP_UNDERLAY.get();
 		if (underlayMapDescr != null) {
 			underlayMapDescr = settings.getTileSourceTitle(underlayMapDescr);
