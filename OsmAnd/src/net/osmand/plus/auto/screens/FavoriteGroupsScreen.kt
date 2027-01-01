@@ -8,6 +8,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import net.osmand.plus.R
 import net.osmand.plus.myplaces.favorites.FavoriteGroup
+import net.osmand.plus.myplaces.favorites.dialogs.FavoriteComparator
 import net.osmand.plus.utils.AndroidUtils
 
 class FavoriteGroupsScreen(
@@ -91,6 +92,9 @@ class FavoriteGroupsScreen(
     }
 
     private val favoriteGroups: List<FavoriteGroup>
-        private get() = app.favoritesHelper.favoriteGroups
+        private get() {
+            val sortMode = app.favoriteSortModesHelper.requireSortMode("")
+            return app.favoritesHelper.favoriteGroups.sortedWith(FavoriteComparator(sortMode, app))
+        }
 
 }
