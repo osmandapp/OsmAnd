@@ -2591,6 +2591,11 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 			QuadRect routeRect = RoutingHelperUtils.getRouteRect(app, result);
 			if (routeRect != null) {
 				rect = routeRect;
+				for (RouteCalculationResult route : routingHelper.getAlternativeRoutes().getRoutes()) {
+					for (Location location : route.getImmutableAllLocations()) {
+						MapUtils.insetLatLonRect(rect, location.getLatitude(), location.getLongitude());
+					}
+				}
 			}
 		}
 		return rect;
@@ -2606,7 +2611,13 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 		if (isTransportRouteCalculated() || !routingHelper.isRouteCalculated()) {
 			return null;
 		}
-		return RoutingHelperUtils.getRoutePoints(app, routingHelper.getRoute());
+		List<LatLon> points = RoutingHelperUtils.getRoutePoints(app, routingHelper.getRoute());
+		for (RouteCalculationResult route : routingHelper.getAlternativeRoutes().getRoutes()) {
+			for (Location location : route.getImmutableAllLocations()) {
+				points.add(new LatLon(location.getLatitude(), location.getLongitude()));
+			}
+		}
+		return points;
 	}
 
 	public void onUpdatedIndexesList() {

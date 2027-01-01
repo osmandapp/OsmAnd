@@ -8,6 +8,7 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.router.RouteCalculationProgress;
 import net.osmand.shared.gpx.GpxFile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class RouteCalculationParams {
@@ -31,6 +32,8 @@ public class RouteCalculationParams {
 	public boolean extraIntermediates;
 	public boolean initialCalculation;
 	public GpxFile gpxFile;
+	public int alternativesCount;
+	public final List<RouteCalculationResult> alternativeRoutes = new ArrayList<>();
 
 	public RouteCalculationProgress calculationProgress;
 	public RouteCalculationProgressListener calculationProgressListener;
