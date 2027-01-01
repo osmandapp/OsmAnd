@@ -138,6 +138,9 @@ public abstract class SimpleWidget extends TextInfoWidget implements ISupportWid
 		smallTextView = view.findViewById(R.id.widget_text_small);
 		widgetName = view.findViewById(R.id.widget_name);
 		bottomDivider = view.findViewById(R.id.bottom_divider);
+		// The widget's description already says its name and value: without this, TalkBack also read the texts
+		// inside it, e.g. "Distance: 66 m, Distance, 66 m"
+		container.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
 	}
 
 	@Override

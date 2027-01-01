@@ -1065,6 +1065,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 					super.onInitializeAccessibilityNodeInfo(host, info);
 					info.setContentDescription(mode.toHumanString());
 					info.setEnabled(host.isEnabled());
+					info.setSelected(selected.contains(mode));
 				}
 			});
 
@@ -1294,9 +1295,11 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 				((ImageView) v.findViewById(R.id.route_option_image_view)).setImageDrawable(active1 ? activeItemDrawable : itemDrawable);
 				((TextView) v.findViewById(R.id.route_option_title)).setText(text1);
 				((TextView) v.findViewById(R.id.route_option_title)).setTextColor(active1 ? colorActive : colorDisabled);
+				v.setContentDescription(getVoicePromptsDescription(app, active1));
 			}
 		});
 		if (item != null) {
+			item.setContentDescription(getVoicePromptsDescription(mapActivity, active));
 			optionsContainer.addView(item, getContainerButtonLayoutParams(mapActivity, true));
 		}
 	}
@@ -1532,6 +1535,12 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 	}
 
 	@Nullable
+	@NonNull
+	private static String getVoicePromptsDescription(@NonNull Context context, boolean active) {
+		return context.getString(R.string.ltr_or_rtl_combine_via_colon, context.getString(R.string.voice_announces),
+				context.getString(active ? R.string.shared_string_on : R.string.shared_string_off));
+	}
+
 	private LinearLayout createToolbarOptionView(boolean active, String title, @DrawableRes int activeIconId,
 	                                             @DrawableRes int disabledIconId, OnClickListener listener) {
 		MapActivity mapActivity = getMapActivity();

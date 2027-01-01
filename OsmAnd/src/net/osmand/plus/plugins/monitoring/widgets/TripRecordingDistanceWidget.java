@@ -3,6 +3,7 @@ package net.osmand.plus.plugins.monitoring.widgets;
 import static net.osmand.plus.plugins.monitoring.widgets.TripRecordingElevationWidget.showOnMap;
 import static net.osmand.plus.views.mapwidgets.WidgetType.TRIP_RECORDING_DISTANCE;
 
+import android.text.TextUtils;
 import android.view.View;
 
 import androidx.annotation.DrawableRes;
@@ -158,6 +159,16 @@ public class TripRecordingDistanceWidget extends BaseRecordingWidget {
 		} else {
 			setText(getString(R.string.monitoring_control_start), null);
 		}
+	}
+
+	@NonNull
+	@Override
+	protected CharSequence buildContentDescription(@Nullable CharSequence text, @Nullable CharSequence subtext) {
+		// "REC" alone, even after the widget name ("Distance: REC"), does not tell a screen reader user what it does
+		if (TextUtils.equals(text, getString(R.string.monitoring_control_start))) {
+			return getString(R.string.start_trip_recording_on_the_go);
+		}
+		return super.buildContentDescription(text, subtext);
 	}
 
 	private void setIcons(boolean globalRecording, boolean liveMonitoring, boolean recording) {

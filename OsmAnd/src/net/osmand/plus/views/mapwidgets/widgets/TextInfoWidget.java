@@ -121,6 +121,17 @@ public abstract class TextInfoWidget extends MapWidget implements ISupportSidePa
 		return text + " " + subtext;
 	}
 
+	// Screen readers otherwise announce a bare value ("66 m") with nothing saying which widget it is.
+	@NonNull
+	protected CharSequence buildContentDescription(@Nullable CharSequence text, @Nullable CharSequence subtext) {
+		CharSequence value = combine(text, subtext);
+		String title = !TextUtils.isEmpty(contentTitle) ? contentTitle : getString(widgetType.titleId);
+		if (TextUtils.isEmpty(value)) {
+			return title;
+		}
+		return TextUtils.isEmpty(title) ? value : getString(R.string.ltr_or_rtl_combine_via_colon, title, value);
+	}
+
 	public void setContentTitle(int messageId) {
 		setContentTitle(getString(messageId));
 	}
@@ -128,7 +139,7 @@ public abstract class TextInfoWidget extends MapWidget implements ISupportSidePa
 	public void setContentTitle(String text) {
 		contentTitle = text;
 		if (textView != null && smallTextView != null) {
-			getView().setContentDescription(combine(textView.getText(), smallTextView.getText()));
+			getView().setContentDescription(buildContentDescription(textView.getText(), smallTextView.getText()));
 		}
 	}
 
@@ -138,7 +149,7 @@ public abstract class TextInfoWidget extends MapWidget implements ISupportSidePa
 	}
 
 	protected void setTextNoUpdateVisibility(String text, String subtext) {
-		getView().setContentDescription(combine(text, subtext));
+		getView().setContentDescription(buildContentDescription(text, subtext));
 		if (text == null) {
 			setText("");
 		} else {
