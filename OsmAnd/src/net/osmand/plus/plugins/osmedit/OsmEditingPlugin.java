@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.style.StyleSpan;
@@ -26,10 +27,12 @@ import net.osmand.PlatformUtil;
 import net.osmand.binary.ObfConstants;
 import net.osmand.data.Amenity;
 import net.osmand.data.BaseDetailsObject;
+import net.osmand.data.LatLon;
 import net.osmand.data.MapObject;
 import net.osmand.data.TransportStop;
 import net.osmand.osm.PoiType;
 import net.osmand.osm.edit.Entity;
+import net.osmand.osm.edit.Entity.EntityType;
 import net.osmand.osm.edit.Node;
 import net.osmand.osm.edit.Way;
 import net.osmand.plus.OsmAndTaskManager;
@@ -91,6 +94,7 @@ import net.osmand.render.RenderingRuleProperty;
 import net.osmand.shared.gpx.TrackItem;
 import net.osmand.shared.io.KFile;
 import net.osmand.util.Algorithms;
+import net.osmand.util.MapUtils;
 
 import org.apache.commons.logging.Log;
 import org.jetbrains.annotations.NotNull;
@@ -100,9 +104,11 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import gnu.trove.list.array.TIntArrayList;
 
 public class OsmEditingPlugin extends OsmandPlugin {
 
@@ -135,6 +141,7 @@ public class OsmEditingPlugin extends OsmandPlugin {
 	private static final int MODIFY_OSM_CHANGE_ITEM_ORDER = 7300;
 	private static final int COPY_POI_ITEM_ORDER = 7400;
 	private static final int PASTE_POI_ITEM_ORDER = 7500;
+	private static final int OPEN_IN_OSM_EDITOR_ITEM_ORDER = 7550;
 	private static final int OPEN_OSM_NOTE_ITEM_ORDER = 7600;
 	private static final int MODIFY_OSM_NOTE_ITEM_ORDER = 7600;
 
@@ -144,6 +151,8 @@ public class OsmEditingPlugin extends OsmandPlugin {
 			"addr:door", "addr:floor", "addr:flats", "addr:conscriptionnumber", "addr:streetnumber",
 			"wikidata", "wikipedia", "wikimedia_commons", "image", "mapillary", "panoramax",
 			"survey:date", "start_date", "note", "fixme", "FIXME");
+	private static final double OSM_EDITOR_AREA_SIZE = 0.001;
+
 	// Tags of the building or area a POI is mapped as, which a copy pasted as a node must not keep
 	private static final Set<String> AREA_POI_TAGS = Set.of("building", "area", "indoor", "height", "min_height");
 
@@ -349,6 +358,8 @@ public class OsmEditingPlugin extends OsmandPlugin {
 				copyPoi(mapActivity, selectedObj);
 			} else if (resId == R.string.paste_poi) {
 				pastePoi(mapActivity, latitude, longitude);
+			} else if (resId == R.string.open_in_osm_editor) {
+				AndroidUtils.startActivityIfSafe(mapActivity, createOsmEditorIntent(new LatLon(latitude, longitude), selectedObj));
 			}
 			return true;
 		};
@@ -400,6 +411,13 @@ public class OsmEditingPlugin extends OsmandPlugin {
 					.setOrder(COPY_POI_ITEM_ORDER)
 					.setListener(listener));
 		}
+		if (isOsmEditorInstalled()) {
+			adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_OPEN_IN_OSM_EDITOR)
+					.setTitleId(R.string.open_in_osm_editor, mapActivity)
+					.setIcon(R.drawable.ic_action_external_link)
+					.setOrder(OPEN_IN_OSM_EDITOR_ITEM_ORDER)
+					.setListener(listener));
+		}
 		if (selectedObj instanceof OsmNotesPoint) {
 			adapter.addItem(new ContextMenuItem(MAP_CONTEXT_MENU_OPEN_OSM_NOTE)
 					.setTitleId(R.string.context_menu_item_modify_note, mapActivity)
@@ -413,6 +431,53 @@ public class OsmEditingPlugin extends OsmandPlugin {
 					.setOrder(OPEN_OSM_NOTE_ITEM_ORDER)
 					.setListener(listener));
 		}
+	}
+
+	private boolean isOsmEditorInstalled() {
+		Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("josm:/load_and_zoom"));
+		return intent.resolveActivity(app.getPackageManager()) != null;
+	}
+
+	/**
+	 * Loads the surroundings and selects the object, see https://josm.openstreetmap.de/wiki/Help/RemoteControlCommands
+	 */
+	@NonNull
+	private Intent createOsmEditorIntent(@NonNull LatLon location, @Nullable Object selectedObj) {
+		String select = null;
+		MapObject object = selectedObj instanceof RenderedObject renderedObject ? renderedObject
+				: selectedObj != null ? getAmenity(selectedObj) : null;
+		boolean wiki = object instanceof Amenity amenity && amenity.getType().isWiki();
+		EntityType type = object != null && !wiki ? ObfConstants.getOsmEntityType(object) : null;
+		if (type != null) {
+			select = type.name().toLowerCase(Locale.US) + ObfConstants.getOsmObjectId(object);
+			location = getNearestVertex(object, location);
+		}
+		Uri.Builder uri = new Uri.Builder().scheme("josm").path("/load_and_zoom")
+				.appendQueryParameter("left", String.valueOf(location.getLongitude() - OSM_EDITOR_AREA_SIZE))
+				.appendQueryParameter("right", String.valueOf(location.getLongitude() + OSM_EDITOR_AREA_SIZE))
+				.appendQueryParameter("top", String.valueOf(location.getLatitude() + OSM_EDITOR_AREA_SIZE))
+				.appendQueryParameter("bottom", String.valueOf(location.getLatitude() - OSM_EDITOR_AREA_SIZE));
+		if (select != null) {
+			uri.appendQueryParameter("select", select);
+		}
+		return new Intent(Intent.ACTION_VIEW, uri.build());
+	}
+
+	/**
+	 * The server sends a way only if one of its nodes is in the area, which the middle of a park may be far from.
+	 */
+	@NonNull
+	private LatLon getNearestVertex(@NonNull MapObject object, @NonNull LatLon location) {
+		TIntArrayList x = object instanceof RenderedObject renderedObject ? renderedObject.getX() : ((Amenity) object).getX();
+		TIntArrayList y = object instanceof RenderedObject renderedObject ? renderedObject.getY() : ((Amenity) object).getY();
+		LatLon nearest = null;
+		for (int i = 0; i < x.size(); i++) {
+			LatLon vertex = new LatLon(MapUtils.get31LatitudeY(y.get(i)), MapUtils.get31LongitudeX(x.get(i)));
+			if (nearest == null || MapUtils.getDistance(location, vertex) < MapUtils.getDistance(location, nearest)) {
+				nearest = vertex;
+			}
+		}
+		return nearest != null ? nearest : location;
 	}
 
 	private void copyPoi(@NonNull MapActivity mapActivity, @Nullable Object selectedObj) {

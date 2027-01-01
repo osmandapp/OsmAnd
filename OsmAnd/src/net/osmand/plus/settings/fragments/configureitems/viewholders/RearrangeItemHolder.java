@@ -178,6 +178,7 @@ public class RearrangeItemHolder extends ViewHolder implements UnmovableItem {
 			case MAP_CONTEXT_MENU_CREATE_POI:
 			case MAP_CONTEXT_MENU_COPY_POI:
 			case MAP_CONTEXT_MENU_PASTE_POI:
+			case MAP_CONTEXT_MENU_OPEN_IN_OSM_EDITOR:
 			case MAP_CONTEXT_MENU_MODIFY_OSM_NOTE:
 			case MAP_CONTEXT_MENU_OPEN_OSM_NOTE:
 				return R.string.osm_editing_plugin_name;
