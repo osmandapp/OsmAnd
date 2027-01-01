@@ -285,7 +285,7 @@ public class DiscountBottomSheet extends BaseMaterialBottomSheetDialogFragment i
 	private List<OsmAndFeature> getBannerFeatures(@Nullable String inAppSku) {
 		if (isMapsPlusSku(inAppSku)) {
 			return MAPS_PLUS_BANNER_FEATURES;
-		} else if (InAppPurchaseUtils.isMapsPlusPurchased(getApp()) || InAppPurchaseUtils.isFullVersionPurchased(getApp())) {
+		} else if (isMapsPlusPurchased()) {
 			return OSMAND_PRO_WITH_MAPS_PLUS_BANNER_FEATURES;
 		}
 		return OSMAND_PRO_BANNER_FEATURES;
