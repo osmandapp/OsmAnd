@@ -61,8 +61,8 @@ public enum OsmAndFeature {
 	}
 
 	public String getDescription(@NonNull Context ctx) {
-		if (this == WIKIPEDIA) {
-			return ctx.getString(descriptionId, R.string.weather_global_forecast_system);
+		if (this == WEATHER) {
+			return ctx.getString(descriptionId, ctx.getString(R.string.weather_global_forecast_system));
 		}
 		return ctx.getString(descriptionId);
 	}
