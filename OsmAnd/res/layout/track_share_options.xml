@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical">
+
+	<TextView
+		android:id="@+id/size_title"
+		style="@style/TextAppearance.Material3.TitleMedium"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="6dp"
+		android:layout_marginBottom="@dimen/content_padding_half"
+		android:text="@string/image_layout"
+		android:textColor="?attr/text_color_primary_v2" />
+
+	<androidx.gridlayout.widget.GridLayout
+		android:id="@+id/size_grid"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		app:columnCount="3" />
+
+	<TextView
+		android:id="@+id/information_title"
+		style="@style/TextAppearance.Material3.TitleMedium"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="6dp"
+		android:layout_marginBottom="@dimen/content_padding_half"
+		android:text="@string/external_device_details_information"
+		android:textColor="?attr/text_color_primary_v2" />
+
+	<androidx.gridlayout.widget.GridLayout
+		android:id="@+id/information_grid"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		app:columnCount="3" />
+
+	<TextView
+		android:id="@+id/graph_title"
+		style="@style/TextAppearance.Material3.TitleMedium"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="6dp"
+		android:layout_marginBottom="@dimen/content_padding_half"
+		android:text="@string/shared_string_graph"
+		android:textColor="?attr/text_color_primary_v2" />
+
+	<androidx.gridlayout.widget.GridLayout
+		android:id="@+id/graph_grid"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		app:columnCount="3" />
+
+</LinearLayout>

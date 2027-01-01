@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:id="@+id/bottom_buttons_container"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:background="?attr/list_background_color"
+	android:clickable="true"
+	android:focusable="true"
+	android:orientation="horizontal"
+	android:padding="@dimen/content_padding_small">
+
+	<net.osmand.plus.widgets.dialogbutton.DialogButton
+		android:id="@+id/share_gpx_button"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_marginEnd="@dimen/content_padding_small"
+		android:layout_weight="1" />
+
+	<net.osmand.plus.widgets.dialogbutton.DialogButton
+		android:id="@+id/share_button"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1" />
+
+</LinearLayout>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:orientation="horizontal">
+
+	<View
+		android:id="@+id/start_space"
+		android:layout_width="0dp"
+		android:layout_height="match_parent"
+		android:background="?attr/activity_background_color" />
+
+	<include
+		android:id="@+id/content"
+		layout="@layout/track_share_picture"
+		android:layout_width="0dp"
+		android:layout_height="match_parent"
+		android:layout_weight="1" />
+
+	<LinearLayout
+		android:id="@+id/options_panel"
+		android:layout_width="340dp"
+		android:layout_height="match_parent"
+		android:background="?attr/list_background_color"
+		android:orientation="vertical">
+
+		<com.google.android.material.appbar.AppBarLayout
+			android:id="@+id/appbar"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content">
+
+			<include layout="@layout/global_preference_toolbar" />
+
+		</com.google.android.material.appbar.AppBarLayout>
+
+		<androidx.core.widget.NestedScrollView
+			android:layout_width="match_parent"
+			android:layout_height="0dp"
+			android:layout_weight="1"
+			android:paddingHorizontal="10dp"
+			android:paddingTop="@dimen/content_padding_half">
+
+			<include layout="@layout/track_share_options" />
+
+		</androidx.core.widget.NestedScrollView>
+
+		<include layout="@layout/track_share_buttons" />
+
+	</LinearLayout>
+
+</LinearLayout>

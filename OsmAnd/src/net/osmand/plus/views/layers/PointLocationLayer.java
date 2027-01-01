@@ -4,6 +4,7 @@ import static android.graphics.Paint.ANTI_ALIAS_FLAG;
 import static android.graphics.Paint.FILTER_BITMAP_FLAG;
 import static net.osmand.plus.views.AnimateMapMarkersThread.ROTATE_ANIMATION_TIME;
 import static net.osmand.plus.views.layers.PointLocationLayer.MarkerState.MOVE;
+import static net.osmand.plus.views.layers.PointLocationLayer.MarkerState.NONE;
 import static net.osmand.plus.views.layers.PointLocationLayer.MarkerState.STAY;
 import static net.osmand.util.MapUtils.HIGH_LATLON_PRECISION;
 
@@ -121,6 +122,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	private CoreMapMarker navigationMarkerWithHeading;
 
 	private boolean markersInvalidated = true;
+	private boolean markerHidden;
 	private boolean showHeadingCached = false;
 	private Float lastBearingCached;
 	private Float lastHeadingCached;
@@ -344,6 +346,10 @@ public class PointLocationLayer extends OsmandMapLayer
 		navigationMarkerWithHeading = recreateMarker(navigationIcon, navigationModel, MARKER_ID_NAVIGATION_HEADING, profileColor, true);
 		setMarkerProvider();
 		return true;
+	}
+
+	public void setMarkerHidden(boolean markerHidden) {
+		this.markerHidden = markerHidden;
 	}
 
 	private void updateMarkerState(boolean showHeading) {
@@ -710,7 +716,7 @@ public class PointLocationLayer extends OsmandMapLayer
 		}
 		boolean showHeading = shouldShowHeading(currentMarkerState) && locationProvider.getHeading() != null;
 		boolean showBearing = shouldShowBearing(lastKnownLocation);
-		boolean stateUpdated = setMarkerState(showBearing ? MOVE : STAY, showHeading, markersRecreated);
+		boolean stateUpdated = setMarkerState(markerHidden ? NONE : showBearing ? MOVE : STAY, showHeading, markersRecreated);
 		if (mapRenderer != null) {
 			if (showHeading != showHeadingCached) {
 				showHeadingCached = showHeading;
@@ -734,7 +740,7 @@ public class PointLocationLayer extends OsmandMapLayer
 	@Override
 	public void onDraw(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
 		Location lastKnownLocation = locationProvider.getLastStaleKnownLocation();
-		if (view == null || (!hasMapRenderer() && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null) {
+		if (view == null || (!hasMapRenderer() && tileBox.getZoom() < MIN_ZOOM) || lastKnownLocation == null || markerHidden) {
 			return;
 		}
 		if (!hasMapRenderer()) {

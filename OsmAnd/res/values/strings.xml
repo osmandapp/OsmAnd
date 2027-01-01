@@ -49,6 +49,12 @@
 	<string name="terrain_shadows_hillshade_footer">Terrain shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.</string>
 	<string name="shadows_on_description">Shadows on: buildings cast shadows from the sun.</string>
 	<string name="shadows_off_description">Shadows off: buildings are drawn without shadows.</string>
+	<string name="image_layout">Image layout</string>
+	<string name="image_layout_horizontal">Horizontal</string>
+	<string name="image_layout_vertical">Vertical</string>
+	<string name="share_as_gpx">Share as GPX</string>
+	<string name="share_as_image">Share as image</string>
+	<string name="share_as_text">Share as text</string>
 	<string name="shared_string_new">New</string>
 	<string name="sun_light_live">Live</string>
 	<string name="gpx_line_style_desc_unavailable_for_3d">Dashed and dotted line styles are not available for a 3D track.</string>
