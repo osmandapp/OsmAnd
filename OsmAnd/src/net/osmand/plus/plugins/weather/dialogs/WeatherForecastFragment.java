@@ -130,8 +130,7 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 		weatherHelper.addDownloadStateListener(this);
 		plugin = PluginsHelper.getPlugin(WeatherPlugin.class);
 
-		currentDate.setTimeInMillis(WeatherUtils.roundForecastTimeToHour(System.currentTimeMillis()));
-		selectedDate.setTime(currentDate.getTime());
+		resetDates();
 
 		if (savedInstanceState != null) {
 			previousWeatherContour = WeatherContour.valueOf(savedInstanceState.getString(PREVIOUS_WEATHER_CONTOUR_KEY, WeatherContour.TEMPERATURE.name()));
@@ -140,6 +139,11 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 			zoomOutToMaxLayersZoom();
 		}
 		plugin.setContoursType(plugin.getSelectedForecastContoursType());
+	}
+
+	private void resetDates() {
+		currentDate.setTimeInMillis(WeatherUtils.roundForecastTimeToHour(System.currentTimeMillis()));
+		selectedDate.setTime(currentDate.getTime());
 	}
 
 	private void showProgressBar(boolean show) {
@@ -396,6 +400,7 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 		});
 		ChipItem selected = chipsView.findChipByTag(selectedDate.getTime());
 		chipsView.setSelected(selected);
+		chipsView.notifyDataSetChanged();
 	}
 
 	@NonNull
@@ -491,6 +496,12 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 		mapActivity.disableDrawer();
 		mapActivity.getMapLayers().getMapInfoLayer().addAdditionalWidgetsContainer(widgetsPanel);
 		updateWidgetsVisibility(mapActivity, View.GONE);
+		if (!OsmAndFormatter.isSameDay(currentDate.getTimeInMillis(), System.currentTimeMillis())) {
+			stopAnimation();
+			resetDates();
+			setupDatesView(requireView());
+			updateTimeSlider();
+		}
 		updateSelectedDate(selectedDate.getTime(), false, false);
 		
 		weatherSourceChangeListener = newSource -> {

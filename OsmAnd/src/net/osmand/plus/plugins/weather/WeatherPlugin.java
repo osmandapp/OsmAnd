@@ -596,6 +596,13 @@ public class WeatherPlugin extends OsmandPlugin {
 		weatherHelper.updateBandsSettings();
 	}
 
+	@Override
+	public void mapActivityResume(@NonNull MapActivity activity) {
+		if (!hasCustomForecast()) {
+			updateLayersDate(false, false);
+		}
+	}
+
 	public boolean hasCustomForecast() {
 		return forecastDate != null;
 	}
