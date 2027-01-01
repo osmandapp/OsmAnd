@@ -25,6 +25,7 @@ import androidx.core.app.NotificationCompat.BigTextStyle;
 import androidx.core.app.NotificationCompat.Builder;
 
 import net.osmand.Location;
+import net.osmand.data.TransportStop;
 import net.osmand.plus.NavigationService;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
@@ -36,10 +37,14 @@ import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.routing.NextDirectionInfo;
 import net.osmand.plus.routing.RouteDirectionInfo;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.routing.TransportRouteProgress;
+import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.transport.TransportStopRoute;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.OsmAndFormatterParams;
 import net.osmand.plus.views.mapwidgets.TurnDrawable;
+import net.osmand.router.TransportRoutePlanner.TransportRouteResultSegment;
 import net.osmand.router.TurnType;
 import net.osmand.util.Algorithms;
 
@@ -153,7 +158,12 @@ public class NavigationNotification extends OsmandNotification {
 			int nextTurnDistance = 0;
 			int nextNextTurnDistance = 0;
 			RouteDirectionInfo ri = null;
-			if (routingHelper.isRouteCalculated() && routingHelper.isFollowingMode()) {
+			TransportRouteProgress transportProgress = routingHelper.isPublicTransportMode()
+					? routingHelper.getTransportRoutingHelper().getRouteProgress() : null;
+			if (transportProgress != null) {
+				notificationTitle = getTransportTitle(transportProgress);
+				notificationText.append(getTransportText(transportProgress));
+			} else if (routingHelper.isRouteCalculated() && routingHelper.isFollowingMode()) {
 				deviatedFromRoute = routingHelper.isDeviatedFromRoute();
 
 				if (deviatedFromRoute) {
@@ -262,6 +272,67 @@ public class NavigationNotification extends OsmandNotification {
 		}
 
 		return notificationBuilder;
+	}
+
+	@NonNull
+	private String getTransportTitle(@NonNull TransportRouteProgress progress) {
+		if (progress.isAwayFromRoute()) {
+			return app.getString(R.string.away_from_transport_route);
+		}
+		TransportStop nextStop = progress.getNextStop();
+		if (nextStop == null) {
+			return app.getString(R.string.transport_walk_to_destination);
+		}
+		if (!progress.isRiding()) {
+			return app.getString(R.string.transport_walk_to, getStopName(nextStop));
+		}
+		int stops = progress.getStopsToGo();
+		String action = stops == 1 ? app.getString(R.string.transport_exit_at_next_stop)
+				: app.getResources().getQuantityString(R.plurals.transport_stops_to_go, stops, stops);
+		TransportStop exit = getTransportSegment(progress).getEnd();
+		return app.getString(R.string.ltr_or_rtl_combine_via_bold_point, action, getStopName(exit));
+	}
+
+	@NonNull
+	private String getTransportText(@NonNull TransportRouteProgress progress) {
+		if (progress.isAwayFromRoute() || progress.getNextStop() == null) {
+			return getDestinationName();
+		}
+		TransportRouteResultSegment segment = getTransportSegment(progress);
+		if (!progress.isRiding()) {
+			int stops = segment.getTravelStops().size() - 1;
+			return app.getString(R.string.ltr_or_rtl_combine_via_bold_point, getTransportName(segment),
+					stops + " " + app.getString(R.string.transport_stops));
+		}
+		List<TransportRouteResultSegment> segments = progress.getRoute().getSegments();
+		int nextIndex = progress.getSegmentIndex() + 1;
+		return progress.getStopsToGo() == 1 && nextIndex < segments.size()
+				? app.getString(R.string.transport_then, getTransportName(segments.get(nextIndex)))
+				: getTransportName(segment);
+	}
+
+	@NonNull
+	private TransportRouteResultSegment getTransportSegment(@NonNull TransportRouteProgress progress) {
+		return progress.getRoute().getSegments().get(progress.getSegmentIndex());
+	}
+
+	@NonNull
+	private String getTransportName(@NonNull TransportRouteResultSegment segment) {
+		String type = app.getString(TransportStopRoute.getTransportStopRoute(segment.route, segment.getStart()).getTypeStrRes());
+		return type + " " + segment.route.getAdjustedRouteRef(false);
+	}
+
+	@NonNull
+	private String getStopName(@NonNull TransportStop stop) {
+		OsmandSettings settings = app.getSettings();
+		return stop.getName(settings.MAP_PREFERRED_LOCALE.get(), settings.MAP_TRANSLITERATE_NAMES.get());
+	}
+
+	@NonNull
+	private String getDestinationName() {
+		TargetPoint destination = app.getTargetPointsHelper().getPointToNavigate();
+		String name = destination != null ? destination.getOnlyName() : null;
+		return Algorithms.isEmpty(name) ? app.getString(R.string.route_descr_destination) : name;
 	}
 
 	@Override

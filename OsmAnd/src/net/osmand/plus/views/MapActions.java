@@ -509,6 +509,9 @@ public class MapActions {
 				mapTrackingUtilities.backToLocationImpl(17, true);
 				settings.FOLLOW_THE_ROUTE.set(true);
 				routingHelper.setFollowingMode(true);
+				if (routingHelper.isPublicTransportMode()) {
+					routingHelper.getTransportRoutingHelper().saveActiveRoute();
+				}
 				routingHelper.setRoutePlanningMode(false);
 				mapTrackingUtilities.switchRoutePlanningMode();
 				routingHelper.notifyIfRouteIsCalculated();
@@ -520,7 +523,7 @@ public class MapActions {
 						sim.startStopRouteAnimation(activity);
 					}
 				}
-				if (activity != null) {
+				if (activity != null && (!routingHelper.isPublicTransportMode() || settings.TRANSPORT_NOTIFY_ME.get())) {
 					AndroidUtils.requestNotificationPermissionIfNeeded(activity);
 				}
 			}

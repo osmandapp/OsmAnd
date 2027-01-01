@@ -24,6 +24,8 @@ import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.download.DownloadIndexesThread.DownloadEvents;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.routing.RoutingHelper;
+import net.osmand.plus.routing.TransportRouteProgress;
+import net.osmand.plus.routing.TransportRouteProgressListener;
 import net.osmand.plus.track.fragments.TrackSelectSegmentBottomSheet.OnSegmentSelectedListener;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
@@ -33,7 +35,7 @@ import net.osmand.plus.widgets.TextViewExProgress;
 import net.osmand.shared.gpx.GpxFile;
 
 public class MapRouteInfoMenuFragment extends ContextMenuFragment
-		implements OnSegmentSelectedListener, DownloadEvents {
+		implements OnSegmentSelectedListener, DownloadEvents, TransportRouteProgressListener {
 	public static final String TAG = MapRouteInfoMenuFragment.class.getName();
 
 	@Nullable
@@ -45,6 +47,7 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 	private View modesLayout;
 
 	private int menuTitleHeight;
+	private boolean awayFromTransportRoute;
 
 	@Override
 	public int getMainLayoutId() {
@@ -159,6 +162,8 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 			dismiss();
 			return;
 		}
+		awayFromTransportRoute = app.getTransportRoutingHelper().isAwayFromRoute();
+		app.getTransportRoutingHelper().addProgressListener(this);
 		updateInfo();
 		View mainView = getMainView();
 		if (mainView != null) {
@@ -183,12 +188,21 @@ public class MapRouteInfoMenuFragment extends ContextMenuFragment
 	@Override
 	public void onPause() {
 		super.onPause();
+		app.getTransportRoutingHelper().removeProgressListener(this);
 		if (menu != null) {
 			menu.onPause();
 		}
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null) {
 			mapActivity.getWidgetsVisibilityHelper().showWidgets();
+		}
+	}
+
+	@Override
+	public void onTransportRouteProgressChanged(@NonNull TransportRouteProgress progress) {
+		if (awayFromTransportRoute != progress.isAwayFromRoute()) {
+			awayFromTransportRoute = progress.isAwayFromRoute();
+			updateInfo();
 		}
 	}
 
