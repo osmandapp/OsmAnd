@@ -16,6 +16,7 @@ import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
+import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.util.Algorithms;
 
@@ -64,7 +65,7 @@ public class WikiArticleHelper {
 
 	public void showWikiArticle(@Nullable List<LatLon> locations, @NonNull String url) {
 		if (!Algorithms.isEmpty(locations)) {
-			articleSearchTask = new WikiArticleSearchTask(locations, url, activity, nightMode);
+			articleSearchTask = new WikiArticleSearchTask(locations, url, activity, nightMode, false);
 			OsmAndTaskManager.executeTask(articleSearchTask);
 		}
 	}
@@ -99,7 +100,7 @@ public class WikiArticleHelper {
 		}
 		try {
 			articleName = URLDecoder.decode(articleName, "UTF-8");
-		} catch (UnsupportedEncodingException e) {
+		} catch (UnsupportedEncodingException | IllegalArgumentException e) {
 			Log.w(TAG, e.getMessage(), e);
 		}
 		return articleName;
@@ -211,7 +212,18 @@ public class WikiArticleHelper {
 			@NonNull FragmentActivity activity, boolean nightMode,
 			@NonNull List<LatLon> locations, @NonNull String text
 	) {
-		FragmentManager fragmentManager = activity.getSupportFragmentManager();
-		WikipediaArticleWikiLinkFragment.showInstance(fragmentManager, text, locations);
+		OsmandApplication app = (OsmandApplication) activity.getApplicationContext();
+		if (InAppPurchaseUtils.isPaidVersion(app) && isWikipediaUrl(text)) {
+			// Ask how to open the link only if the article isn't in a downloaded Wikipedia map
+			OsmAndTaskManager.executeTask(new WikiArticleSearchTask(locations, text, activity, nightMode, true));
+		} else {
+			FragmentManager fragmentManager = activity.getSupportFragmentManager();
+			WikipediaArticleWikiLinkFragment.showInstance(fragmentManager, text, locations);
+		}
+	}
+
+	private static boolean isWikipediaUrl(@NonNull String url) {
+		return (url.startsWith(PAGE_PREFIX_HTTP) || url.startsWith(PAGE_PREFIX_HTTPS))
+				&& (url.contains(WIKI_DOMAIN) || url.contains(WIKI_DOMAIN_COM));
 	}
 }

@@ -11,7 +11,6 @@ import androidx.fragment.app.FragmentManager;
 
 import net.osmand.IndexConstants;
 import net.osmand.PlatformUtil;
-import net.osmand.ResultMatcher;
 import net.osmand.data.Amenity;
 import net.osmand.data.LatLon;
 import net.osmand.map.OsmandRegions;
@@ -22,10 +21,11 @@ import net.osmand.plus.download.DownloadActivityType;
 import net.osmand.plus.download.DownloadResources;
 import net.osmand.plus.download.IndexItem;
 import net.osmand.plus.resources.AmenityIndexRepositoryBinary;
-import net.osmand.plus.resources.ResourceManager;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.wikivoyage.article.WikivoyageArticleWikiLinkFragment;
 import net.osmand.util.Algorithms;
+import net.osmand.util.MapUtils;
+import net.osmand.wiki.WikiArticleTitleMatcher;
 
 import org.apache.commons.logging.Log;
 
@@ -47,6 +47,7 @@ public class WikiArticleSearchTask extends AsyncTask<Void, Void, List<Amenity>> 
 
 	private final String url;
 	private final List<LatLon> articlePossibleLocations;
+	private final boolean askHowToOpenIfMissing;
 
 	private String articleName;
 	private String articleLanguage;
@@ -58,8 +59,9 @@ public class WikiArticleSearchTask extends AsyncTask<Void, Void, List<Amenity>> 
 
 	WikiArticleSearchTask(
 			@NonNull List<LatLon> articlePossibleLocations, @NonNull String url,
-			@NonNull FragmentActivity activity, boolean nightMode
+			@NonNull FragmentActivity activity, boolean nightMode, boolean askHowToOpenIfMissing
 	) {
+		this.askHowToOpenIfMissing = askHowToOpenIfMissing;
 		this.articlePossibleLocations = articlePossibleLocations;
 		this.nightMode = nightMode;
 		this.url = url;
@@ -74,6 +76,7 @@ public class WikiArticleSearchTask extends AsyncTask<Void, Void, List<Amenity>> 
 		articleLanguage = WikiArticleHelper.getLanguageFromUrl(url);
 		articleName = WikiArticleHelper.getArticleNameFromUrl(url, articleLanguage);
 		if (dialog != null) {
+			dialog.setOnCancelListener(d -> cancel(false));
 			dialog.show();
 		}
 	}
@@ -109,9 +112,11 @@ public class WikiArticleSearchTask extends AsyncTask<Void, Void, List<Amenity>> 
 
 	private List<Amenity> searchArticleInRegions(@NonNull LatLon location,
 	                                             @NonNull List<WorldRegion> regions) {
-		List<Amenity> results = new ArrayList<>();
-		AmenityIndexRepositoryBinary repository = findWikiRepository(regions);
-		if (repository == null) {
+		List<AmenityIndexRepositoryBinary> repositories = app.getResourceManager().getWikiRepositories(regions);
+		if (!repositories.isEmpty()) {
+			return searchArticleInRepositories(location, repositories);
+		}
+		if (!askHowToOpenIfMissing) {
 			IndexItem item = null;
 			try {
 				item = DownloadResources.findSmallestIndexItemAt(app, location, DownloadActivityType.WIKIPEDIA_FILE);
@@ -121,11 +126,25 @@ public class WikiArticleSearchTask extends AsyncTask<Void, Void, List<Amenity>> 
 			if (item != null) {
 				regionsToDownload.add(parseRegionName(item.getFileName()));
 			}
-		} else if (!isCancelled()) {
-			repository.searchAmenitiesByName(0, 0, 0, 0,
-					Integer.MAX_VALUE, Integer.MAX_VALUE, articleName, createResultMatcher(results));
 		}
-		return results;
+		return Collections.emptyList();
+	}
+
+	private List<Amenity> searchArticleInRepositories(@NonNull LatLon location,
+	                                                  @NonNull List<AmenityIndexRepositoryBinary> repositories) {
+		WikiArticleTitleMatcher matcher = new WikiArticleTitleMatcher(articleName, articleLanguage, this::isCancelled);
+		// Linked articles are usually close to each other, so read the nearest ones first
+		int x = MapUtils.get31TileNumberX(location.getLongitude());
+		int y = MapUtils.get31TileNumberY(location.getLatitude());
+		for (AmenityIndexRepositoryBinary repository : repositories) {
+			if (matcher.isCancelled()) {
+				break;
+			}
+			repository.searchAmenitiesByName(x, y, 0, 0,
+					Integer.MAX_VALUE, Integer.MAX_VALUE, articleName, matcher);
+		}
+		Amenity article = matcher.getArticle();
+		return article != null ? Collections.singletonList(article) : Collections.emptyList();
 	}
 
 	@Override
@@ -144,6 +163,8 @@ public class WikiArticleSearchTask extends AsyncTask<Void, Void, List<Amenity>> 
 			dialog.dismiss();
 			if (!Algorithms.isEmpty(found)) {
 				WikipediaDialogFragment.showInstance(activity, found.get(0), articleLanguage);
+			} else if (askHowToOpenIfMissing) {
+				WikipediaArticleWikiLinkFragment.showInstance(activity.getSupportFragmentManager(), url, articlePossibleLocations);
 			} else if (Algorithms.isEmpty(regionsToDownload)) {
 				WikiArticleHelper.warnAboutExternalLoad(url, activityRef.get(), nightMode);
 			} else {
@@ -208,54 +229,6 @@ public class WikiArticleSearchTask extends AsyncTask<Void, Void, List<Amenity>> 
 		return false;
 	}
 
-	@Nullable
-	private AmenityIndexRepositoryBinary findWikiRepository(
-			@NonNull List<WorldRegion> regions
-	) {
-		ResourceManager resourceManager = app.getResourceManager();
-		AmenityIndexRepositoryBinary repository = null;
-		for (WorldRegion region : regions) {
-			if (region == null) {
-				continue;
-			}
-			String fileName = region.getRegionDownloadName();
-			fileName = Algorithms.capitalizeFirstLetterAndLowercase(fileName);
-			fileName = fileName + IndexConstants.BINARY_WIKI_MAP_INDEX_EXT;
-
-			repository = resourceManager.getAmenityRepositoryByFileName(fileName);
-			if (repository != null) {
-				break;
-			}
-		}
-		return repository;
-	}
-
-	private ResultMatcher<Amenity> createResultMatcher(@NonNull List<Amenity> results) {
-		return new ResultMatcher<Amenity>() {
-			@Override
-			public boolean publish(Amenity amenity) {
-				String localeName = amenity.getName();
-				List<String> otherNames = amenity.getOtherNames(false);
-				if (articleName.equals(localeName)) {
-					results.add(amenity);
-				} else {
-					for (String amenityName : otherNames) {
-						if (articleName.equals(amenityName)) {
-							results.add(amenity);
-							break;
-						}
-					}
-				}
-				return false;
-			}
-
-			@Override
-			public boolean isCancelled() {
-				return false;
-			}
-		};
-	}
-
 	private String parseRegionName(@Nullable String filename) {
 		if (osmandRegions != null && filename != null) {
 			String regionName = filename
@@ -270,7 +243,7 @@ public class WikiArticleSearchTask extends AsyncTask<Void, Void, List<Amenity>> 
 	private static ProgressDialog createProgressDialog(@NonNull FragmentActivity activity, boolean nightMode) {
 		Context context = UiUtilities.getThemedContext(activity, nightMode);
 		ProgressDialog dialog = new ProgressDialog(context);
-		dialog.setCancelable(false);
+		dialog.setCanceledOnTouchOutside(false);
 		String message = context.getString(R.string.wiki_article_search_text);
 		dialog.setMessage(message);
 		return dialog;
