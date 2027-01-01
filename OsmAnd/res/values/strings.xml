@@ -805,7 +805,7 @@
 	<string name="description_purchases_fastspring">You can manage your purchases through the FastSpring account management portal.</string>
 	<string name="description_subscription_fastspring">You can manage or cancel your subscription through the FastSpring account management portal.</string>
 	<string name="manage_purchases">Manage purchases</string>
-    <string name="failed_to_connect">Failed to connect to %1s</string>
+    <string name="failed_to_connect">Failed to connect to %1$s</string>
     <string name="shared_string_osm_link">OSM link</string>
 	<string name="deleting">Deleting…</string>
     <string name="release_5_1">
