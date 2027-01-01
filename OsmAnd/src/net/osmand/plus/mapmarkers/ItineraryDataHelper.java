@@ -79,10 +79,8 @@ public class ItineraryDataHelper {
 		Map<String, MapMarker> sortedMarkers = new LinkedHashMap<>();
 
 		File externalFile = getExternalFile();
-		if (!externalFile.exists()) {
-			groups.put(ItineraryType.MARKERS.getTypeName(), new MapMarkersGroup());
-		}
 		loadGPXFile(externalFile, groups, sortedMarkers);
+		groups.putIfAbsent(ItineraryType.MARKERS.getTypeName(), new MapMarkersGroup());
 
 		List<MapMarker> mapMarkers = new ArrayList<>(sortedMarkers.values());
 		List<MapMarkersGroup> markersGroups = new ArrayList<>(groups.values());
@@ -152,10 +150,15 @@ public class ItineraryDataHelper {
 		}
 	}
 
-	public Exception saveFile(@NonNull File file, @NonNull List<MapMarkersGroup> groups, @Nullable List<MapMarker> sortedMarkers) {
+	public synchronized Exception saveFile(@NonNull File file, @NonNull List<MapMarkersGroup> groups, @Nullable List<MapMarker> sortedMarkers) {
 		long lastModifiedTime = getLastModifiedTime();
 		GpxFile gpxFile = generateGpx(groups, sortedMarkers);
-		Exception exception = SharedUtil.writeGpxFile(file, gpxFile);
+		gpxFile.setPath(file.getAbsolutePath());
+		File tempFile = new File(file.getPath() + ".tmp");
+		Exception exception = SharedUtil.writeGpxFile(tempFile, gpxFile);
+		if (exception == null && !tempFile.renameTo(file)) {
+			exception = new IOException("Failed to replace " + file.getAbsolutePath());
+		}
 		if (exception == null) {
 			FileInputStream is = null;
 			try {
