@@ -254,6 +254,10 @@ final class SaveFavoritesTask extends AsyncTask<Void, String, Void> {
 			group.setSize(externalFile.length());
 			group.setTimeModified(externalFile.lastModified());
 		}
+		File oldFile = helper.getOldSubfolderExternalFile(group);
+		if (!oldFile.equals(externalFile) && oldFile.exists() && !oldFile.delete()) {
+			log.warn("Failed to delete old favorites file: " + oldFile.getAbsolutePath());
+		}
 		return true;
 	}
 
