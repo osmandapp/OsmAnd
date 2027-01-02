@@ -65,6 +65,7 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 
 	private boolean inAddPointMode;
 	private boolean inAddPointBeforeMode;
+	private boolean inCutMode;
 	private boolean inApproximationMode;
 	private int calculatedPairs;
 	private int pointsToCalculateSize;
@@ -157,6 +158,14 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 	void setInAddPointMode(boolean inAddPointMode, boolean inAddPointAfterMode) {
 		this.inAddPointMode = inAddPointMode;
 		this.inAddPointBeforeMode = inAddPointAfterMode;
+	}
+
+	boolean isInCutMode() {
+		return inCutMode;
+	}
+
+	void setInCutMode(boolean inCutMode) {
+		this.inCutMode = inCutMode;
 	}
 
 	public boolean isInApproximationMode() {
