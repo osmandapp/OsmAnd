@@ -60,6 +60,18 @@ object TurnPreparation {
 		justifyUTurns(request.leftSideNavigation, result)
 		avoidKeepForThroughMoving(result)
 		muteAndRemoveTurns(result, request)
+		TurnLanes.addJunctionLanes(result)
+		removeLanesForPedestrian(result, request)
+	}
+
+	/** A pedestrian does not use lanes (#20765). */
+	private fun removeLanesForPedestrian(result: List<RouteSegmentResult>, request: RoutingRequest) {
+		if ((request.getRouter() as? GeneralRouter)?.getProfile() != GeneralRouterProfile.PEDESTRIAN) {
+			return
+		}
+		for (r in result) {
+			r.getTurnType()?.lanes = null
+		}
 	}
 
 	/** The manoeuvre for arriving on segment [i], from the angle, the tags and the lanes. */

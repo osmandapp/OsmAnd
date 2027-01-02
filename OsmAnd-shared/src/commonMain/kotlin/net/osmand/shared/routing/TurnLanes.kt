@@ -105,6 +105,22 @@ object TurnLanes {
 		return null
 	}
 
+	private fun isFootOrCycleWay(r: RouteSegmentResult): Boolean {
+		val highway = r.getObject().getHighway()
+		return highway == "footway" || highway == "path" || highway == "cycleway"
+				|| highway == "pedestrian" || highway == "steps" || highway == "bridleway"
+	}
+
+	/** A sidewalk or crossing that leaves a road is not a branch of that road to keep left or right of (#20765). */
+	private fun withoutFootOrCycleWays(
+		prevSegm: RouteSegmentResult, currentSegm: RouteSegmentResult, attachedRoutes: List<RouteSegmentResult>
+	): List<RouteSegmentResult> {
+		if (isFootOrCycleWay(prevSegm) || isFootOrCycleWay(currentSegm)) {
+			return attachedRoutes
+		}
+		return attachedRoutes.filter { !isFootOrCycleWay(it) }
+	}
+
 	/** The `turn:lanes` string of [segment], from whichever tag its direction of travel calls for. */
 	@JvmStatic
 	fun getTurnLanesString(segment: RouteSegmentResult): String? {
@@ -1239,12 +1255,100 @@ object TurnLanes {
 	}
 
 	/**
+	 * A turn of 45 degrees or more that has no lanes gets a picture of the junction (#20765). Runs after the
+	 * passes that read lanes, so the picture changes no turn, no voice and no lanes of another turn.
+	 */
+	@JvmStatic
+	fun addJunctionLanes(result: List<RouteSegmentResult>) {
+		for (i in 1 until result.size) {
+			val t = result[i].getTurnType()
+			if (t == null || t.lanes != null || t.isRoundAbout() || abs(t.turnAngle).toDouble() < TURN_DEGREE_MIN) {
+				continue
+			}
+			t.lanes = getJunctionLanes(result[i - 1], result[i], (-t.turnAngle).toDouble(), t.value)
+		}
+	}
+
+	/**
+	 * One arrow for each road leaving the junction, named by its angle, with the route's arrow active.
+	 * Sidewalks and cycleways are left out while the route is on a road. A road with one lane gets one lane
+	 * holding up to three arrows; more lanes share the arrows from left to right.
+	 */
+	private fun getJunctionLanes(prev: RouteSegmentResult, rr: RouteSegmentResult, mpi: Double, routeTurn: Int): IntArray? {
+		val attached = withoutFootOrCycleWays(prev, rr, rr.getAttachedRoutes(rr.getStartPointIndex()))
+		if (attached.isEmpty()) {
+			return null
+		}
+		val byAngle = mutableListOf<Pair<Double, Int>>()
+		fun put(angle: Double, turn: Int) {
+			val idx = byAngle.indexOfFirst { it.first.compareTo(angle) == 0 }
+			if (idx >= 0) byAngle[idx] = Pair(angle, turn) else byAngle.add(Pair(angle, turn))
+		}
+		put(mpi, routeTurn)
+		for (a in attached) {
+			val deviation = KMapUtils.degreesDiff(prev.getBearingEnd().toDouble(), a.getBearingBegin().toDouble())
+			if (isRestricted(prev, a) || isOppositeWay(prev, a, deviation) || abs(deviation) > 165) {
+				continue
+			}
+			put(deviation, getTurnByAngle(deviation))
+		}
+		// left (positive angle) first
+		val turns = mutableListOf<Int>()
+		for ((_, turn) in byAngle.sortedByDescending { it.first }) {
+			if (!turns.contains(turn)) {
+				turns.add(turn)
+			}
+		}
+		if (turns.size < 2) {
+			return null
+		}
+		val lanesCount = countLanesMinOne(prev)
+		val lanes = IntArray(lanesCount)
+		for (i in 0 until lanesCount) {
+			val laneTurns = if (lanesCount == 1) {
+				turns.toMutableList()
+			} else {
+				val from = (i.toLong() * turns.size / lanesCount).toInt()
+				val to = max(from, ((i + 1).toLong() * turns.size / lanesCount).toInt() - 1)
+				turns.subList(from, to + 1).toMutableList()
+			}
+			val active = laneTurns.remove(routeTurn)
+			if (active) {
+				laneTurns.add(0, routeTurn)
+			}
+			TurnType.setPrimaryTurn(lanes, i, laneTurns[0])
+			if (laneTurns.size > 1) {
+				TurnType.setSecondaryTurn(lanes, i, laneTurns[1])
+			}
+			if (laneTurns.size > 2) {
+				TurnType.setTertiaryTurn(lanes, i, laneTurns[2])
+			}
+			if (active) {
+				lanes[i] = lanes[i] or 1
+			}
+		}
+		return lanes
+	}
+
+	private fun isRestricted(prev: RouteSegmentResult, attached: RouteSegmentResult): Boolean {
+		for (k in 0 until prev.getObject().getRestrictionLength()) {
+			if (prev.getObject().getRestrictionId(k) == attached.getObject().getId()
+				&& prev.getObject().getRestrictionType(k) <= RouteDataObject.RESTRICTION_NO_STRAIGHT_ON
+			) {
+				return true
+			}
+		}
+		return false
+	}
+
+	/**
 	 * The lanes of the road being left, with the ones that serve [mainTurnType] switched on. Falls
 	 * back to the previous manoeuvre's own lanes on a short segment that carries no `turn:lanes`.
 	 */
 	@JvmStatic
 	fun getTurnLanesInfo(prevSegm: RouteSegmentResult, currentSegm: RouteSegmentResult, mainTurnType: Int): IntArray? {
 		var turnLanes = getTurnLanesString(prevSegm)
+		val inherited = turnLanes == null
 		val lanesArray: IntArray
 		if (turnLanes == null) {
 			val prevTurn = prevSegm.getTurnType()
@@ -1309,6 +1413,10 @@ object TurnLanes {
 			// Manually set the allowed lanes.
 			isSet = setAllowedLanes(mainTurnType, lanesArray)
 		}
+		if (!isSet && inherited) {
+			// Lanes taken over from the previous turn that allow none of this turn would show no lane to take (#20765)
+			return null
+		}
 		return lanesArray
 	}
 
@@ -1324,7 +1432,8 @@ object TurnLanes {
 		twiceRoadPresent: Boolean,
 		prevBearingEnd: Float
 	): TurnType? {
-		val attachedRoutes = currentSegm.getAttachedRoutes(currentSegm.getStartPointIndex())
+		val attachedRoutes = withoutFootOrCycleWays(prevSegm, currentSegm,
+			currentSegm.getAttachedRoutes(currentSegm.getStartPointIndex()))
 		if (attachedRoutes.isEmpty()) {
 			return null
 		}
