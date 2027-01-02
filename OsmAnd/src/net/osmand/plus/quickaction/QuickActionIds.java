@@ -81,4 +81,7 @@ public class QuickActionIds {
 	public static final int SHOW_HIDE_WIND_ANIMATION_LAYER = 81;
 	public static final int SHOW_HIDE_TRACKS_ACTION_ID = 82;
 	public static final int SHOW_HIDE_PANORAMAX_ACTION_ID = 83;
+	public static final int WHERE_AM_I_ACTION_ID = 84;
+	public static final int REJOIN_TRACK_ACTION_ID = 85;
+	public static final int WALK_MODE_ACTION_ID = 86;
 }

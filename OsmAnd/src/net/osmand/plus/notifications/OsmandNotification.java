@@ -34,6 +34,7 @@ public abstract class OsmandNotification {
 	public static final int CAR_APP_NOTIFICATION_SERVICE_ID = 9;
 	public static final int FALLBACK_NOTIFICATION_SERVICE_ID = 10;
 	public static final int AIS_NOTIFICATION_SERVICE_ID = 11;
+	public static final int WALK_MODE_NOTIFICATION_SERVICE_ID = 12;
 	public static final int TOP_NOTIFICATION_SERVICE_ID = 100;
 
 	public static final int WEAR_NAVIGATION_NOTIFICATION_SERVICE_ID = 1005;
@@ -42,6 +43,7 @@ public abstract class OsmandNotification {
 	public static final int WEAR_CAR_APP_NOTIFICATION_SERVICE_ID = 1009;
 	public static final int WEAR_FALLBACK_NOTIFICATION_SERVICE_ID = 1010;
 	public static final int WEAR_AIS_NOTIFICATION_SERVICE_ID = 1011;
+	public static final int WEAR_WALK_MODE_NOTIFICATION_SERVICE_ID = 1012;
 
 	protected OsmandApplication app;
 	protected boolean ongoing = true;
@@ -64,6 +66,7 @@ public abstract class OsmandNotification {
 		DOWNLOAD,
 		CAR_APP,
 		AIS,
+		WALK_MODE,
 	}
 
 	public OsmandNotification(OsmandApplication app, String groupName) {

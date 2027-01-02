@@ -6,6 +6,7 @@ import static net.osmand.plus.OsmAndLocationProvider.isRunningOnEmulator;
 import static net.osmand.plus.notifications.OsmandNotification.NotificationType.AIS;
 import static net.osmand.plus.notifications.OsmandNotification.NotificationType.GPX;
 import static net.osmand.plus.notifications.OsmandNotification.NotificationType.NAVIGATION;
+import static net.osmand.plus.notifications.OsmandNotification.NotificationType.WALK_MODE;
 import static net.osmand.plus.notifications.OsmandNotification.TOP_NOTIFICATION_SERVICE_ID;
 
 import android.app.Notification;
@@ -48,6 +49,7 @@ public class NavigationService extends Service {
 	public static int USED_BY_NAVIGATION = 1;
 	public static int USED_BY_GPX = 2;
 	public static int USED_BY_AIS = 4;
+	public static int USED_BY_WALK = 8;
 	public static final String USAGE_INTENT = "SERVICE_USED_BY";
 
 	private final NavigationServiceBinder binder = new NavigationServiceBinder();
@@ -194,7 +196,8 @@ public class NavigationService extends Service {
 
 	@NonNull
 	private NotificationType getNotificationType() {
-		return isUsedBy(USED_BY_NAVIGATION) ? NAVIGATION : isUsedBy(USED_BY_GPX) ? GPX : AIS;
+		return isUsedBy(USED_BY_NAVIGATION) ? NAVIGATION : isUsedBy(USED_BY_GPX) ? GPX
+				: isUsedBy(USED_BY_WALK) ? WALK_MODE : AIS;
 	}
 
 	private void startForeground(@NonNull Notification notification) {

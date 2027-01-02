@@ -45,6 +45,8 @@ import net.osmand.plus.measurementtool.MeasurementToolFragment;
 import net.osmand.plus.measurementtool.StartPlanRouteBottomSheet;
 import net.osmand.plus.plugins.PluginsFragment;
 import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.plugins.accessibility.AccessibilityPlugin;
+import net.osmand.plus.plugins.accessibility.walk.WalkAssist;
 import net.osmand.plus.plugins.audionotes.AudioVideoNotesPlugin;
 import net.osmand.plus.plugins.monitoring.OsmandMonitoringPlugin;
 import net.osmand.plus.plugins.osmedit.OsmEditingPlugin;
@@ -758,12 +760,24 @@ public class MapActivityActions extends MapActions {
 		if (activity == null) {
 			return;
 		}
+		// With the accessibility plugin on, the first item says where the user is: on the route, or the address and
+		// what is around
+		AccessibilityPlugin accessibilityPlugin = PluginsHelper.getActivePlugin(AccessibilityPlugin.class);
+		WalkAssist walkAssist = accessibilityPlugin != null ? accessibilityPlugin.getWalkAssist() : null;
 		List<String> items = new ArrayList<>();
+		if (walkAssist != null) {
+			items.add(getString(R.string.where_am_i_action));
+		}
 		items.add(getString(R.string.show_location));
 		items.add(getString(R.string.shared_string_show_details));
 		AlertDialog.Builder menu = new AlertDialog.Builder(activity);
-		menu.setItems(items.toArray(new String[0]), (dialog, item) -> {
+		menu.setItems(items.toArray(new String[0]), (dialog, which) -> {
 			dialog.dismiss();
+			if (walkAssist != null && which == 0) {
+				walkAssist.whereAmI(app::showToastMessage);
+				return;
+			}
+			int item = walkAssist != null ? which - 1 : which;
 			switch (item) {
 				case 0:
 					mapTrackingUtilities.backToLocationImpl();

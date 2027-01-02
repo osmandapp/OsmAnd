@@ -50,6 +50,61 @@
 		android:title="@string/access_autoannounce_period"
 		tools:summary="10 seconds" />
 
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="accessibility_track_position_auto_announce"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/track_position_auto_announce" />
+
+	<net.osmand.plus.settings.preferences.ListPreferenceEx
+		android:key="accessibility_track_position_announce_period"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/track_position_announce_period"
+		tools:summary="5 min" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="accessibility_track_intersection_announce"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/track_intersection_announce" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="accessibility_intersection_shape_announce"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/intersection_shape_announce" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="accessibility_place_change_announce"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/place_change_announce" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="accessibility_place_shape_announce"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/place_shape_announce" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="accessibility_transit_stop_announce"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/transit_stop_announce" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="accessibility_gps_accuracy_announce"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/gps_accuracy_announce" />
+
 	<Preference
 		android:layout="@layout/simple_divider_item"
 		android:selectable="false" />
