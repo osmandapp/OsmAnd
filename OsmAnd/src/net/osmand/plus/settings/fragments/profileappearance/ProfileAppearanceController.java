@@ -105,6 +105,7 @@ public class ProfileAppearanceController extends BaseDialogController {
 		changedProfile.navigationIcon = profile.navigationIcon;
 		changedProfile.viewAngleVisibility = profile.viewAngleVisibility;
 		changedProfile.locationRadiusVisibility = profile.locationRadiusVisibility;
+		changedProfile.showCourseLine = profile.showCourseLine;
 		isNewProfile = ApplicationMode.valueOfStringKey(changedProfile.stringKey, null) == null;
 	}
 
@@ -149,6 +150,14 @@ public class ProfileAppearanceController extends BaseDialogController {
 	@NonNull
 	public MarkerDisplayOption getLocationRadiusVisibility() {
 		return changedProfile.locationRadiusVisibility;
+	}
+
+	public boolean isCourseLineVisible() {
+		return changedProfile.showCourseLine;
+	}
+
+	public void setCourseLineVisible(boolean visible) {
+		changedProfile.showCourseLine = visible;
 	}
 
 	public void askCloseScreen(@NonNull FragmentActivity activity) {
@@ -257,6 +266,7 @@ public class ProfileAppearanceController extends BaseDialogController {
 			mode.setNavigationIcon(changedProfile.navigationIcon);
 			mode.setViewAngleVisibility(changedProfile.viewAngleVisibility);
 			mode.setLocationRadius(changedProfile.locationRadiusVisibility);
+			mode.setCourseLineVisible(changedProfile.showCourseLine);
 			screen.onAskDismissDialog(PROCESS_ID);
 		}
 	}
@@ -279,6 +289,7 @@ public class ProfileAppearanceController extends BaseDialogController {
 
 		app.getSettings().copyPreferencesFromProfile(changedProfile.parent, builder.getApplicationMode(), true);
 		ApplicationMode mode = ApplicationMode.saveProfile(builder, app);
+		mode.setCourseLineVisible(changedProfile.showCourseLine);
 		if (!ApplicationMode.values(app).contains(mode)) {
 			ApplicationMode.changeProfileAvailability(mode, true, app);
 		}

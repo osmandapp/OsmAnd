@@ -164,6 +164,7 @@ public class MapLayers {
 		// 6. point location layer 
 		locationLayer = new PointLocationLayer(app);
 		mapView.addLayer(locationLayer, 6);
+		mapView.addLayer(new CourseLineLayer(app, locationLayer), 5.9f);
 		// 7. point navigation layer
 		navigationLayer = new PointNavigationLayer(app);
 		mapView.addLayer(navigationLayer, 7);

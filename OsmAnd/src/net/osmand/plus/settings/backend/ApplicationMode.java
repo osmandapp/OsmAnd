@@ -441,6 +441,14 @@ public class ApplicationMode {
 		return app.getSettings().LOCATION_RADIUS_VISIBILITY.getModeValue(this);
 	}
 
+	public boolean isCourseLineVisible() {
+		return app.getSettings().SHOW_COURSE_LINE.getModeValue(this);
+	}
+
+	public void setCourseLineVisible(boolean visible) {
+		app.getSettings().SHOW_COURSE_LINE.setModeValue(this, visible);
+	}
+
 	public Integer getCustomIconColor() {
 		try {
 			String customColor = app.getSettings().CUSTOM_ICON_COLOR.getModeValue(this);

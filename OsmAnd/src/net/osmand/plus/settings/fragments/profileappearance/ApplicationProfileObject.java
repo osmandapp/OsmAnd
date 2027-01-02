@@ -28,6 +28,7 @@ class ApplicationProfileObject {
 	String locationIcon;
 	MarkerDisplayOption viewAngleVisibility;
 	MarkerDisplayOption locationRadiusVisibility;
+	boolean showCourseLine;
 
 	@ColorInt
 	public int getActualColor(@NonNull Context context, boolean nightMode) {
@@ -58,6 +59,7 @@ class ApplicationProfileObject {
 		this.navigationIcon = sourceMode.getNavigationIcon();
 		this.viewAngleVisibility = sourceMode.getViewAngleVisibility();
 		this.locationRadiusVisibility = sourceMode.getLocationRadiusVisibility();
+		this.showCourseLine = sourceMode.isCourseLineVisible();
 	}
 
 	@Override
@@ -75,6 +77,7 @@ class ApplicationProfileObject {
 		if (color != that.color) return false;
 		if (viewAngleVisibility != that.viewAngleVisibility) return false;
 		if (locationRadiusVisibility != that.locationRadiusVisibility) return false;
+		if (showCourseLine != that.showCourseLine) return false;
 		if (customColor != null ? !customColor.equals(that.customColor) : that.customColor != null)
 			return false;
 		if (routingProfile != null ? !routingProfile.equals(that.routingProfile) : that.routingProfile != null)
@@ -98,6 +101,7 @@ class ApplicationProfileObject {
 		result = 31 * result + (locationIcon != null ? locationIcon.hashCode() : 0);
 		result = 31 * result + (viewAngleVisibility != null ? viewAngleVisibility.hashCode() : 0);
 		result = 31 * result + (locationRadiusVisibility != null ? locationRadiusVisibility.hashCode() : 0);
+		result = 31 * result + Boolean.hashCode(showCourseLine);
 		return result;
 	}
 }

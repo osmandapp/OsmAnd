@@ -29,6 +29,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
+import androidx.preference.SwitchPreferenceCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import net.osmand.PlatformUtil;
@@ -177,6 +178,7 @@ public class ProfileAppearanceFragment extends BaseSettingsFragment implements I
 		}
 		setupViewAnglePref();
 		setupLocationRadiusPref();
+		setupCourseLinePref();
 	}
 
 	@Override
@@ -332,6 +334,22 @@ public class ProfileAppearanceFragment extends BaseSettingsFragment implements I
 		Preference preference = findPreference(settings.LOCATION_RADIUS_VISIBILITY.getId());
 		preference.setIcon(getActiveIcon(R.drawable.ic_action_location_radius));
 		preference.setSummary(screenController.getLocationRadiusVisibility().getNameId());
+	}
+
+	private void setupCourseLinePref() {
+		SwitchPreferenceCompat preference = requirePreference(settings.SHOW_COURSE_LINE.getId());
+		preference.setIcon(getActiveIcon(R.drawable.ic_action_direction_movement));
+		preference.setChecked(screenController.isCourseLineVisible());
+	}
+
+	@Override
+	public boolean onPreferenceChange(Preference preference, Object newValue) {
+		if (settings.SHOW_COURSE_LINE.getId().equals(preference.getKey())) {
+			screenController.setCourseLineVisible((Boolean) newValue);
+			updateApplyButtonEnable();
+			return true;
+		}
+		return super.onPreferenceChange(preference, newValue);
 	}
 
 	private void disableSaveButtonWithErrorMessage(String errorMessage) {
