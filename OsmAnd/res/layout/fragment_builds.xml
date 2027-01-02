@@ -83,7 +83,7 @@
 
 						<include
 							android:id="@+id/archive_row"
-							layout="@layout/item_ui_setting_row" />
+							layout="@layout/item_ui_setting_list_item" />
 					</LinearLayout>
 				</LinearLayout>
 			</LinearLayout>

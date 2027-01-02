@@ -10,10 +10,10 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import net.osmand.plus.R
 
 /**
- * Binds a row of a segmented settings list ([R.layout.item_ui_setting_row]).
+ * Binds a row of a segmented settings list ([R.layout.item_ui_setting_list_item]).
  * A row without an icon starts its text at the same 16dp as the group header above it.
  */
-class SettingRow(val view: View) {
+class SettingListItem(val view: View) {
 
 	/* the card is the click target and draws the pressed and focused states */
 	private val card: View = view.findViewById(R.id.row_card)

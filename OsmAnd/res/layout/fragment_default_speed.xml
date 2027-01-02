@@ -73,7 +73,7 @@
 
 				<include
 					android:id="@+id/adapt_speed_row"
-					layout="@layout/item_ui_setting_row" />
+					layout="@layout/item_ui_setting_list_item" />
 
 				<include
 					android:id="@+id/interval_row"

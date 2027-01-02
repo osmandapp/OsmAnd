@@ -19,7 +19,7 @@ import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.utils.UiUtilities
 import net.osmand.plus.widgets.ui.GroupFooterView
 import net.osmand.plus.widgets.ui.SegmentedList
-import net.osmand.plus.widgets.ui.SettingRow
+import net.osmand.plus.widgets.ui.SettingListItem
 
 /**
  * Root screen of the Vessel tracker (AIS) plugin.
@@ -36,12 +36,12 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 	private lateinit var connectionProgress: CircularProgressIndicator
 	private lateinit var connectionAction: MaterialButton
 	private lateinit var connectionActionOutlined: MaterialButton
-	private lateinit var nmeaLocationRow: SettingRow
-	private lateinit var backgroundRow: SettingRow
-	private lateinit var objectsVisibilityRow: SettingRow
-	private lateinit var collisionWarningRow: SettingRow
-	private lateinit var mmsiRow: SettingRow
-	private lateinit var showOnMapRow: SettingRow
+	private lateinit var nmeaLocationRow: SettingListItem
+	private lateinit var backgroundRow: SettingListItem
+	private lateinit var objectsVisibilityRow: SettingListItem
+	private lateinit var collisionWarningRow: SettingListItem
+	private lateinit var mmsiRow: SettingListItem
+	private lateinit var showOnMapRow: SettingListItem
 	private lateinit var connectionFooter: GroupFooterView
 	private lateinit var vesselsHeader: View
 	private lateinit var connectionGroup: ViewGroup
@@ -86,7 +86,7 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 			showFragment(AisConnectionFragment())
 		}
 
-		nmeaLocationRow = SettingRow(view.findViewById(R.id.nmea_location_row))
+		nmeaLocationRow = SettingListItem(view.findViewById(R.id.nmea_location_row))
 		nmeaLocationRow.setIcon(null)
 		nmeaLocationRow.setTitle(R.string.ais_use_nmea_location)
 		nmeaLocationRow.setSubtitle(getString(R.string.ais_use_nmea_location_desc))
@@ -95,7 +95,7 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 			updateContent()
 		}
 
-		backgroundRow = SettingRow(view.findViewById(R.id.background_row))
+		backgroundRow = SettingListItem(view.findViewById(R.id.background_row))
 		backgroundRow.setIcon(null)
 		backgroundRow.setTitle(R.string.ais_run_in_background)
 		backgroundRow.setSubtitle(getString(R.string.ais_run_in_background_desc))
@@ -104,21 +104,21 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 			updateContent()
 		}
 
-		objectsVisibilityRow = SettingRow(view.findViewById(R.id.objects_visibility_row))
+		objectsVisibilityRow = SettingListItem(view.findViewById(R.id.objects_visibility_row))
 		objectsVisibilityRow.setIcon(R.drawable.ic_action_ais_object_visibility,
 			themedColor(view, R.attr.colorOnSurfaceVariant))
 		objectsVisibilityRow.setTitle(R.string.ais_objects_visibility)
 		objectsVisibilityRow.hideSwitch()
 		objectsVisibilityRow.setOnClickListener { showFragment(AisObjectsVisibilityFragment()) }
 
-		collisionWarningRow = SettingRow(view.findViewById(R.id.collision_warning_row))
+		collisionWarningRow = SettingListItem(view.findViewById(R.id.collision_warning_row))
 		collisionWarningRow.setIcon(R.drawable.ic_action_ais_cpa,
 			themedColor(view, R.attr.colorOnSurfaceVariant))
 		collisionWarningRow.setTitle(R.string.ais_collision_warning)
 		collisionWarningRow.hideSwitch()
 		collisionWarningRow.setOnClickListener { showFragment(AisCollisionWarningFragment()) }
 
-		mmsiRow = SettingRow(view.findViewById(R.id.mmsi_row))
+		mmsiRow = SettingListItem(view.findViewById(R.id.mmsi_row))
 		mmsiRow.setIcon(null)
 		mmsiRow.setTitle(R.string.ais_mmsi)
 		mmsiRow.hideSwitch()
@@ -126,7 +126,7 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 			AisMmsiDialog.show(this) { updateContent() }
 		}
 
-		showOnMapRow = SettingRow(view.findViewById(R.id.show_on_map_row))
+		showOnMapRow = SettingListItem(view.findViewById(R.id.show_on_map_row))
 		showOnMapRow.setIcon(null)
 		showOnMapRow.setTitle(R.string.ais_show_on_the_map)
 		showOnMapRow.setOnClickListener {
@@ -204,7 +204,7 @@ class AisTrackerSettingsFragment : AisBaseFragment(),
 		val state = plugin.getConnectionState(appMode)
 
 		/* the connection row carries an action button, so it has its own layout and is bound here
-		 * instead of through SettingRow */
+		 * instead of through SettingListItem */
 		val subtitle: TextView = connectionRow.findViewById(R.id.subtitle)
 		val status = getString(state.titleId)
 		/* only the status word takes the state colour, the protocol stays in the default one */

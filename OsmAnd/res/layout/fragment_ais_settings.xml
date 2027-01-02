@@ -40,11 +40,11 @@
 
 				<include
 					android:id="@+id/nmea_location_row"
-					layout="@layout/item_ui_setting_row" />
+					layout="@layout/item_ui_setting_list_item" />
 
 				<include
 					android:id="@+id/background_row"
-					layout="@layout/item_ui_setting_row" />
+					layout="@layout/item_ui_setting_list_item" />
 			</LinearLayout>
 
 			<net.osmand.plus.widgets.ui.GroupFooterView
@@ -69,11 +69,11 @@
 
 				<include
 					android:id="@+id/objects_visibility_row"
-					layout="@layout/item_ui_setting_row" />
+					layout="@layout/item_ui_setting_list_item" />
 
 				<include
 					android:id="@+id/collision_warning_row"
-					layout="@layout/item_ui_setting_row" />
+					layout="@layout/item_ui_setting_list_item" />
 			</LinearLayout>
 
 			<net.osmand.plus.widgets.ui.GroupHeaderView
@@ -91,11 +91,11 @@
 
 				<include
 					android:id="@+id/mmsi_row"
-					layout="@layout/item_ui_setting_row" />
+					layout="@layout/item_ui_setting_list_item" />
 
 				<include
 					android:id="@+id/show_on_map_row"
-					layout="@layout/item_ui_setting_row" />
+					layout="@layout/item_ui_setting_list_item" />
 			</LinearLayout>
 
 			<net.osmand.plus.widgets.ui.GroupFooterView

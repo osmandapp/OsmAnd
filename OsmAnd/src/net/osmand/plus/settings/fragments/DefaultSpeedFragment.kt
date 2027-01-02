@@ -16,7 +16,7 @@ import net.osmand.plus.utils.InsetTargetsCollection
 import net.osmand.plus.views.mapwidgets.utils.AverageValueComputer.MEASURED_INTERVALS
 import net.osmand.plus.widgets.ui.GroupFooterView
 import net.osmand.plus.widgets.ui.SegmentedList
-import net.osmand.plus.widgets.ui.SettingRow
+import net.osmand.plus.widgets.ui.SettingListItem
 import net.osmand.plus.widgets.ui.SliderListItem
 import kotlin.math.abs
 
@@ -30,7 +30,7 @@ class DefaultSpeedFragment : BaseMaterialFragment() {
 	private lateinit var config: VehicleSpeedHelper.SpeedConfig
 	private lateinit var defaultSpeedRow: SliderListItem
 	private lateinit var speedRangeRow: SliderListItem
-	private lateinit var adaptSpeedRow: SettingRow
+	private lateinit var adaptSpeedRow: SettingListItem
 	private lateinit var intervalRow: SliderListItem
 	private var routingChanged = false
 
@@ -56,7 +56,7 @@ class DefaultSpeedFragment : BaseMaterialFragment() {
 		speedRangeRow = SliderListItem(view.findViewById(R.id.speed_range_row))
 		speedRangeRow.setTitle(R.string.speed_range)
 
-		adaptSpeedRow = SettingRow(view.findViewById(R.id.adapt_speed_row))
+		adaptSpeedRow = SettingListItem(view.findViewById(R.id.adapt_speed_row))
 		adaptSpeedRow.setIcon(null)
 		adaptSpeedRow.setTitle(R.string.eta_adapt_to_my_speed)
 		adaptSpeedRow.setOnClickListener {

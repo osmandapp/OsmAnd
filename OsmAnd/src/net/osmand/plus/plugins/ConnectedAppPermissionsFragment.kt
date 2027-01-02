@@ -16,7 +16,7 @@ import net.osmand.plus.widgets.ui.GroupFooterView
 import net.osmand.plus.widgets.ui.MainSwitchView
 import net.osmand.plus.widgets.ui.ScreenDescriptionView
 import net.osmand.plus.widgets.ui.SegmentedList
-import net.osmand.plus.widgets.ui.SettingRow
+import net.osmand.plus.widgets.ui.SettingListItem
 
 /**
  * Permissions of an app connected over the AIDL API (Menu > Plugins): whether OsmAnd answers it
@@ -28,7 +28,7 @@ class ConnectedAppPermissionsFragment : BaseMaterialFragment() {
 	private lateinit var mainSwitch: MainSwitchView
 	private lateinit var disabledFooter: GroupFooterView
 	private lateinit var content: View
-	private val rows = LinkedHashMap<AidlPermissionGroup, SettingRow>()
+	private val rows = LinkedHashMap<AidlPermissionGroup, SettingListItem>()
 
 	override fun getStatusBarColorId(): Int =
 		if (nightMode) R.color.surface_dark else R.color.surface_light
@@ -70,8 +70,8 @@ class ConnectedAppPermissionsFragment : BaseMaterialFragment() {
 		val systemView: ViewGroup = view.findViewById(R.id.system_group)
 		for (group in AidlPermissionGroup.values()) {
 			val parent = if (group.isSensitive) systemView else groupsView
-			val rowView = inflater.inflate(R.layout.item_ui_setting_row, parent, false)
-			val row = SettingRow(rowView)
+			val rowView = inflater.inflate(R.layout.item_ui_setting_list_item, parent, false)
+			val row = SettingListItem(rowView)
 			row.setIcon(group.iconId, if (group.isSensitive) warningColor else iconColor)
 			row.setTitle(group.titleId)
 			row.setSubtitle(getString(group.descriptionId))

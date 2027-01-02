@@ -24,7 +24,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.widgets.ui.SegmentedList;
-import net.osmand.plus.widgets.ui.SettingRow;
+import net.osmand.plus.widgets.ui.SettingListItem;
 import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
@@ -109,8 +109,8 @@ public class AidlPermissionRequestActivity extends AppCompatActivity {
 		LayoutInflater rowInflater = LayoutInflater.from(
 				new ContextThemeWrapper(context, R.style.ThemeOverlay_OsmAnd_Material3_DialogRows));
 		for (AidlPermissionGroup group : requested) {
-			View rowView = rowInflater.inflate(R.layout.item_ui_setting_row, groupsView, false);
-			SettingRow row = new SettingRow(rowView);
+			View rowView = rowInflater.inflate(R.layout.item_ui_setting_list_item, groupsView, false);
+			SettingListItem row = new SettingListItem(rowView);
 			row.setIcon(group.getIconId(), iconColor);
 			row.setTitle(group.getTitleId());
 			// one line rows: the dialog is narrow, the details are on the permissions screen in Plugins
