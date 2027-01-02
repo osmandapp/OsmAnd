@@ -1870,7 +1870,15 @@ object GpxUtilities {
 				}
 			}
 		}
-		target.getExtensionsToWrite()[getExtensionsSupportedTag(normalizedTag)] = value
+		val key = getExtensionsSupportedTag(normalizedTag)
+		if (key == COLOR_NAME_EXTENSION && !value.startsWith('#')
+			&& target.getExtension(COLOR_NAME_EXTENSION) != null) {
+			// Other schemas put a plain <color> next to osmand:color (gpx_style <line><color>0000FF</color>,
+			// no '#'), and both land on the same key. Keep the color already read, so the extension order
+			// in the file does not decide the track color.
+			return
+		}
+		target.getExtensionsToWrite()[key] = value
 	}
 
 	private fun parseRouteKeyAttributes(parser: XmlPullParser): Map<String, String> {

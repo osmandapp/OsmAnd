@@ -378,6 +378,50 @@ class GpxUtilitiesLoadTest {
 		assertFalse(saved.contains("<osmand:speed>0</osmand:speed>"), saved)
 	}
 
+	@Test
+	fun testTrackColorDoesNotDependOnExtensionOrder() {
+		// #21719: gpx_style <line><color> has no '#' and lands on the same "color" key as osmand:color
+		val osmandColor = "<osmand:color>#2F010101</osmand:color>"
+		val lineColor = "<line xmlns=\"http://www.topografix.com/GPX/gpx_style/0/2\">" +
+				"<color>010101</color><opacity>1</opacity><width>6</width></line>"
+		val garminColor = "<gpxx:TrackExtension><gpxx:DisplayColor>Black</gpxx:DisplayColor></gpxx:TrackExtension>"
+		for (extensions in listOf(
+			osmandColor + garminColor + lineColor,
+			lineColor + garminColor + osmandColor,
+			garminColor + osmandColor + lineColor)) {
+			val gpxFile = loadGpx(trackWithExtensions(extensions), addGeneralTrack = false)
+			assertNull(gpxFile.error)
+			val track = gpxFile.tracks[0]
+			assertEquals("#2F010101", track.getExtension(GpxUtilities.COLOR_NAME_EXTENSION), extensions)
+			assertEquals(0x2F010101, track.getColor(null), extensions)
+
+			val saved = writeGpxToString(gpxFile)
+			assertTrue(saved.contains("<osmand:color>#2F010101</osmand:color>"), saved)
+		}
+	}
+
+	@Test
+	fun testSingleColorWithoutHashIsReadAsBefore() {
+		val lineColor = loadGpx(trackWithExtensions(
+			"<line xmlns=\"http://www.topografix.com/GPX/gpx_style/0/2\"><color>0000FF</color></line>"),
+			addGeneralTrack = false)
+		assertEquals("0000FF", lineColor.tracks[0].getExtension(GpxUtilities.COLOR_NAME_EXTENSION))
+
+		// old files keep a decimal int, it still goes through toInt()
+		val intColor = loadGpx(trackWithExtensions("<osmand:color>-16776961</osmand:color>"),
+			addGeneralTrack = false)
+		assertEquals(-16776961, intColor.tracks[0].getColor(null))
+	}
+
+	private fun trackWithExtensions(extensions: String): String {
+		return "<gpx version=\"1.1\" creator=\"test\" xmlns=\"http://www.topografix.com/GPX/1/1\"" +
+				" xmlns:osmand=\"https://osmand.net\"" +
+				" xmlns:gpxx=\"http://www.garmin.com/xmlschemas/GpxExtensions/v3\">" +
+				"<trk><name>t</name><extensions>$extensions</extensions><trkseg>" +
+				"<trkpt lat=\"10.0\" lon=\"20.0\"/><trkpt lat=\"10.1\" lon=\"20.1\"/>" +
+				"</trkseg></trk></gpx>"
+	}
+
 	private fun buildTimedTrackGpx(pointsCount: Int, startTime: Long): String {
 		return buildString {
 			append("<gpx version=\"1.1\" creator=\"test\"><trk><trkseg>")
