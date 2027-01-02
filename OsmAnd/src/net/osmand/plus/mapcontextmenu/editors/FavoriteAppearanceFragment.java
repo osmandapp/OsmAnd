@@ -17,6 +17,7 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
@@ -32,6 +33,7 @@ import net.osmand.plus.card.base.multistate.MultiStateCard;
 import net.osmand.plus.configmap.tracks.appearance.favorite.FavoriteAppearanceController;
 import net.osmand.plus.configmap.tracks.appearance.favorite.FavoriteAppearanceController.DefaultFavoriteListener;
 import net.osmand.plus.helpers.AndroidUiHelper;
+import net.osmand.plus.myplaces.favorites.FavoriteFolder;
 import net.osmand.plus.myplaces.favorites.FavoriteGroup;
 import net.osmand.plus.myplaces.favorites.FavouritesHelper;
 import net.osmand.plus.myplaces.favorites.SaveOption;
@@ -47,6 +49,7 @@ import net.osmand.plus.widgets.dialogbutton.DialogButtonType;
 import net.osmand.shared.gpx.GpxUtilities.PointsGroup;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
@@ -135,6 +138,7 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 		setupToolbar();
 		setupButtons();
 		setupCards();
+		setupSubfoldersSwitch();
 		return view;
 	}
 
@@ -157,6 +161,23 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 		inflate(R.layout.list_item_divider, cardContainer, true);
 		MultiStateCard card = new MultiStateCard(activity, controller, false);
 		cardContainer.addView(card.build());
+	}
+
+	private void setupSubfoldersSwitch() {
+		FavoriteFolder folder = favouritesHelper.getFavoriteFolder(groupName);
+		boolean hasSubfolders = folder != null && !folder.isRoot() && !folder.getSubFolders().isEmpty();
+
+		SwitchCompat subfoldersSwitch = view.findViewById(R.id.apply_to_subfolders);
+		UiUtilities.setupCompoundButton(subfoldersSwitch, nightMode, UiUtilities.CompoundButtonType.GLOBAL);
+		AndroidUiHelper.updateVisibility(view.findViewById(R.id.apply_to_subfolders_container), hasSubfolders);
+	}
+
+	@NonNull
+	private List<FavoriteGroup> getGroupsToEdit() {
+		SwitchCompat subfoldersSwitch = view.findViewById(R.id.apply_to_subfolders);
+		return subfoldersSwitch.isChecked()
+				? favouritesHelper.getFavoriteGroupsInSubtree(groupName)
+				: Collections.singletonList(favoriteGroup);
 	}
 
 	@ColorInt
@@ -225,7 +246,8 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 		FragmentActivity activity = getActivity();
 		if (activity != null) {
 			FragmentManager manager = activity.getSupportFragmentManager();
-			DefaultFavoriteAppearanceSaveBottomSheet.showInstance(manager, this, favoriteGroup.getPoints().size());
+			int pointsSize = FavouritesHelper.getPointsFromGroups(getGroupsToEdit()).size();
+			DefaultFavoriteAppearanceSaveBottomSheet.showInstance(manager, this, pointsSize);
 		}
 	}
 
@@ -259,23 +281,26 @@ public class FavoriteAppearanceFragment extends BaseFullScreenDialogFragment {
 
 	public void editPointsGroup(@NonNull SaveOption saveOption) {
 		if (favoriteGroup != null) {
-			if (controller.getColor() != null) {
-				favouritesHelper.updateGroupColor(favoriteGroup, controller.getColor(), saveOption, false);
-				if (controller.getColor() != color) {
-					controller.getColorCardController().getColorsPaletteController().renewLastUsedTime();
+			List<FavoriteGroup> groups = getGroupsToEdit();
+			for (FavoriteGroup group : groups) {
+				if (controller.getColor() != null) {
+					favouritesHelper.updateGroupColor(group, controller.getColor(), saveOption, false);
+				}
+				if (controller.hasIconSelection()) {
+					favouritesHelper.updateGroupIconName(group, controller.getIcon(), saveOption, false);
+				}
+				if (controller.getShape() != null) {
+					favouritesHelper.updateGroupBackgroundType(group, controller.getShape(), saveOption, false);
 				}
 			}
-			if (controller.hasIconSelection()) {
-				favouritesHelper.updateGroupIconName(favoriteGroup, controller.getIcon(), saveOption, false);
+			if (controller.getColor() != null && controller.getColor() != color) {
+				controller.getColorCardController().getColorsPaletteController().renewLastUsedTime();
 			}
 			if (controller.getIcon() != null) {
 				controller.getIconController().addIconToLastUsed(controller.getIcon());
 			}
-			if (controller.getShape() != null) {
-				favouritesHelper.updateGroupBackgroundType(favoriteGroup, controller.getShape(), saveOption, false);
-			}
 
-			favouritesHelper.saveSelectedGroupsIntoFile(Collections.singletonList(favoriteGroup), true);
+			favouritesHelper.saveSelectedGroupsIntoFile(groups, true);
 		}
 
 		Fragment targetFragment = getTargetFragment();

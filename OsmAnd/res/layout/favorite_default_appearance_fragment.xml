@@ -30,6 +30,35 @@
 					android:layout_height="wrap_content"
 					android:orientation="vertical" />
 
+				<LinearLayout
+					android:id="@+id/apply_to_subfolders_container"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:orientation="vertical"
+					android:visibility="gone">
+
+					<include layout="@layout/list_item_divider" />
+
+					<FrameLayout
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:background="?attr/list_background_color">
+
+						<androidx.appcompat.widget.SwitchCompat
+							android:id="@+id/apply_to_subfolders"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:minHeight="@dimen/bottom_sheet_list_item_height"
+							android:paddingStart="@dimen/content_padding"
+							android:paddingEnd="@dimen/content_padding"
+							android:text="@string/apply_to_subfolders"
+							android:textAppearance="@style/TextAppearance.ListItemTitle"
+							android:textColor="?android:textColorPrimary" />
+
+					</FrameLayout>
+
+				</LinearLayout>
+
 				<include layout="@layout/card_bottom_divider" />
 
 				<View
