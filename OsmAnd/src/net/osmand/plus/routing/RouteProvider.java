@@ -401,7 +401,8 @@ public class RouteProvider {
 				vl = bool ? "true" : null;
 			} else if (pr.getType() == RoutingParameterType.BOOLEAN) {
 				CommonPreference<Boolean> pref = settings.getCustomRoutingBooleanProperty(key, pr.getDefaultBoolean());
-				Boolean bool = pref.getModeValue(params.mode);
+				Boolean custom = params.customRoutingParameters != null ? params.customRoutingParameters.get(key) : null;
+				boolean bool = custom != null ? custom : pref.getModeValue(params.mode);
 				vl = bool ? "true" : null;
 			} else {
 				vl = settings.getCustomRoutingProperty(key, pr.getDefaultString()).getModeValue(params.mode);

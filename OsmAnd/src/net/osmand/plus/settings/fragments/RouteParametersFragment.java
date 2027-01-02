@@ -39,6 +39,8 @@ import net.osmand.plus.base.dialog.DialogManager;
 import net.osmand.plus.base.dialog.interfaces.controller.IDialogController;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.development.OsmandDevelopmentPlugin;
+import net.osmand.plus.routepreparationmenu.PreferredTerrainBottomSheet;
+import net.osmand.plus.routepreparationmenu.PreferredTerrainSettings;
 import net.osmand.plus.routing.RouteService;
 import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.RoutingHelperUtils;
@@ -48,7 +50,6 @@ import net.osmand.plus.settings.backend.preferences.BooleanPreference;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.bottomsheets.AvoidRoadsPreferencesBottomSheet;
-import net.osmand.plus.settings.bottomsheets.ElevationDateBottomSheet;
 import net.osmand.plus.settings.bottomsheets.GoodsRestrictionsBottomSheet;
 import net.osmand.plus.settings.bottomsheets.HazmatCategoryBottomSheet;
 import net.osmand.plus.settings.bottomsheets.RecalculateRouteInDeviationBottomSheet;
@@ -83,6 +84,7 @@ public class RouteParametersFragment extends BaseSettingsFragment {
 
 	public static final String TAG = RouteParametersFragment.class.getSimpleName();
 
+	private static final String PREFERRED_TERRAIN = "preferred_terrain";
 	public static final String RELIEF_SMOOTHNESS_FACTOR = "relief_smoothness_factor";
 	public static final String AVOID_ROUTING_PARAMETER_PREFIX = "avoid_";
 	private static final String PREFER_ROUTING_PARAMETER_PREFIX = "prefer_";
@@ -308,6 +310,8 @@ public class RouteParametersFragment extends BaseSettingsFragment {
 					setupHazmatCategoryPreference(p, screen);
 				} else if (GOODS_RESTRICTIONS.equals(p.getId())) {
 					setupGoodsRestrictionsPreference(p, screen);
+				} else if (USE_HEIGHT_OBSTACLES.equals(p.getId()) && new PreferredTerrainSettings(app, am).isAvailable()) {
+					setupPreferredTerrainPreference(am, screen);
 				} else {
 					Preference preference = createRoutingParameterPref(ctx, p);
 					preference.setIcon(getRoutingPrefIcon(p.getId()));
@@ -384,19 +388,8 @@ public class RouteParametersFragment extends BaseSettingsFragment {
 
 	private void setupOtherBooleanParameterSummary(ApplicationMode am, RoutingParameter p,
 			TwoStatePreference preference) {
-		if (USE_HEIGHT_OBSTACLES.equals(p.getId()) && !Algorithms.isEmpty(reliefFactorParameters)) {
-			String summaryOn = getString(R.string.shared_string_enabled);
-			for (RoutingParameter parameter : reliefFactorParameters) {
-				if (isRoutingParameterSelected(settings, am, parameter)) {
-					summaryOn = getString(R.string.ltr_or_rtl_combine_via_comma, summaryOn, getRoutingParameterTitle(app, parameter));
-				}
-			}
-			preference.setSummaryOn(summaryOn);
-			preference.setSummaryOff(R.string.shared_string_disabled);
-		} else {
-			preference.setSummaryOn(R.string.shared_string_on);
-			preference.setSummaryOff(R.string.shared_string_off);
-		}
+		preference.setSummaryOn(R.string.shared_string_on);
+		preference.setSummaryOff(R.string.shared_string_off);
 	}
 
 	private void setupReverseDirectionRecalculation(PreferenceScreen screen) {
@@ -541,6 +534,8 @@ public class RouteParametersFragment extends BaseSettingsFragment {
 				showSingleSelectionDialog(ViaFerrataDialogController.PROCESS_ID, controller);
 				controller.setCallback(this);
 			}
+		} else if (PREFERRED_TERRAIN.equals(prefId)) {
+			PreferredTerrainBottomSheet.showInstance(getParentFragmentManager(), appMode, this);
 		} else if (DANGEROUS_GOODS_USA.equals(prefId)) {
 			BaseSettingsFragment.showInstance(requireActivity(), DANGEROUS_GOODS, appMode, new Bundle(), this);
 		} else if (settings.USE_DISCRETE_AUTO_ZOOM.getId().equals(prefId)) {
@@ -558,10 +553,6 @@ public class RouteParametersFragment extends BaseSettingsFragment {
 		if (DISABLE_OFFROUTE_RECALC.equals(prefId)) {
 			if (manager != null) {
 				RecalculateRouteInDeviationBottomSheet.showInstance(manager, prefId, this, false, getSelectedAppMode());
-			}
-		} else if (!reliefFactorParameters.isEmpty() && prefId.equals(ROUTING_PREFERENCE_PREFIX + USE_HEIGHT_OBSTACLES)) {
-			if (manager != null) {
-				ElevationDateBottomSheet.showInstance(manager, appMode, this, false);
 			}
 		} else if (AVOID_ROUTING_PARAMETER_PREFIX.equals(prefId)) {
 			if (manager != null) {
@@ -641,6 +632,16 @@ public class RouteParametersFragment extends BaseSettingsFragment {
 		switchPref.setSummaryOff(getString(R.string.ltr_or_rtl_combine_via_bold_point,
 				getString(R.string.shared_string_disabled),
 				OsmAndFormatter.getFormattedDistance(allowedValue, app, NO_TRAILING_ZEROS)));
+	}
+
+	private void setupPreferredTerrainPreference(@NonNull ApplicationMode mode, @NonNull PreferenceScreen screen) {
+		Preference preference = new Preference(requireContext());
+		preference.setKey(PREFERRED_TERRAIN);
+		preference.setTitle(R.string.preferred_terrain);
+		preference.setLayoutResource(R.layout.preference_with_descr);
+		preference.setSummary(new PreferredTerrainSettings(app, mode).getSelected().getTitleId());
+		preference.setIcon(getRoutingPrefIcon(USE_HEIGHT_OBSTACLES));
+		screen.addPreference(preference);
 	}
 
 	private void setupViaFerrataPreference(@NonNull RoutingParameter parameter,

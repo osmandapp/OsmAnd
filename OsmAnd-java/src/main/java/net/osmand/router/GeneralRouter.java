@@ -506,7 +506,7 @@ public class GeneralRouter implements VehicleRouter {
 			if(diff != 0 && dist > 0) {
 				double incl = Math.abs(diff / Math.max(dist, MIN_DISTANCE_SLOPE_ROUND));
 				int percentIncl = (int) (incl * 100);
-				percentIncl = (percentIncl + 2)/ 3 * 3 - 2; // 1, 4, 7, 10, .   
+				percentIncl = roundIncline(percentIncl);
 				if(percentIncl >= 1) {
 					objContext.paramContext.incline = diff > 0 ? percentIncl : -percentIncl;
 					sum += objContext.evaluateFloat(road, 0) * (diff > 0? diff : -diff );
@@ -515,7 +515,16 @@ public class GeneralRouter implements VehicleRouter {
 		}
 		return sum;
 	}
-	
+
+	private int roundIncline(int percentIncl) {
+		return (percentIncl + 2) / 3 * 3 - 2; // 1, 4, 7, 10, .
+	}
+
+	public float getHeightObstaclePenalty(int inclinePercent) {
+		RouteAttributeContext objContext = getObjContext(RouteDataObjectAttribute.OBSTACLE_SRTM_ALT_SPEED);
+		objContext.paramContext.incline = roundIncline(inclinePercent);
+		return objContext.evaluateFloat(new BitSet(), 0);
+	}
 	
 	@Override
 	public int isOneWay(RouteDataObject road) {

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.listitem.ListItemLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content">
+
+	<com.google.android.material.listitem.ListItemCardView
+		android:id="@+id/row_card"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:clickable="false"
+		android:focusable="false">
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center_vertical"
+			android:minHeight="@dimen/ui_icon_size">
+
+			<TextView
+				android:id="@+id/title"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:gravity="start"
+				android:textColor="?attr/colorOnSurface"
+				android:textSize="@dimen/default_list_text_size"
+				tools:text="100 m on 25% slope" />
+
+			<TextView
+				android:id="@+id/description"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:layout_marginStart="@dimen/content_padding"
+				android:gravity="end"
+				android:textColor="?attr/colorOnSurface"
+				android:textSize="@dimen/default_list_text_size"
+				tools:text="3.56 km on a flat road" />
+		</LinearLayout>
+
+	</com.google.android.material.listitem.ListItemCardView>
+</com.google.android.material.listitem.ListItemLayout>

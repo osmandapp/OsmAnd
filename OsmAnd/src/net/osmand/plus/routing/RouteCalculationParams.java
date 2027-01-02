@@ -9,6 +9,7 @@ import net.osmand.router.RouteCalculationProgress;
 import net.osmand.shared.gpx.GpxFile;
 
 import java.util.List;
+import java.util.Map;
 
 public class RouteCalculationParams {
 
@@ -31,6 +32,7 @@ public class RouteCalculationParams {
 	public boolean extraIntermediates;
 	public boolean initialCalculation;
 	public GpxFile gpxFile;
+	public Map<String, Boolean> customRoutingParameters;
 
 	public RouteCalculationProgress calculationProgress;
 	public RouteCalculationProgressListener calculationProgressListener;

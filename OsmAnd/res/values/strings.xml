@@ -11,6 +11,14 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="preferred_terrain">Preferred terrain</string>
+	<string name="preferred_terrain_no_preference_descr">Elevation is not considered</string>
+	<string name="preferred_terrain_flat_descr">Avoids climbs, even if longer</string>
+	<string name="preferred_terrain_less_hilly_descr">Avoids steep climbs</string>
+	<string name="preferred_terrain_hilly_descr">Prefers climbs</string>
+	<string name="preferred_terrain_effort">How climbs are counted</string>
+	<string name="preferred_terrain_uphill">%1$s on %2$s slope</string>
+	<string name="preferred_terrain_flat_distance">%1$s on a flat road</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
