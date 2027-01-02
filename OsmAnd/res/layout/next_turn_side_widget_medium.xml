@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:id="@+id/widget_bg"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:minWidth="@dimen/map_minwidth_widget"
+	android:orientation="vertical"
+	tools:background="@drawable/bg_side_widget_day">
+
+	<LinearLayout
+		android:id="@+id/container"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical">
+
+		<FrameLayout
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center_horizontal"
+			android:layout_marginHorizontal="12dp"
+			android:layout_marginTop="4dp">
+
+			<TextView
+				android:id="@+id/widget_top_icon_text"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_gravity="center"
+				android:textColor="@color/activity_background_color_dark"
+				android:textSize="28sp"
+				android:visibility="gone" />
+
+			<androidx.appcompat.widget.AppCompatImageView
+				android:id="@+id/widget_top_icon"
+				android:layout_width="100dp"
+				android:layout_height="100dp"
+				android:layout_gravity="center"
+				android:visibility="gone"
+				app:srcCompat="@drawable/ic_action_remove_dark" />
+
+		</FrameLayout>
+
+		<LinearLayout
+			android:id="@+id/widget_bottom_layout"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center_horizontal"
+			android:layout_marginHorizontal="12dp"
+			android:orientation="horizontal">
+
+			<androidx.appcompat.widget.AppCompatImageView
+				android:id="@+id/widget_icon"
+				android:layout_width="@dimen/map_widget_icon"
+				android:layout_height="@dimen/map_widget_icon"
+				android:visibility="gone" />
+
+			<net.osmand.plus.views.mapwidgets.OutlinedTextContainer
+				android:id="@+id/widget_text"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:includeFontPadding="false"
+				android:maxLines="1"
+				android:textColor="@color/text_color_primary_light"
+				android:textSize="@dimen/simple_widget_value_medium_size"
+				tools:text="150" />
+
+			<net.osmand.plus.views.mapwidgets.OutlinedTextContainer
+				android:id="@+id/widget_text_small"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_gravity="bottom"
+				android:layout_marginStart="4dp"
+				android:paddingBottom="4dp"
+				android:includeFontPadding="false"
+				android:maxLines="1"
+				android:textColor="@color/text_color_secondary_light"
+				android:textSize="20sp"
+				tools:text="m" />
+
+		</LinearLayout>
+
+		<net.osmand.plus.views.mapwidgets.OutlinedTextContainer
+			android:id="@+id/widget_name"
+			android:layout_width="match_parent"
+			android:layout_height="17dp"
+			android:layout_marginHorizontal="12dp"
+			android:layout_marginBottom="4dp"
+			android:ellipsize="end"
+			android:gravity="center"
+			android:includeFontPadding="false"
+			android:letterSpacing="0.06"
+			android:maxLines="1"
+			android:textAllCaps="true"
+			android:textColor="@color/text_color_secondary_light"
+			android:textSize="@dimen/simple_widget_description_text_size"
+			tools:text="Street name" />
+
+		<View
+			android:id="@+id/bottom_divider"
+			android:layout_width="match_parent"
+			android:layout_height="1dp"
+			android:visibility="gone" />
+
+	</LinearLayout>
+
+</LinearLayout>

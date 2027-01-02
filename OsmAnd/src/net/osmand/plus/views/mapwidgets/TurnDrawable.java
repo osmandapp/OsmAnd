@@ -36,6 +36,7 @@ public class TurnDrawable extends Drawable {
 	protected boolean deviatedFromRoute;
 	private final Context ctx;
 	private final boolean mini;
+	private final PointF originalCenterText = new PointF();
 	private final PointF centerText;
 	private TextPaint textPaint;
 	private Boolean nightMode;
@@ -82,8 +83,8 @@ public class TurnDrawable extends Drawable {
 		pathForTurnOutlay.set(originalPathForTurnOutlay);
 		pathForTurnOutlay.transform(m);
 
-		centerText.x = scaleX * centerText.x;
-		centerText.y = scaleY * centerText.y;
+		centerText.x = scaleX * originalCenterText.x;
+		centerText.y = scaleY * originalCenterText.y;
 	}
 
 	public int getTurnImminent() {
@@ -151,7 +152,7 @@ public class TurnDrawable extends Drawable {
 		if (turnType != this.turnType && !getBounds().isEmpty()) {
 			this.turnType = turnType;
 			TurnPathHelper.calcTurnPath(originalPathForTurn, originalPathForTurnOutlay, turnType, null,
-					centerText, false, false, true, false);
+					originalCenterText, false, false, true, false);
 			onBoundsChange(getBounds());
 			return true;
 		}

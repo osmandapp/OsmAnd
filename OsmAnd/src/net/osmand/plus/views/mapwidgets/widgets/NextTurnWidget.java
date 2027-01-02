@@ -79,7 +79,7 @@ public class NextTurnWidget extends NextTurnBaseWidget {
 				NextDirectionInfo info = routingHelper.getNextRouteDirectionInfo(nextDirectionInfo, true);
 				if (info != null && info.distanceTo >= 0 && info.directionInfo != null) {
 					streetName = TripUtils.getStreetName(info);
-					if (verticalWidget && Algorithms.isEmpty(streetName.text)) {
+					if (isStreetNameSupported() && Algorithms.isEmpty(streetName.text)) {
 						streetName.text = info.directionInfo.getDescriptionRoutePart(app, true);
 					}
 					turnType = info.directionInfo.getTurnType();
