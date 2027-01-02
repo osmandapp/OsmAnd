@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import net.osmand.osm.edit.Node;
+import net.osmand.osm.edit.Relation;
 import net.osmand.osm.edit.Way;
 
 import org.junit.Test;
@@ -140,6 +141,40 @@ public class MultipolygonBuilderTest {
 			outers.addAll(mp.getOuterRings());
 		}
 		assertBorders(outers, left, right);
+	}
+
+	// https://github.com/osmandapp/OsmAnd-Issues/issues/3511 (relation 21238954):
+	// all 152 climbing routes have the same coordinates
+	@Test
+	public void testClimbingRoutesAtOnePointMakeOneCircle() throws Exception {
+		for (String type : new String[] {"area", "crag"}) {
+			List<Node> nodes = new ArrayList<>();
+			for (int i = 0; i < 152; i++) {
+				nodes.add(node(46.0842840, 5.3866226));
+			}
+
+			List<Multipolygon> polygons = climbing(type, nodes).splitPerOuterRing(null);
+
+			assertEquals(1, polygons.size());
+			assertTrue(polygons.get(0).areRingsComplete());
+			assertTrue(polygons.get(0).getOuterRings().get(0).getBorder().size() <= 17);
+			assertTrue(polygons.get(0).containsPoint(46.0842840, 5.3866226));
+		}
+	}
+
+	@Test
+	public void testClimbingWithTwoRoutesHasNoArea() throws Exception {
+		List<Node> nodes = new ArrayList<>(List.of(node(46.084, 5.386), node(46.085, 5.387)));
+
+		assertTrue(climbing("crag", nodes).getOuterWays().isEmpty());
+	}
+
+	private MultipolygonBuilder climbing(String type, List<Node> nodes) throws Exception {
+		Relation relation = new Relation(1);
+		relation.putTag("climbing", type);
+		MultipolygonBuilder builder = new MultipolygonBuilder();
+		builder.createClimbingOuterWay(relation, nodes);
+		return builder;
 	}
 
 	private void assertBorders(List<Ring> rings, Way... ways) {
