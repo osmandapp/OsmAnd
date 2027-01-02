@@ -23,6 +23,8 @@ object RouteResultPreparation {
 	private const val TURN_DEGREE_MIN = 45f
 	private const val UNMATCHED_TURN_DEGREE_MINIMUM = 45f
 	private const val SPLIT_TURN_DEGREE_NOT_STRAIGHT = 100f
+	// multi-via restriction way copies
+	private const val VIA_COPY_TAG = "osmand_via_copy"
 
 	/** Whether [validateAllPointsConnected] reports a gap; java's `PRINT_TO_CONSOLE_ROUTE_INFORMATION`. */
 	@JvmField
@@ -155,6 +157,7 @@ object RouteResultPreparation {
 			// "osmand_dp" using for backward compatibility from native lib RoutingConfiguration directionPoints
 			road.region?.findOrCreateRouteType(DirectionPoint.TAG, DirectionPoint.DELETE_TYPE)
 		}
+		straightenViaCopies(ctx, result)
 		combineWayPointsForAreaRouting(ctx, result)
 		validateAllPointsConnected(result)
 		splitRoadsAndAttachRoadSegments(ctx, result)
@@ -165,6 +168,84 @@ object RouteResultPreparation {
 		TurnPreparation.prepareTurnResults(ctx, result)
 		return RouteCalcResult(result)
 	}
+
+	// replace via copies with real roads
+	private fun straightenViaCopies(ctx: RoutingContext, result: MutableList<RouteSegmentResult>) {
+		var i = 1
+		while (i < result.size) {
+			if (isViaCopy(result[i].getObject())) {
+				var n = i + 1
+				while (n < result.size && isViaCopy(result[n].getObject())) {
+					n++
+				}
+				val real = realPath(ctx, result, i, n)
+				if (real != null) {
+					result.subList(i, n).clear()
+					result.addAll(i, real)
+					i += real.size - 1
+				}
+			}
+			i++
+		}
+	}
+
+	// real roads for the copies [from, n), P is extended to j0
+	private fun realPath(ctx: RoutingContext, result: List<RouteSegmentResult>, from: Int, n: Int): List<RouteSegmentResult>? {
+		val p = result[from - 1]
+		val pr = p.getObject()
+		val direction = if (p.isForwardDirection()) 1 else -1
+		val j0 = p.getEndPointIndex() + direction
+		if (n == result.size || isViaCopy(pr) || j0 < 0 || j0 >= pr.getPointsLength()) {
+			return null
+		}
+		val real = mutableListOf<RouteSegmentResult>()
+		var x = pr.getPoint31XTile(j0)
+		var y = pr.getPoint31YTile(j0)
+		var time = 0f
+		for (k in from until n) {
+			time += result[k].getRoutingTime()
+			val c = result[k].getObject()
+			val end = getPoint(c, c.getPointsLength() - 1)
+			val next = result[k + 1]
+			val nextPoint = getPoint(next.getObject(), next.getStartPointIndex())
+			// skip lead to the next copy
+			if (isViaCopy(next.getObject()) && end == nextPoint) {
+				continue
+			}
+			val v = findRealRoad(ctx, x, y, end) ?: return null
+			real.add(v)
+			x = v.getEndPointX()
+			y = v.getEndPointY()
+		}
+		val after = result[n]
+		if (x != after.getStartPointX() || y != after.getStartPointY()) {
+			return null
+		}
+		p.setEndPointIndex(j0)
+		real[0].setRoutingTime(time)
+		return real
+	}
+
+	// real road from (x, y) to b
+	private fun findRealRoad(ctx: RoutingContext, x: Int, y: Int, b: Long): RouteSegmentResult? {
+		for (s in generateSequence(ctx.loadRouteSegment(x, y, ctx.config.memoryLimitation)) { it.getNext() }) {
+			val road = s.getRoad()
+			if (isViaCopy(road)) {
+				continue
+			}
+			val st = s.getSegmentStart().toInt()
+			val oneWay = ctx.getRouter().isOneWay(road)
+			for (k in 0 until road.getPointsLength()) {
+				val allowed = if (k > st) oneWay >= 0 else oneWay <= 0
+				if (allowed && getPoint(road, k) == b) {
+					return RouteSegmentResult(road, st, k)
+				}
+			}
+		}
+		return null
+	}
+
+	private fun isViaCopy(road: RouteDataObject): Boolean = "yes" == road.getValue(VIA_COPY_TAG)
 
 	private fun splitRoadsAndAttachRoadSegments(ctx: RoutingContext, result: MutableList<RouteSegmentResult>) {
 		var i = 0
@@ -359,7 +440,7 @@ object RouteResultPreparation {
 		while (it != null && it.hasNext()) {
 			val routeSegment = it.next()
 			val addRoad = routeSegment.getRoad()
-			if (addRoad.getId() != road.getId() && addRoad.getId() != previousRoadId) {
+			if (addRoad.getId() != road.getId() && addRoad.getId() != previousRoadId && !isViaCopy(addRoad)) {
 				checkAndInitRouteRegion(ctx, addRoad)
 				// Future: restrictions can be considered as well
 				val oneWay = ctx.getRouter().isOneWay(addRoad)
