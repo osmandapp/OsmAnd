@@ -21,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import gnu.trove.list.array.TIntArrayList;
 import gnu.trove.set.hash.TLongHashSet;
@@ -67,8 +68,9 @@ public class GeneralRouter implements VehicleRouter {
 	private final Map<String, String> parameterValues; 
 	private final Map<String, Integer> universalRules;
 	private final List<String> universalRulesById;
+	// the masks are replaced, not changed: other threads read them without a lock
 	private final Map<String, BitSet> tagRuleMask;
-	private final ArrayList<Object> ruleToValue;
+	private final Map<Integer, Object> ruleToValue;
 	private boolean shortestRoute;
 	private boolean heightObstacles;
 	private boolean allowPrivate;
@@ -202,8 +204,8 @@ public class GeneralRouter implements VehicleRouter {
 		}
 		universalRules = new LinkedHashMap<String, Integer>();
 		universalRulesById = new ArrayList<String>();
-		tagRuleMask = new LinkedHashMap<String, BitSet>();
-		ruleToValue = new ArrayList<Object>();
+		tagRuleMask = new ConcurrentHashMap<>();
+		ruleToValue = new ConcurrentHashMap<>();
 		parameters = new LinkedHashMap<String, GeneralRouter.RoutingParameter>();
 		
 		initCaches();
@@ -348,24 +350,27 @@ public class GeneralRouter implements VehicleRouter {
 	}
 	
 	public int registerTagValueAttribute(String tag, String value) {
-		String key = tag +"$"+value;
-		if (universalRules.containsKey(key)) {
-			return universalRules.get(key);
-		}
-		int id = registerSyncTagValue(this, tag, key);
-		return id;
+		return registerSyncTagValue(this, tag, tag + "$" + value);
 	}
 
 	// Important: as we keep parent copy we need static synchronized to lock on all instances
 	private synchronized static int registerSyncTagValue(GeneralRouter r, String tag, String key) {
+		Integer registered = r.universalRules.get(key);
+		if (registered != null) {
+			return registered;
+		}
 		int id = r.universalRules.size();
 		r.universalRulesById.add(key);
 		r.universalRules.put(key, id);
-		if(!r.tagRuleMask.containsKey(tag)) {
-			r.tagRuleMask.put(tag, new BitSet());
-		}
-		r.tagRuleMask.get(tag).set(id);
+		BitSet mask = r.tagRuleMask.get(tag);
+		mask = mask == null ? new BitSet() : (BitSet) mask.clone();
+		mask.set(id);
+		r.tagRuleMask.put(tag, mask);
 		return id;
+	}
+
+	private synchronized static String getSyncTagValue(GeneralRouter r, int id) {
+		return r.universalRulesById.get(id);
 	}
 	
 	
@@ -392,18 +397,15 @@ public class GeneralRouter implements VehicleRouter {
 	}
 	
 	private Object parseValueFromTag(int id, String type) {
-		while (ruleToValue.size() <= id) {
-			ruleToValue.add(null);
-		}
 		Object res = ruleToValue.get(id);
 		if (res == null) {
-			String v = universalRulesById.get(id);
+			String v = getSyncTagValue(this, id);
 			String value = v.substring(v.indexOf('$') + 1);
 			res = parseValue(value, type);
 			if (res == null) {
 				res = "";
 			}
-			ruleToValue.set(id, res);
+			ruleToValue.put(id, res);
 		}
 		if ("".equals(res)) {
 			return null;
@@ -1099,7 +1101,6 @@ public class GeneralRouter implements VehicleRouter {
 		protected RouteAttributeExpression selectExpression = null;
 		protected BitSet filterTypes = new BitSet();
 		protected BitSet filterNotTypes = new BitSet();
-		protected BitSet evalFilterTypes = new BitSet();
 		
 		protected Set<String> onlyTags = new LinkedHashSet<String>();
 		protected Set<String> onlyNotTags = new LinkedHashSet<String>();
@@ -1248,7 +1249,7 @@ public class GeneralRouter implements VehicleRouter {
 
 		protected Object calcSelectValue(BitSet types, ParameterContext paramContext) {
 			if (selectExpression != null) {
-				selectValue = selectExpression.calculateExprValue(types, paramContext);
+				return selectExpression.calculateExprValue(types, paramContext);
 			} else if (selectValue instanceof String && selectValue.toString().startsWith("$")) {
 				BitSet mask = tagRuleMask.get(selectValue.toString().substring(1));
 				if (mask != null && mask.intersects(types)) {
@@ -1261,10 +1262,9 @@ public class GeneralRouter implements VehicleRouter {
 			} else if (selectValue instanceof String && selectValue.toString().startsWith(":")) {
 				String p = ((String) selectValue).substring(1);
 				if (paramContext != null && paramContext.vars.containsKey(p)) {
-					selectValue = parseValue(paramContext.vars.get(p), selectType);
-				} else {
-					return null;
+					return parseValue(paramContext.vars.get(p), selectType);
 				}
+				return null;
 			}
 			return selectValue;
 		}
@@ -1325,14 +1325,11 @@ public class GeneralRouter implements VehicleRouter {
 		}
 
 		private boolean checkAllTypesShouldBePresent(BitSet types) {
-			// Bitset method subset is missing "filterTypes.isSubset(types)"    
-			// reset previous evaluation
-			// evalFilterTypes.clear(); // not needed same as or()
-			evalFilterTypes.or(filterTypes);
-			// evaluate bit intersection and check if filterTypes contained as set in types
-			evalFilterTypes.and(types);
-			if(!evalFilterTypes.equals(filterTypes)) {
-				return false;
+			// the rule is shared by the routers of all threads: no state of an evaluation is kept in it
+			for (int i = filterTypes.nextSetBit(0); i >= 0; i = filterTypes.nextSetBit(i + 1)) {
+				if (!types.get(i)) {
+					return false;
+				}
 			}
 			return true;
 		}
