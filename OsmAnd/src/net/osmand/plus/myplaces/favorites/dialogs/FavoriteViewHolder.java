@@ -105,7 +105,8 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 
 		title.setText(favouritePoint.getDisplayName(app), TextView.BufferType.SPANNABLE);
 		title.setMaxLines(2);
-		bindAppearance(favouritePoint);
+		boolean visible = app.getFavoritesHelper().isFavouriteVisible(favouritePoint);
+		bindAppearance(favouritePoint, visible);
 
 		int iconSize = (int) app.getResources().getDimension(R.dimen.favorites_my_places_icon_size);
 		LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) imageView.getLayoutParams();
@@ -114,7 +115,7 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 		imageView.setLayoutParams(lp);
 		imageView.setVisibility(VISIBLE);
 
-		bindLocation(sortMode, favouritePoint, showFolderNameOnSecondLine);
+		bindLocation(sortMode, favouritePoint, showFolderNameOnSecondLine, visible);
 
 		prefixDescription.setMaxLines(1);
 		description.setMaxLines(1);
@@ -127,8 +128,7 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 		bindSelectionMode(selectionMode, listener, favouritePoint);
 	}
 
-	private void bindAppearance(@NonNull FavouritePoint favouritePoint) {
-		boolean visible = favouritePoint.isVisible();
+	private void bindAppearance(@NonNull FavouritePoint favouritePoint, boolean visible) {
 		if (visible) {
 			title.setTypeface(FontCache.getNormalFont());
 			title.setTextColor(ColorUtilities.getPrimaryTextColor(app, nightMode));
@@ -183,11 +183,11 @@ public class FavoriteViewHolder extends RecyclerView.ViewHolder {
 	}
 
 	public void bindLocation(@NonNull FavoriteListSortMode sortMode, @NonNull FavouritePoint favouritePoint,
-	                         boolean showFolderNameOnSecondLine) {
+	                         boolean showFolderNameOnSecondLine, boolean visible) {
 		LatLon fromLoc = FavoriteSortModesHelper.getDisplayReferenceLocation(app, sortMode);
 		LatLon toLoc = new LatLon(favouritePoint.getLatitude(), favouritePoint.getLongitude());
 		UpdateLocationInfo info = new UpdateLocationInfo(app, fromLoc, toLoc);
-		UpdateLocationViewCache viewCache = favouritePoint.isVisible()
+		UpdateLocationViewCache viewCache = visible
 				? locationViewCache
 				: hiddenLocationViewCache;
 		String descriptionText = getFormattedDistance(app, info, viewCache).toString();

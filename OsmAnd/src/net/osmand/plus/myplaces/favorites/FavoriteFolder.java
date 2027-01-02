@@ -65,6 +65,14 @@ public class FavoriteFolder {
 		return parent == null;
 	}
 
+	public boolean hasOnlySubFolders() {
+		return !isRoot() && getExactPointsCount() == 0 && !subFolders.isEmpty();
+	}
+
+	public boolean countsSubtreePoints() {
+		return isVirtual() || hasOnlySubFolders();
+	}
+
 	@NonNull
 	public List<FavoriteFolder> getSubFolders() {
 		return Collections.unmodifiableList(subFolders);

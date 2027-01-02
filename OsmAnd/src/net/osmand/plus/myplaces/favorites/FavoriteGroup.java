@@ -27,7 +27,7 @@ public class FavoriteGroup {
 	private List<FavouritePoint> points = new ArrayList<>();
 
 	private int color;
-	private boolean visible = true;
+	private volatile boolean visible = true;
 	private boolean pinned = false;
 
 	private long size = 0;
@@ -250,11 +250,14 @@ public class FavoriteGroup {
 		Boolean groupPinned = pointsGroup.isPinned();
 		favoriteGroup.pinned = Objects.requireNonNullElseGet(groupPinned, () -> FavoriteGroup.isBaseFavoriteOrPersonalGroup(favoriteGroup.name));
 
+		boolean anyVisible = false;
 		for (WptPt point : pointsGroup.getPoints()) {
-			favoriteGroup.points.add(FavouritePoint.fromWpt(point));
+			FavouritePoint favorite = FavouritePoint.fromWpt(point);
+			favoriteGroup.points.add(favorite);
+			anyVisible = anyVisible || favorite.isVisible();
 		}
 		if (!Algorithms.isEmpty(favoriteGroup.points)) {
-			favoriteGroup.visible = favoriteGroup.points.get(0).isVisible();
+			favoriteGroup.visible = anyVisible;
 		}
 		return favoriteGroup;
 	}

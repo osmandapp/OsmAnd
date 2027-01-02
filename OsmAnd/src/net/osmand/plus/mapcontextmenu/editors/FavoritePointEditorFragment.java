@@ -436,7 +436,7 @@ public class FavoritePointEditorFragment extends PointEditorFragment {
 			Set<PointsGroup> hiddenCategories = new LinkedHashSet<>();
 			for (FavoriteGroup group : favouritesHelper.getFavoriteGroups()) {
 				if (!group.equals(lastUsedGroup)) {
-					if (group.isVisible()) {
+					if (app.getFavoritesHelper().isFolderVisible(group.getName())) {
 						pointsGroups.put(group.getDisplayName(app), group.toPointsGroup(app));
 					} else {
 						hiddenCategories.add(group.toPointsGroup(app));

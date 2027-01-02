@@ -140,7 +140,7 @@ public class DashFavoritesFragment extends DashLocationFragment {
 			distances.add(dv);
 
 			tvName.setText(point.getDisplayName(app));
-			tvName.setTypeface(Typeface.DEFAULT, point.isVisible() ? Typeface.NORMAL : Typeface.ITALIC);
+			tvName.setTypeface(Typeface.DEFAULT, app.getFavoritesHelper().isFavouriteVisible(point) ? Typeface.NORMAL : Typeface.ITALIC);
 			view.findViewById(R.id.navigate_to).setVisibility(View.VISIBLE);
 
 			Drawable directionIcon = uiUtilities.getThemedIcon(R.drawable.ic_action_gdirections_dark);

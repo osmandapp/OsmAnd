@@ -286,7 +286,8 @@ public class FavoriteFoldersAdapter extends RecyclerView.Adapter<ViewHolder> {
 				} else if (p == LOCATION_UPDATE_PAYLOAD) {
 					if (holder instanceof FavoriteViewHolder viewHolder) {
 						FavouritePoint favouritePoint = (FavouritePoint) items.get(position);
-						viewHolder.bindLocation(sortMode, favouritePoint, showFolderNameOnSecondLine);
+						viewHolder.bindLocation(sortMode, favouritePoint, showFolderNameOnSecondLine,
+								app.getFavoritesHelper().isFavouriteVisible(favouritePoint));
 					}
 					return;
 				}

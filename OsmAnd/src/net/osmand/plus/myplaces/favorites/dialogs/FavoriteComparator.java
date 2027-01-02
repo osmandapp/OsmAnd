@@ -20,6 +20,8 @@ import net.osmand.shared.data.KLatLon;
 import net.osmand.shared.util.KMapUtils;
 
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 
 public class FavoriteComparator implements Comparator<Object> {
 
@@ -28,6 +30,8 @@ public class FavoriteComparator implements Comparator<Object> {
 	public final FavoriteListSortMode sortMode;
 	public final Collator collator = OsmAndCollator.primaryCollator();
 	private final OsmandApplication app;
+	private final Map<String, Boolean> hiddenByParentByCategory = new HashMap<>();
+	private final Map<String, Boolean> folderVisibleByPath = new HashMap<>();
 
 	public FavoriteComparator(@NonNull FavoriteListSortMode sortMode, @NonNull OsmandApplication app) {
 		this.trackTab = null;
@@ -66,8 +70,8 @@ public class FavoriteComparator implements Comparator<Object> {
 		}
 
 		if (o1 instanceof FavouritePoint p1 && o2 instanceof FavouritePoint p2) {
-			boolean visible1 = p1.isVisible();
-			boolean visible2 = p2.isVisible();
+			boolean visible1 = app.getFavoritesHelper().isFavouriteVisible(p1, hiddenByParentByCategory);
+			boolean visible2 = app.getFavoritesHelper().isFavouriteVisible(p2, hiddenByParentByCategory);
 			if (visible1 != visible2) return visible1 ? -1 : 1;
 
 			return compareFavoritePoints(p1, p2);
@@ -157,8 +161,16 @@ public class FavoriteComparator implements Comparator<Object> {
 	}
 
 	private boolean isVisibleFolder(@NonNull Object object) {
-		FavoriteGroup group = getFavoriteGroup(object);
-		return group == null || group.isVisible();
+		if (object instanceof FavoriteGroup group) {
+			return isFolderVisible(group.getName());
+		} else if (object instanceof FavoriteFolder folder) {
+			return isFolderVisible(folder.getFullPath());
+		}
+		return true;
+	}
+
+	private boolean isFolderVisible(@NonNull String path) {
+		return folderVisibleByPath.computeIfAbsent(path, app.getFavoritesHelper()::isFolderVisible);
 	}
 
 	@Nullable

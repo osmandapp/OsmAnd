@@ -28,6 +28,7 @@ class FavoritesImportDestinationTest {
 	private lateinit var helper: FavouritesHelper
 	private lateinit var groupsBefore: Set<String>
 	private val prefix = "test-25775-${UUID.randomUUID()}"
+	private var showFavorites = true
 
 	@Before
 	fun setup() {
@@ -39,6 +40,7 @@ class FavoritesImportDestinationTest {
 		assertFalse("application initialization timed out", app.isApplicationInitializing)
 		helper = app.favoritesHelper
 		groupsBefore = helper.favoriteGroups.map { it.name }.toSet()
+		showFavorites = app.settings.SHOW_FAVORITES.get()
 	}
 
 	@After
@@ -50,6 +52,7 @@ class FavoritesImportDestinationTest {
 			if (created) helper.deleteGroup(group, false)
 		}
 		helper.saveCurrentPointsIntoFile(false)
+		app.settings.SHOW_FAVORITES.set(showFavorites)
 	}
 
 	@Test
@@ -97,10 +100,12 @@ class FavoritesImportDestinationTest {
 		val existing = "$target/Existing"
 		helper.addFavoriteGroup(existing, LOCAL_COLOR)
 		val source = gpx(waypoint("existing", "Existing"), waypoint("new", "New"))
-		source.pointsGroups["Existing"] = importedAppearance("Existing")
+		source.pointsGroups["Existing"] = PointsGroup("Existing", "special_star", "square", IMPORTED_COLOR, true)
 		source.pointsGroups["New"] = importedAppearance("New")
 		importNow(source, target)
+		assertEquals(listOf("existing"), pointNames(existing))
 		assertEquals(LOCAL_COLOR, helper.getGroup(existing)!!.color)
+		assertEquals("hidden flag of the file is ignored", true, helper.getGroup(existing)?.isVisible)
 		assertEquals(IMPORTED_COLOR, helper.getGroup("$target/New")!!.color)
 
 		// Imports without a chosen folder keep restyling existing groups, as before.
@@ -108,6 +113,27 @@ class FavoritesImportDestinationTest {
 		legacy.pointsGroups[existing] = importedAppearance(existing)
 		importNow(legacy, null)
 		assertEquals(IMPORTED_COLOR, helper.getGroup(existing)!!.color)
+	}
+
+	@Test
+	fun reimportReplacesEqualPointWhileDuplicateNameLeavesFolderAsIs() {
+		val folder = "$prefix/Trips"
+		val camp = { waypoint("camp", folder).apply { time = CAMP_TIME } }
+		importNow(gpx(camp()), null)
+		val restyled = gpx(camp())
+		restyled.pointsGroups[folder] = importedAppearance(folder)
+		importNow(restyled, null)
+		assertEquals(1, helper.favouritePoints.count { it.category == folder })
+		assertEquals(IMPORTED_COLOR, helper.getGroup(folder)!!.points.single().color)
+
+		val duplicate = gpx(camp().apply { lat = 51.0 })
+		duplicate.pointsGroups[folder] = PointsGroup(folder, "special_star", "square", LOCAL_COLOR, true)
+		importNow(duplicate, null)
+		val group = helper.getGroup(folder)!!
+		assertEquals(IMPORTED_COLOR, group.color)
+		assertEquals(50.0, group.points.single().latitude, 0.0)
+		assertTrue("duplicate name keeps the folder shown", group.isVisible)
+		assertTrue("duplicate name keeps the favorite shown", group.points.single().isVisible)
 	}
 
 	private fun pointNames(category: String) = helper.getGroup(category)!!.points.map { it.name }
@@ -120,7 +146,7 @@ class FavoritesImportDestinationTest {
 		this.category = category
 		lat = 50.0
 		lon = 30.0
-		ele = 10.0 // skips the async altitude lookup in addFavourite()
+		ele = 10.0
 	}
 
 	private fun gpx(vararg points: WptPt) = GpxFile("test").apply { addPoints(points.toList()) }
@@ -144,5 +170,6 @@ class FavoritesImportDestinationTest {
 	private companion object {
 		val LOCAL_COLOR = 0xff123456.toInt()
 		val IMPORTED_COLOR = 0xffabcdef.toInt()
+		const val CAMP_TIME = 1_700_000_000_000L
 	}
 }
