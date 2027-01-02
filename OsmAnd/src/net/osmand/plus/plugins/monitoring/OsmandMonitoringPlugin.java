@@ -343,6 +343,9 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 				isSaving = false;
 				app.getNotificationHelper().refreshNotifications();
 				updateWidgets();
+				if (result != null && !Algorithms.isEmpty(result.getGpxFilesByName())) {
+					app.getAutoBackupHelper().requestDelayedAutoBackup();
+				}
 
 				FragmentActivity fragmentActivity = activityRef != null ? activityRef.get() : mapActivity;
 				if (result != null && AndroidUtils.isActivityNotDestroyed(fragmentActivity)) {

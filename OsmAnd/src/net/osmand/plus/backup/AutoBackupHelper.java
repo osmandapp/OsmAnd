@@ -10,11 +10,14 @@ import androidx.annotation.Nullable;
 import net.osmand.PlatformUtil;
 import net.osmand.StateChangedListener;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.R;
 import net.osmand.plus.backup.PrepareBackupTask.OnPrepareBackupListener;
+import net.osmand.plus.backup.ui.BackupUiUtils;
 import net.osmand.plus.inapp.InAppPurchaseUtils;
 import net.osmand.plus.myplaces.favorites.FavoritesListener;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.backup.exporttype.ExportType;
+import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
 
@@ -25,7 +28,7 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 	private static final int MSG_RUN_AUTO_BACKUP = AUTO_BACKUP + 1;
 	private static final int MSG_RUN_PERIODIC_BACKUP = AUTO_BACKUP + 2;
 	private static final long MIN_AUTO_BACKUP_INTERVAL_MS = 60 * 1000; // 1 minute
-	private static final long AUTO_BACKUP_DELAY_ON_RESUME_MS = 20 * 1000; // 20 seconds
+	private static final long AUTO_BACKUP_DELAY_MS = 20 * 1000; // 20 seconds
 	public static final long DEFAULT_AUTO_BACKUP_INTERVAL_MS = 60 * 60 * 1000; // 60 minutes
 
 	private final OsmandApplication app;
@@ -60,8 +63,8 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 
 	// Collecting the local files walks every tracked file, so on resume it waits for the map to settle
 	// instead of competing with it for memory right when the process comes back to the foreground.
-	public void requestAutoBackupOnResume() {
-		app.getAppInitializer().addOnFinishListener(initializer -> scheduleAutoBackup(AUTO_BACKUP_DELAY_ON_RESUME_MS));
+	public void requestDelayedAutoBackup() {
+		app.getAppInitializer().addOnFinishListener(initializer -> scheduleAutoBackup(AUTO_BACKUP_DELAY_MS));
 	}
 
 	private void runAutoBackup() {
@@ -113,8 +116,11 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 	}
 
 	private boolean isAutoBackupConfigured() {
-		return app.getUnavailableStorageDirectoryAtStartup() == null && InAppPurchaseUtils.isBackupAvailable(app)
-				&& isAutoBackupEnabled() && backupHelper.isRegistered();
+		return app.getUnavailableStorageDirectoryAtStartup() == null && isAutoBackupActive() && backupHelper.isRegistered();
+	}
+
+	private boolean isAutoBackupActive() {
+		return InAppPurchaseUtils.isBackupAvailable(app) && isAutoBackupEnabled();
 	}
 
 	public boolean isAutoBackupEnabled() {
@@ -124,6 +130,48 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 			}
 		}
 		return false;
+	}
+
+	@NonNull
+	public String getStatusDescription() {
+		if (!isAutoBackupActive()) {
+			return app.getString(R.string.shared_string_off);
+		}
+		String status = app.getString(R.string.shared_string_on);
+		long lastBackupTime = settings.LAST_SUCCESSFUL_AUTO_BACKUP_TIME.get();
+		if (lastBackupTime > 0) {
+			String time = BackupUiUtils.getFormattedPassedTime(app, lastBackupTime, "", true);
+			status = app.getString(R.string.ltr_or_rtl_combine_via_colon, app.getString(R.string.last_backup), time);
+		}
+		String error = getLastError();
+		return error != null ? status + "\n" + error : status;
+	}
+
+	@Nullable
+	private String getLastError() {
+		if (backupHelper.isFreeAccountOnServer() && isPaidTypeEnabled()) {
+			return app.getString(R.string.backup_error_no_valid_subscription);
+		}
+		String error = settings.LAST_AUTO_BACKUP_ERROR.get();
+		return Algorithms.isEmpty(error) ? null : new BackupError(error).getLocalizedError(app);
+	}
+
+	private boolean isPaidTypeEnabled() {
+		for (ExportType type : ExportType.availableValues()) {
+			if (!type.isAvailableInFreeVersion() && backupHelper.getBackupTypePref(type, true).get()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	void onAutoBackupFinished(@Nullable String error) {
+		if (Algorithms.isEmpty(error)) {
+			settings.LAST_SUCCESSFUL_AUTO_BACKUP_TIME.set(System.currentTimeMillis());
+			settings.LAST_AUTO_BACKUP_ERROR.resetToDefault();
+		} else {
+			settings.LAST_AUTO_BACKUP_ERROR.set(error);
+		}
 	}
 
 	@Override
@@ -138,6 +186,8 @@ public class AutoBackupHelper implements OnPrepareBackupListener {
 			if (info != null && info.hasFilteredFiles()) {
 				log.info("Auto backup starting");
 				settingsHelper.syncSettingsItems(SYNC_ITEMS_KEY, SYNC_OPERATION_AUTO_SYNC);
+			} else if (info != null || !Algorithms.isEmpty(result.getError())) {
+				onAutoBackupFinished(result.getError());
 			}
 		}
 	}

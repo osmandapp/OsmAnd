@@ -1644,6 +1644,8 @@ public class OsmandSettings {
 	public final OsmandPreference<Boolean> AUTO_BACKUP_ENABLED = new BooleanPreference(this, OsmandBackupAgent.AUTO_BACKUP_ENABLED, true).makeGlobal().makeShared();
 
 	public final CommonPreference<Long> LAST_AUTO_BACKUP_TIMESTAMP = registerLongPreference("last_auto_backup_timestamp", 0L).makeGlobal();
+	public final CommonPreference<Long> LAST_SUCCESSFUL_AUTO_BACKUP_TIME = registerLongPreference("last_successful_auto_backup_time", 0L).makeGlobal();
+	public final CommonPreference<String> LAST_AUTO_BACKUP_ERROR = registerStringPreference("last_auto_backup_error", "").makeGlobal();
 	public final CommonPreference<Long> AUTO_BACKUP_INTERVAL_MS = registerLongPreference("auto_backup_interval_ms", DEFAULT_AUTO_BACKUP_INTERVAL_MS).makeGlobal();
 
 	public final CommonPreference<DayNightMode> DAYNIGHT_MODE = new EnumStringPreference<>(this, "daynight_mode", DayNightMode.DAY, DayNightMode.values());

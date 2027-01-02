@@ -28,6 +28,7 @@ import net.osmand.plus.backup.PrepareBackupResult;
 import net.osmand.plus.backup.PrepareBackupResult.RemoteFilesType;
 import net.osmand.plus.backup.PrepareBackupTask.OnPrepareBackupListener;
 import net.osmand.plus.backup.RemoteFile;
+import net.osmand.plus.backup.SyncBackupTask.OnBackupSyncListener;
 import net.osmand.plus.backup.UserNotRegisteredException;
 import net.osmand.plus.backup.ui.DeleteAllDataConfirmationBottomSheet.OnConfirmDeletionListener;
 import net.osmand.plus.base.BaseFullScreenFragment;
@@ -48,7 +49,7 @@ import java.util.List;
 import java.util.Map;
 
 public class BackupSettingsFragment extends BaseFullScreenFragment implements OnDeleteFilesListener,
-		OnConfirmDeletionListener, OnPrepareBackupListener {
+		OnConfirmDeletionListener, OnPrepareBackupListener, OnBackupSyncListener {
 
 	public static final String TAG = BackupSettingsFragment.class.getSimpleName();
 
@@ -106,6 +107,7 @@ public class BackupSettingsFragment extends BaseFullScreenFragment implements On
 	public void onResume() {
 		super.onResume();
 		backupHelper.addPrepareBackupListener(this);
+		settingsHelper.addBackupSyncListener(this);
 		if (!backupHelper.isBackupPreparing()) {
 			onBackupPrepared(backupHelper.getBackup());
 		}
@@ -116,6 +118,7 @@ public class BackupSettingsFragment extends BaseFullScreenFragment implements On
 	public void onPause() {
 		super.onPause();
 		backupHelper.removePrepareBackupListener(this);
+		settingsHelper.removeBackupSyncListener(this);
 		backupHelper.getBackupListeners().removeDeleteFilesListener(this);
 	}
 
@@ -139,10 +142,12 @@ public class BackupSettingsFragment extends BaseFullScreenFragment implements On
 	private void setupBackupTypes(@NonNull View view) {
 		View container = view.findViewById(R.id.select_types_container);
 		TextView title = container.findViewById(android.R.id.title);
-		title.setText(R.string.backup_storage_taken);
+		title.setText(R.string.backup_data);
 
 		ImageView icon = container.findViewById(android.R.id.icon);
-		icon.setImageDrawable(getContentIcon(R.drawable.ic_action_storage));
+		icon.setImageDrawable(getIcon(nightMode
+				? R.drawable.ic_action_cloud_upload_colored_night
+				: R.drawable.ic_action_cloud_upload_colored_day));
 
 		container.setOnClickListener(v -> {
 			FragmentActivity activity = getActivity();
@@ -191,10 +196,10 @@ public class BackupSettingsFragment extends BaseFullScreenFragment implements On
 		View container = view.findViewById(R.id.version_history);
 
 		TextView title = container.findViewById(android.R.id.title);
-		title.setText(R.string.backup_storage_taken);
+		title.setText(R.string.backup_version_history);
 
 		ImageView icon = container.findViewById(android.R.id.icon);
-		icon.setImageDrawable(getContentIcon(R.drawable.ic_action_storage));
+		icon.setImageDrawable(getContentIcon(R.drawable.ic_action_history));
 
 		container.setOnClickListener(v -> {
 			FragmentActivity activity = getActivity();
@@ -212,10 +217,10 @@ public class BackupSettingsFragment extends BaseFullScreenFragment implements On
 		View container = view.findViewById(R.id.auto_backup_container);
 
 		TextView title = container.findViewById(android.R.id.title);
-		title.setText(R.string.auto_backup_title);
+		title.setText(R.string.automatic_backup);
 
 		ImageView icon = container.findViewById(android.R.id.icon);
-		icon.setImageDrawable(getContentIcon(R.drawable.ic_action_storage));
+		icon.setImageDrawable(getContentIcon(R.drawable.ic_action_cloud_sync));
 
 		container.setOnClickListener(v -> {
 			FragmentActivity activity = getActivity();
@@ -224,7 +229,9 @@ public class BackupSettingsFragment extends BaseFullScreenFragment implements On
 			}
 		});
 		setupSelectableBackground(container);
-		AndroidUiHelper.updateVisibility(container.findViewById(android.R.id.summary), false);
+
+		TextView summary = container.findViewById(android.R.id.summary);
+		summary.setText(app.getAutoBackupHelper().getStatusDescription());
 	}
 
 	private void setupSizeSummary(@NonNull TextView summary, @NonNull Map<String, RemoteFile> remoteFiles) {
@@ -335,8 +342,20 @@ public class BackupSettingsFragment extends BaseFullScreenFragment implements On
 			if (view != null) {
 				setupBackupTypes(view);
 				setupVersionHistory(view);
-				setupAutoBackup(view);
 			}
+		}
+		updateAutoBackup();
+	}
+
+	@Override
+	public void onBackupSyncFinished(@Nullable String error) {
+		app.runInUIThread(this::updateAutoBackup);
+	}
+
+	private void updateAutoBackup() {
+		View view = getView();
+		if (view != null) {
+			setupAutoBackup(view);
 		}
 	}
 

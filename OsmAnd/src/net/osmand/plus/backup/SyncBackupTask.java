@@ -265,6 +265,9 @@ public class SyncBackupTask extends AsyncTask<Void, Void, Void> implements OnPre
 		backupHelper.removePrepareBackupListener(this);
 		networkSettingsHelper.unregisterSyncBackupTask(key);
 
+		if (autoSync && !isCancelled()) {
+			app.getAutoBackupHelper().onAutoBackupFinished(error);
+		}
 		if (syncListener != null) {
 			syncListener.onBackupSyncFinished(error);
 		}
