@@ -29,6 +29,14 @@ public class RoundaboutTurn {
 		miniRoundabout = isMiniRoundabout(prev, current);
 	}
 
+	/**
+	 * Point inside the roundabout or at its exit, after the way of the entry: the exit is announced at the entry,
+	 * only the lanes of a roundabout way with turn:lanes are left to show here.
+	 */
+	public boolean isRingLanesPoint() {
+		return prevRoundabout && RouteResultPreparation.getTurnLanesString(prev) != null;
+	}
+
 	public boolean isRoundaboutExist() {
 		return roundabout || miniRoundabout || prevRoundabout;
 	}
@@ -117,7 +125,30 @@ public class RoundaboutTurn {
 		turnAngle = calculateRoundaboutTurnAngle(last, firstRoundabout, lastRoundabout, -1);
 		t.setTurnAngle(turnAngle);
 		t.setOtherTurnAngles(turnAngles);
+		t.setLanes(getEntryLanes());
 		return t;
+	}
+
+	/**
+	 * Lanes of the approach (its turn:lanes) that lead to the exit, worked out from the lanes of the roundabout.
+	 */
+	private int[] getEntryLanes() {
+		String turnLanes = RouteResultPreparation.getTurnLanesString(prev);
+		if (turnLanes == null) {
+			return null;
+		}
+		if (RouteResultPreparation.getTurnLanesString(current) == null) {
+			// lane arrows before a roundabout point to its exits only roughly: an exit angle picks a wrong lane
+			// as often as a right one, so without lanes on the roundabout itself nothing is shown
+			return null;
+		}
+		// start with every lane and let the lanes inside the roundabout narrow them down
+		// (RouteResultPreparation.determineTurnsToMerge)
+		int[] lanes = RouteResultPreparation.calculateRawTurnLanes(turnLanes, TurnType.C);
+		for (int i = 0; i < lanes.length; i++) {
+			lanes[i] |= 1;
+		}
+		return lanes;
 	}
 
 	/**
