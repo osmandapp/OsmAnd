@@ -502,6 +502,11 @@ public class PluginsHelper {
 		return getActivePlugin(clz) != null;
 	}
 
+	public static <T extends OsmandPlugin> boolean isDisabledManually(@NonNull OsmandApplication app, @NonNull Class<T> clz) {
+		OsmandPlugin plugin = getPlugin(clz);
+		return plugin != null && isPluginDisabledManually(app.getSettings().getPlugins(), plugin);
+	}
+
 	private static boolean isPluginDisabledManually(@NonNull Set<String> configuredPlugins,
 	                                                @NonNull OsmandPlugin plugin) {
 		return configuredPlugins.contains("-" + plugin.getId());
