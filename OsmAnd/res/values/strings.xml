@@ -2289,7 +2289,7 @@ You need to activate the sensor so OsmAnd can find it.</string>
     <string name="coordinates_widget_secondary_desc">You can change the coordinate format in %1$s – %2$s – %3$s.</string>
     <string name="widget_secondary_desc_part_of">Part of \“%1$s\” plugin.</string>
     <string name="elevation_profile_widget_desc">Shows the elevation and slope profile of the current route.</string>
-    <string name="parking_widget_desc">Shows the distance from the screen center to your parking spot.</string>
+    <string name="parking_widget_desc">Shows the distance from the screen center to your parking spot, the parking time left, or the parking end time.</string>
     <string name="mapillary_widget_desc">Provides quick access to the Mapillary app to add street-level imagery.</string>
     <string name="av_notes_choose_action_widget_desc">Choose action.</string>
     <string name="radius_rules_widget_desc">The radius-ruler tool displays distance circles around a selected point on the map.</string>

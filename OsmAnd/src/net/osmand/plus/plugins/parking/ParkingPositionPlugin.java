@@ -405,7 +405,7 @@ public class ParkingPositionPlugin extends OsmandPlugin {
 	@Override
 	protected MapWidget createMapWidgetForParams(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		if (widgetType == PARKING) {
-			return new ParkingMapWidget(this, mapActivity, customId, widgetsPanel);
+			return new ParkingMapWidget(this, mapActivity, new ParkingWidgetState(app, customId), customId, widgetsPanel);
 		}
 		return null;
 	}
