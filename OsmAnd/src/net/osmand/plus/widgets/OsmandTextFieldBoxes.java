@@ -6,6 +6,9 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 
+import androidx.annotation.ColorInt;
+import androidx.annotation.Nullable;
+
 import net.osmand.PlatformUtil;
 import net.osmand.plus.R;
 import net.osmand.plus.helpers.AndroidUiHelper;
@@ -17,6 +20,10 @@ import org.apache.commons.logging.Log;
 import studio.carbonylgroup.textfieldboxes.TextFieldBoxes;
 
 public class OsmandTextFieldBoxes extends TextFieldBoxes {
+
+	@Nullable
+	private Integer focusedHelperTextColor;
+	private int defaultHelperTextColor;
 
 	public OsmandTextFieldBoxes(Context context) {
 		super(context);
@@ -33,6 +40,7 @@ public class OsmandTextFieldBoxes extends TextFieldBoxes {
 	@Override
 	protected void onFinishInflate() {
 		super.onFinishInflate();
+		editText.setDropDownBackgroundResource(R.drawable.bg_dropdown_menu);
 		editText.setOnFocusChangeListener((view, hasFocus) -> {
 			setHasFocus(hasFocus);
 			if (hasFocus) {
@@ -40,6 +48,19 @@ public class OsmandTextFieldBoxes extends TextFieldBoxes {
 				performClick();
 			}
 		});
+	}
+
+	public void setFocusedHelperTextColor(@ColorInt int color) {
+		defaultHelperTextColor = getHelperTextColor();
+		focusedHelperTextColor = color;
+	}
+
+	@Override
+	public void setHasFocus(boolean hasFocus) {
+		super.setHasFocus(hasFocus);
+		if (focusedHelperTextColor != null) {
+			setHelperTextColor(hasFocus ? focusedHelperTextColor : defaultHelperTextColor);
+		}
 	}
 
 	public void makeCompactPadding() {
