@@ -55,6 +55,27 @@ class JunctionWording(
 		return app.getString(R.string.nearest_intersection, where, distance, junction.branches.size, list)
 	}
 
+	/** Whether the route turns at the junction: a roundabout, a branch taken not at 12 o'clock, or off the roads. */
+	fun isTurn(junction: Junction): Boolean {
+		val taken = junction.taken
+		return when {
+			junction.isRoundabout -> true
+			taken != null -> junction.getClockHour(taken) != 12
+			else -> !junction.departureBearing.isNaN()
+		}
+	}
+
+	/** "Take 9 o'clock: Rue Victor Hugo", or the branch of a roundabout, or where the track leaves the roads. */
+	fun describeTurn(junction: Junction): String {
+		val taken = junction.taken
+		return when {
+			taken == null -> app.getString(R.string.intersection_track_off_road,
+				clock(MapUtils.getClockHour(junction.departureBearing, junction.arrivalBearing)))
+			else -> app.getString(if (junction.isRoundabout) R.string.roundabout_take else R.string.intersection_take,
+				clock(junction.getClockHour(taken)), describe(taken))
+		}
+	}
+
 	private fun describeAhead(junction: Junction, descriptions: Map<Branch, String>): String {
 		val sentences = mutableListOf(title(junction))
 		val taken = junction.taken

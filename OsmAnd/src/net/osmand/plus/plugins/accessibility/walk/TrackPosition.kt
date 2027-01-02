@@ -92,8 +92,9 @@ class TrackPosition(
 			text.append(' ').append(app.getString(R.string.track_position_wrong_way))
 			return Result(text.toString(), gpx, followed, true, calculatedRoute)
 		}
-		// Three junctions, to know whether the one or two told are the last ones before the destination
-		val ahead = junctions.findAhead(track, projection.along, 3).map { wording.describe(it) }
+		// Several junctions: to know whether the one or two told are the last ones before the destination, and to find
+		// the next turn
+		val ahead = junctions.findAhead(track, projection.along, JUNCTIONS_AHEAD).map { wording.describe(it) }
 		val next = findNextFeature(track, projection.along, gpx, ahead.firstOrNull())
 		if (next != null) {
 			text.append(' ').append(app.getString(R.string.track_position_next, formatDistance(next.distance), next.description))
@@ -125,8 +126,17 @@ class TrackPosition(
 				formatDistance(following.junction.distance - first.junction.distance), following.ahead)
 			result.junctionLastAlong = following.junction.distance
 		}
-		// No other junction before the destination: say where it is, to cross the street here if needed
 		val told = if (result.junctionLastAlong > first.junction.distance) 2 else 1
+		// Passed straight on: where to get ready to turn, asked by a walker who heard only "go on" junction after junction
+		if (ahead.take(told).none { wording.isTurn(it.junction) }) {
+			val turn = ahead.drop(told).firstOrNull { wording.isTurn(it.junction) }?.junction
+			val turnDistance = if (turn != null) turn.distance - projection.along else Double.NaN
+			if (turn != null && turnDistance <= NEXT_TURN_MAX_DISTANCE) {
+				junctionText += " " + app.getString(R.string.intersection_next_turn, formatDistance(turnDistance),
+					wording.describeTurn(turn))
+			}
+		}
+		// No other junction before the destination: say where it is, to cross the street here if needed
 		val toDestination = track.length - result.junctionLastAlong
 		if (side != null && ahead.size <= told && toDestination <= DESTINATION_SIDE_DISTANCE) {
 			junctionText += " " + app.getString(R.string.destination_after_last_intersection,
@@ -318,6 +328,10 @@ class TrackPosition(
 		private const val LOOK_AHEAD = 10000.0
 		/** Metres: a junction this close after the next one is told with it, there would be no time after. */
 		private const val FOLLOWING_JUNCTION_DISTANCE = 40.0
+		/** Junctions looked at ahead of the user. */
+		private const val JUNCTIONS_AHEAD = 6
+		/** Metres: a turn farther than this is told at a later junction. */
+		private const val NEXT_TURN_MAX_DISTANCE = 300.0
 		/** Metres: a turn this close to a junction is the branch taken there, told with the junction. */
 		private const val TURN_AT_JUNCTION_DISTANCE = 25.0
 		/** Metres: this close to the destination, its side of the street is told. */

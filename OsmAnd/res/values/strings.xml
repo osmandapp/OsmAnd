@@ -28,6 +28,7 @@
 	<string name="intersection_branches">intersection with %1$d branches</string>
 	<string name="intersection_branch_list">Branches: %1$s</string>
 	<string name="intersection_branch_separator">"; "</string>
+	<string name="intersection_next_turn">Next turn in %1$s. %2$s.</string>
 	<string name="intersection_near">At the intersection: %1$s.</string>
 	<string name="intersection_other_branches">Other branches: %1$s</string>
 	<string name="intersection_shape_announce">Say the shape of intersections</string>
