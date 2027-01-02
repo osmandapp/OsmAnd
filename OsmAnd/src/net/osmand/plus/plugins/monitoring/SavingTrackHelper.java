@@ -55,6 +55,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -241,7 +242,12 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 	public SaveGpxResult saveDataToGpx(@NonNull File dir) {
 		savesInProgress.incrementAndGet();
 		try {
-			return saveRecordedData(dir);
+			// on the writer: after the points recorded before the save, before those recorded during it
+			return trackWriter.submit(() -> saveRecordedData(dir)).get();
+		} catch (ExecutionException e) {
+			throw e.getCause() instanceof RuntimeException ? (RuntimeException) e.getCause() : new IllegalStateException(e);
+		} catch (InterruptedException e) {
+			throw new IllegalStateException(e);
 		} finally {
 			savesInProgress.decrementAndGet();
 		}
@@ -579,7 +585,6 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 			}
 
 			insertData(wptPt, pluginsInfo);
-			app.getNotificationHelper().refreshNotification(NotificationType.GPX);
 		}
 	}
 
@@ -637,6 +642,8 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 
 	private void insertData(@NonNull WptPt wptPt, @Nullable String pluginsInfo) {
 		boolean newSegment = false;
+		float addedDistance = 0;
+		long addedDuration = 0;
 		if (lastPoint == null || (wptPt.getTime() - lastTimeUpdated) > 180 * 1000) {
 			lastPoint = new LatLon(wptPt.getLat(), wptPt.getLon());
 			newSegment = true;
@@ -644,18 +651,24 @@ public class SavingTrackHelper extends SQLiteOpenHelper implements IRouteInforma
 			float[] lastInterval = new float[1];
 			net.osmand.Location.distanceBetween(wptPt.getLat(), wptPt.getLon(), lastPoint.getLatitude(), lastPoint.getLongitude(), lastInterval);
 			if (lastTimeUpdated > 0 && wptPt.getTime() > lastTimeUpdated) {
-				duration += wptPt.getTime() - lastTimeUpdated;
+				addedDuration = wptPt.getTime() - lastTimeUpdated;
 			}
-			distance += lastInterval[0];
+			addedDistance = lastInterval[0];
 			lastPoint = new LatLon(wptPt.getLat(), wptPt.getLon());
 		}
 		lastTimeUpdated = wptPt.getTime();
 		boolean startSegment = newSegment;
+		float pointDistance = addedDistance;
+		long pointDuration = addedDuration;
 		trackWriter.execute(() -> {
 			executeInsertTrackQuery(wptPt.getLat(), wptPt.getLon(), wptPt.getEle(), wptPt.getSpeed(), wptPt.getHdop(), wptPt.getTime(), wptPt.getHeading(), pluginsInfo);
+			// counted with the row: the point counts in the recording that keeps it
+			distance += pointDistance;
+			duration += pointDuration;
+			trkPoints++;
 			app.runInUIThread(() -> {
 				addTrackPoint(wptPt, startSegment, wptPt.getTime());
-				trkPoints++;
+				app.getNotificationHelper().refreshNotification(NotificationType.GPX);
 			});
 		});
 	}
