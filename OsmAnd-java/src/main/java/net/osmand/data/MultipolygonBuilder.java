@@ -187,7 +187,7 @@ public class MultipolygonBuilder {
 			return;
 		}
 		int radius = "crag".equals(e.getTag(OSMSettings.OSMTagKey.CLIMBING)) ? 10 : 50;
-		nodes = JarvisAlgorithm.expandPolygon(nodes, radius);
+		nodes = JarvisAlgorithm.expandPolygon(nodes, radius, JarvisAlgorithm.HullMethod.JARVIS);
 
 		if (nodes != null) {
 			Way w = new Way(e.getId(), nodes);
