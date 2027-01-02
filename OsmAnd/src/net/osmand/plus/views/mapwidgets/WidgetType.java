@@ -35,6 +35,7 @@ import net.osmand.plus.plugins.odb.OBDTextWidget;
 import net.osmand.plus.plugins.odb.dialogs.RemainingFuelSettingFragment;
 import net.osmand.plus.plugins.parking.ParkingPositionPlugin;
 import net.osmand.plus.plugins.srtm.SRTMPlugin;
+import net.osmand.plus.plugins.weather.widgets.WeatherWidgetInfoFragment;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.enums.ScreenLayoutMode;
@@ -396,6 +397,8 @@ public enum WidgetType {
 			return new RouteInfoWidgetInfoFragment();
 		} else if (this == STREET_NAME) {
 			return new StreetNameWidgetInfoFragment();
+		} else if (group == WEATHER && this != WEATHER_CLOUDS_WIDGET) {
+			return new WeatherWidgetInfoFragment();
 		}
 
 		if (widgetInfo instanceof SimpleWidgetInfo) {

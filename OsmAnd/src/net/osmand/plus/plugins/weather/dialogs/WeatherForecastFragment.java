@@ -65,6 +65,11 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 	private final Log log = PlatformUtil.getLog(WeatherForecastFragment.class);
 
 	private static final String PREVIOUS_WEATHER_CONTOUR_KEY = "previous_weather_contour";
+	private static final String BAND_KEY = "band";
+	private static final String TIME_KEY = "time";
+	private static final String INITIAL_ZOOM_KEY = "initial_zoom";
+	private static final String INITIAL_ZOOM_FLOAT_PART_KEY = "initial_zoom_float_part";
+	private static final String FORECAST_ZOOM_KEY = "forecast_zoom";
 	private static final long MIN_UTC_HOURS_OFFSET = 24 * 60 * 60 * 1000;
 	public static final int ANIMATION_FRAME_DELAY = 83;
 	public static final int DOWNLOAD_COMPLETE_DELAY = 250;
@@ -89,6 +94,9 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 	private final TimeFormatter timeFormatter = new TimeFormatter(Locale.getDefault(), "HH:mm", "h:mm a");
 
 	private WeatherContour previousWeatherContour;
+	private int initialZoom = -1;
+	private float initialZoomFloatPart;
+	private int forecastZoom = -1;
 	private AnimationState animationState = AnimationState.IDLE;
 	private boolean downloading = false;
 	private ImageView playForecastBtnIcon;
@@ -131,13 +139,21 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 		plugin = PluginsHelper.getPlugin(WeatherPlugin.class);
 
 		currentDate.setTimeInMillis(WeatherUtils.roundForecastTimeToHour(System.currentTimeMillis()));
-		selectedDate.setTime(currentDate.getTime());
+		Bundle args = getArguments();
+		long time = args != null ? args.getLong(TIME_KEY, 0) : 0;
+		selectedDate.setTimeInMillis(Math.max(time, currentDate.getTimeInMillis()));
 
 		if (savedInstanceState != null) {
+			initialZoom = savedInstanceState.getInt(INITIAL_ZOOM_KEY, -1);
+			initialZoomFloatPart = savedInstanceState.getFloat(INITIAL_ZOOM_FLOAT_PART_KEY, 0);
+			forecastZoom = savedInstanceState.getInt(FORECAST_ZOOM_KEY, -1);
 			previousWeatherContour = WeatherContour.valueOf(savedInstanceState.getString(PREVIOUS_WEATHER_CONTOUR_KEY, WeatherContour.TEMPERATURE.name()));
 		} else {
 			previousWeatherContour = plugin.getSelectedContoursType();
 			zoomOutToMaxLayersZoom();
+		}
+		if (args != null && args.containsKey(BAND_KEY) && weatherHelper.getTemporaryForecastBands() == null) {
+			weatherHelper.setTemporaryForecastBands(new HashSet<>(Collections.singleton(args.getShort(BAND_KEY))));
 		}
 		plugin.setContoursType(plugin.getSelectedForecastContoursType());
 	}
@@ -167,6 +183,11 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 
 		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
 		if (maxWeatherLayerZoom != -1 && maxWeatherLayerZoom < mapView.getZoom()) {
+			if (getArguments() != null) {
+				initialZoom = mapView.getZoom();
+				initialZoomFloatPart = mapView.getZoomFloatPart();
+				forecastZoom = maxWeatherLayerZoom;
+			}
 			mapView.setIntZoom(maxWeatherLayerZoom);
 		}
 	}
@@ -329,6 +350,13 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 		timeSlider.setTrackActiveTintList(timeSlider.getTrackInactiveTintList());
 
 		updateTimeSlider();
+		if (selectedDate.after(currentDate)) {
+			timeSlider.setValue(selectedDate.get(Calendar.HOUR_OF_DAY));
+		}
+		Bundle args = getArguments();
+		if (args != null && args.containsKey(TIME_KEY)) {
+			timeSlider.post(() -> timeSlider.showLabel());
+		}
 	}
 
 	private LabelFormatter getLabelFormatter() {
@@ -394,8 +422,14 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 			requireMapActivity().refreshMap();
 			return true;
 		});
-		ChipItem selected = chipsView.findChipByTag(selectedDate.getTime());
-		chipsView.setSelected(selected);
+		Calendar chipDate = Calendar.getInstance();
+		for (ChipItem chip : chips) {
+			chipDate.setTime((Date) chip.tag);
+			if (OsmAndFormatter.isSameDay(chipDate, selectedDate)) {
+				chipsView.setSelected(chip);
+				break;
+			}
+		}
 	}
 
 	@NonNull
@@ -542,6 +576,9 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 	public void onSaveInstanceState(@NonNull Bundle outState) {
 		super.onSaveInstanceState(outState);
 		outState.putString(PREVIOUS_WEATHER_CONTOUR_KEY, previousWeatherContour.name());
+		outState.putInt(INITIAL_ZOOM_KEY, initialZoom);
+		outState.putFloat(INITIAL_ZOOM_FLOAT_PART_KEY, initialZoomFloatPart);
+		outState.putInt(FORECAST_ZOOM_KEY, forecastZoom);
 	}
 
 	@Override
@@ -550,8 +587,17 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 		FragmentActivity activity = getActivity();
 		if (activity != null && !activity.isChangingConfigurations()) {
 			plugin.setSelectedContoursType(previousWeatherContour);
+			weatherHelper.setTemporaryForecastBands(null);
+			restoreInitialZoom();
 		}
 		super.onDestroy();
+	}
+
+	private void restoreInitialZoom() {
+		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
+		if (initialZoom != -1 && mapView.getZoom() == forecastZoom) {
+			mapView.setZoomWithFloatPart(initialZoom, initialZoomFloatPart);
+		}
 	}
 
 	@NonNull
@@ -564,9 +610,26 @@ public class WeatherForecastFragment extends BaseFullScreenFragment implements W
 	}
 
 	public static void showInstance(@NonNull FragmentManager manager) {
+		showInstance(manager, new WeatherForecastFragment());
+	}
+
+	public static void showInstance(@NonNull FragmentManager manager, @Nullable Short band, @Nullable Long time) {
+		Bundle args = new Bundle();
+		if (band != null) {
+			args.putShort(BAND_KEY, band);
+		}
+		if (time != null) {
+			args.putLong(TIME_KEY, time);
+		}
+		WeatherForecastFragment fragment = new WeatherForecastFragment();
+		fragment.setArguments(args);
+		showInstance(manager, fragment);
+	}
+
+	private static void showInstance(@NonNull FragmentManager manager, @NonNull WeatherForecastFragment fragment) {
 		if (AndroidUtils.isFragmentCanBeAdded(manager, TAG)) {
 			manager.beginTransaction()
-					.replace(R.id.fragmentContainer, new WeatherForecastFragment(), TAG)
+					.replace(R.id.fragmentContainer, fragment, TAG)
 					.addToBackStack(null)
 					.commitAllowingStateLoss();
 		}

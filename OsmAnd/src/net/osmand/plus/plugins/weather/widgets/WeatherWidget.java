@@ -22,8 +22,11 @@ import net.osmand.plus.plugins.weather.WeatherBand;
 import net.osmand.plus.plugins.weather.WeatherHelper;
 import net.osmand.plus.plugins.weather.WeatherPlugin;
 import net.osmand.plus.plugins.weather.WeatherUtils;
+import net.osmand.plus.plugins.weather.dialogs.WeatherForecastFragment;
+import net.osmand.plus.plugins.weather.enums.WeatherPeriod;
 import net.osmand.plus.plugins.weather.enums.WeatherSource;
 import net.osmand.plus.plugins.weather.units.WeatherUnit;
+import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.plus.views.mapwidgets.WidgetType;
@@ -70,6 +73,11 @@ public class WeatherWidget extends SimpleWidget {
 	private long lastDisplayedForecastTime;
 	private WeatherSource cachedWeatherSource;
 
+	private final WeatherWidgetState widgetState;
+	private final WeatherPeriodForecast periodForecast;
+	private WeatherPeriod displayedPeriod = WeatherPeriod.NOW;
+	private WeatherUnit displayedUnit;
+
 	public WeatherWidget(@NonNull MapActivity mapActivity, @NonNull WidgetType widgetType,
 			@Nullable String customId, @Nullable WidgetsPanel panel, short band) {
 		super(mapActivity, widgetType, customId, panel);
@@ -79,6 +87,9 @@ public class WeatherWidget extends SimpleWidget {
 		this.weatherBand = weatherHelper.getWeatherBand(band);
 		this.callback = new ValueCallback(this);
 		this.callback.swigReleaseOwnership();
+		this.widgetState = new WeatherWidgetState(app, customId, widgetType);
+		String clientId = TAG + "_" + (customId != null ? customId : widgetType.id);
+		this.periodForecast = new WeatherPeriodForecast(app, weatherBand, clientId, this::onPeriodForecastUpdated);
 	}
 
 	private static final class ValueCallback extends IObtainValueAsyncCallback {
@@ -116,10 +127,43 @@ public class WeatherWidget extends SimpleWidget {
 			if (PluginsHelper.isActive(OsmandDevelopmentPlugin.class)) {
 				showForecastInfoToast();
 			}
+			openForecast();
 		};
 	}
 
+	protected void openForecast() {
+		boolean periodValueShown = getPeriod() != WeatherPeriod.NOW && displayedUnit != null;
+		Long time = periodValueShown ? periodForecast.getRelevantTime() : null;
+		Short layerBand = isBandAvailable() ? band : null;
+		WeatherForecastFragment.showInstance(mapActivity.getSupportFragmentManager(), layerBand, time);
+	}
+
+	@NonNull
+	@Override
+	public WeatherWidgetState getWidgetState() {
+		return widgetState;
+	}
+
+	@Override
+	public void copySettingsFromMode(@NonNull ApplicationMode sourceAppMode, @NonNull ApplicationMode appMode, @Nullable String customId) {
+		super.copySettingsFromMode(sourceAppMode, appMode, customId);
+		widgetState.copyPrefsFromMode(sourceAppMode, appMode, customId);
+	}
+
+	@NonNull
+	protected WeatherPeriod getPeriod() {
+		return widgetType == WidgetType.WEATHER_CLOUDS_WIDGET ? WeatherPeriod.NOW : widgetState.getPeriodPref().get();
+	}
+
+	private boolean isBandAvailable() {
+		return plugin == null || plugin.getWeatherSource() != WeatherSource.ECMWF
+				|| widgetType != WidgetType.WEATHER_CLOUDS_WIDGET && widgetType != WidgetType.WEATHER_WIND_WIDGET;
+	}
+
 	private void onValueObtained(boolean success, @NonNull PointI requestedPoint31, long requestedTime, double value) {
+		if (getPeriod() != WeatherPeriod.NOW) {
+			return;
+		}
 		WeatherTileResourcesManager resourcesManager = weatherHelper.getWeatherResourcesManager();
 		if (success && resourcesManager != null) {
 			lastObtainingFailed = false;
@@ -146,10 +190,7 @@ public class WeatherWidget extends SimpleWidget {
 		if (!Algorithms.isEmpty(formattedValue)) {
 			WeatherUnit bandUnit = weatherBand.getBandUnit();
 			String unit = bandUnit != null ? bandUnit.getUnit(app) : null;
-			WeatherSource weatherSource = plugin != null ? plugin.getWeatherSource() : null;
-			if (weatherSource == WeatherSource.ECMWF &&
-					(widgetType == WidgetType.WEATHER_CLOUDS_WIDGET || widgetType == WidgetType.WEATHER_WIND_WIDGET) &&
-					"0".equals(formattedValue)) {
+			if (!isBandAvailable() && "0".equals(formattedValue)) {
 				setText(NO_VALUE, unit);
 			} else {
 				setText(formattedValue, unit);
@@ -207,6 +248,18 @@ public class WeatherWidget extends SimpleWidget {
 
 	@Override
 	protected void updateSimpleWidgetInfo(@Nullable OsmandMapLayer.DrawSettings drawSettings) {
+		WeatherPeriod period = getPeriod();
+		if (displayedPeriod != period) {
+			displayedPeriod = period;
+			displayedUnit = null;
+			lastPotition31 = null;
+			app.removeMessagesInUiThread(hideOldDataMessageId);
+			setText(NO_VALUE, null);
+		}
+		if (period != WeatherPeriod.NOW) {
+			updatePeriodInfo(period);
+			return;
+		}
 		PointI point31 = getPoint31();
 		ZoomLevel zoom = getZoom();
 		long dateTime = getDateTime();
@@ -247,6 +300,43 @@ public class WeatherWidget extends SimpleWidget {
 			cachedWeatherSource = plugin.getWeatherSource();
 			resourcesManager.obtainValueAsync(request, callback.getBinding());
 		}
+	}
+
+	private void updatePeriodInfo(@NonNull WeatherPeriod period) {
+		PointI point31 = getPoint31();
+		ZoomLevel zoom = getZoom();
+		WeatherTileResourcesManager resourcesManager = weatherHelper.getWeatherResourcesManager();
+		if (point31 == null || zoom == null || resourcesManager == null || plugin == null) {
+			return;
+		}
+		WeatherSource source = plugin.getWeatherSource();
+		if (isBandAvailable()) {
+			periodForecast.update(resourcesManager, point31, zoom, period, source);
+		}
+		if (!isBandAvailable() || !periodForecast.isLoadedFor(point31, period, source)) {
+			if (displayedUnit != null) {
+				displayedUnit = null;
+				setText(NO_VALUE, null);
+			}
+		} else if (displayedUnit != weatherBand.getBandUnit()) {
+			showPeriodValue(resourcesManager);
+		}
+	}
+
+	private void onPeriodForecastUpdated() {
+		displayedUnit = null;
+		WeatherPeriod period = getPeriod();
+		if (period != WeatherPeriod.NOW) {
+			setText(NO_VALUE, null);
+			updatePeriodInfo(period);
+			mapActivity.getMapLayers().getMapInfoLayer().updateSideWidgets();
+		}
+	}
+
+	private void showPeriodValue(@NonNull WeatherTileResourcesManager resourcesManager) {
+		displayedUnit = weatherBand.getBandUnit();
+		String unit = displayedUnit != null ? displayedUnit.getUnit(app) : null;
+		setText(periodForecast.getFormattedValue(resourcesManager), unit);
 	}
 
 	private void showForecastInfoToast() {

@@ -52,6 +52,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class WeatherBand {
 
@@ -176,6 +177,10 @@ public class WeatherBand {
 	}
 
 	public boolean isForecastBandVisible() {
+		Set<Short> temporaryBands = app.getWeatherHelper().getTemporaryForecastBands();
+		if (temporaryBands != null) {
+			return temporaryBands.contains(bandIndex);
+		}
 		WeatherSettings settings = getWeatherSettings();
 		return switch (bandIndex) {
 			case WEATHER_BAND_CLOUD -> settings.weatherForecastCloud.get();
@@ -189,6 +194,10 @@ public class WeatherBand {
 	}
 
 	public boolean setForecastBandVisible(boolean visible) {
+		Set<Short> temporaryBands = app.getWeatherHelper().getTemporaryForecastBands();
+		if (temporaryBands != null) {
+			return visible ? temporaryBands.add(bandIndex) : temporaryBands.remove(bandIndex);
+		}
 		WeatherSettings settings = getWeatherSettings();
 		return switch (bandIndex) {
 			case WEATHER_BAND_CLOUD -> settings.weatherForecastCloud.set(visible);
