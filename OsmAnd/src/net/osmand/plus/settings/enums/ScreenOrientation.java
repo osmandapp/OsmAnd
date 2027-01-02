@@ -18,13 +18,17 @@ public enum ScreenOrientation {
 			R.string.map_orientation_portrait_inverted,
 			R.drawable.ic_action_phone_portrait_orientation_inverted),
 
-	LANDSCAPE(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+	LANDSCAPE(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
 			R.string.map_orientation_landscape,
 			R.drawable.ic_action_phone_landscape_orientation),
 
 	LANDSCAPE_INVERTED(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
 			R.string.map_orientation_landscape_inverted,
 			R.drawable.ic_action_phone_landscape_orientation_inverted),
+
+	LANDSCAPE_BOTH_SIDES(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+			R.string.map_orientation_landscape_both_sides,
+			R.drawable.ic_action_phone_landscape_orientation_both_sides),
 
 	DEFAULT(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
 			R.string.map_orientation_default,
