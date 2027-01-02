@@ -215,7 +215,7 @@ public class SpatialSearchContext {
 			indexInd += fc.indexReaders.size();
 			fileInd++;
 			boolean initPoi = false;
-			if (fc.poiFrequencies != null || fc.poiSearch != poiSearch) {
+			if (fc.poiFrequencies == null || fc.poiSearch != poiSearch) {
 				fc.poiFrequencies = new HashMap<String, Integer>();
 				fc.poiSearch = poiSearch;
 				initPoi = true;

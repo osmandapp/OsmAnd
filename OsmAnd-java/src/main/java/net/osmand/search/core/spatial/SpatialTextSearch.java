@@ -249,6 +249,14 @@ public class SpatialTextSearch {
 			return settings;
 		}
 		
+		public SpatialTextSearchSettings onlyPoiCategories() {
+			SEARCH_ADDR = false;
+			SEARCH_POI = false;
+			TYPO_SUGGESTION = false;
+			LIMIT_INCOMPLETE_BYTES = 0;
+			return this;
+		}
+
 		public static SpatialTextSearchSettings searchPoiCategoriesSettings(int zoom, QuadRect r) {
 			SpatialTextSearchSettings settings = new SpatialTextSearchSettings();
 			settings.SEARCH_ADDR = false;
@@ -621,6 +629,19 @@ public class SpatialTextSearch {
 		} finally {
 			clearPrefixCacheIfLarge(ctx);
 		}
+	}
+
+	public List<SpatialSearchResult> searchPoiCategories(String input, SpatialSearchContext ctx) throws IOException {
+		SpatialSearchResults res = searchAPI(input, ctx);
+		List<SpatialSearchResult> categories = new ArrayList<>();
+		if (res.mainResults != null) {
+			for (SpatialSearchResult r : res.mainResults) {
+				if (r.isPoiCategory() && r.parent.getTokenCount() == res.tokens.size()) {
+					categories.add(r);
+				}
+			}
+		}
+		return categories;
 	}
 
 	// ctx is built with SpatialTextSearchSettings.searchPoiByCategorySettings

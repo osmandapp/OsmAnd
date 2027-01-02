@@ -93,6 +93,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		if (Algorithms.isEmpty(files)) {
 			return false;
 		}
+		publishPoiCategories(phrase, resultMatcher, files);
 		LOG.info("\nStart new spatial search");
 		SpatialSearchContext context = createSpatialContext(phrase, resultMatcher, files, poiSearch, settings);
 		LOG.info("Spatial search setting " + (context.settings.SEARCH_SUGGESTION ? "SUGGESTION" : "Default"));
@@ -152,6 +153,25 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 			}
 		}
 		return true;
+	}
+
+	private void publishPoiCategories(SearchPhrase phrase, SearchResultMatcher resultMatcher,
+			List<BinaryMapIndexReader> files) throws IOException {
+		SpatialTextSearchSettings settings = createSpatialSettings(phrase).onlyPoiCategories();
+		if (!resultMatcher.hasMatcher() || !settings.SEARCH_POI_CATEGORIES) {
+			return;
+		}
+		SpatialSearchContext context = createSpatialContext(phrase, resultMatcher, files, poiSearch, settings);
+		List<SearchResult> categories = new ArrayList<>();
+		for (SpatialSearchResult r : spatialTextSearch.searchPoiCategories(phrase.getFullSearchPhrase(), context)) {
+			SearchResult category = convertResult(phrase, context, r);
+			if (category != null) {
+				categories.add(category);
+			}
+		}
+		if (!categories.isEmpty() && !resultMatcher.isCancelled()) {
+			resultMatcher.apiSearchPartialResults(phrase, categories);
+		}
 	}
 
 	// maps built before 2026-07 have no poi types in the name index
