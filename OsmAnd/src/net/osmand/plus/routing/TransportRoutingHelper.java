@@ -38,13 +38,16 @@ import net.osmand.util.MapUtils;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -72,6 +75,9 @@ public class TransportRoutingHelper {
 	private List<TransportRouteResult> routes;
 	private Map<Pair<TransportRouteResultSegment, TransportRouteResultSegment>, RouteCalculationResult> walkingRouteSegments;
 	private int currentRoute = -1;
+	// walking segments calculated on route selection, see calculateMissingWalkingSegments()
+	private final Set<Pair<TransportRouteResultSegment, TransportRouteResultSegment>> requestedWalkingSegments = new HashSet<>();
+	private final List<RouteCalculationProgress> walkingSegmentsProgress = new ArrayList<>();
 
 	private LatLon startLocation;
 	private LatLon endLocation;
@@ -178,6 +184,113 @@ public class TransportRoutingHelper {
 
 	public void setCurrentRoute(int currentRoute) {
 		this.currentRoute = currentRoute;
+		calculateMissingWalkingSegments();
+	}
+
+	/**
+	 * Walking segments are calculated with the routes only for the first MAX_WALKING_CNT of them,
+	 * the segments of the other routes are calculated when such a route is selected.
+	 */
+	private void calculateMissingWalkingSegments() {
+		List<RouteCalculationParams> toCalculate = new ArrayList<>();
+		synchronized (this) {
+			TransportRouteResult route = getCurrentRouteResult();
+			List<TransportRouteResult> routes = this.routes;
+			Map<Pair<TransportRouteResultSegment, TransportRouteResultSegment>, RouteCalculationResult> calculated = walkingRouteSegments;
+			if (route == null || calculated == null || startLocation == null || endLocation == null) {
+				return;
+			}
+			List<WalkingRouteSegment> segments = new ArrayList<>();
+			collectWalkingSegments(route, startLocation, endLocation, segments);
+			for (WalkingRouteSegment ws : segments) {
+				Pair<TransportRouteResultSegment, TransportRouteResultSegment> key = new Pair<>(ws.s1, ws.s2);
+				if (calculated.containsKey(key) || !requestedWalkingSegments.add(key)) {
+					continue;
+				}
+				RouteCalculationParams params = createWalkingRouteParams(app, ws);
+				params.calculationProgressListener = new EmptyRouteCalculationProgressListener();
+				params.alternateResultListener = res -> app.runInUIThread(() -> addWalkingRouteSegment(routes, key, res));
+				walkingSegmentsProgress.add(params.calculationProgress);
+				toCalculate.add(params);
+			}
+		}
+		// outside of the lock: RoutingHelper locks itself and calls this helper under its own lock
+		for (RouteCalculationParams params : toCalculate) {
+			routingHelper.startRouteCalculationThread(params);
+		}
+	}
+
+	private void addWalkingRouteSegment(@NonNull List<TransportRouteResult> routes,
+	                                    @NonNull Pair<TransportRouteResultSegment, TransportRouteResultSegment> key,
+	                                    @NonNull RouteCalculationResult route) {
+		synchronized (this) {
+			if (this.routes != routes || walkingRouteSegments == null) {
+				return;
+			}
+			Map<Pair<TransportRouteResultSegment, TransportRouteResultSegment>, RouteCalculationResult> segments = new HashMap<>(walkingRouteSegments);
+			segments.put(key, route);
+			walkingRouteSegments = segments;
+		}
+		app.getOsmandMap().refreshMap();
+	}
+
+	private static void collectWalkingSegments(@NonNull TransportRouteResult route, @Nullable LatLon start,
+	                                           @Nullable LatLon end, @NonNull Collection<WalkingRouteSegment> segments) {
+		TransportRouteResultSegment prevSegment = null;
+		for (TransportRouteResultSegment segment : route.getSegments()) {
+			LatLon segmentStart = prevSegment != null ? prevSegment.getEnd().getLocation() : start;
+			LatLon segmentEnd = segment.getStart().getLocation();
+			if (segmentStart != null && segmentEnd != null) {
+				if (prevSegment == null || MapUtils.getDistance(segmentStart, segmentEnd) > 50) {
+					segments.add(prevSegment == null
+							? new WalkingRouteSegment(segmentStart, segment)
+							: new WalkingRouteSegment(prevSegment, segment));
+				}
+			}
+			prevSegment = segment;
+		}
+		if (prevSegment != null) {
+			segments.add(new WalkingRouteSegment(prevSegment, end));
+		}
+	}
+
+	@NonNull
+	private static RouteCalculationParams createWalkingRouteParams(@NonNull OsmandApplication app, @NonNull WalkingRouteSegment ws) {
+		ApplicationMode walkingMode = ApplicationMode.PEDESTRIAN;
+		RouteCalculationParams params = new RouteCalculationParams();
+		params.inPublicTransportMode = true;
+		Location start = new Location("");
+		start.setLatitude(ws.start.getLatitude());
+		start.setLongitude(ws.start.getLongitude());
+		params.start = start;
+		params.end = new LatLon(ws.end.getLatitude(), ws.end.getLongitude());
+		params.startTransportStop = ws.startTransportStop;
+		params.targetTransportStop = ws.endTransportStop;
+		RoutingHelper.applyApplicationSettings(params, app.getSettings(), walkingMode);
+		params.mode = walkingMode;
+		params.ctx = app;
+		params.calculationProgress = new RouteCalculationProgress();
+		return params;
+	}
+
+	// keeps a walking segment calculated on selection from showing the progress of the main route
+	private static class EmptyRouteCalculationProgressListener implements RouteCalculationProgressListener {
+
+		@Override
+		public void onCalculationStart() {
+		}
+
+		@Override
+		public void onUpdateCalculationProgress(int progress) {
+		}
+
+		@Override
+		public void onRequestPrivateAccessRouting() {
+		}
+
+		@Override
+		public void onCalculationFinish() {
+		}
 	}
 
 	public void addListener(IRouteInformationListener l) {
@@ -301,6 +414,11 @@ public class TransportRoutingHelper {
 				taskFuture.getValue().stopCalculation();
 				taskFuture.getKey().cancel(false);
 			}
+			for (RouteCalculationProgress progress : walkingSegmentsProgress) {
+				progress.isCancelled = true;
+			}
+			walkingSegmentsProgress.clear();
+			requestedWalkingSegments.clear();
 		}
 	}
 
@@ -560,10 +678,7 @@ public class TransportRoutingHelper {
 
 		@Nullable
 		private RouteCalculationParams getOrProcessWalkingRouteParams() {
-			ApplicationMode walkingMode = ApplicationMode.PEDESTRIAN;
 			RouteCalculationResult cachedRoute;
-			Location start = new Location("");
-			LatLon end;
 			WalkingRouteSegment walkingRouteSegment;
 			do {
 				walkingRouteSegment = walkingSegmentsToCalculate.poll();
@@ -581,20 +696,7 @@ public class TransportRoutingHelper {
 			float currentDistanceFromBegin =
 					this.params.calculationProgress.distanceFromBegin +
 							(walkingRouteSegment.s1 != null ? (float) walkingRouteSegment.s1.getTravelDist() : 0);
-			RouteCalculationParams params = new RouteCalculationParams();
-			params.inPublicTransportMode = true;
-			start.setLatitude(walkingRouteSegment.start.getLatitude());
-			start.setLongitude(walkingRouteSegment.start.getLongitude());
-			end = new LatLon(walkingRouteSegment.end.getLatitude(), walkingRouteSegment.end.getLongitude());
-			params.start = start;
-			params.end = end;
-			params.startTransportStop = walkingRouteSegment.startTransportStop;
-			params.targetTransportStop = walkingRouteSegment.endTransportStop;
-			OsmandApplication app = routingHelper.getApplication();
-			RoutingHelper.applyApplicationSettings(params, app.getSettings(), walkingMode);
-			params.mode = walkingMode;
-			params.ctx = app;
-			params.calculationProgress = new RouteCalculationProgress();
+			RouteCalculationParams params = createWalkingRouteParams(routingHelper.getApplication(), walkingRouteSegment);
 			walkingRouteProgress = params.calculationProgress;
 			params.calculationProgressListener = new RouteCalculationProgressListener() {
 
@@ -671,34 +773,9 @@ public class TransportRoutingHelper {
 			walkingRouteSegmentsCache.clear();
 			if (routes != null && routes.size() > 0) {
 				for (int i = 0; i < routes.size(); i++) {
-					TransportRouteResult r = routes.get(i);
-					TransportRouteResultSegment prevSegment = null;
 					boolean cacheOnly = i >= MAX_WALKING_CNT;
-					for (TransportRouteResultSegment segment : r.getSegments()) {
-						LatLon start = prevSegment != null ? prevSegment.getEnd().getLocation() : params.start;
-						LatLon end = segment.getStart().getLocation();
-						if (start != null && end != null) {
-							if (prevSegment == null || MapUtils.getDistance(start, end) > 50) {
-								WalkingRouteSegment ws = prevSegment == null
-										? new WalkingRouteSegment(start, segment)
-										: new WalkingRouteSegment(prevSegment, segment);
-								if (cacheOnly) {
-									walkingSegmentsFromCacheOnly.add(ws);
-								} else {
-									walkingSegmentsToCalculate.add(ws);
-								}
-							}
-						}
-						prevSegment = segment;
-					}
-					if (prevSegment != null) {
-						WalkingRouteSegment ws = new WalkingRouteSegment(prevSegment, params.end);
-						if (cacheOnly) {
-							walkingSegmentsFromCacheOnly.add(ws);
-						} else {
-							walkingSegmentsToCalculate.add(ws);
-						}
-					}
+					collectWalkingSegments(routes.get(i), params.start, params.end,
+							cacheOnly ? walkingSegmentsFromCacheOnly : walkingSegmentsToCalculate);
 				}
 				RouteCalculationParams walkingRouteParams = getOrProcessWalkingRouteParams();
 				if (walkingRouteParams != null) {
