@@ -14,6 +14,7 @@ import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
@@ -26,6 +27,7 @@ import net.osmand.plus.plugins.monitoring.OsmandMonitoringPlugin;
 import net.osmand.plus.profiles.SelectCopyAppModeBottomSheet;
 import net.osmand.plus.profiles.SelectCopyAppModeBottomSheet.CopyAppModePrefsListener;
 import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.bottomsheets.ResetProfilePrefsBottomSheet;
 import net.osmand.plus.settings.bottomsheets.ResetProfilePrefsBottomSheet.ResetAppModePrefsListener;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
@@ -83,6 +85,7 @@ public class AccessibilitySettingsFragment extends BaseSettingsFragment implemen
 
 		setupSmartAutoAnnouncePref();
 		setupAutoAnnouncePeriodPref();
+		setupWalkAssistPrefs();
 
 		setupDirectionStylePref();
 		setupDirectionAudioFeedbackPref();
@@ -190,6 +193,22 @@ public class AccessibilitySettingsFragment extends BaseSettingsFragment implemen
 		autoAnnouncePeriod.setEntries(entries);
 		autoAnnouncePeriod.setEntryValues(entryValues);
 		autoAnnouncePeriod.setDescription(R.string.access_autoannounce_period_descr);
+	}
+
+	private void setupWalkAssistPrefs() {
+		AccessibilityPlugin plugin = PluginsHelper.getPlugin(AccessibilityPlugin.class);
+		if (plugin == null) {
+			return;
+		}
+		setupSwitchDescription(plugin.INTERSECTION_SHAPE_ANNOUNCE, R.string.intersection_shape_announce_descr);
+		setupSwitchDescription(plugin.GPS_ACCURACY_ANNOUNCE, R.string.gps_accuracy_announce_descr);
+	}
+
+	private void setupSwitchDescription(@NonNull CommonPreference<Boolean> preference, @StringRes int descriptionId) {
+		SwitchPreferenceEx pref = findPreference(preference.getId());
+		if (pref != null) {
+			pref.setDescription(getString(descriptionId));
+		}
 	}
 
 	private void setupDirectionStylePref() {

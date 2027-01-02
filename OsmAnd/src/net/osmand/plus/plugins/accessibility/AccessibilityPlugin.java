@@ -12,11 +12,17 @@ import androidx.annotation.Nullable;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.plugins.OsmandPlugin;
+import net.osmand.plus.plugins.accessibility.walk.WalkAssist;
+import net.osmand.plus.plugins.accessibility.walk.WhereAmIAction;
+import net.osmand.plus.quickaction.QuickActionType;
 import net.osmand.plus.settings.backend.OsmandSettings;
+import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.fragments.SettingsScreenType;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class AccessibilityPlugin extends OsmandPlugin {
@@ -25,8 +31,15 @@ public class AccessibilityPlugin extends OsmandPlugin {
 	public static final int INCLINATION_LEFT = 2;
 	public static final int INCLINATION_RIGHT = 3;
 
+	/** Walking assistance, see {@link WalkAssist}: the shape of the junctions (crossroads, T junction...) before their branches. */
+	public final CommonPreference<Boolean> INTERSECTION_SHAPE_ANNOUNCE;
+	/** The GPS accuracy with "Where am I?". */
+	public final CommonPreference<Boolean> GPS_ACCURACY_ANNOUNCE;
+
 	private SoundPool sounds;
 	private final Map<Integer, Integer> soundIcons = new HashMap<Integer, Integer>();
+	@Nullable
+	private WalkAssist walkAssist;
 
 	public AccessibilityPlugin(OsmandApplication app) {
 		super(app);
@@ -39,6 +52,9 @@ public class AccessibilityPlugin extends OsmandPlugin {
 		pluginPreferences.add(settings.DIRECTION_STYLE);
 		pluginPreferences.add(settings.DIRECTION_AUDIO_FEEDBACK);
 		pluginPreferences.add(settings.DIRECTION_HAPTIC_FEEDBACK);
+
+		INTERSECTION_SHAPE_ANNOUNCE = registerBooleanPreference("accessibility_intersection_shape_announce", true).makeProfile();
+		GPS_ACCURACY_ANNOUNCE = registerBooleanPreference("accessibility_gps_accuracy_announce", false).makeProfile();
 	}
 
 	@Override
@@ -53,7 +69,16 @@ public class AccessibilityPlugin extends OsmandPlugin {
 			soundIcons.put(INCLINATION_LEFT, loadSoundIcon("sounds/inclination_left.ogg"));
 			soundIcons.put(INCLINATION_RIGHT, loadSoundIcon("sounds/inclination_right.ogg"));
 		}
+		if (walkAssist == null) {
+			walkAssist = new WalkAssist(app, this);
+		}
 		return true;
+	}
+
+	/** The walking assistance, null while the plugin is off. */
+	@Nullable
+	public WalkAssist getWalkAssist() {
+		return walkAssist;
 	}
 
 	@Override
@@ -88,6 +113,15 @@ public class AccessibilityPlugin extends OsmandPlugin {
 			sounds.release();
 			sounds = null;
 		}
+		if (walkAssist != null) {
+			walkAssist.stop();
+			walkAssist = null;
+		}
+	}
+
+	@Override
+	protected List<QuickActionType> getQuickActionTypes() {
+		return Collections.singletonList(WhereAmIAction.TYPE);
 	}
 
 	@Override
