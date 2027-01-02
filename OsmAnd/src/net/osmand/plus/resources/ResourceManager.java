@@ -799,9 +799,15 @@ public class ResourceManager {
 
 	@NonNull
 	public List<String> searchPoiSubTypesByPrefix(@NonNull String prefix) {
+		return searchPoiSubTypesByPrefix(prefix, false);
+	}
+
+	@NonNull
+	public List<String> searchPoiSubTypesByPrefix(@NonNull String prefix, boolean travelOnly) {
 		Set<String> poiSubTypes = new HashSet<>();
 		for (AmenityIndexRepository repository : getAmenityRepositories()) {
-			if (repository instanceof AmenityIndexRepositoryBinary binaryRepository) {
+			if (repository instanceof AmenityIndexRepositoryBinary binaryRepository
+					&& (!travelOnly || binaryRepository.getFile().getName().endsWith(BINARY_TRAVEL_GUIDE_MAP_INDEX_EXT))) {
 				List<PoiSubType> subTypes = binaryRepository.searchPoiSubTypesByPrefix(prefix);
 				for (PoiSubType subType : subTypes) {
 					poiSubTypes.add(subType.name);
