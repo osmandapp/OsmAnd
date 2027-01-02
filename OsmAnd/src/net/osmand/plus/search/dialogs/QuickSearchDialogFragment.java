@@ -1219,6 +1219,11 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 		if (currentSearchFilterId == null && word != null && word.getType() == POI_TYPE) {
 			currentSearchFilterId = getSearchFilterId(word);
 			categorySearchByFilter = currentSearchFilterId != null;
+			// a value tapped in the POI card comes in as the filter's name filter: count it on the Filters chip
+			if (currentCategoryFilterParams == null && word.getResult() != null
+					&& word.getResult().object instanceof PoiUIFilter filter) {
+				currentCategoryFilterParams = filter.getFilterByName();
+			}
 		}
 	}
 
