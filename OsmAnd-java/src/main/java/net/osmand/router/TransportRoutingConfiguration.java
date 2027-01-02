@@ -1,8 +1,13 @@
 package net.osmand.router;
 
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import net.osmand.router.GeneralRouter.RouteAttributeContext;
@@ -44,6 +49,15 @@ public class TransportRoutingConfiguration {
 	private int defaultChangeTime = 0;
 	private Map<String, Integer> changingTimes = new HashMap<String, Integer>();
 	
+	// Departure time in ms since epoch. When set (> 0), a route with opening_hours=* is not boarded at a time
+	// when it does not run (e.g. night buses during the day). 0 - opening_hours are ignored.
+	public long departureTime = 0;
+
+	// Lines of these operators are never boarded (OsmAnd#27090). NO_OPERATOR stands for lines without operator tag.
+	public static final String NO_OPERATOR = "-";
+	private final Set<String> avoidOperators = new HashSet<>();
+	private final List<String> avoidOperatorNames = new ArrayList<>();
+
 	public boolean useSchedule;
 	// 10 seconds based
 	public int scheduleTimeOfDay = 12 * 60 * 6; // 12:00 - 60*6*12
@@ -55,6 +69,32 @@ public class TransportRoutingConfiguration {
 	private Map<String, Float> speed = new TreeMap<String, Float>();
 	
 	
+	public void addAvoidOperator(String operator) {
+		String key = normalizeOperator(operator);
+		if (!key.isEmpty()) {
+			avoidOperators.add(key);
+			avoidOperatorNames.add(operator);
+		}
+	}
+
+	// Used by native: names as they were added, because native normalizes them itself
+	public String[] getAvoidOperatorNames() {
+		return avoidOperatorNames.toArray(new String[0]);
+	}
+
+	public boolean hasAvoidOperators() {
+		return !avoidOperators.isEmpty();
+	}
+
+	public boolean isAvoidedOperator(String operator) {
+		String key = normalizeOperator(operator);
+		return avoidOperators.contains(key.isEmpty() ? NO_OPERATOR : key);
+	}
+
+	private static String normalizeOperator(String operator) {
+		return operator == null ? "" : operator.trim().toLowerCase(Locale.ROOT);
+	}
+
 	public int getStopTime(String routeType) {
 		int time;
 		if (stopTimes.containsKey(routeType)) {
