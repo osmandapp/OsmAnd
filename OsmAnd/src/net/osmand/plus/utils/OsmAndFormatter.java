@@ -814,6 +814,19 @@ public class OsmAndFormatter {
 	}
 
 	@NonNull
+	public static FormattedValue getFormattedVerticalSpeed(double metersPerSecond, @NonNull OsmandApplication app) {
+		boolean imperial = app.getSettings().SPEED_SYSTEM.get().getImperial();
+		double speed = imperial ? metersPerSecond * FEET_IN_ONE_METER : metersPerSecond;
+		String unit = imperial
+				? app.getString(R.string.ltr_or_rtl_combine_via_slash, app.getString(R.string.foot), app.getString(R.string.shared_string_sec))
+				: app.getString(R.string.m_s);
+		// round first, so that a slight sink is shown as "0.0" and not as "-0.0"
+		float rounded = Math.round(speed * 10) / 10f;
+		FormattedValue value = formatValue(rounded, unit, true, 1, app);
+		return rounded > 0 ? new FormattedValue(rounded, "+" + value.value, unit) : value;
+	}
+
+	@NonNull
 	public static String formatInteger(int value, @NonNull String unit, @NonNull OsmandApplication app) {
 		return formatIntegerValue(value, unit, app).format(app);
 	}

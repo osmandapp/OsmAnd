@@ -3,6 +3,7 @@ package net.osmand.plus.views.mapwidgets;
 import static net.osmand.plus.views.mapwidgets.WidgetType.ALTITUDE_MAP_CENTER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.ALTITUDE_MY_LOCATION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.AVERAGE_SPEED;
+import static net.osmand.plus.views.mapwidgets.WidgetType.BAROMETER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.BATTERY;
 import static net.osmand.plus.views.mapwidgets.WidgetType.COORDINATES_CURRENT_LOCATION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.COORDINATES_MAP_CENTER;
@@ -116,6 +117,9 @@ public class WidgetsInitializer {
 		addWidgetInfo(MAX_SPEED);
 		addWidgetInfo(ALTITUDE_MAP_CENTER);
 		addWidgetInfo(ALTITUDE_MY_LOCATION);
+		if (app.getBarometer().isAvailable()) {
+			addWidgetInfo(BAROMETER);
+		}
 		addWidgetInfo(GPS_INFO);
 		addWidgetInfo(CURRENT_TIME);
 		addWidgetInfo(BATTERY);

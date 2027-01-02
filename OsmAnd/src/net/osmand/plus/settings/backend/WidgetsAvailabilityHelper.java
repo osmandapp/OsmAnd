@@ -15,6 +15,7 @@ import static net.osmand.plus.settings.backend.ApplicationMode.TRUCK;
 import static net.osmand.plus.views.mapwidgets.WidgetType.ALTITUDE_MAP_CENTER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.ALTITUDE_MY_LOCATION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.AVERAGE_SPEED;
+import static net.osmand.plus.views.mapwidgets.WidgetType.BAROMETER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.BATTERY;
 import static net.osmand.plus.views.mapwidgets.WidgetType.CURRENT_SPEED;
 import static net.osmand.plus.views.mapwidgets.WidgetType.CURRENT_TIME;
@@ -72,6 +73,9 @@ public class WidgetsAvailabilityHelper {
 			return app.getAppCustomization().isWidgetAvailable(widgetId, appMode);
 		}
 		String defaultWidgetId = WidgetType.getDefaultWidgetId(widgetId);
+		if (BAROMETER.id.equals(defaultWidgetId) && !app.getBarometer().isAvailable()) {
+			return false;
+		}
 		Set<ApplicationMode> availableForModes = widgetsAvailabilityMap.get(defaultWidgetId);
 		return availableForModes == null || availableForModes.contains(appMode);
 	}
