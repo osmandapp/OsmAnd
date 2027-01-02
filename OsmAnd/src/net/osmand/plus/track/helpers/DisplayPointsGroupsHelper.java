@@ -7,6 +7,8 @@ import net.osmand.OsmAndCollator;
 import net.osmand.plus.track.helpers.GpxSelectionHelper.GpxDisplayItemType;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.shared.data.KQuadRect;
+import net.osmand.shared.gpx.GpxUtilities;
 import net.osmand.util.Algorithms;
 
 import java.util.ArrayList;
@@ -26,6 +28,7 @@ public class DisplayPointsGroupsHelper {
 
 	private final List<GpxDisplayGroup> groups = new ArrayList<>();
 	private final Map<GpxDisplayGroup, List<GpxDisplayItem>> itemGroups = new LinkedHashMap<>();
+	private final Map<GpxDisplayGroup, KQuadRect> bounds = new LinkedHashMap<>();
 
 	private DisplayPointsGroupsHelper(OsmandApplication app) {
 		this.app = app;
@@ -59,7 +62,7 @@ public class DisplayPointsGroupsHelper {
 		}
 		processDisplayGroups(trackPointsGroups, filteredItems);
 		processDisplayGroups(routePointsGroups, filteredItems);
-		return new DisplayGroupsHolder(groups, itemGroups);
+		return new DisplayGroupsHolder(groups, itemGroups, bounds);
 	}
 
 	private void processDisplayGroups(List<GpxDisplayGroup> displayGroups, Set<?> filteredItems) {
@@ -136,15 +139,23 @@ public class DisplayPointsGroupsHelper {
 			List<GpxDisplayItem> values = itemsMap.get(category);
 			GpxDisplayGroup categoryGroup = group.copy();
 			categoryGroup.setName(category);
+			KQuadRect rect = new KQuadRect();
+			int color = 0;
 			for (GpxDisplayItem i : values) {
-				if (i.locationStart != null && i.locationStart.getColor() != 0) {
-					categoryGroup.setColor(i.locationStart.getColor(group.getColor()));
-					break;
+				if (i.locationStart != null) {
+					GpxUtilities.INSTANCE.updateQR(rect, i.locationStart, 0, 0);
+					if (color == 0) {
+						color = i.locationStart.getColor();
+					}
 				}
+			}
+			if (color != 0) {
+				categoryGroup.setColor(color);
 			}
 			categoryGroup.clearDisplayItems();
 			categoryGroup.addDisplayItems(values);
 			itemGroups.put(categoryGroup, values);
+			bounds.put(categoryGroup, rect);
 			this.groups.add(categoryGroup);
 		}
 	}
@@ -153,18 +164,21 @@ public class DisplayPointsGroupsHelper {
 
 		public List<GpxDisplayGroup> groups;
 		public Map<GpxDisplayGroup, List<GpxDisplayItem>> itemGroups;
+		private final Map<GpxDisplayGroup, KQuadRect> bounds;
 
 		public DisplayGroupsHolder(@NonNull List<GpxDisplayGroup> groups,
-		                           @NonNull Map<GpxDisplayGroup, List<GpxDisplayItem>> itemGroups) {
+		                           @NonNull Map<GpxDisplayGroup, List<GpxDisplayItem>> itemGroups,
+		                           @NonNull Map<GpxDisplayGroup, KQuadRect> bounds) {
 			this.groups = groups;
 			this.itemGroups = itemGroups;
+			this.bounds = bounds;
 		}
 
 		@Nullable
-		public List<GpxDisplayItem> getItemsByGroupName(@NonNull String name) {
-			for (GpxDisplayGroup group : itemGroups.keySet()) {
-				if (Algorithms.objectEquals(name, group.getName())) {
-					return itemGroups.get(group);
+		public KQuadRect getBoundsByGroupName(@NonNull String name) {
+			for (Entry<GpxDisplayGroup, KQuadRect> entry : bounds.entrySet()) {
+				if (Algorithms.objectEquals(name, entry.getKey().getName())) {
+					return entry.getValue();
 				}
 			}
 			return null;

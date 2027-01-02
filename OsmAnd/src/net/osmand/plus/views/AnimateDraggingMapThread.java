@@ -76,6 +76,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 	private boolean animatingMapRotation;
 	private boolean animatingMapTilt;
 	private boolean userAnimationsActive;
+	private volatile boolean mapMoveStarted;
 	private volatile boolean following;
 	private volatile double followLatitude;
 	private volatile double followLongitude;
@@ -197,6 +198,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 	 */
 	public void stopAnimating() {
 		stopped = true;
+		mapMoveStarted = false;
 		resetMapTarget();
 	}
 
@@ -214,6 +216,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 			renderer.pauseMapAnimation();
 		}
 		stopped = true;
+		mapMoveStarted = false;
 		resetMapTarget();
 		Thread tt;
 		while ((tt = currentThread) != null) {
@@ -225,13 +228,23 @@ public class AnimateDraggingMapThread implements TouchListener {
 	}
 
 	public synchronized void startThreadAnimating(@NonNull Runnable runnable) {
+		startThreadAnimating(runnable, false);
+	}
+
+	private void startMapMoveAnimating(@NonNull Runnable runnable) {
+		startThreadAnimating(runnable, true);
+	}
+
+	private synchronized void startThreadAnimating(@NonNull Runnable runnable, boolean mapMove) {
 		stopAnimatingSync();
 		stopped = false;
+		mapMoveStarted = mapMove;
 		Thread t = new Thread(() -> {
 			try {
 				suspendSymbolsUpdate();
 				runnable.run();
 			} finally {
+				mapMoveStarted = false;
 				currentThread = null;
 				resumeSymbolsUpdate();
 			}
@@ -269,7 +282,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 			float rotateDuration = fullDuration / 4;
 			float duration = fullDuration - rotateDuration;
 			PointI finish31 = NativeUtilities.calculateTarget31(mapRenderer, finalLat, finalLon, false);
-			startThreadAnimating(() -> {
+			startMapMoveAnimating(() -> {
 				animator.animateAzimuthTo(-finalRotation, rotateDuration, TimingFunction.Linear, userInteractionAnimationKey);
 				animatingMapRotation = true;
 				animatingMapAnimator();
@@ -436,7 +449,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 			}
 		}
 
-		startThreadAnimating(() -> {
+		startMapMoveAnimating(() -> {
 			animatingMapMove = true;
 			if (mapRenderer != null) {
 				setTargetValues(0, 0, finalLat, finalLon);
@@ -579,7 +592,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 			}
 		}
 
-		startThreadAnimating(() -> {
+		startMapMoveAnimating(() -> {
 			animatingMapMove = true;
 			setTargetValues(endZoom, endZoomFloatPart, finalLat, finalLon);
 
@@ -927,7 +940,7 @@ public class AnimateDraggingMapThread implements TouchListener {
 
 		double finalLat = targetLat;
 		double finalLon = targetLon;
-		startThreadAnimating(() -> {
+		startMapMoveAnimating(() -> {
 			setTargetValues(zoomEnd, zoomPart, finalLat, finalLon);
 			if (mapRenderer != null) {
 				if (targetChanged) {
@@ -1296,10 +1309,14 @@ public class AnimateDraggingMapThread implements TouchListener {
 	@Override
 	public void onTouchEvent(@NonNull MotionEvent event) {
 		if (event.getAction() == MotionEvent.ACTION_DOWN) {
+			boolean moveInterrupted = mapMoveStarted || animatingMapMove || animatingMapZoom;
 			if (animatingPinchZoom || app.getMapViewTrackingUtilities().isMovingToMyLocation()) {
 				stopAnimatingSync();
 			} else {
 				stopAnimating();
+			}
+			if (moveInterrupted) {
+				tileView.notifyManualMapMove();
 			}
 		}
 	}

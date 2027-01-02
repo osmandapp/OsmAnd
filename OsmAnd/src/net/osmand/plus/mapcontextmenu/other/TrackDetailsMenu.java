@@ -58,6 +58,7 @@ import net.osmand.plus.myplaces.tracks.dialogs.GPXItemPagerAdapter;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.charts.GraphModeListener;
 import net.osmand.plus.track.GpxSelectionParams;
+import net.osmand.plus.track.TrackMapSyncStart;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
 import net.osmand.plus.track.helpers.GpxSelectionHelper;
 import net.osmand.plus.track.helpers.GpxUtils;
@@ -104,6 +105,8 @@ public class TrackDetailsMenu {
 	private Location myLocation;
 
 	private boolean fitTrackOnMapForbidden;
+	@NonNull
+	private ChartMapFollower chartMapFollower = new DefaultChartMapFollower();
 
 	@Nullable
 	public MapActivity getMapActivity() {
@@ -141,11 +144,25 @@ public class TrackDetailsMenu {
 		return visible;
 	}
 
+	public void setChartMapFollower(@NonNull ChartMapFollower chartMapFollower) {
+		this.chartMapFollower = chartMapFollower;
+	}
+
+	public void removeChartMapFollower(@NonNull ChartMapFollower chartMapFollower) {
+		if (this.chartMapFollower == chartMapFollower) {
+			this.chartMapFollower = new DefaultChartMapFollower();
+		}
+	}
+
 	public void show() {
+		show(TrackMapSyncStart.CONTINUE);
+	}
+
+	public void show(@NonNull TrackMapSyncStart start) {
 		MapActivity mapActivity = getMapActivity();
 		if (mapActivity != null && getGpxItem() != null) {
 			visible = true;
-			TrackDetailsMenuFragment.showInstance(mapActivity);
+			TrackDetailsMenuFragment.showInstance(mapActivity, start);
 		}
 	}
 
@@ -443,43 +460,79 @@ public class TrackDetailsMenu {
 		return new QuadRect(left, top, right, bottom);
 	}
 
-	private void fitTrackOnMap(LineChart chart, LatLon location, boolean forceFit) {
-		QuadRect rect = getRect(chart, chart.getLowestVisibleX(), chart.getHighestVisibleX());
-		MapActivity mapActivity = getMapActivity();
-		if (mapActivity != null && rect.left != 0 && rect.right != 0) {
-			RotatedTileBox tb = mapActivity.getMapView().getRotatedTileBox();
-			int tileBoxWidthPx = 0;
-			int tileBoxHeightPx = 0;
+	private void fitTrackOnMap(@NonNull LineChart chart, @Nullable LatLon location, boolean forceFit) {
+		if (forceFit) {
+			QuadRect rect = getRect(chart, chart.getLowestVisibleX(), chart.getHighestVisibleX());
+			if (rect.left != 0 && rect.right != 0) {
+				chartMapFollower.fitRange(rect);
+			}
+		} else if (location != null) {
+			boolean dragging = chart.getOnTouchListener().getLastGesture() == ChartGesture.DRAG;
+			chartMapFollower.followPoint(location, dragging);
+		} else {
+			MapActivity mapActivity = getMapActivity();
+			if (mapActivity != null) {
+				mapActivity.refreshMap();
+			}
+		}
+	}
 
-			boolean portrait = AndroidUiHelper.isOrientationPortrait(mapActivity);
-			if (!portrait) {
-				int width = getFragmentWidth();
-				tileBoxWidthPx = width != -1 ? tb.getPixWidth() - width : 0;
+	private class DefaultChartMapFollower implements ChartMapFollower {
+
+		@Override
+		public void followPoint(@NonNull LatLon location, boolean dragging) {
+			MapActivity mapActivity = getMapActivity();
+			if (mapActivity == null) {
+				return;
+			}
+			int tileBoxWidthPx = getTileBoxWidthPx(mapActivity);
+			int tileBoxHeightPx = getTileBoxHeightPx(mapActivity);
+			if (tileBoxHeightPx <= 0 && tileBoxWidthPx <= 0) {
+				return;
+			}
+			OsmandMapTileView mapView = mapActivity.getMapView();
+			RotatedTileBox visibleBox = mapView.getTileBox(tileBoxWidthPx, tileBoxHeightPx, topMarginPx);
+			boolean following = mapView.getAnimatedDraggingThread().isFollowing();
+			if (visibleBox.containsLatLon(location) && !(dragging && following)) {
+				mapActivity.refreshMap();
+			} else if (dragging || following) {
+				followLocation(mapView, visibleBox, location);
+				mapActivity.refreshMap();
 			} else {
-				int height = getFragmentHeight();
-				tileBoxHeightPx = height != -1 ? tb.getPixHeight() - height : 0;
+				boolean animating = mapView.getAnimatedDraggingThread().isAnimating();
+				mapView.fitLocationToMap(location.getLatitude(), location.getLongitude(),
+						mapView.getZoom(), tileBoxWidthPx, tileBoxHeightPx, topMarginPx, !animating);
 			}
+		}
+
+		@Override
+		public void fitRange(@NonNull QuadRect range) {
+			MapActivity mapActivity = getMapActivity();
+			if (mapActivity == null) {
+				return;
+			}
+			int tileBoxWidthPx = getTileBoxWidthPx(mapActivity);
+			int tileBoxHeightPx = getTileBoxHeightPx(mapActivity);
 			if (tileBoxHeightPx > 0 || tileBoxWidthPx > 0) {
-				if (forceFit) {
-					mapActivity.getMapView().fitRectToMap(rect.left, rect.right, rect.top, rect.bottom,
-							tileBoxWidthPx, tileBoxHeightPx, topMarginPx);
-					return;
-				}
-				OsmandMapTileView mapView = mapActivity.getMapView();
-				RotatedTileBox visibleBox = mapView.getTileBox(tileBoxWidthPx, tileBoxHeightPx, topMarginPx);
-				boolean dragging = chart.getOnTouchListener().getLastGesture() == ChartGesture.DRAG;
-				boolean following = mapView.getAnimatedDraggingThread().isFollowing();
-				if (location == null || visibleBox.containsLatLon(location) && !(dragging && following)) {
-					mapActivity.refreshMap();
-				} else if (dragging || following) {
-					followLocation(mapView, visibleBox, location);
-					mapActivity.refreshMap();
-				} else {
-					boolean animating = mapView.getAnimatedDraggingThread().isAnimating();
-					mapView.fitLocationToMap(location.getLatitude(), location.getLongitude(),
-							mapView.getZoom(), tileBoxWidthPx, tileBoxHeightPx, topMarginPx, !animating);
-				}
+				mapActivity.getMapView().fitRectToMap(range.left, range.right, range.top, range.bottom,
+						tileBoxWidthPx, tileBoxHeightPx, topMarginPx);
 			}
+		}
+
+		private int getTileBoxWidthPx(@NonNull MapActivity mapActivity) {
+			if (AndroidUiHelper.isOrientationPortrait(mapActivity)) {
+				return 0;
+			}
+			int width = getFragmentWidth();
+			return width != -1 ? mapActivity.getMapView().getRotatedTileBox().getPixWidth() - width : 0;
+		}
+
+		private int getTileBoxHeightPx(@NonNull MapActivity mapActivity) {
+			if (!AndroidUiHelper.isOrientationPortrait(mapActivity)) {
+				return 0;
+			}
+			int height = getFragmentHeight();
+			return height != -1 ? mapActivity.getMapView().getRotatedTileBox().getPixHeight() - height : 0;
 		}
 	}
 
@@ -630,10 +683,6 @@ public class TrackDetailsMenu {
 		GpxTrackAnalysis analysis = gpxItem.analysis;
 		if (analysis == null || gpxItem.chartTypes == null) {
 			parentView.setVisibility(View.GONE);
-			if (analysis != null && analysis.isBoundsCalculated()) {
-				mapActivity.getMapView()
-						.fitRectToMap(analysis.getLeft(), analysis.getRight(), analysis.getTop(), analysis.getBottom(), 0, 0, 0);
-			}
 			return;
 		}
 

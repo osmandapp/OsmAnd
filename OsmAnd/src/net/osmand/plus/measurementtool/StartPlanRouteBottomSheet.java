@@ -117,7 +117,7 @@ public class StartPlanRouteBottomSheet extends BottomSheetBehaviourDialogFragmen
 			String filePath = gpxInfoList.get(position).getFilePath();
 			FragmentActivity activity = getActivity();
 			if (activity != null) {
-				MeasurementToolFragment.showInstance(activity.getSupportFragmentManager(), filePath, true);
+				MeasurementToolFragment.showInstance(activity.getSupportFragmentManager(), filePath);
 			}
 		}
 		dismiss();
@@ -175,7 +175,7 @@ public class StartPlanRouteBottomSheet extends BottomSheetBehaviourDialogFragmen
 		dismiss();
 		MapActivity mapActivity = (MapActivity) getActivity();
 		if (mapActivity != null) {
-			MeasurementToolFragment.showInstance(mapActivity.getSupportFragmentManager(), filePath, true);
+			MeasurementToolFragment.showInstance(mapActivity.getSupportFragmentManager(), filePath);
 		}
 		return true;
 	}
