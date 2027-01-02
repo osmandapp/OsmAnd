@@ -88,6 +88,8 @@ class RoundaboutTurn(
 		val firstRoundabout: RouteSegmentResult = current
 		var lastRoundabout: RouteSegmentResult = current
 		val turnAngles = ArrayList<Float>()
+		val clockwise = isClockwise(leftSide)
+		val exitInside = isExitInside(clockwise)
 		for (j in iteration until routeSegmentResults.size) {
 			val rnext = routeSegmentResults[j]
 			last = rnext
@@ -97,7 +99,7 @@ class RoundaboutTurn(
 				var k = rnext.getStartPointIndex()
 				// first exit could be immediately after roundabout enter, so k is not advanced here
 				while (k != rnext.getEndPointIndex()) {
-					val attachedRoads = rnext.getAttachedRoutes(k).size
+					val attachedRoads = countExits(rnext, k, clockwise, exitInside)
 					if (attachedRoads > 0) {
 						exit++
 						turnAngles.add(calculateRoundaboutTurnAngle(rnext, firstRoundabout, rnext, k))
@@ -109,7 +111,7 @@ class RoundaboutTurn(
 			}
 		}
 		// combine all roundabouts
-		val t = TurnType.getExitTurn(exit, 0f, isClockwise(leftSide))
+		val t = TurnType.getExitTurn(exit, 0f, clockwise)
 		t.turnAngle = calculateRoundaboutTurnAngle(last, firstRoundabout, lastRoundabout, -1)
 		t.otherTurnAngles = turnAngles
 		return t
@@ -118,7 +120,7 @@ class RoundaboutTurn(
 	/**
 	 * Direction the route goes round, taken from the geometry of the roundabout ways it passes:
 	 * junction=circular may be two-way (#13497), so the driving side alone is not enough.
-	 * Returns defaultValue when the passed part turns too little to tell.
+	 * When the passed part turns too little to tell, returns defaultValue, inverted against the oneway.
 	 */
 	private fun isClockwise(defaultValue: Boolean): Boolean {
 		var turnSum = 0.0
@@ -158,10 +160,37 @@ class RoundaboutTurn(
 			}
 		}
 		if (abs(turnSum) < MIN_ROUNDABOUT_TURN_SUM) {
-			return defaultValue
+			val oneway = current!!.getObject().getOneway()
+			val plus = current.getStartPointIndex() < current.getEndPointIndex()
+			return if (oneway != 0 && (oneway > 0) != plus) !defaultValue else defaultValue
 		}
 		// y31 grows to the south, so a positive turn is clockwise on the map
 		return turnSum > 0
+	}
+
+	private fun isExitInside(clockwise: Boolean): Boolean {
+		for (j in iteration + 1 until routeSegmentResults.size) {
+			val s = routeSegmentResults[j]
+			if (!s.getObject().roundabout()) {
+				val ring = routeSegmentResults[j - 1]
+				return isInside(ring, ring.getEndPointIndex(), s, clockwise)
+			}
+		}
+		return false
+	}
+
+	private fun countExits(ring: RouteSegmentResult, point: Int, clockwise: Boolean, countInside: Boolean): Int =
+		ring.getAttachedRoutes(point).count { countInside || !isInside(ring, point, it, clockwise) }
+
+	private fun isInside(ring: RouteSegmentResult, point: Int, road: RouteSegmentResult, clockwise: Boolean): Boolean {
+		val plus = ring.getStartPointIndex() < ring.getEndPointIndex()
+		val first = if (plus) 0 else ring.getObject().getPointsLength() - 1
+		val last = if (plus) ring.getObject().getPointsLength() - 1 else 0
+		val from = if (point == first) ring.getBearingBegin(point, 1f) else ring.getBearingEnd(point, 1f)
+		val to = if (point == last) ring.getBearingEnd(point, 1f) else ring.getBearingBegin(point, 1f)
+		val backAngle = KMapUtils.normalizeDegrees360(from + 180 - to)
+		val roadAngle = KMapUtils.normalizeDegrees360(road.getBearingBegin() - to)
+		return if (clockwise) roadAngle < backAngle else roadAngle > backAngle
 	}
 
 	private fun calculateRoundaboutTurnAngle(
