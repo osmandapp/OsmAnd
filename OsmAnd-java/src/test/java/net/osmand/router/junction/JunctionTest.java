@@ -66,6 +66,23 @@ public class JunctionTest {
 	}
 
 	@Test
+	public void streetGoingOnWithABendToldStraightOn() {
+		Junction j = arrivingNorth(-28, 118, -63);
+		List<Branch> b = j.getBranches();
+		assertEquals(12, j.getClockHour(b.get(1)));
+		assertEquals(4, j.getClockHour(b.get(2)));
+		assertEquals(10, j.getClockHour(b.get(3)));
+	}
+
+	@Test
+	public void forkKeepsItsClockHours() {
+		Junction j = arrivingNorth(-30, 30);
+		List<Branch> b = j.getBranches();
+		assertEquals(11, j.getClockHour(b.get(1)));
+		assertEquals(1, j.getClockHour(b.get(2)));
+	}
+
+	@Test
 	public void othersLeaveOutOriginAndTaken() {
 		List<Branch> branches = new ArrayList<>();
 		Branch origin = branch(180), taken = branch(0), side = branch(90);

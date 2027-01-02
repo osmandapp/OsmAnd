@@ -40,6 +40,12 @@ public class Junction {
 	private static final double FAN_MAX_MANY = 100;
 	/** Five branches or more are a star when no gap between neighbour branches exceeds this share of an even gap. */
 	private static final double STAR_MAX_GAP_RATIO = 1.8;
+	/**
+	 * The only branch within this of straight ahead is told at 12 o'clock, though it bends: a street going on with a
+	 * bend of 28 degrees was told at 11 o'clock, and the walker looked for a street on the left. The same angle as the
+	 * branch a track takes in JunctionLocator.
+	 */
+	private static final double GOING_ON_MAX = 40;
 
 	/** A way leaving the junction. */
 	public static class Branch {
@@ -204,11 +210,26 @@ public class Junction {
 	/**
 	 * Clock position of a branch, 12 o'clock opposite the branch the user comes from: along the street they arrive
 	 * by. Measured at the centre and not from the user: 13 m before the centre, a street going straight on was told at
-	 * 11 o'clock and one at right angle at 10 o'clock (walk of 28/12/2026). Without that branch, from the arrival.
+	 * 11 o'clock and one at right angle at 10 o'clock (walk of 28/12/2026). Without that branch, from the arrival. The
+	 * only branch ahead is at 12 o'clock, see GOING_ON_MAX.
 	 */
 	public int getClockHour(Branch branch) {
 		double reference = origin != null && !roundabout ? origin.getBearing() + 180 : arrivalBearing;
+		if (!roundabout && isGoingOn(branch, reference)) {
+			return 12;
+		}
 		return MapUtils.getClockHour(branch.getBearing(), reference);
+	}
+
+	/** Whether the branch is the only one ahead, within GOING_ON_MAX; two, as in a fork, keep their hours apart. */
+	private boolean isGoingOn(Branch branch, double reference) {
+		for (Branch b : branches) {
+			boolean ahead = b != origin && Math.abs(MapUtils.degreesDiff(b.getBearing(), reference)) < GOING_ON_MAX;
+			if (ahead != (b == branch)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** The shape of the junction seen from the branch the user comes from, null if it has none or is a roundabout. */
