@@ -4,6 +4,7 @@ import gnu.trove.list.array.TIntArrayList;
 import gnu.trove.set.hash.TIntHashSet;
 import net.osmand.PlatformUtil;
 import net.osmand.binary.BinaryMapIndexReader;
+import net.osmand.binary.LaneConnectivity;
 import net.osmand.binary.ObfConstants;
 import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteTypeRule;
 import net.osmand.binary.RouteDataObject;
@@ -277,6 +278,7 @@ public class RouteResultPreparation {
 		justifyUTurns(ctx.leftSideNavigation, result);
 		avoidKeepForThroughMoving(result);
 		muteAndRemoveTurns(result, ctx);
+		selectLanesByConnectivity(ctx.leftSideNavigation, result);
 		addTurnInfoDescriptions(result);
 	}
 
@@ -1050,12 +1052,7 @@ public class RouteResultPreparation {
 			} else {
 				boolean merged = false;
 				if (nextSegment != null) {
-					String hw = currentSegment.getObject().getHighway();
-					double mergeDistance = 200;
-					if (hw != null && (hw.startsWith("trunk") || hw.startsWith("motorway"))) {
-						mergeDistance = 400;
-					}
-					if (dist < mergeDistance) {
+					if (dist < getMergeDistance(currentSegment)) {
 						mergeTurnLanes(leftside, currentSegment, nextSegment);
 						inferCommonActiveLane(currentSegment.getTurnType(), nextSegment.getTurnType());
 						merged = true;
@@ -1070,6 +1067,11 @@ public class RouteResultPreparation {
 				dist = 0;
 			}
 		}
+	}
+
+	private double getMergeDistance(RouteSegmentResult segment) {
+		String hw = segment.getObject().getHighway();
+		return hw != null && (hw.startsWith("trunk") || hw.startsWith("motorway")) ? 400 : 200;
 	}
 
 	private void replaceConfusingKeepTurnsWithLaneTurn(RouteSegmentResult currentSegment, boolean leftSide) {
@@ -2384,6 +2386,81 @@ public class RouteResultPreparation {
 				}
 			}
 		}
+	}
+
+	private void selectLanesByConnectivity(boolean leftSide, List<RouteSegmentResult> result) {
+		RouteSegmentResult nextTurn = null;
+		double dist = 0;
+		for (int i = result.size() - 1; i > 0; i--) {
+			RouteSegmentResult prev = result.get(i - 1);
+			RouteSegmentResult curr = result.get(i);
+			dist += curr.getDistance();
+			LaneConnectivity connectivity = prev.getObject().getLaneConnectivity(curr.getObject().getId());
+			if (connectivity != null && nextTurn != null && dist < getMergeDistance(curr)) {
+				selectLanesByConnectivity(leftSide, prev, curr, nextTurn.getTurnType().getLanes(), connectivity);
+			}
+			if (curr.getTurnType() != null) {
+				nextTurn = TurnType.hasActiveLane(curr.getTurnType().getLanes()) ? curr : null;
+				dist = 0;
+			} else if (prev.getObject().getId() != curr.getObject().getId()) {
+				nextTurn = null;
+			}
+		}
+	}
+
+	private void selectLanesByConnectivity(boolean leftSide, RouteSegmentResult prev, RouteSegmentResult curr,
+	                                       int[] nextLanes, LaneConnectivity connectivity) {
+		TurnType turn = curr.getTurnType();
+		int[] lanes;
+		if (turn == null) {
+			String turnLanes = getTurnLanesString(prev);
+			if (turnLanes != null) {
+				lanes = calculateRawTurnLanes(turnLanes, TurnType.C);
+			} else {
+				lanes = new int[countLanesMinOne(prev)];
+				for (int i = 0; i < lanes.length; i++) {
+					TurnType.setPrimaryTurn(lanes, i, TurnType.C);
+				}
+			}
+		} else if (turn.getLanes() != null) {
+			lanes = turn.getLanes().clone();
+		} else {
+			return;
+		}
+		if (!connectivity.fitsLanes(lanes.length, nextLanes.length)) {
+			return;
+		}
+		Set<Integer> activeNextLanes = new TreeSet<>();
+		for (int i = 0; i < nextLanes.length; i++) {
+			if (nextLanes[i] % 2 == 1) {
+				activeNextLanes.add(i + 1);
+			}
+		}
+		int activeTurn = turn == null ? -1 : turn.getActiveCommonLaneTurn();
+		int activeCount = 0;
+		Set<Integer> connectedLanes = connectivity.getFromLanes(activeNextLanes);
+		for (int i = 0; i < lanes.length; i++) {
+			boolean allowed = turn == null || lanes[i] % 2 == 1 || TurnType.hasAnyTurnLane(lanes[i], activeTurn);
+			lanes[i] &= ~1;
+			if (allowed && connectedLanes.contains(i + 1)) {
+				if (TurnType.getSecondaryTurn(lanes[i]) == activeTurn) {
+					TurnType.setSecondaryToPrimary(lanes, i);
+				} else if (TurnType.getTertiaryTurn(lanes[i]) == activeTurn) {
+					TurnType.setTertiaryToPrimary(lanes, i);
+				}
+				lanes[i] |= 1;
+				activeCount++;
+			}
+		}
+		if (activeCount == 0 || (turn == null && activeCount == lanes.length)) {
+			return;
+		}
+		if (turn == null) {
+			turn = TurnType.valueOf(TurnType.C, leftSide);
+			turn.setSkipToSpeak(true);
+			curr.setTurnType(turn);
+		}
+		turn.setLanes(lanes);
 	}
 
 	private int[] getUniqTurnTypes(String turnLanes) {
