@@ -182,6 +182,7 @@ public class TurnPreparationCompatTest {
 						s.getObject().region.findOrCreateRouteType(RoutingConfiguration.DirectionPoint.TAG, RoutingConfiguration.DirectionPoint.DELETE_TYPE);
 					}
 				}
+				privateMethod("replaceViaCopies", RoutingContext.class, List.class).invoke(rrp, ctx, forCopy);
 				privateMethod("combineWayPointsForAreaRouting", RoutingContext.class, List.class).invoke(rrp, ctx, forCopy);
 				rrp.validateAllPointsConnected(forCopy);
 				privateMethod("splitRoadsAndAttachRoadSegments", RoutingContext.class, List.class).invoke(rrp, ctx, forCopy);

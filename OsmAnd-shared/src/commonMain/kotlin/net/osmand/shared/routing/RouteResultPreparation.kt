@@ -23,6 +23,7 @@ object RouteResultPreparation {
 	private const val TURN_DEGREE_MIN = 45f
 	private const val UNMATCHED_TURN_DEGREE_MINIMUM = 45f
 	private const val SPLIT_TURN_DEGREE_NOT_STRAIGHT = 100f
+	private const val VIA_COPY_TAG = "osmand_via_copy"
 
 	/** Whether [validateAllPointsConnected] reports a gap; java's `PRINT_TO_CONSOLE_ROUTE_INFORMATION`. */
 	@JvmField
@@ -155,6 +156,7 @@ object RouteResultPreparation {
 			// "osmand_dp" using for backward compatibility from native lib RoutingConfiguration directionPoints
 			road.region?.findOrCreateRouteType(DirectionPoint.TAG, DirectionPoint.DELETE_TYPE)
 		}
+		replaceViaCopies(ctx, result)
 		combineWayPointsForAreaRouting(ctx, result)
 		validateAllPointsConnected(result)
 		splitRoadsAndAttachRoadSegments(ctx, result)
@@ -165,6 +167,47 @@ object RouteResultPreparation {
 		TurnPreparation.prepareTurnResults(ctx, result)
 		return RouteCalcResult(result)
 	}
+
+	private fun replaceViaCopies(ctx: RoutingContext, result: MutableList<RouteSegmentResult>) {
+		var i = 1
+		while (i < result.size - 1) {
+			val from = result[i - 1]
+			val lead = result[i]
+			val copy = result[i + 1]
+			if (isViaCopy(lead.getObject()) && isViaCopy(copy.getObject())) {
+				var junction = from.getEndPointIndex() + (if (from.isForwardDirection()) 1 else -1)
+				if (junction < 0 || junction >= from.getObject().getPointsLength()) {
+					junction = from.getEndPointIndex()
+				}
+				val via = findViaWay(ctx, from.getObject(), junction, copy.getObject())
+				if (via != null) {
+					from.setEndPointIndex(junction)
+					via.setRoutingTime(lead.getRoutingTime() + copy.getRoutingTime())
+					result[i] = via
+					result.removeAt(i + 1)
+				}
+			}
+			i++
+		}
+	}
+
+	private fun findViaWay(ctx: RoutingContext, from: RouteDataObject, junction: Int, copy: RouteDataObject): RouteSegmentResult? {
+		val copyEnd = getPoint(copy, copy.getPointsLength() - 1)
+		var s = ctx.loadRouteSegment(from.getPoint31XTile(junction), from.getPoint31YTile(junction), ctx.config.memoryLimitation)
+		while (s != null) {
+			val road = s.getRoad()
+			val start = s.getSegmentStart().toInt()
+			val last = road.getPointsLength() - 1
+			val end = if (start == 0) last else 0
+			if ((start == 0 || start == last) && !isViaCopy(road) && getPoint(road, end) == copyEnd) {
+				return RouteSegmentResult(road, start, end)
+			}
+			s = s.getNext()
+		}
+		return null
+	}
+
+	private fun isViaCopy(road: RouteDataObject): Boolean = "yes" == road.getValue(VIA_COPY_TAG)
 
 	private fun splitRoadsAndAttachRoadSegments(ctx: RoutingContext, result: MutableList<RouteSegmentResult>) {
 		var i = 0
@@ -359,7 +402,7 @@ object RouteResultPreparation {
 		while (it != null && it.hasNext()) {
 			val routeSegment = it.next()
 			val addRoad = routeSegment.getRoad()
-			if (addRoad.getId() != road.getId() && addRoad.getId() != previousRoadId) {
+			if (addRoad.getId() != road.getId() && addRoad.getId() != previousRoadId && !isViaCopy(addRoad)) {
 				checkAndInitRouteRegion(ctx, addRoad)
 				// Future: restrictions can be considered as well
 				val oneWay = ctx.getRouter().isOneWay(addRoad)
