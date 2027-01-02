@@ -33,11 +33,14 @@ public class GpxMarkerView extends MarkerView {
 	private final View firstYAxisContainer;
 	private final View secondYAxisContainer;
 	private final View xAxisContainer;
+	private final View pointTimeContainer;
 
 	private final boolean hasIcon;
 	private final long startTimeMillis;
 	private final boolean useHours;
 	private final boolean showXAxisValue;
+	@Nullable
+	private PointTimeFormatter pointTimeFormatter;
 
 	public GpxMarkerView(@NonNull Context context, @Nullable Drawable icon) {
 		this(context, icon, 0, false, false);
@@ -60,11 +63,16 @@ public class GpxMarkerView extends MarkerView {
 		firstYAxisContainer = findViewById(R.id.first_container);
 		secondYAxisContainer = findViewById(R.id.second_container);
 		xAxisContainer = findViewById(R.id.x_axis_container);
+		pointTimeContainer = findViewById(R.id.point_time_container);
 
 		hasIcon = icon != null;
 		((ImageView) findViewById(R.id.icon)).setImageDrawable(icon);
 		AndroidUiHelper.updateVisibility(findViewById(R.id.icon_divider), hasIcon);
 		AndroidUiHelper.updateVisibility(findViewById(R.id.icon_container), hasIcon);
+	}
+
+	public void setPointTimeFormatter(@Nullable PointTimeFormatter pointTimeFormatter) {
+		this.pointTimeFormatter = pointTimeFormatter;
 	}
 
 	@Override
@@ -95,8 +103,9 @@ public class GpxMarkerView extends MarkerView {
 			updateYAxisValue(entry, firstDataSet, firstYAxisContainer);
 			updateYAxisValue(entry, secondDataSet, secondYAxisContainer);
 			updateXAxisValue(firstDataSet, entry);
+			updatePointTime(firstDataSet, entry);
 		} else {
-			AndroidUiHelper.setVisibility(GONE, firstYAxisContainer, secondYAxisContainer, xAxisContainer);
+			AndroidUiHelper.setVisibility(GONE, firstYAxisContainer, secondYAxisContainer, xAxisContainer, pointTimeContainer);
 		}
 
 		super.refreshContent(entry, highlight);
@@ -151,6 +160,15 @@ public class GpxMarkerView extends MarkerView {
 		} else {
 			AndroidUiHelper.updateVisibility(xAxisContainer, false);
 		}
+	}
+
+	private void updatePointTime(@NonNull OrderedLineDataSet dataSet, @NonNull Entry entry) {
+		String time = pointTimeFormatter != null && dataSet.getDataSetAxisType() != GPXDataSetAxisType.TIME_OF_DAY
+				? pointTimeFormatter.formatPointTime(entry.getX(), dataSet.getDataSetAxisType(), dataSet.getDivX()) : null;
+		if (time != null) {
+			((TextView) pointTimeContainer.findViewById(R.id.point_time)).setText(time);
+		}
+		AndroidUiHelper.updateVisibility(pointTimeContainer, time != null);
 	}
 
 	@SuppressLint("SetTextI18n")
@@ -218,6 +236,11 @@ public class GpxMarkerView extends MarkerView {
 	@NonNull
 	private OsmandApplication getMyApplication() {
 		return ((OsmandApplication) getContext().getApplicationContext());
+	}
+
+	public interface PointTimeFormatter {
+		@Nullable
+		String formatPointTime(float position, @NonNull GPXDataSetAxisType axisType, float divX);
 	}
 
 	public interface MarkerValueFormatter {

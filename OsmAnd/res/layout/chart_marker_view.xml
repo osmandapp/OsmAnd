@@ -172,6 +172,35 @@
 
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/point_time_container"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_marginTop="1dp"
+                android:layout_marginBottom="1dp"
+                android:background="?attr/dashboard_divider" />
+
+            <TextView
+                android:id="@+id/point_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:maxLines="1"
+                android:paddingStart="@dimen/chart_marker_horizontal_padding"
+                android:paddingEnd="@dimen/chart_marker_horizontal_padding"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="@dimen/default_desc_text_size"
+                app:typefaceWeight="medium"
+                tools:text="15:12" />
+
+        </LinearLayout>
+
     </LinearLayout>
 
 </FrameLayout>

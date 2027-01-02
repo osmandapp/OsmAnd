@@ -34,6 +34,8 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.github.mikephil.charting.charts.LineChart;
+
 import net.osmand.PlatformUtil;
 import net.osmand.core.android.MapRendererContext;
 import net.osmand.plus.AppInitEvents;
@@ -43,6 +45,9 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.charts.GPXDataSetAxisType;
+import net.osmand.plus.charts.GPXDataSetType;
+import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.chooseplan.OsmAndFeature;
 import net.osmand.plus.chooseplan.button.PurchasingUtils;
 import net.osmand.plus.dashboard.DashboardOnMap;
@@ -87,6 +92,7 @@ import net.osmand.plus.widgets.ctxmenu.callback.ItemClickListener;
 import net.osmand.plus.widgets.ctxmenu.callback.OnDataChangeUiAdapter;
 import net.osmand.plus.widgets.ctxmenu.callback.OnRowItemClick;
 import net.osmand.plus.widgets.ctxmenu.data.ContextMenuItem;
+import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.render.RenderingRuleProperty;
 import net.osmand.util.Algorithms;
 
@@ -124,6 +130,8 @@ public class WeatherPlugin extends OsmandPlugin {
 
 	@WeatherBandType
 	private short currentConfigureBand = WEATHER_BAND_NOTHING;
+
+	private RouteWeather routeWeather;
 
 	public WeatherPlugin(@NonNull OsmandApplication app) {
 		super(app);
@@ -596,6 +604,33 @@ public class WeatherPlugin extends OsmandPlugin {
 		weatherHelper.updateBandsSettings();
 	}
 
+	@NonNull
+	public RouteWeather getRouteWeather() {
+		if (routeWeather == null) {
+			routeWeather = new RouteWeather(app, this);
+		}
+		return routeWeather;
+	}
+
+	@NonNull
+	public List<WeatherBand> getForecastBands() {
+		RouteWeather routeWeather = getRouteWeather();
+		return routeWeather.isAttached() ? routeWeather.getSelectedBands() : weatherHelper.getVisibleForecastBands();
+	}
+
+	@Override
+	public void getAvailableGPXDataSetTypes(@NonNull GpxTrackAnalysis analysis, @NonNull List<GPXDataSetType> availableTypes) {
+		getRouteWeather().collectDataSetTypes(analysis, availableTypes);
+	}
+
+	@Nullable
+	@Override
+	public OrderedLineDataSet getOrderedLineDataSet(@NonNull LineChart chart, @NonNull GpxTrackAnalysis analysis,
+			@NonNull GPXDataSetType graphType, @NonNull GPXDataSetAxisType chartAxisType,
+			boolean calcWithoutGaps, boolean useRightAxis) {
+		return getRouteWeather().createDataSet(chart, analysis, graphType, chartAxisType, useRightAxis);
+	}
+
 	public boolean hasCustomForecast() {
 		return forecastDate != null;
 	}
@@ -631,7 +666,7 @@ public class WeatherPlugin extends OsmandPlugin {
 
 	@Override
 	public boolean isMapPositionIconNeeded() {
-		return hasCustomForecast();
+		return hasCustomForecast() && !getRouteWeather().isAttached();
 	}
 
 	@Override

@@ -28,6 +28,7 @@ import net.osmand.plus.R
 import net.osmand.plus.activities.MapActivity
 import net.osmand.plus.charts.GPXDataSetAxisType
 import net.osmand.plus.charts.GPXDataSetType
+import net.osmand.plus.charts.GpxDataSetTypeGroup
 import net.osmand.plus.charts.OrderedLineDataSet
 import net.osmand.plus.inapp.InAppPurchaseUtils
 import net.osmand.plus.plugins.OsmandPlugin
@@ -651,7 +652,10 @@ class VehicleMetricsPlugin(app: OsmandApplication) : OsmandPlugin(app), OBDReadS
 		graphType: GPXDataSetType,
 		axisType: GPXDataSetAxisType,
 		calcWithoutGaps: Boolean, useRightAxis: Boolean
-	): OrderedLineDataSet {
+	): OrderedLineDataSet? {
+		if (graphType.typeGroup != GpxDataSetTypeGroup.VEHICLE_METRICS) {
+			return null
+		}
 		return VehicleMetricAttributesUtils.createVehicleMetricsDataSet(
 			app,
 			this,

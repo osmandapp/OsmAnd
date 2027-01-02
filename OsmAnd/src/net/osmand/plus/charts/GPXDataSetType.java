@@ -46,6 +46,10 @@ public enum GPXDataSetType {
 	VEHICLE_SPEED(R.string.obd_widget_vehicle_speed, R.drawable.ic_action_obd_speed, OBDCommand.OBD_SPEED_COMMAND.getGpxTag(), R.color.gpx_chart_vehicle_speed, R.color.gpx_chart_vehicle_speed, GpxDataSetTypeGroup.VEHICLE_METRICS),
 	THROTTLE_POSITION(R.string.obd_throttle_position, R.drawable.ic_action_obd_throttle_position, OBDCommand.OBD_THROTTLE_POSITION_COMMAND.getGpxTag(), R.color.gpx_chart_throttle_position, R.color.gpx_chart_throttle_position, GpxDataSetTypeGroup.VEHICLE_METRICS),
 
+	WEATHER_PRECIPITATION(R.string.map_settings_weather_precip, R.drawable.ic_action_precipitation, "weather_precipitation", R.color.gpx_chart_indigo_label, R.color.gpx_chart_indigo, GpxDataSetTypeGroup.WEATHER),
+	WEATHER_TEMPERATURE(R.string.map_settings_weather_temp, R.drawable.ic_action_thermometer, "weather_temperature", R.color.gpx_chart_red_label, R.color.gpx_chart_red, GpxDataSetTypeGroup.WEATHER),
+	WEATHER_WIND(R.string.map_settings_weather_wind, R.drawable.ic_action_wind, "weather_wind", R.color.gpx_chart_teal_label, R.color.gpx_chart_teal, GpxDataSetTypeGroup.WEATHER),
+
 	ZOOM_ANIMATED(R.string.zoom_animated, R.drawable.ic_action_map_zoom, PointAttributes.DEV_ANIMATED_ZOOM, R.color.gpx_chart_teal_label, R.color.gpx_chart_teal, GpxDataSetTypeGroup.GENERAL),
 	ZOOM_NON_ANIMATED(R.string.zoom_non_animated, R.drawable.ic_action_map_zoom, PointAttributes.DEV_RAW_ZOOM, R.color.gpx_chart_indigo_label, R.color.gpx_chart_indigo, GpxDataSetTypeGroup.GENERAL);
 

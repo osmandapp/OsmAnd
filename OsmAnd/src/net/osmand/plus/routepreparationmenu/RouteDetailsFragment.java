@@ -43,6 +43,8 @@ import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.base.ContextMenuFragment;
 import net.osmand.plus.charts.GPXDataSetType;
 import net.osmand.plus.charts.OrderedLineDataSet;
+import net.osmand.plus.chooseplan.ChoosePlanFragment;
+import net.osmand.plus.chooseplan.OsmAndFeature;
 import net.osmand.plus.helpers.TargetPointsHelper;
 import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.mapcontextmenu.CollapsableView;
@@ -52,6 +54,8 @@ import net.osmand.plus.measurementtool.graph.BaseChartAdapter;
 import net.osmand.plus.measurementtool.graph.ChartAdapterHelper;
 import net.osmand.plus.measurementtool.graph.ChartAdapterHelper.RefreshMapCallback;
 import net.osmand.plus.measurementtool.graph.CommonChartAdapter;
+import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.plugins.weather.WeatherPlugin;
 import net.osmand.plus.render.MapRenderRepositories;
 import net.osmand.plus.routepreparationmenu.cards.AttachTrackToRoadsBannerCard;
 import net.osmand.plus.routepreparationmenu.cards.BaseCard;
@@ -326,6 +330,18 @@ public class RouteDetailsFragment extends ContextMenuFragment
 		OsmandApplication app = mapActivity.getApp();
 		RouteStatisticCard statisticCard = new RouteStatisticCard(mapActivity, gpxFile, v -> openDetails());
 		statisticCard.setTransparentBackground(true);
+		WeatherPlugin weatherPlugin = PluginsHelper.getEnabledPlugin(WeatherPlugin.class);
+		if (weatherPlugin != null) {
+			boolean locked = weatherPlugin.isLocked();
+			statisticCard.setWeatherLocked(locked);
+			statisticCard.setOnWeatherClickListener(v -> {
+				if (locked) {
+					ChoosePlanFragment.showInstance(mapActivity, OsmAndFeature.WEATHER);
+				} else {
+					openWeatherDetails();
+				}
+			});
+		}
 		statisticCard.setListener(this);
 		menuCards.add(statisticCard);
 		cardsContainer.addView(statisticCard.build(mapActivity));
@@ -1411,11 +1427,25 @@ public class RouteDetailsFragment extends ContextMenuFragment
 	}
 
 	void openDetails() {
-		if (gpxItem != null && elevationDataSet != null) {
+		if (elevationDataSet != null) {
+			openDetails(GPXDataSetType.ALTITUDE, GPXDataSetType.SLOPE);
+		}
+	}
+
+	private void openWeatherDetails() {
+		if (elevationDataSet != null) {
+			openDetails(GPXDataSetType.ALTITUDE, GPXDataSetType.WEATHER_PRECIPITATION);
+		} else {
+			openDetails(GPXDataSetType.WEATHER_PRECIPITATION);
+		}
+	}
+
+	private void openDetails(@NonNull GPXDataSetType... chartTypes) {
+		if (gpxItem != null) {
 			LatLon location = null;
 			WptPt wpt = null;
-			gpxItem.chartTypes = new GPXDataSetType[]{GPXDataSetType.ALTITUDE, GPXDataSetType.SLOPE};
-			if (gpxItem.chartHighlightPos != -1) {
+			gpxItem.chartTypes = chartTypes;
+			if (gpxItem.chartHighlightPos != -1 && elevationDataSet != null) {
 				TrkSegment segment = gpxFile.getTracks().get(0).getSegments().get(0);
 				if (segment != null) {
 					float distance = gpxItem.chartHighlightPos * elevationDataSet.getDivX();

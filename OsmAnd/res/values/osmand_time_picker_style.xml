@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<style name="ThemeOverlay.App.Material.TimePicker" parent="ThemeOverlay.Material3.MaterialTimePicker">
+		<item name="borderlessButtonStyle">@style/Widget.Material3.Button.TextButton</item>
+
+		<item name="textAppearanceDisplayLarge">@style/TextAppearance.Material3.DisplayLarge</item>
+		<item name="textAppearanceDisplayMedium">@style/TextAppearance.Material3.DisplayMedium</item>
+		<item name="textAppearanceTitleMedium">@style/TextAppearance.Material3.TitleMedium</item>
+		<item name="textAppearanceBodyLarge">@style/TextAppearance.Material3.BodyLarge</item>
+		<item name="textAppearanceBodySmall">@style/TextAppearance.Material3.BodySmall</item>
+		<item name="textAppearanceLabelLarge">@style/TextAppearance.Material3.LabelLarge</item>
+		<item name="textAppearanceLabelMedium">@style/TextAppearance.Material3.LabelMedium</item>
+
+		<item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.Material3.Corner.ExtraLarge</item>
+		<item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Material3.Corner.Small</item>
+		<item name="shapeCornerFamily">rounded</item>
+		<item name="shapeCornerSizeExtraLarge">28dp</item>
+		<item name="shapeCornerSizeSmall">8dp</item>
+
+		<item name="colorPrimaryContainer">?attr/colorSecondaryContainer</item>
+		<item name="colorOnPrimaryContainer">?attr/colorOnSecondaryContainer</item>
+		<item name="colorTertiaryContainer">?attr/colorSecondaryContainer</item>
+		<item name="colorOnTertiaryContainer">?attr/colorOnSecondaryContainer</item>
+		<item name="colorSurfaceContainerHigh">?attr/colorSurfaceContainer</item>
+		<item name="colorOnBackground">?attr/colorOnSurface</item>
+		<item name="colorSurfaceContainerHighest">?attr/colorSurface</item>
+	</style>
+
+	<style name="ThemeOverlay.App.Material.TimePicker.Light">
+		<item name="colorPrimary">@color/primary_light</item>
+		<item name="colorOnPrimary">@color/on_primary_light</item>
+		<item name="colorSurface">@color/surface_light</item>
+		<item name="colorSurfaceContainer">@color/surface_container_light</item>
+		<item name="colorOnSurface">@color/on_surface_light</item>
+		<item name="colorOnSurfaceVariant">@color/on_surface_variant_light</item>
+		<item name="colorSecondaryContainer">@color/secondary_container_light</item>
+		<item name="colorOnSecondaryContainer">@color/on_secondary_container_light</item>
+		<item name="colorOutline">@color/outline_light</item>
+	</style>
+
+	<style name="ThemeOverlay.App.Material.TimePicker.Dark">
+		<item name="colorPrimary">@color/primary_dark</item>
+		<item name="colorOnPrimary">@color/on_primary_dark</item>
+		<item name="colorSurface">@color/surface_dark</item>
+		<item name="colorSurfaceContainer">@color/surface_container_dark</item>
+		<item name="colorOnSurface">@color/on_surface_dark</item>
+		<item name="colorOnSurfaceVariant">@color/on_surface_variant_dark</item>
+		<item name="colorSecondaryContainer">@color/secondary_container_dark</item>
+		<item name="colorOnSecondaryContainer">@color/on_secondary_container_dark</item>
+		<item name="colorOutline">@color/outline_dark</item>
+	</style>
+</resources>

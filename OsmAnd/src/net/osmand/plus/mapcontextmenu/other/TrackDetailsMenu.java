@@ -46,16 +46,21 @@ import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.charts.ChartMapOverlays;
 import net.osmand.plus.charts.ChartModeBottomSheet;
 import net.osmand.plus.charts.ChartUtils;
 import net.osmand.plus.charts.GPXDataSetAxisType;
 import net.osmand.plus.charts.GPXDataSetType;
+import net.osmand.plus.charts.GpxDataSetTypeGroup;
 import net.osmand.plus.charts.GpxMarkerView;
 import net.osmand.plus.charts.OrderedLineDataSet;
 import net.osmand.plus.charts.TrackChartPoints;
 import net.osmand.plus.helpers.AndroidUiHelper;
 import net.osmand.plus.myplaces.tracks.dialogs.GPXItemPagerAdapter;
 import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.plugins.weather.RouteStartTimeRow;
+import net.osmand.plus.plugins.weather.RouteWeather;
+import net.osmand.plus.plugins.weather.WeatherPlugin;
 import net.osmand.plus.charts.GraphModeListener;
 import net.osmand.plus.track.GpxSelectionParams;
 import net.osmand.plus.track.helpers.GpxDisplayItem;
@@ -104,6 +109,8 @@ public class TrackDetailsMenu {
 	private Location myLocation;
 
 	private boolean fitTrackOnMapForbidden;
+	@Nullable
+	private RouteStartTimeRow startTimeRow;
 
 	@Nullable
 	public MapActivity getMapActivity() {
@@ -314,11 +321,51 @@ public class TrackDetailsMenu {
 			mapActivity.getMapLayers().getMeasurementToolLayer().setTrackChartPoints(null);
 			mapActivity.refreshMap();
 		}
+		startTimeRow = null;
+		RouteWeather routeWeather = getRouteWeather();
+		if (routeWeather != null && routeWeather.isAttachedTo(gpxItem)) {
+			routeWeather.detach();
+		}
 		if (hidding) {
 			hidding = false;
 			visible = false;
 			reset();
 		}
+	}
+
+	@Nullable
+	private RouteWeather getRouteWeather() {
+		WeatherPlugin plugin = PluginsHelper.getActivePlugin(WeatherPlugin.class);
+		return plugin != null ? plugin.getRouteWeather() : null;
+	}
+
+	private void attachRouteWeather(@NonNull GpxDisplayItem gpxItem) {
+		RouteWeather routeWeather = getRouteWeather();
+		if (routeWeather != null && gpxItem.chartPointLayer == ChartPointLayer.ROUTE) {
+			routeWeather.attach(gpxItem, this::updateKeepingMapPosition);
+		}
+	}
+
+	private void updateKeepingMapPosition() {
+		fitTrackOnMapForbidden = true;
+		update();
+		fitTrackOnMapForbidden = false;
+	}
+
+	private void setupStartTimeRow(@NonNull View parentView, boolean nightMode) {
+		View rowView = parentView.findViewById(R.id.departure_container);
+		RouteWeather routeWeather = getRouteWeather();
+		boolean available = mapActivity != null && routeWeather != null && routeWeather.isAttachedTo(getGpxItem());
+		startTimeRow = rowView != null && available ? new RouteStartTimeRow(mapActivity, rowView, routeWeather, nightMode) : null;
+	}
+
+	@Nullable
+	private String formatPointTime(float position, @NonNull GPXDataSetAxisType axisType, float divX) {
+		RouteWeather routeWeather = getRouteWeather();
+		if (startTimeRow == null || routeWeather == null || !routeWeather.isUsed()) {
+			return null;
+		}
+		return startTimeRow.formatPointTime(routeWeather.getTimeAtPosition(position, axisType, divX));
 	}
 
 	public void updateInfo(View main, boolean forceFitTrackOnMap) {
@@ -569,6 +616,15 @@ public class TrackDetailsMenu {
 		} else {
 			gpxItem.chartHighlightPos = -1;
 		}
+		RouteWeather routeWeather = getRouteWeather();
+		if (routeWeather != null && routeWeather.isAttachedTo(gpxItem)) {
+			LineData lineData = chart.getLineData();
+			float divX = lineData != null && lineData.getDataSetCount() > 0 ? ((OrderedLineDataSet) lineData.getDataSetByIndex(0)).getDivX() : 1f;
+			routeWeather.setHighlightedPosition(gpxItem.chartHighlightPos, gpxItem.chartAxisType, divX);
+			if (startTimeRow != null) {
+				startTimeRow.update();
+			}
+		}
 		if (recalculateXAxis && shouldShowXAxisPoints()) {
 			trackChartPoints.setXAxisPoints(getXAxisPoints(chart));
 		}
@@ -636,6 +692,8 @@ public class TrackDetailsMenu {
 			}
 			return;
 		}
+
+		attachRouteWeather(gpxItem);
 
 		ElevationChart chart = parentView.findViewById(R.id.chart);
 		GPXDataSetType[] chartTypes = gpxItem.chartTypes;
@@ -726,9 +784,13 @@ public class TrackDetailsMenu {
 
 		ElevationChartAppearance appearance = new ElevationChartAppearance();
 		appearance.setContext(themedContext);
-		appearance.setMarkerView(new GpxMarkerView(themedContext, analysis.getStartTime(), useHours));
+		GpxMarkerView markerView = new GpxMarkerView(themedContext, analysis.getStartTime(), useHours);
+		markerView.setPointTimeFormatter(this::formatPointTime);
+		appearance.setMarkerView(markerView);
 		ChartUtils.setupElevationChart(chart, appearance);
 
+		chart.getAxisLeft().resetAxisMaximum();
+		chart.getAxisRight().resetAxisMaximum();
 		List<ILineDataSet> dataSets = new ArrayList<>();
 		if (chartTypes != null) {
 			boolean withoutGaps = shouldCalculateWithoutGaps(gpxItem);
@@ -792,6 +854,7 @@ public class TrackDetailsMenu {
 			xAxisArrow.setVisibility(View.GONE);
 		}
 
+		setupStartTimeRow(parentView, nightMode);
 		refreshChart(chart, forceFitTrackOnMap, true);
 	}
 
@@ -806,7 +869,8 @@ public class TrackDetailsMenu {
 				item.chartTypes = gpxDataSetTypes.toArray(new GPXDataSetType[0]);
 				update();
 				fitTrackOnMapForbidden = false;
-				if (mapActivity != null) {
+				boolean weatherSelected = gpxDataSetTypes.stream().anyMatch(type -> type.getTypeGroup() == GpxDataSetTypeGroup.WEATHER);
+				if (mapActivity != null && !weatherSelected) {
 					OsmandSettings settings = mapActivity.getApp().getSettings();
 					ChartUtils.saveGeneralXAxis(settings, gpxDataSetAxisType);
 					ChartUtils.saveGeneralYAxis(settings, gpxDataSetTypes);
@@ -826,6 +890,13 @@ public class TrackDetailsMenu {
 			@Override
 			public List<GPXDataSetType> getSelectedDataSetTypes() {
 				return Arrays.asList(item.chartTypes);
+			}
+
+			@Nullable
+			@Override
+			public ChartMapOverlays getMapOverlays() {
+				RouteWeather routeWeather = getRouteWeather();
+				return routeWeather != null && routeWeather.isAttachedTo(item) ? routeWeather : null;
 			}
 		};
 	}

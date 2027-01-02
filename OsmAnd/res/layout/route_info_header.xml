@@ -448,8 +448,9 @@
 
 		<FrameLayout
 			android:id="@+id/analyse_button"
-			android:layout_width="match_parent"
+			android:layout_width="0dp"
 			android:layout_height="wrap_content"
+			android:layout_weight="1"
 			android:layout_gravity="center_vertical"
 			android:orientation="horizontal">
 
@@ -463,6 +464,33 @@
 				android:letterSpacing="@dimen/text_button_letter_spacing"
 				android:maxLines="1"
 				android:text="@string/analyze_on_map"
+				android:textColor="?attr/active_color_basic"
+				android:textSize="@dimen/text_button_text_size"
+				app:typefaceWeight="medium"
+				tools:ignore="UnusedAttribute" />
+
+		</FrameLayout>
+
+		<FrameLayout
+			android:id="@+id/weather_button"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:visibility="gone"
+			tools:visibility="visible"
+			android:layout_gravity="center_vertical"
+			android:orientation="horizontal">
+
+			<net.osmand.plus.widgets.TextViewEx
+				android:id="@+id/weather_button_descr"
+				android:layout_width="match_parent"
+				android:layout_height="@dimen/route_info_buttons_height"
+				android:layout_gravity="center"
+				android:ellipsize="end"
+				android:gravity="center"
+				android:letterSpacing="@dimen/text_button_letter_spacing"
+				android:maxLines="1"
+				android:text="@string/shared_string_weather"
 				android:textColor="?attr/active_color_basic"
 				android:textSize="@dimen/text_button_text_size"
 				app:typefaceWeight="medium"
