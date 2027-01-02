@@ -175,6 +175,7 @@ public class AddWidgetFragment extends BaseFullScreenFragment {
 
 		for (int i = 0; i < widgets.size(); i++) {
 			WidgetType widget = widgets.get(i);
+			boolean showDivider = i + 1 < widgets.size();
 			if (widget.isPurchased(app)) {
 				int layoutId = R.layout.add_widget_item;
 				View view = inflater.inflate(layoutId, container, false);
@@ -182,14 +183,15 @@ public class AddWidgetFragment extends BaseFullScreenFragment {
 				int descId = group != null ? widget.getGroupDescriptionId() : widget.descId;
 				String desc = descId == 0 ? null : getString(descId);
 				Drawable icon = getIcon(widget.getIconId(nightMode));
-				boolean showDivider = i + 1 < widgets.size() && widgets.get(i + 1).isPurchased(app);
 				setupWidgetItemView(view, widget.id, title, desc, icon, showDivider);
 				container.addView(view);
-			} else if (widget.isOBDWidget()) {
+			} else if (group != null || widget.isOBDWidget()) {
 				View view = inflater.inflate(R.layout.selectable_widget_item_pro_banner, container, false);
 				((ImageView) view.findViewById(R.id.icon)).setImageResource(widget.getIconId(nightMode));
 				((TextView) view.findViewById(R.id.title)).setText(widget.titleId);
-				view.setOnClickListener(v -> ChoosePlanFragment.showInstance(activity, OsmAndFeature.VEHICLE_METRICS));
+				AndroidUiHelper.updateVisibility(view.findViewById(R.id.bottom_divider), showDivider);
+				OsmAndFeature feature = widget.isOBDWidget() ? OsmAndFeature.VEHICLE_METRICS : OsmAndFeature.ADVANCED_WIDGETS;
+				view.setOnClickListener(v -> ChoosePlanFragment.showInstance(activity, feature));
 				container.addView(view);
 			} else {
 				container.addView(new WidgetPromoBanner(activity, widget, false).build());

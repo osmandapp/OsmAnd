@@ -27,7 +27,9 @@ public class GlideAverageWidget extends GlideBaseWidget {
 	private static final String MEASURED_INTERVAL_PREF_ID = "average_glide_measured_interval_millis";
 
 	private final GlideAverageWidgetState widgetState;
-	private final AverageGlideComputer averageGlideComputer;
+	protected final AverageGlideComputer averageGlideComputer;
+	private final String intervalPrefBaseId;
+	private final long defaultInterval;
 	private final CommonPreference<Long> measuredIntervalPref;
 
 	private String cachedText = null;
@@ -35,8 +37,17 @@ public class GlideAverageWidget extends GlideBaseWidget {
 	private boolean forceUpdate; // becomes 'true' when widget state switched
 
 	public GlideAverageWidget(@NonNull MapActivity mapActivity, @NonNull GlideAverageWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
-		super(mapActivity, WidgetType.GLIDE_AVERAGE, customId, widgetsPanel);
+		this(mapActivity, widgetState, WidgetType.GLIDE_AVERAGE, MEASURED_INTERVAL_PREF_ID,
+				AverageSpeedComputer.DEFAULT_INTERVAL_MILLIS, customId, widgetsPanel);
+	}
+
+	protected GlideAverageWidget(@NonNull MapActivity mapActivity, @NonNull GlideAverageWidgetState widgetState,
+	                             @NonNull WidgetType widgetType, @NonNull String intervalPrefBaseId, long defaultInterval,
+	                             @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+		super(mapActivity, widgetType, customId, widgetsPanel);
 		this.widgetState = widgetState;
+		this.intervalPrefBaseId = intervalPrefBaseId;
+		this.defaultInterval = defaultInterval;
 		averageGlideComputer = app.getAverageGlideComputer();
 		measuredIntervalPref = registerMeasuredIntervalPref(customId);
 	}
@@ -59,8 +70,8 @@ public class GlideAverageWidget extends GlideBaseWidget {
 	@Nullable
 	@Override
 	protected String getWidgetName() {
-		if (widgetState != null) {
-			return getString(isInVerticalSpeedState() ? R.string.average_vertical_speed : R.string.average_glide_ratio);
+		if (widgetState != null && isInVerticalSpeedState()) {
+			return getString(R.string.average_vertical_speed);
 		}
 		return widgetType != null ? getString(widgetType.titleId) : null;
 	}
@@ -90,8 +101,8 @@ public class GlideAverageWidget extends GlideBaseWidget {
 			markUpdated();
 			long measuredInterval = measuredIntervalPref.get();
 			FormattedValue value = isInVerticalSpeedState()
-					? formatVerticalSpeed(averageGlideComputer.getAverageVerticalSpeed(measuredInterval))
-					: formatRatio(averageGlideComputer.getFormattedAverageGlideRatio(measuredInterval));
+					? getVerticalSpeed(measuredInterval)
+					: getRatio(measuredInterval);
 			String text = value != null ? value.value + " " + value.unit : null;
 			if (forceUpdate || !Objects.equals(text, cachedText)) {
 				cachedText = text;
@@ -106,12 +117,14 @@ public class GlideAverageWidget extends GlideBaseWidget {
 	}
 
 	@Nullable
-	private FormattedValue formatRatio(@Nullable String ratio) {
+	protected FormattedValue getRatio(long measuredInterval) {
+		String ratio = averageGlideComputer.getFormattedAverageGlideRatio(measuredInterval);
 		return Algorithms.isEmpty(ratio) ? null : new FormattedValue(0, ratio, null);
 	}
 
 	@Nullable
-	private FormattedValue formatVerticalSpeed(@Nullable Double metersPerSecond) {
+	protected FormattedValue getVerticalSpeed(long measuredInterval) {
+		Double metersPerSecond = averageGlideComputer.getAverageVerticalSpeed(measuredInterval);
 		if (metersPerSecond == null) {
 			return null;
 		}
@@ -167,9 +180,9 @@ public class GlideAverageWidget extends GlideBaseWidget {
 	@NonNull
 	private CommonPreference<Long> registerMeasuredIntervalPref(@Nullable String customId) {
 		String prefId = Algorithms.isEmpty(customId)
-				? MEASURED_INTERVAL_PREF_ID
-				: MEASURED_INTERVAL_PREF_ID + customId;
-		return settings.registerLongPreference(prefId, AverageSpeedComputer.DEFAULT_INTERVAL_MILLIS)
+				? intervalPrefBaseId
+				: intervalPrefBaseId + customId;
+		return settings.registerLongPreference(prefId, defaultInterval)
 				.makeProfile()
 				.cache();
 	}

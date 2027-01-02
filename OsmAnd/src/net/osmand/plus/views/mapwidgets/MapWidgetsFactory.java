@@ -104,8 +104,11 @@ public class MapWidgetsFactory {
 				GlideTargetWidgetState glideWidgetState = new GlideTargetWidgetState(app, customId);
 				return new GlideTargetWidget(mapActivity, glideWidgetState, customId, panel);
 			case GLIDE_AVERAGE:
-				GlideAverageWidgetState glideAverageWidgetState = new GlideAverageWidgetState(app, customId);
+				GlideAverageWidgetState glideAverageWidgetState = new GlideAverageWidgetState(app, customId, WidgetType.GLIDE_AVERAGE);
 				return new GlideAverageWidget(mapActivity, glideAverageWidgetState, customId, panel);
+			case AVERAGE_GRADE:
+				GlideAverageWidgetState gradeWidgetState = new GlideAverageWidgetState(app, customId, WidgetType.AVERAGE_GRADE);
+				return new AverageGradeWidget(mapActivity, gradeWidgetState, customId, panel);
 			case ELEVATION_PROFILE:
 				return new ElevationProfileWidget(mapActivity, customId, panel);
 			case AIDL_WIDGET:

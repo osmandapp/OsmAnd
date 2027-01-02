@@ -11,6 +11,10 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="average_grade">Average grade</string>
+	<string name="average_grade_widget_desc">Shows the average grade or the average ascent speed (VAM) for the set interval.</string>
+	<string name="average_grade_time_interval_desc">Specify the time interval for averaging.</string>
+	<string name="map_widget_group_altitude_desc">Widgets show the altitude of the current location or of the map center, and the average grade. Average vertical speed is available in the Average grade and Average glide ratio widgets: tap the widget to switch.</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
