@@ -846,6 +846,7 @@ public class SearchCoreFactory {
 					sr.priority = SEARCH_AMENITY_BY_NAME_PRIORITY;
 					phrase.countUnknownWordsMatchMainResult(sr);
 					sr.cityName = object.getCityFromTagGroups(phrase.getSettings().getLang());
+					sr.areaName = object.getAreaFromTagGroups(phrase.getSettings().getLang());
 					sr.objectType = ObjectType.POI;
 					resultMatcher.publish(sr);
 					ids.add(poiID);
@@ -1602,6 +1603,7 @@ public class SearchCoreFactory {
 
 					res.object = object;
 					res.cityName = object.getCityFromTagGroups(phrase.getSettings().getLang());
+					res.areaName = object.getAreaFromTagGroups(phrase.getSettings().getLang());
 					res.preferredZoom = PREFERRED_POI_ZOOM;
 					res.file = selected;
 					res.location = object.getLocation();
@@ -2282,6 +2284,7 @@ public class SearchCoreFactory {
 		SearchSettings settings = phrase.getSettings();
 		result.otherNames = amenity.getOtherNames(true, result.localeName);
 		result.cityName = amenity.getCityFromTagGroups(settings.getLang());
+		result.areaName = amenity.getAreaFromTagGroups(settings.getLang());
 		result.localeName = amenity.getName(settings.getLang(), settings.isTransliterate());
 		if (Algorithms.isEmpty(result.localeName)) {
 			AbstractPoiType poiType = poiTypes.getAnyPoiTypeByKey(amenity.getSubType());

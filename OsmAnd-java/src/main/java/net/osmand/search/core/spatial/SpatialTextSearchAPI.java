@@ -354,6 +354,7 @@ public class SpatialTextSearchAPI extends SearchBaseAPI {
 		if (obj instanceof Amenity amenity) {
 			result.objectType = ObjectType.POI;
 			result.cityName = amenity.getCityFromTagGroups(lang);
+			result.areaName = amenity.getAreaFromTagGroups(lang);
 		} else if (obj instanceof Street) {
 			result.objectType = countStreetRefs(ssr) > 1 ? ObjectType.STREET_INTERSECTION : ObjectType.STREET;
 			City city = SpatialTextSearchAPI.getSpatialCity(mapObjects);

@@ -558,6 +558,9 @@ public class SearchUICore {
 			String addr = amenity.getStreetName() + (Algorithms.isEmpty(hno) ? "" : " " + hno);
 			s.addressName = createAddressString(s.cityName, mainCity, dominatedCity, addr);
 		}
+		if (!Algorithms.isEmpty(s.areaName)) {
+			s.addressName = s.areaName + (Algorithms.isEmpty(s.addressName) ? "" : ", " + s.addressName);
+		}
 	}
 
 	public MapPoiTypes getPoiTypes() {
