@@ -131,6 +131,14 @@ public class AvoidRoadsBottomSheetDialogFragment extends MenuBottomSheetDialogFr
 				.create();
 		items.add(descriptionItem);
 
+		if (!hideImpassableRoads) {
+			items.add(new SimpleBottomSheetItem.Builder()
+					.setTitle(getString(R.string.route_parameters_info, getTargetAppMode().toHumanString()))
+					.setTitleColorId(ColorUtilities.getSecondaryTextColorId(nightMode))
+					.setLayoutId(R.layout.bottom_sheet_item_title_long)
+					.create());
+		}
+
 		stylesContainer = new LinearLayout(app);
 		stylesContainer.setLayoutParams((new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)));
 		stylesContainer.setOrientation(LinearLayout.VERTICAL);
@@ -139,7 +147,7 @@ public class AvoidRoadsBottomSheetDialogFragment extends MenuBottomSheetDialogFr
 		items.add(new BaseBottomSheetItem.Builder().setCustomView(stylesContainer).create());
 
 		if (!hideImpassableRoads) {
-			for (AvoidRoadInfo roadInfo : app.getAvoidSpecificRoads().getImpassableRoads()) {
+			for (AvoidRoadInfo roadInfo : app.getAvoidSpecificRoads().getImpassableRoads(getTargetAppMode())) {
 				if (removedImpassableRoads.contains(roadInfo)) {
 					continue;
 				}
@@ -185,7 +193,7 @@ public class AvoidRoadsBottomSheetDialogFragment extends MenuBottomSheetDialogFr
 		AvoidRoadsHelper avoidRoadsHelper = app.getAvoidSpecificRoads();
 
 		int counter = 0;
-		for (AvoidRoadInfo roadInfo : avoidRoadsHelper.getImpassableRoads()) {
+		for (AvoidRoadInfo roadInfo : avoidRoadsHelper.getImpassableRoads(getTargetAppMode())) {
 			if (removedImpassableRoads.contains(roadInfo)) {
 				continue;
 			}

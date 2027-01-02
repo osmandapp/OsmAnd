@@ -16,14 +16,15 @@ import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.mapcontextmenu.MapContextMenu;
 import net.osmand.plus.routing.RouteSegmentSearchResult;
+import net.osmand.plus.routing.RoutingHelper;
 import net.osmand.plus.routing.RoutingHelperUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.views.MapLayers;
 import net.osmand.router.RouteSegmentResult;
-import net.osmand.router.RoutingConfiguration;
 import net.osmand.util.MapUtils;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -55,6 +56,35 @@ public class AvoidRoadsHelper {
 		return impassableRoads;
 	}
 
+	@NonNull
+	public List<AvoidRoadInfo> getImpassableRoads(@NonNull ApplicationMode mode) {
+		List<AvoidRoadInfo> roads = new ArrayList<>();
+		for (AvoidRoadInfo roadInfo : impassableRoads) {
+			if (getAppMode(roadInfo.getAppModeKey()) == mode) {
+				roads.add(roadInfo);
+			}
+		}
+		return roads;
+	}
+
+	@NonNull
+	public ApplicationMode getCurrentAppMode() {
+		RoutingHelper routingHelper = app.getRoutingHelper();
+		return routingHelper.isFollowingMode() || routingHelper.isRoutePlanningMode()
+				? routingHelper.getAppMode() : settings.getApplicationMode();
+	}
+
+	@NonNull
+	public Set<Long> getImpassableRoadIds(@NonNull ApplicationMode mode) {
+		Set<Long> ids = new HashSet<>();
+		for (AvoidRoadInfo roadInfo : getImpassableRoads(mode)) {
+			if (roadInfo.getId() != 0) {
+				ids.add(roadInfo.getId());
+			}
+		}
+		return ids;
+	}
+
 	public long getLastModifiedTime() {
 		return settings.getImpassableRoadsLastModifiedTime();
 	}
@@ -64,16 +94,13 @@ public class AvoidRoadsHelper {
 	}
 
 	public void loadImpassableRoads() {
-		for (RoutingConfiguration.Builder builder : app.getAllRoutingConfigs()) {
-			builder.clearImpassableRoadLocations();
-		}
 		updateImpassableRoads(settings.getImpassableRoadPoints());
 	}
 
 	@NonNull
-	public Set<LatLon> getImpassableRoadsCoordinates() {
+	public Set<LatLon> getImpassableRoadsCoordinates(@NonNull ApplicationMode mode) {
 		Set<LatLon> list = new HashSet<>();
-		for (AvoidRoadInfo info : impassableRoads) {
+		for (AvoidRoadInfo info : getImpassableRoads(mode)) {
 			list.add(info.getLatLon());
 		}
 		return list;
@@ -82,31 +109,10 @@ public class AvoidRoadsHelper {
 	public void initRouteObjects(boolean force) {
 		for (AvoidRoadInfo roadInfo : impassableRoads) {
 			long id = roadInfo.getId();
-			if (id != 0) {
-				if (force) {
-					removeFromRoutingConfigs(id);
-				} else {
-					addToRoutingConfigs(id);
-				}
-			}
 			if (id == 0) {
 				addImpassableRoad(null, roadInfo.getLatLon(), false, true, roadInfo.getAppModeKey());
 			} else if (force) {
-				AvoidRoadsCallback callback = new AvoidRoadsCallback() {
-					@Override
-					public void onAddImpassableRoad(boolean success,
-							@Nullable AvoidRoadInfo roadInfo) {
-						if (!success) {
-							addToRoutingConfigs(id);
-						}
-					}
-
-					@Override
-					public boolean isCancelled() {
-						return false;
-					}
-				};
-				replaceImpassableRoad(null, roadInfo, roadInfo.getLatLon(), false, callback);
+				replaceImpassableRoad(null, roadInfo, roadInfo.getLatLon(), false, null);
 			}
 		}
 	}
@@ -127,8 +133,7 @@ public class AvoidRoadsHelper {
 
 	public void removeImpassableRoad(@NonNull AvoidRoadInfo roadInfo) {
 		removeImpassableRoadFromList(roadInfo);
-		removeFromRoutingConfigs(roadInfo.getId());
-		settings.removeImpassableRoad(roadInfo.getLatLon());
+		settings.removeImpassableRoad(roadInfo);
 	}
 
 	public void selectFromMap(@NonNull MapActivity activity, @Nullable ApplicationMode mode) {
@@ -213,12 +218,8 @@ public class AvoidRoadsHelper {
 						callback.onAddImpassableRoad(false, null);
 					}
 				} else {
-					LatLon oldLoc = getLocation(currentObject);
-					if (oldLoc != null) {
-						settings.moveImpassableRoad(oldLoc, newLoc);
-					}
+					settings.moveImpassableRoad(currentObject, newLoc);
 					removeImpassableRoadFromList(currentObject);
-					removeFromRoutingConfigs(currentObject.getId());
 
 					AvoidRoadInfo roadInfo = getOrCreateAvoidRoadInfo(newLoc, appMode.getStringKey(), object);
 					addImpassableRoadInternal(roadInfo, showDialog, activity);
@@ -238,15 +239,11 @@ public class AvoidRoadsHelper {
 
 	private void addImpassableRoadInternal(@NonNull AvoidRoadInfo roadInfo, boolean showDialog,
 			@Nullable MapActivity activity) {
-		boolean roadAdded = addToRoutingConfigs(roadInfo.getId());
-		if (roadAdded) {
+		if (isRoadAvoided(roadInfo)) {
+			settings.removeImpassableRoad(roadInfo);
+		} else {
 			settings.updateImpassableRoadInfo(roadInfo);
 			addImpassableRoadToList(roadInfo);
-		} else {
-			LatLon location = getLocation(roadInfo);
-			if (location != null) {
-				settings.removeImpassableRoad(location);
-			}
 		}
 		recalculateRoute(roadInfo.getAppModeKey());
 		if (activity != null) {
@@ -264,41 +261,29 @@ public class AvoidRoadsHelper {
 	@NonNull
 	private ApplicationMode getAppMode(@Nullable String key) {
 		ApplicationMode mode = ApplicationMode.valueOfStringKey(key, null);
-		return mode != null ? mode : app.getRoutingHelper().getAppMode();
+		return mode != null ? mode : getCurrentAppMode();
 	}
 
-	private boolean addToRoutingConfigs(long id) {
-		boolean added = false;
-		for (RoutingConfiguration.Builder builder : app.getAllRoutingConfigs()) {
-			if (!builder.getImpassableRoadLocations().contains(id)) {
-				builder.addImpassableRoad(id);
-				added = true;
+	private boolean isRoadAvoided(@NonNull AvoidRoadInfo roadInfo) {
+		if (roadInfo.getId() != 0) {
+			for (AvoidRoadInfo info : getImpassableRoads(getAppMode(roadInfo.getAppModeKey()))) {
+				if (info.getId() == roadInfo.getId()) {
+					return true;
+				}
 			}
 		}
-		return added;
-	}
-
-	private void removeFromRoutingConfigs(long id) {
-		for (RoutingConfiguration.Builder builder : app.getAllRoutingConfigs()) {
-			builder.removeImpassableRoad(id);
-		}
-	}
-
-	@Nullable
-	public LatLon getLocation(@NonNull AvoidRoadInfo avoidRoadInfo) {
-		for (RoutingConfiguration.Builder builder : app.getAllRoutingConfigs()) {
-			if (builder.getImpassableRoadLocations().contains(avoidRoadInfo.getId())) {
-				return avoidRoadInfo.getLatLon();
-			}
-		}
-		return null;
+		return false;
 	}
 
 	@NonNull
 	private AvoidRoadInfo getOrCreateAvoidRoadInfo(@NonNull LatLon latLon,
 			@NonNull String appModeKey, @Nullable RouteDataObject object) {
-		AvoidRoadInfo roadInfo = getAvoidRoadInfo(latLon);
-		return roadInfo != null ? roadInfo : createAvoidRoadInfo(appModeKey, latLon.getLatitude(),
+		for (AvoidRoadInfo info : getImpassableRoads(getAppMode(appModeKey))) {
+			if (latLon.equals(info.getLatLon())) {
+				return info;
+			}
+		}
+		return createAvoidRoadInfo(appModeKey, latLon.getLatitude(),
 				latLon.getLongitude(), object);
 	}
 

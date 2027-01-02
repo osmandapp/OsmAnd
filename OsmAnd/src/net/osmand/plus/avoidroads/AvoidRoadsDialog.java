@@ -28,7 +28,6 @@ import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.util.MapUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class AvoidRoadsDialog {
@@ -42,7 +41,8 @@ public class AvoidRoadsDialog {
 			AlertDialog.Builder builder = new AlertDialog.Builder(UiUtilities.getThemedContext(activity, nightMode));
 			builder.setTitle(R.string.impassable_road);
 
-			List<AvoidRoadInfo> roadInfos = new ArrayList<>(avoidRoadsHelper.getImpassableRoads());
+			List<AvoidRoadInfo> roadInfos = avoidRoadsHelper.getImpassableRoads(
+					mode != null ? mode : avoidRoadsHelper.getCurrentAppMode());
 			if (roadInfos.isEmpty()) {
 				builder.setMessage(R.string.avoid_roads_msg);
 			} else {

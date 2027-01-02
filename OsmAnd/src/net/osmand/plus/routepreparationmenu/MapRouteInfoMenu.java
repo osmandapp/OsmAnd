@@ -1377,7 +1377,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 
 			List<AvoidRoadInfo> avoidRoadInfos = new ArrayList<>();
 			if (parameter instanceof AvoidRoadsRoutingParameter) {
-				avoidRoadInfos.addAll(app.getAvoidSpecificRoads().getImpassableRoads());
+				avoidRoadInfos.addAll(app.getAvoidSpecificRoads().getImpassableRoads(app.getRoutingHelper().getAppMode()));
 			}
 			createImpassableRoadsItems(mapActivity, avoidRoadInfos, parameter, mode, item);
 
@@ -1412,7 +1412,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 							OsmandApplication app = activity.getApp();
 							app.getAvoidSpecificRoads().removeImpassableRoad(avoidRoadInfo);
 							app.getRoutingHelper().onSettingsChanged(true);
-							if (app.getAvoidSpecificRoads().getImpassableRoads().isEmpty() && getAvoidedParameters(app).isEmpty()) {
+							if (app.getAvoidSpecificRoads().getImpassableRoads(app.getRoutingHelper().getAppMode()).isEmpty() && getAvoidedParameters(app).isEmpty()) {
 								mode.parameters.remove(parameter);
 							}
 							activity.refreshMap();
@@ -1447,7 +1447,7 @@ public class MapRouteInfoMenu implements IRouteInformationListener, CardListener
 						preference.setModeValue(app.getRoutingHelper().getAppMode(), false);
 						parameters.remove(routingParameter);
 						app.getRoutingHelper().onSettingsChanged(true);
-						if (app.getAvoidSpecificRoads().getImpassableRoads().isEmpty() && parameters.isEmpty()) {
+						if (app.getAvoidSpecificRoads().getImpassableRoads(app.getRoutingHelper().getAppMode()).isEmpty() && parameters.isEmpty()) {
 							mode.parameters.remove(parameter);
 						}
 						if (mode.parameters.size() > 2) {

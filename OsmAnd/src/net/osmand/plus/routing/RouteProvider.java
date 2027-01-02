@@ -439,6 +439,7 @@ public class RouteProvider {
 		Double direction = params.start.hasBearing() ? params.start.getBearing() / 180d * Math.PI : null;
 
 		RoutingConfiguration configuration = builder.build(routingProfile, direction, memoryLimits, paramsR);
+		configuration.router.setImpassableRoads(app.getAvoidSpecificRoads().getImpassableRoadIds(params.mode));
 		if (settings.ENABLE_TIME_CONDITIONAL_ROUTING.getModeValue(params.mode)) {
 			configuration.routeCalculationTime = System.currentTimeMillis();
 		}
@@ -885,7 +886,7 @@ public class RouteProvider {
 		lons[index] = params.end.getLongitude();
 
 		AvoidRoadsHelper avoidRoadsHelper = params.ctx.getAvoidSpecificRoads();
-		Set<LatLon> impassableRoads = avoidRoadsHelper.getImpassableRoadsCoordinates();
+		Set<LatLon> impassableRoads = avoidRoadsHelper.getImpassableRoadsCoordinates(params.mode);
 		double[] nogoLats = new double[impassableRoads.size()];
 		double[] nogoLons = new double[impassableRoads.size()];
 		double[] nogoRadi = new double[impassableRoads.size()];

@@ -32,6 +32,7 @@ import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class ImpassableRoadsLayer extends OsmandMapLayer implements
@@ -47,7 +48,7 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 	private Paint paint;
 
 	//OpenGL
-	private int impassibleRoadsCount;
+	private List<AvoidRoadInfo> drawnRoads = new ArrayList<>();
 
 	public ImpassableRoadsLayer(@NonNull Context ctx) {
 		super(ctx);
@@ -93,15 +94,16 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 		if (tileBox.getZoom() >= START_ZOOM) {
 			MapRendererView mapRenderer = getMapRenderer();
 			if (mapRenderer != null) {
-				if (impassibleRoadsCount != avoidRoadsHelper.getImpassableRoads().size() || mapActivityInvalidated) {
+				List<AvoidRoadInfo> roads = getImpassableRoads();
+				if (!drawnRoads.equals(roads) || mapActivityInvalidated) {
 					clearMapMarkersCollections();
 				}
 				initMarkersCollection();
-				impassibleRoadsCount = avoidRoadsHelper.getImpassableRoads().size();
+				drawnRoads = roads;
 				mapActivityInvalidated = false;
 				return;
 			}
-			for (AvoidRoadInfo road : avoidRoadsHelper.getImpassableRoads()) {
+			for (AvoidRoadInfo road : getImpassableRoads()) {
 				if (contextMenuLayer.getMoveableObject() instanceof AvoidRoadInfo object) {
 					if (object.getId() == road.getId()) {
 						continue;
@@ -114,6 +116,11 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 		} else {
 			clearMapMarkersCollections();
 		}
+	}
+
+	@NonNull
+	private List<AvoidRoadInfo> getImpassableRoads() {
+		return avoidRoadsHelper.getImpassableRoads(avoidRoadsHelper.getCurrentAppMode());
 	}
 
 	private void drawPoint(Canvas canvas, RotatedTileBox tileBox, double latitude, double longitude, boolean active) {
@@ -148,7 +155,7 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 	public void collectObjectsFromPoint(@NonNull MapSelectionResult result, @NonNull MapSelectionRules rules) {
 		PointF point = result.getPoint();
 		RotatedTileBox tileBox = result.getTileBox();
-		List<AvoidRoadInfo> impassableRoads = avoidRoadsHelper.getImpassableRoads();
+		List<AvoidRoadInfo> impassableRoads = getImpassableRoads();
 		if (tileBox.getZoom() >= START_ZOOM && !rules.isOnlyTouchableObjects() && !Algorithms.isEmpty(impassableRoads)) {
 			MapRendererView mapRenderer = getMapRenderer();
 			float radius = getScaledTouchRadius(getApplication(), getRadiusPoi(tileBox)) * TOUCH_RADIUS_MULTIPLIER;
@@ -236,7 +243,7 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 			return;
 		}
 		mapMarkersCollection = new MapMarkersCollection();
-		for (AvoidRoadInfo road : avoidRoadsHelper.getImpassableRoads()) {
+		for (AvoidRoadInfo road : getImpassableRoads()) {
 			boolean isMoveable = false;
 			if (contextMenuLayer.getMoveableObject() instanceof AvoidRoadInfo object) {
 				if (object.getId() == road.getId()) {

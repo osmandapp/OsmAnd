@@ -3115,8 +3115,12 @@ public class OsmandSettings {
 		return impassableRoadsStorage.deletePoint(latLon);
 	}
 
-	public boolean moveImpassableRoad(@NonNull LatLon latLonEx, @NonNull LatLon latLonNew) {
-		return impassableRoadsStorage.movePoint(latLonEx, latLonNew);
+	public boolean removeImpassableRoad(@NonNull AvoidRoadInfo avoidRoadInfo) {
+		return impassableRoadsStorage.deleteImpassableRoadInfo(avoidRoadInfo);
+	}
+
+	public boolean moveImpassableRoad(@NonNull AvoidRoadInfo avoidRoadInfo, @NonNull LatLon latLonNew) {
+		return impassableRoadsStorage.moveImpassableRoadInfo(avoidRoadInfo, latLonNew);
 	}
 
 	public final CommonPreference<Boolean> IS_QUICK_ACTION_TUTORIAL_SHOWN = new BooleanPreference(this, "quick_action_tutorial", false).makeGlobal();

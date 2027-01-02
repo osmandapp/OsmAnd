@@ -138,7 +138,7 @@ public class ImpassableRoadsStorage extends SettingsMapPointsStorage {
 	public boolean updateImpassableRoadInfo(@NonNull AvoidRoadInfo avoidRoadInfo) {
 		List<LatLon> points = getPoints();
 
-		int index = points.indexOf(avoidRoadInfo.getLatLon());
+		int index = getRoadIndex(points, avoidRoadInfo);
 		if (index != -1) {
 			List<Long> roadIds = getRoadIds(points.size());
 			List<Double> directions = getDirections(points.size());
@@ -152,6 +152,33 @@ public class ImpassableRoadsStorage extends SettingsMapPointsStorage {
 			return saveAvoidRoadData(points, descriptions, roadIds, appModeKeys, directions);
 		}
 		return false;
+	}
+
+	public boolean deleteImpassableRoadInfo(@NonNull AvoidRoadInfo avoidRoadInfo) {
+		int index = getRoadIndex(getPoints(), avoidRoadInfo);
+		return index != -1 && deletePoint(index);
+	}
+
+	public boolean moveImpassableRoadInfo(@NonNull AvoidRoadInfo avoidRoadInfo, @NonNull LatLon latLonNew) {
+		List<LatLon> points = getPoints();
+		int index = getRoadIndex(points, avoidRoadInfo);
+		if (index != -1) {
+			points.set(index, latLonNew);
+			return saveAvoidRoadData(points, getPointDescriptions(points.size()), getRoadIds(points.size()),
+					getAppModeKeys(points.size()), getDirections(points.size()));
+		}
+		return false;
+	}
+
+	private int getRoadIndex(@NonNull List<LatLon> points, @NonNull AvoidRoadInfo avoidRoadInfo) {
+		List<String> appModeKeys = getAppModeKeys(points.size());
+		for (int i = 0; i < points.size(); i++) {
+			if (points.get(i).equals(avoidRoadInfo.getLatLon())
+					&& Algorithms.stringsEqual(appModeKeys.get(i), avoidRoadInfo.getAppModeKey())) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	@Override
