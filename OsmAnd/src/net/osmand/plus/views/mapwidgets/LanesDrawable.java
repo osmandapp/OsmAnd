@@ -11,6 +11,7 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import net.osmand.plus.utils.ColorUtilities;
@@ -21,11 +22,18 @@ import net.osmand.plus.views.TurnPathHelper;
 import net.osmand.router.TurnType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class LanesDrawable extends Drawable {
 
+	private static final int DASHES_COUNT = 3;
+	private static final List<String> CHANGE_RIGHT = Arrays.asList("", "yes", "not_left", "only_right");
+	private static final List<String> CHANGE_LEFT = Arrays.asList("", "yes", "not_right", "only_left");
+
 	public int[] lanes;
+	@Nullable
+	public String changeLanes;
 	public boolean imminent;
 	public boolean isTurnByTurn;
 	public boolean isNightMode;
@@ -43,6 +51,8 @@ public class LanesDrawable extends Drawable {
 
 	private int height;
 	private int width;
+	@Nullable
+	private boolean[] solidLines;
 
 	public LanesDrawable(@NonNull Context ctx, float strokeWidth) {
 		this(ctx, strokeWidth, ctx.getResources().getDimensionPixelSize(R.dimen.widget_turn_lane_size),
@@ -75,6 +85,7 @@ public class LanesDrawable extends Drawable {
 	}
 
 	public void updateBounds() {
+		solidLines = getSolidLines();
 		float w = 0;
 		float h = 0;
 		float delta = imgMinDelta;
@@ -138,10 +149,11 @@ public class LanesDrawable extends Drawable {
 				}
 			}
 			if (boundsList.size() > 1) {
+				float margin = solidLines == null ? imgMargin * 2 : imgMargin * 4;
 				for (int i = 1; i < boundsList.size(); i++) {
 					RectF b1 = boundsList.get(i - 1);
 					RectF b2 = boundsList.get(i);
-					float d = b1.right + imgMargin * 2 - b2.left;
+					float d = b1.right + margin - b2.left;
 					if (delta < d)
 						delta = d;
 				}
@@ -184,6 +196,7 @@ public class LanesDrawable extends Drawable {
 		if (lanes != null && lanes.length > 0) {
 			canvas.save();
 			// canvas.translate((int) (16 * scaleCoefficient), 0);
+			float previousRight = 0;
 			for (int i = 0; i < lanes.length; i++) {
 				if ((lanes[i] & 1) == 1) {
 					if (isTurnByTurn) {
@@ -252,6 +265,11 @@ public class LanesDrawable extends Drawable {
 				}
 
 				if (firstTurnPath != null || secondTurnPath != null || thirdTurnPath != null) {
+					float right = imgBounds.right - laneHalfSize - delta;
+					if (i > 0 && solidLines != null) {
+						drawSeparator(canvas, (previousRight + imgBounds.left - laneHalfSize) / 2, solidLines[i - 1]);
+					}
+					previousRight = right;
 					if (i == 0) {
 						imgBounds.set(imgBounds.left - 2, imgBounds.top, imgBounds.right + 2, imgBounds.bottom);
 						canvas.translate(-imgBounds.left, 0);
@@ -288,6 +306,38 @@ public class LanesDrawable extends Drawable {
 				}
 			}
 			canvas.restore();
+		}
+	}
+
+	@Nullable
+	private boolean[] getSolidLines() {
+		String[] changes = changeLanes != null ? changeLanes.split("\\|", -1) : null;
+		if (lanes == null || lanes.length < 2 || changes == null || changes.length != lanes.length) {
+			return null;
+		}
+		boolean[] solid = new boolean[lanes.length - 1];
+		for (int i = 0; i < solid.length; i++) {
+			boolean toRight = CHANGE_RIGHT.contains(changes[i].trim());
+			boolean toLeft = CHANGE_LEFT.contains(changes[i + 1].trim());
+			boolean leftActive = (lanes[i] & 1) == 1;
+			boolean rightActive = (lanes[i + 1] & 1) == 1;
+			if (leftActive == rightActive) {
+				solid[i] = !toRight && !toLeft;
+			} else {
+				solid[i] = rightActive ? !toRight : !toLeft;
+			}
+		}
+		return solid;
+	}
+
+	private void drawSeparator(@NonNull Canvas canvas, float x, boolean solid) {
+		float halfWidth = imgMargin / 2;
+		int dashes = solid ? 1 : DASHES_COUNT;
+		float step = (height - 4f) / (dashes * 2 - 1);
+		for (int i = 0; i < dashes; i++) {
+			RectF dash = new RectF(x - halfWidth, i * step * 2, x + halfWidth, (i * 2 + 1) * step);
+			canvas.drawRect(dash, paintBlack);
+			canvas.drawRect(dash, paintSecondTurn);
 		}
 	}
 

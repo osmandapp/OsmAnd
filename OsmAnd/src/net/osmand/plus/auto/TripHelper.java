@@ -154,7 +154,7 @@ public class TripHelper {
 			}
 			//int dist = nextDirInfo.distanceTo;
 			if (lanes != null) {
-				Bitmap lanesBitmap = createLanesBitmap(stepBuilder, lanes, locimminent, leftSide, density);
+				Bitmap lanesBitmap = createLanesBitmap(stepBuilder, lanes, nextDirInfo.directionInfo.getChangeLanes(), locimminent, leftSide, density);
 				stepBuilder.setLanesImage(new CarIcon.Builder(IconCompat.createWithBitmap(lanesBitmap)).build());
 			}
 		}
@@ -230,7 +230,7 @@ public class TripHelper {
 	}
 
 	@NonNull
-	private Bitmap createLanesBitmap(@NonNull Step.Builder builder, int[] lanes, int imminent, boolean leftSide, float density) {
+	private Bitmap createLanesBitmap(@NonNull Step.Builder builder, int[] lanes, @Nullable String changeLanes, int imminent, boolean leftSide, float density) {
 		for (int lane : lanes) {
 			int firstTurnType = TurnType.getPrimaryTurn(lane);
 			int secondTurnType = TurnType.getSecondaryTurn(lane);
@@ -251,6 +251,7 @@ public class TripHelper {
 				TURN_LANE_IMAGE_MARGIN * density,
 				TURN_LANE_IMAGE_SIZE * density);
 		lanesDrawable.lanes = lanes;
+		lanesDrawable.changeLanes = changeLanes;
 		lanesDrawable.imminent = imminent == 0;
 		lanesDrawable.isNightMode = app.getDaynightHelper().isNightMode(ThemeUsageContext.MAP);
 		lanesDrawable.updateBounds(); // prefer 500 x 74 dp

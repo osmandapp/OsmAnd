@@ -37,6 +37,18 @@ public class RouteDirectionInfo {
 	@Nullable
 	private ExitInfo exitInfo;
 
+	@Nullable
+	private String changeLanes;
+
+	@Nullable
+	public String getChangeLanes() {
+		return changeLanes;
+	}
+
+	public void setChangeLanes(@Nullable String changeLanes) {
+		this.changeLanes = changeLanes;
+	}
+
 	public String getDestinationName() {
 		return destinationName;
 	}
