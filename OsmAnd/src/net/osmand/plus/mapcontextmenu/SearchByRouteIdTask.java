@@ -66,8 +66,8 @@ public class SearchByRouteIdTask extends AsyncTask<Void, Void, List<Amenity>> {
             case MEMBERS:
                 if (!Algorithms.isEmpty(routeMembersIds)) {
                     Map<String, List<Amenity>> members = amenitySearcher.searchRouteMembers(routeMembersIds);
-                    for (Map.Entry<String, List<Amenity>> entry : members.entrySet()) {
-                        List<Amenity> val = entry.getValue();
+                    for (String memberId : routeMembersIds.split(" ")) {
+                        List<Amenity> val = members.get(memberId);
                         if (!Algorithms.isEmpty(val)) {
                             amenities.add(val.get(0));
                         }

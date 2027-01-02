@@ -52,6 +52,9 @@ public class TravelGpx extends TravelArticle {
 	public static final String ROUTE_ACTIVITY_TYPE = "route_activity_type";
 	public static final String TRAVEL_MAP_TO_POI_TAG = "route_id";
 
+	// Members are searched by id in every map, e.g. 364 members of https://www.openstreetmap.org/relation/11358593
+	private static final int SUPER_ROUTE_MEMBERS_LIMIT = 10;
+
 	public String user;
 	public String activityType;
 	public float totalDistance;
@@ -114,11 +117,18 @@ public class TravelGpx extends TravelArticle {
 		}
 	}
 
+	public static boolean canOpenAsTrack(@NonNull Amenity amenity) {
+		String memberIds = amenity.getAdditionalInfo(Amenity.ROUTE_MEMBERS_IDS);
+		return Algorithms.isEmpty(memberIds)
+				? amenity.isRouteTrack()
+				: memberIds.split(" ").length < SUPER_ROUTE_MEMBERS_LIMIT;
+	}
+
 	@Nullable
 	@Override
 	public GpxTrackAnalysis getAnalysis() {
 		GpxTrackAnalysis analysis = new GpxTrackAnalysis();
-		if (gpxFile.hasAltitude()) {
+		if (gpxFile.hasAltitude() || isSuperRoute) {
 			analysis = gpxFile.getAnalysis(0);
 		} else {
 			analysis.setDiffElevationDown(diffElevationDown);

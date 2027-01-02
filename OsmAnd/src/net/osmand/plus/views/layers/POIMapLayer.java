@@ -1093,7 +1093,7 @@ public class POIMapLayer extends OsmandMapLayer implements IContextMenuProvider,
 		if (activity != null && amenity != null) {
 			TravelHelper travelHelper = app.getTravelHelper();
 			ClickableWayHelper clickableWayHelper = app.getClickableWayHelper();
-			if (amenity.isRouteTrack()) {
+			if (TravelGpx.canOpenAsTrack(amenity)) {
 				TravelGpx travelGpx = new TravelGpx(amenity);
 				travelHelper.openTrackMenu(travelGpx, activity, amenity.getGpxFileName(null), amenity.getLocation(), false);
 				return true; // TravelGpx
