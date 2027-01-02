@@ -6,6 +6,7 @@ import static net.osmand.plus.views.mapwidgets.WidgetType.TRIP_RECORDING_DOWNHIL
 import static net.osmand.plus.views.mapwidgets.WidgetType.TRIP_RECORDING_TIME;
 import static net.osmand.plus.views.mapwidgets.WidgetType.TRIP_RECORDING_UPHILL;
 
+import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 
@@ -69,6 +70,7 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 
 	private final OsmandSettings settings;
 	private final LiveMonitoringHelper liveMonitoringHelper;
+	private final BatterySaverRecordingWarning batterySaverWarning;
 
 	private MapActivity mapActivity;
 	private boolean isSaving;
@@ -82,6 +84,7 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 	public OsmandMonitoringPlugin(@NonNull OsmandApplication app) {
 		super(app);
 		liveMonitoringHelper = new LiveMonitoringHelper(app);
+		batterySaverWarning = new BatterySaverRecordingWarning(app, this);
 		registerWidgetsVisibility();
 		settings = app.getSettings();
 		pluginPreferences.add(settings.SAVE_TRACK_TO_GPX);
@@ -107,8 +110,15 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 	}
 
 	@Override
+	public boolean init(@NonNull OsmandApplication app, @Nullable Activity activity) {
+		batterySaverWarning.startListening();
+		return super.init(app, activity);
+	}
+
+	@Override
 	public void disable(@NonNull OsmandApplication app) {
 		super.disable(app);
+		batterySaverWarning.stopListening();
 		app.getNotificationHelper().refreshNotifications();
 	}
 
@@ -251,6 +261,16 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 		}
 	}
 
+	@NonNull
+	public BatterySaverRecordingWarning getBatterySaverWarning() {
+		return batterySaverWarning;
+	}
+
+	@Nullable
+	public MapActivity getMapActivity() {
+		return mapActivity;
+	}
+
 	public SelectedGpxFile getCurrentTrack() {
 		return app.getSavingTrackHelper().getCurrentTrack();
 	}
@@ -265,7 +285,11 @@ public class OsmandMonitoringPlugin extends OsmandPlugin {
 	}
 
 	public void askStartRecording(@NonNull FragmentActivity activity) {
-		BatteryOptimizationController.askShowDialog(activity, true, this::askStartRecordingStep2);
+		if (batterySaverWarning.isGpsStoppedWhenScreenOff()) {
+			batterySaverWarning.showStartDialog(activity, this::askStartRecordingStep2);
+		} else {
+			BatteryOptimizationController.askShowDialog(activity, true, this::askStartRecordingStep2);
+		}
 	}
 
 	private void askStartRecordingStep2(@NonNull FragmentActivity activity) {

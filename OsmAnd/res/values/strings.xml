@@ -11,6 +11,11 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="battery_saver_is_on">Battery saver is on</string>
+	<string name="battery_saver_recording_desc">Android turns off GPS when the screen is off, so the recorded track will have gaps.\n\nTurn off Battery saver or keep the screen on.</string>
+	<string name="battery_saver_settings">Battery saver settings</string>
+	<string name="record_anyway">Record anyway</string>
+	<string name="battery_saver_track_gaps">Battery saver is on, track may have gaps</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>

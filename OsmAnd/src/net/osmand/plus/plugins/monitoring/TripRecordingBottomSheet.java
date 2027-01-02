@@ -97,6 +97,7 @@ public class TripRecordingBottomSheet extends MenuBottomSheetDialogFragment impl
 	private OsmandMonitoringPlugin plugin;
 
 	private View statusContainer;
+	private View batterySaverContainer;
 	private AppCompatImageView trackAppearanceIcon;
 
 	private TrackChartPoints trackChartPoints;
@@ -156,6 +157,7 @@ public class TripRecordingBottomSheet extends MenuBottomSheetDialogFragment impl
 				.create());
 
 		statusContainer = itemView.findViewById(R.id.status_container);
+		setupBatterySaverWarning(itemView);
 		updateStatus();
 
 		LinearLayout showTrackContainer = itemView.findViewById(R.id.show_track_on_map);
@@ -339,7 +341,24 @@ public class TripRecordingBottomSheet extends MenuBottomSheetDialogFragment impl
 		viewGroup.addView(segmentView);
 	}
 
+	private void setupBatterySaverWarning(@NonNull View view) {
+		batterySaverContainer = view.findViewById(R.id.battery_saver_warning);
+		batterySaverContainer.setOnClickListener(v -> {
+			if (plugin != null) {
+				plugin.getBatterySaverWarning().openBatterySaverSettings(v.getContext());
+			}
+		});
+	}
+
+	public void updateBatterySaverWarning() {
+		if (batterySaverContainer != null) {
+			boolean visible = plugin != null && plugin.getBatterySaverWarning().isRecordingAffected();
+			AndroidUiHelper.updateVisibility(batterySaverContainer, visible);
+		}
+	}
+
 	private void updateStatus() {
+		updateBatterySaverWarning();
 		TextView statusTitle = statusContainer.findViewById(R.id.text_status);
 		AppCompatImageView statusIcon = statusContainer.findViewById(R.id.icon_status);
 		ItemType status = searchingGPS() ? ItemType.SEARCHING_GPS : !isRecordingTrack() ? ItemType.ON_PAUSE : ItemType.RECORDING;

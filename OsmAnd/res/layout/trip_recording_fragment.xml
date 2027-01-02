@@ -63,6 +63,50 @@
 
 	</LinearLayout>
 
+	<LinearLayout
+		android:id="@+id/battery_saver_warning"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="@dimen/content_padding"
+		android:layout_marginEnd="@dimen/content_padding"
+		android:layout_marginBottom="@dimen/content_padding_small"
+		android:background="@drawable/rectangle_rounded"
+		android:backgroundTint="@color/warning_background"
+		android:foreground="?attr/selectableItemBackground"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingHorizontal="@dimen/content_padding_small"
+		android:paddingVertical="@dimen/content_padding_half"
+		android:visibility="gone"
+		tools:visibility="visible">
+
+		<androidx.appcompat.widget.AppCompatImageView
+			android:layout_width="@dimen/standard_icon_size"
+			android:layout_height="@dimen/standard_icon_size"
+			android:layout_marginEnd="@dimen/content_padding_small"
+			android:importantForAccessibility="no"
+			app:srcCompat="@drawable/ic_action_battery"
+			app:tint="@color/deletion_color_warning" />
+
+		<TextView
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:text="@string/battery_saver_track_gaps"
+			android:textColor="?android:textColorPrimary"
+			android:textSize="@dimen/default_desc_text_size" />
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="@dimen/content_padding_small"
+			android:text="@string/shared_string_settings"
+			android:textColor="?attr/active_color_basic"
+			android:textSize="@dimen/default_desc_text_size"
+			app:typefaceWeight="medium" />
+
+	</LinearLayout>
+
 	<include
 		android:id="@+id/show_track_on_map"
 		layout="@layout/bottom_sheet_with_switch_divider_and_additional_button"
