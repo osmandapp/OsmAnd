@@ -20,6 +20,7 @@ import net.osmand.plus.utils.OsmAndFormatterParams;
 import net.osmand.plus.wikivoyage.data.TravelGpx;
 import net.osmand.search.AmenitySearcher;
 import net.osmand.shared.gpx.primitives.TrkSegment;
+import net.osmand.shared.wiki.WikiHelper;
 import net.osmand.util.Algorithms;
 
 import org.apache.commons.logging.Log;
@@ -104,7 +105,13 @@ public class AmenityExtensionsHelper {
 	}
 
 	@NonNull
-	public static Map<String, String> getImagesParams(@NonNull Map<String, String> extensions) {
+	public static Map<String, String> getImagesParams(@NonNull OsmandApplication app, @NonNull Map<String, String> extensions) {
+		List<String> langs = Arrays.asList(app.getSettings().MAP_PREFERRED_LOCALE.get(), app.getLanguage());
+		return getImagesParams(extensions, langs);
+	}
+
+	@NonNull
+	public static Map<String, String> getImagesParams(@NonNull Map<String, String> extensions, @NonNull List<String> preferredLangs) {
 		Map<String, String> params = new HashMap<>();
 		List<String> imageTags = Arrays.asList("image", MAPILLARY, PANORAMAX, WIKIDATA, WIKIPEDIA, WIKIMEDIA_COMMONS);
 		for (String imageTag : imageTags) {
@@ -115,6 +122,12 @@ public class AmenityExtensionsHelper {
 				} else {
 					params.put(imageTag, getDecodedAdditionalInfo(value));
 				}
+			}
+		}
+		if (!params.containsKey(WIKIPEDIA)) {
+			String wikipedia = WikiHelper.INSTANCE.getLocalizedWikipediaTitle(extensions, preferredLangs);
+			if (wikipedia != null) {
+				params.put(WIKIPEDIA, getDecodedAdditionalInfo(wikipedia));
 			}
 		}
 		return params;

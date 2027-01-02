@@ -121,7 +121,7 @@ public class WptPtMenuBuilder extends MenuBuilder {
 	@Override
 	@NonNull
 	public Map<String, String> getAdditionalImageParams() {
-		return AmenityExtensionsHelper.getImagesParams(amenityExtensions);
+		return AmenityExtensionsHelper.getImagesParams(app, amenityExtensions);
 	}
 
 	@Override
