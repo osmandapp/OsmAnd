@@ -426,11 +426,12 @@ public class ConfigureMapMenu {
 				.setIcon(R.drawable.ic_action_map_text_size)
 				.setListener((uiAdapter, view, item, isChecked) -> {
 					if (AndroidUtils.isActivityNotDestroyed(activity)) {
-						ConfigureMapDialogs.showTextSizeDialog(activity, nightMode, item, uiAdapter);
+						activity.getDashboard().hideDashboard();
+						MapTextSizeFragment.showInstance(activity.getSupportFragmentManager());
 					}
 					return false;
 				})
-				.setItemDeleteAction(settings.TEXT_SCALE));
+				.setItemDeleteAction(settings.TEXT_SCALE, settings.ICON_SCALE));
 
 		String localeDescr = settings.MAP_PREFERRED_LOCALE.get();
 		localeDescr = localeDescr == null || localeDescr.isEmpty() ? activity.getString(R.string.local_map_names)

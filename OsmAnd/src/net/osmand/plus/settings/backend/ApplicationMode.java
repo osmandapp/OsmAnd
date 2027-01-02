@@ -18,6 +18,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.profiles.ProfileIconColors;
 import net.osmand.plus.routing.RouteService;
 import net.osmand.plus.settings.backend.OsmAndAppCustomization.OsmAndAppCustomizationListener;
+import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.enums.MarkerDisplayOption;
 import net.osmand.util.Algorithms;
 
@@ -408,6 +409,37 @@ public class ApplicationMode {
 		}
 	}
 
+	@Nullable
+	public Float getLocationIconSize() {
+		return getSavedSize(app.getSettings().LOCATION_ICON_SIZE);
+	}
+
+	public void setLocationIconSize(@Nullable Float size) {
+		saveSize(app.getSettings().LOCATION_ICON_SIZE, size);
+	}
+
+	@Nullable
+	public Float getNavigationIconSize() {
+		return getSavedSize(app.getSettings().COURSE_ICON_SIZE);
+	}
+
+	public void setNavigationIconSize(@Nullable Float size) {
+		saveSize(app.getSettings().COURSE_ICON_SIZE, size);
+	}
+
+	@Nullable
+	private Float getSavedSize(@NonNull CommonPreference<Float> preference) {
+		return preference.isSetForMode(this) ? preference.getModeValue(this) : null;
+	}
+
+	private void saveSize(@NonNull CommonPreference<Float> preference, @Nullable Float size) {
+		if (size != null && size > 0) {
+			preference.setModeValue(this, size);
+		} else if (preference.isSetForMode(this)) {
+			preference.resetModeToDefault(this);
+		}
+	}
+
 	@NonNull
 	public ProfileIconColors getIconColorInfo() {
 		return app.getSettings().ICON_COLOR.getModeValue(this);
@@ -580,6 +612,7 @@ public class ApplicationMode {
 			mode.setCustomIconColor(builder.customIconColor);
 			mode.setLocationIcon(builder.locationIcon);
 			mode.setNavigationIcon(builder.navigationIcon);
+			builder.saveIconSizes(mode);
 			mode.setOrder(builder.order);
 			mode.setVersion(builder.version);
 			mode.setViewAngleVisibility(builder.viewAngle);
@@ -612,6 +645,8 @@ public class ApplicationMode {
 		builder.setRouteService(modeBean.routeService);
 		builder.setLocationIcon(modeBean.locIcon);
 		builder.setNavigationIcon(modeBean.navIcon);
+		builder.setLocationIconSize(modeBean.locIconSize);
+		builder.setNavigationIconSize(modeBean.navIconSize);
 		builder.setOrder(modeBean.order);
 		builder.setVersion(modeBean.version);
 
@@ -635,6 +670,8 @@ public class ApplicationMode {
 		mb.routingProfile = getRoutingProfile();
 		mb.locIcon = getLocationIcon();
 		mb.navIcon = getNavigationIcon();
+		mb.locIconSize = getLocationIconSize();
+		mb.navIconSize = getNavigationIconSize();
 		mb.order = getOrder();
 		mb.version = getVersion();
 		return mb;
@@ -710,6 +747,8 @@ public class ApplicationMode {
 		private Integer customIconColor;
 		private String locationIcon;
 		private String navigationIcon;
+		private Float locationIconSize;
+		private Float navigationIconSize;
 		private MarkerDisplayOption viewAngle;
 		private MarkerDisplayOption locationRadius;
 		private int order = -1;
@@ -738,6 +777,7 @@ public class ApplicationMode {
 			applicationMode.setIconColor(iconColor);
 			applicationMode.setLocationIcon(locationIcon);
 			applicationMode.setNavigationIcon(navigationIcon);
+			saveIconSizes(applicationMode);
 			applicationMode.setOrder(order != -1 ? order : values.size());
 			applicationMode.setVersion(version);
 			applicationMode.setViewAngleVisibility(viewAngle);
@@ -809,6 +849,25 @@ public class ApplicationMode {
 		public ApplicationModeBuilder setNavigationIcon(String navIcon) {
 			this.navigationIcon = navIcon;
 			return this;
+		}
+
+		public ApplicationModeBuilder setLocationIconSize(@Nullable Float locationIconSize) {
+			this.locationIconSize = locationIconSize;
+			return this;
+		}
+
+		public ApplicationModeBuilder setNavigationIconSize(@Nullable Float navigationIconSize) {
+			this.navigationIconSize = navigationIconSize;
+			return this;
+		}
+
+		private void saveIconSizes(@NonNull ApplicationMode mode) {
+			if (locationIconSize != null) {
+				mode.setLocationIconSize(locationIconSize);
+			}
+			if (navigationIconSize != null) {
+				mode.setNavigationIconSize(navigationIconSize);
+			}
 		}
 
 		public ApplicationModeBuilder setViewAngle(@NonNull MarkerDisplayOption viewAngle) {

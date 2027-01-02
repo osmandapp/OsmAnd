@@ -144,6 +144,7 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 	private boolean defaultAppMode = true;
 	private boolean carView;
 	private float textScale = 1f;
+	private float iconScale = 1f;
 	private double markerSizePx;
 
 	public CustomMapObjects<MapMarker> customObjectsDelegate;
@@ -515,9 +516,11 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 	private void updateBitmaps(boolean forceUpdate) {
 		OsmandApplication app = getApplication();
 		float textScale = getTextScale();
+		float iconScale = getIconScale();
 		boolean carView = app.getOsmandMap().getMapView().isCarView();
-		if (this.textScale != textScale || this.carView != carView || forceUpdate) {
+		if (this.textScale != textScale || this.iconScale != iconScale || this.carView != carView || forceUpdate) {
 			this.textScale = textScale;
+			this.iconScale = iconScale;
 			this.carView = carView;
 			recreateBitmaps();
 			textSize = app.getResources().getDimensionPixelSize(R.dimen.guide_line_text_size) * textScale;
@@ -546,7 +549,7 @@ public class MapMarkersLayer extends OsmandMapLayer implements IContextMenuProvi
 	@Nullable
 	@Override
 	protected Bitmap getScaledBitmap(int drawableId) {
-		return getScaledBitmap(drawableId, textScale);
+		return getScaledBitmap(drawableId, iconScale);
 	}
 
 	private boolean isSynced(@NonNull MapMarker marker) {

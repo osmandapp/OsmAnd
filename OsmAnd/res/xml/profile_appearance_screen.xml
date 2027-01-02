@@ -58,6 +58,11 @@
 		android:selectable="false" />
 
 	<Preference
+		android:key="resting_position_icon_size"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/icon_size" />
+
+	<Preference
 		android:layout="@layout/list_item_divider"
 		android:selectable="false" />
 
@@ -72,6 +77,11 @@
 		android:key="navigation_position_icon_card"
 		android:layout="@layout/preference_simple_container"
 		android:selectable="false" />
+
+	<Preference
+		android:key="navigation_position_icon_size"
+		android:layout="@layout/preference_with_descr"
+		android:title="@string/icon_size" />
 
 	<Preference
 		android:layout="@layout/list_item_divider"

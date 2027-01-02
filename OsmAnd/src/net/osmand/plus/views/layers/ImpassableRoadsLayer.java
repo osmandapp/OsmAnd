@@ -123,7 +123,7 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 	}
 
 	private void drawPoint(Canvas canvas, float x, float y, boolean active) {
-		float textScale = getTextScale();
+		float textScale = getIconScale();
 		y -= roadWorkIcon.getHeight() / 2f * textScale;
 		Rect destRect = getIconDestinationRect(x, y, roadWorkIcon.getWidth(), roadWorkIcon.getHeight(), textScale);
 		canvas.drawBitmap(roadWorkIcon, null, destRect, active ? activePaint : paint);
@@ -201,7 +201,7 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 
 	@Override
 	public Object getMoveableObjectIcon(@NonNull Object o) {
-		float textScale = getTextScale();
+		float textScale = getIconScale();
 		float marginY = roadWorkIcon.getHeight() / 2f * textScale;
 		return new ShiftedBitmap(roadWorkIcon, 0, marginY, textScale);
 	}
@@ -264,7 +264,7 @@ public class ImpassableRoadsLayer extends OsmandMapLayer implements
 
 	/**OpenGL*/
 	private Bitmap getMergedBitmap(boolean active) {
-		float textScale = getTextScale();
+		float textScale = getIconScale();
 		Bitmap bitmapResult = Bitmap.createBitmap(roadWorkIcon.getWidth(), roadWorkIcon.getHeight(), Bitmap.Config.ARGB_8888);
 		Canvas canvas = new Canvas(bitmapResult);
 		int cx = roadWorkIcon.getWidth() / 2;

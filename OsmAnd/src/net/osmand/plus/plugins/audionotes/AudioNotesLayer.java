@@ -138,7 +138,7 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 				audioNotesTileProvider = new AudioNotesTileProvider(ctx, getPointsOrder(), view.getDensity());
 			}
 			if (objectsCount > 0 && audioNotesTileProvider.getPoints31().isEmpty()) {
-				float textScale = getTextScale();
+				float textScale = getIconScale();
 				for (Recording o : objects) {
 					if (o != contextMenuLayer.getMoveableObject()) {
 						audioNotesTileProvider.addToData(o, textScale);
@@ -152,7 +152,7 @@ public class AudioNotesLayer extends OsmandMapLayer implements
 			}
 		} else {
 			if (tileBox.getZoom() >= START_ZOOM) {
-				float textScale = getTextScale();
+				float textScale = getIconScale();
 				float iconSize = getIconSize(app);
 				QuadTree<QuadRect> boundIntersections = initBoundIntersections(tileBox);
 				DataTileManager<Recording> recs = plugin.getRecordings();

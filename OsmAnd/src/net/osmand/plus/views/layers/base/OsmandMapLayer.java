@@ -457,7 +457,7 @@ public abstract class OsmandMapLayer implements MapRendererViewListener {
 	}
 
 	protected float getIconSize(OsmandApplication app) {
-		return app.getResources().getDimensionPixelSize(R.dimen.favorites_icon_outline_size) * ICON_VISIBLE_PART_RATIO * getTextScale();
+		return app.getResources().getDimensionPixelSize(R.dimen.favorites_icon_outline_size) * ICON_VISIBLE_PART_RATIO * getIconScale();
 	}
 
 	public Rect getIconDestinationRect(float x, float y, int width, int height, float scale) {
@@ -473,11 +473,11 @@ public abstract class OsmandMapLayer implements MapRendererViewListener {
 	}
 
 	public static int getScaledTouchRadius(@NonNull OsmandApplication app, int radiusPoi) {
-		float textScale = getTextScale(app);
-		if (textScale < 1.0f) {
-			textScale = 1.0f;
+		float iconScale = getIconScale(app);
+		if (iconScale < 1.0f) {
+			iconScale = 1.0f;
 		}
-		return (int) textScale * radiusPoi;
+		return (int) iconScale * radiusPoi;
 	}
 
 	public static void setMapButtonIcon(@NonNull ImageView imageView, @Nullable Drawable icon, @NonNull ScaleType scaleType) {
@@ -491,7 +491,7 @@ public abstract class OsmandMapLayer implements MapRendererViewListener {
 
 	@Nullable
 	protected Bitmap getScaledBitmap(@DrawableRes int drawableId) {
-		return getScaledBitmap(drawableId, getTextScale());
+		return getScaledBitmap(drawableId, getIconScale());
 	}
 
 	@Nullable
@@ -501,6 +501,14 @@ public abstract class OsmandMapLayer implements MapRendererViewListener {
 
 	public float getTextScale() {
 		return getTextScale(getApplication());
+	}
+
+	public float getIconScale() {
+		return getIconScale(getApplication());
+	}
+
+	public static float getIconScale(@NonNull OsmandApplication app) {
+		return app.getOsmandMap().getIconScale();
 	}
 
 	public float getOriginalTextScale() {

@@ -105,7 +105,7 @@ public class MapillaryVectorLayer extends MapTileLayer implements MapillaryLayer
 	}
 	private void updateBitmaps(boolean forceUpdate) {
 		OsmandApplication app = getApplication();
-		float textScale = getTextScale();
+		float textScale = getIconScale();
 		boolean carView = app.getOsmandMap().getMapView().isCarView();
 		if (this.textScale != textScale || this.carView != carView || forceUpdate) {
 			this.textScale = textScale;

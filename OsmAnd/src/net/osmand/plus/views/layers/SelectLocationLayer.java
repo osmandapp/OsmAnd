@@ -104,8 +104,8 @@ public class SelectLocationLayer extends OsmandMapLayer {
 		float targetX = tileBox.getCenterPixelX();
 		float targetY = tileBox.getCenterPixelY();
 		BackgroundType backgroundType = drawable.getBackgroundType();
-		int offsetY = backgroundType.getOffsetY(view.getContext(), getTextScale());
-		drawable.drawPoint(canvas, targetX, targetY - offsetY, getTextScale(), false);
+		int offsetY = backgroundType.getOffsetY(view.getContext(), getIconScale());
+		drawable.drawPoint(canvas, targetX, targetY - offsetY, getIconScale(), false);
 	}
 
 	private void drawTargetBitmap(@NonNull Canvas canvas, @NonNull RotatedTileBox tileBox, @NonNull Bitmap icon) {

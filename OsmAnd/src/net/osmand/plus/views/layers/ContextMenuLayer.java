@@ -259,7 +259,7 @@ public class ContextMenuLayer extends OsmandMapLayer implements ChangeMarkerPosi
 		if (clearSelectedObject && hasMapRenderer) {
 			clearOutlineCollection();
 		}
-		float textScale = selectionHelper.hasTouchedMapObjects() ? getTextScale() : 1f;
+		float textScale = selectionHelper.hasTouchedMapObjects() ? getIconScale() : 1f;
 		for (Entry<LatLon, BackgroundType> entry : selectionHelper.getTouchedSmallMapObjects().entrySet()) {
 			LatLon latLon = entry.getKey();
 			PointF pixel = NativeUtilities.getElevatedPixelFromLatLon(getMapRenderer(), box, latLon);

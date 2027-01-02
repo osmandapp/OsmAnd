@@ -38,6 +38,10 @@ public class ApplicationModeBean {
 	@Expose
 	public String navIcon;
 	@Expose
+	public Float locIconSize;
+	@Expose
+	public Float navIconSize;
+	@Expose
 	public int order = -1;
 	@Expose
 	public int version = -1;
@@ -98,6 +102,8 @@ public class ApplicationModeBean {
 				settings.USER_PROFILE_NAME.getId(),
 				settings.LOCATION_ICON.getId(),
 				settings.NAVIGATION_ICON.getId(),
+				settings.LOCATION_ICON_SIZE.getId(),
+				settings.COURSE_ICON_SIZE.getId(),
 				settings.APP_MODE_ORDER.getId()
 		);
 	}

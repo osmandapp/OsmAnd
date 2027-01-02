@@ -103,6 +103,8 @@ public class ProfileAppearanceController extends BaseDialogController {
 		changedProfile.routeService = profile.routeService;
 		changedProfile.locationIcon = profile.locationIcon;
 		changedProfile.navigationIcon = profile.navigationIcon;
+		changedProfile.locationIconSize = profile.locationIconSize;
+		changedProfile.navigationIconSize = profile.navigationIconSize;
 		changedProfile.viewAngleVisibility = profile.viewAngleVisibility;
 		changedProfile.locationRadiusVisibility = profile.locationRadiusVisibility;
 		isNewProfile = ApplicationMode.valueOfStringKey(changedProfile.stringKey, null) == null;
@@ -149,6 +151,28 @@ public class ProfileAppearanceController extends BaseDialogController {
 	@NonNull
 	public MarkerDisplayOption getLocationRadiusVisibility() {
 		return changedProfile.locationRadiusVisibility;
+	}
+
+	@Nullable
+	public Float getIconSize(boolean navigation) {
+		return navigation ? changedProfile.navigationIconSize : changedProfile.locationIconSize;
+	}
+
+	public void setIconSize(boolean navigation, @Nullable Float size) {
+		if (navigation) {
+			changedProfile.navigationIconSize = size;
+		} else {
+			changedProfile.locationIconSize = size;
+		}
+	}
+
+	public float getInheritedIconSize() {
+		return app.getOsmandMap().getOriginalIconScale(screen.getSelectedAppMode());
+	}
+
+	@NonNull
+	public String getPositionIcon(boolean navigation) {
+		return navigation ? changedProfile.navigationIcon : changedProfile.locationIcon;
 	}
 
 	public void askCloseScreen(@NonNull FragmentActivity activity) {
@@ -255,6 +279,8 @@ public class ProfileAppearanceController extends BaseDialogController {
 			mode.updateCustomIconColor(changedProfile.customColor);
 			mode.setLocationIcon(changedProfile.locationIcon);
 			mode.setNavigationIcon(changedProfile.navigationIcon);
+			mode.setLocationIconSize(changedProfile.locationIconSize);
+			mode.setNavigationIconSize(changedProfile.navigationIconSize);
 			mode.setViewAngleVisibility(changedProfile.viewAngleVisibility);
 			mode.setLocationRadius(changedProfile.locationRadiusVisibility);
 			screen.onAskDismissDialog(PROCESS_ID);
@@ -279,6 +305,8 @@ public class ProfileAppearanceController extends BaseDialogController {
 
 		app.getSettings().copyPreferencesFromProfile(changedProfile.parent, builder.getApplicationMode(), true);
 		ApplicationMode mode = ApplicationMode.saveProfile(builder, app);
+		mode.setLocationIconSize(changedProfile.locationIconSize);
+		mode.setNavigationIconSize(changedProfile.navigationIconSize);
 		if (!ApplicationMode.values(app).contains(mode)) {
 			ApplicationMode.changeProfileAvailability(mode, true, app);
 		}
@@ -675,6 +703,11 @@ public class ProfileAppearanceController extends BaseDialogController {
 				}
 			}
 		}
+	}
+
+	@Nullable
+	public static ProfileAppearanceController getExistingInstance(@NonNull OsmandApplication app) {
+		return (ProfileAppearanceController) app.getDialogManager().findController(PROCESS_ID);
 	}
 
 	@NonNull

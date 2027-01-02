@@ -11,6 +11,12 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="icon_size">Icon size</string>
+	<string name="icon_size_as_map_icons">Same as map icons (%1$s)</string>
+	<string name="map_icons_size">Icons</string>
+	<string name="map_text_and_icons">Text and icons</string>
+	<string name="map_icons_same_size_as_text">Same size for text and icons</string>
+	<string name="map_text_and_icons_size">%1$s, icons %2$s</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>

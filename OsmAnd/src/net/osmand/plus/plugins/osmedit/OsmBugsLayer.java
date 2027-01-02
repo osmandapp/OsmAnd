@@ -130,7 +130,7 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 		MapRendererView mapRenderer = getMapRenderer();
 		if (mapRenderer != null) {
 			if (tileBox.getZoom() >= startZoom) {
-				float textScale = app.getOsmandMap().getTextScale();
+				float textScale = app.getOsmandMap().getIconScale();
 				boolean textScaleChanged = this.textScale != textScale;
 				boolean showClosed = plugin.SHOW_CLOSED_OSM_BUGS.get();
 				this.textScale = textScale;
@@ -153,7 +153,7 @@ public class OsmBugsLayer extends OsmandMapLayer implements IContextMenuProvider
 			List<OpenStreetNote> objects = data.getResults();
 
 			if (objects != null) {
-				float textScale = getTextScale();
+				float textScale = getIconScale();
 				float iconSize = getIconSize(app);
 				QuadTree<QuadRect> boundIntersections = initBoundIntersections(tileBox);
 				List<OpenStreetNote> fullObjects = new ArrayList<>();

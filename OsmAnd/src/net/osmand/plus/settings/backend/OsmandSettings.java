@@ -1437,6 +1437,9 @@ public class OsmandSettings {
 		NAVIGATION_ICON.setModeDefaultValue(ApplicationMode.HORSE, LocationIcon.MOVEMENT_DEFAULT.name());
 	}
 
+	public final CommonPreference<Float> LOCATION_ICON_SIZE = new FloatPreference(this, "location_icon_size", 1f).makeProfile().makeShared();
+	public final CommonPreference<Float> COURSE_ICON_SIZE = new FloatPreference(this, "course_icon_size", 1f).makeProfile().makeShared();
+
 	public final CommonPreference<String> LOCATION_ICON = new StringPreference(this, "location_icon", LocationIcon.STATIC_DEFAULT.name()).makeProfile().cache();
 
 	{
@@ -1540,6 +1543,8 @@ public class OsmandSettings {
 
 	public final OsmandPreference<Boolean> FIXED_NORTH_MAP = new BooleanPreference(this, "fix_north_map", false).makeProfile().cache();
 
+
+	public final CommonPreference<Float> ICON_SCALE = new FloatPreference(this, "icon_scale", 1f).makeProfile().cache();
 
 	public final CommonPreference<Float> TEXT_SCALE = new FloatPreference(this, "text_scale", 1f).makeProfile().cache();
 
