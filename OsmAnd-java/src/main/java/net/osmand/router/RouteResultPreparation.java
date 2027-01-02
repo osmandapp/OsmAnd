@@ -60,6 +60,7 @@ public class RouteResultPreparation {
 	
 	protected static final Log LOG = PlatformUtil.getLog(RouteResultPreparation.class);
 	public static final String UNMATCHED_HIGHWAY_TYPE = "unmatched";
+	private static final String VIA_COPY_TAG = "osmand_via_copy";
 	
 	private static class CombineAreaRoutePoint {
 		int x31;
@@ -2241,7 +2242,7 @@ public class RouteResultPreparation {
 		if (pointInd == rr.getStartPointIndex() && routeInd > 0) {
 			previousResult = result.get(routeInd - 1);
 			previousRoadId = previousResult.getObject().getId();
-			if (previousRoadId != road.getId()) {
+			if (previousRoadId != road.getId() && !isViaCopy(road)) {
 				if (previousResult.getStartPointIndex() < previousResult.getEndPointIndex()
 						&& previousResult.getEndPointIndex() < previousResult.getObject().getPointsLength() - 1) {
 					rr.attachRoute(pointInd, new RouteSegmentResult(previousResult.getObject(), previousResult.getEndPointIndex(),
@@ -2282,7 +2283,8 @@ public class RouteResultPreparation {
 		// try to attach all segments except with current id
 		while (it != null && it.hasNext()) {
 			RouteSegment routeSegment = it.next();
-			if (routeSegment.road.getId() != road.getId() && routeSegment.road.getId() != previousRoadId) {
+			if (routeSegment.road.getId() != road.getId() && routeSegment.road.getId() != previousRoadId
+					&& !isViaCopy(routeSegment.road)) {
 				RouteDataObject addRoad = routeSegment.road;
 				checkAndInitRouteRegion(ctx, addRoad);
 				// Future: restrictions can be considered as well
@@ -2305,6 +2307,10 @@ public class RouteResultPreparation {
 		}
 	}
 	
+	private static boolean isViaCopy(RouteDataObject road) {
+		return "yes".equals(road.getValue(VIA_COPY_TAG));
+	}
+
 	private static void println(String logMsg) {
 //		log.info(logMsg);
 		if (PRINT_TO_CONSOLE_ROUTE_INFORMATION || PRINT_TO_CONSOLE_ROUTE_INFORMATION_TO_TEST) {

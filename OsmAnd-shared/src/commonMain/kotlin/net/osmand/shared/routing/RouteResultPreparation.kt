@@ -23,6 +23,7 @@ object RouteResultPreparation {
 	private const val TURN_DEGREE_MIN = 45f
 	private const val UNMATCHED_TURN_DEGREE_MINIMUM = 45f
 	private const val SPLIT_TURN_DEGREE_NOT_STRAIGHT = 100f
+	private const val VIA_COPY_TAG = "osmand_via_copy"
 
 	/** Whether [validateAllPointsConnected] reports a gap; java's `PRINT_TO_CONSOLE_ROUTE_INFORMATION`. */
 	@JvmField
@@ -321,7 +322,7 @@ object RouteResultPreparation {
 		if (pointInd == rr.getStartPointIndex() && routeInd > 0) {
 			previousResult = result[routeInd - 1]
 			previousRoadId = previousResult.getObject().getId()
-			if (previousRoadId != road.getId()) {
+			if (previousRoadId != road.getId() && !isViaCopy(road)) {
 				if (previousResult.getStartPointIndex() < previousResult.getEndPointIndex()
 					&& previousResult.getEndPointIndex() < previousResult.getObject().getPointsLength() - 1
 				) {
@@ -359,7 +360,7 @@ object RouteResultPreparation {
 		while (it != null && it.hasNext()) {
 			val routeSegment = it.next()
 			val addRoad = routeSegment.getRoad()
-			if (addRoad.getId() != road.getId() && addRoad.getId() != previousRoadId) {
+			if (addRoad.getId() != road.getId() && addRoad.getId() != previousRoadId && !isViaCopy(addRoad)) {
 				checkAndInitRouteRegion(ctx, addRoad)
 				// Future: restrictions can be considered as well
 				val oneWay = ctx.getRouter().isOneWay(addRoad)
@@ -380,6 +381,8 @@ object RouteResultPreparation {
 			}
 		}
 	}
+
+	private fun isViaCopy(road: RouteDataObject): Boolean = "yes" == road.getValue(VIA_COPY_TAG)
 
 	private fun getPoint(road: RouteDataObject, pointInd: Int): Long {
 		return (road.getPoint31XTile(pointInd).toLong() shl 31) + road.getPoint31YTile(pointInd).toLong()
