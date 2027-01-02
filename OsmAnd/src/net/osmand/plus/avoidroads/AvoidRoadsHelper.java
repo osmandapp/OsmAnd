@@ -156,7 +156,10 @@ public class AvoidRoadsHelper {
 					latLon.getLatitude(), latLon.getLongitude(), maxDistPx / tb.getPixDensity(), roads);
 			if (searchResult != null) {
 				QuadPointDouble point = searchResult.getPoint();
-				LatLon newLoc = new LatLon(MapUtils.get31LatitudeY((int) point.y), MapUtils.get31LongitudeX((int) point.x));
+				// an AIDL client removes the block by the coordinates it added it with, so do not move it onto the road
+				boolean addedByClient = activity == null && !skipWritingSettings;
+				LatLon newLoc = addedByClient ? latLon
+						: new LatLon(MapUtils.get31LatitudeY((int) point.y), MapUtils.get31LongitudeX((int) point.x));
 				location.setLatitude(newLoc.getLatitude());
 				location.setLongitude(newLoc.getLongitude());
 
