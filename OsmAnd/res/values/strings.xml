@@ -11,6 +11,27 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="inclinometer">Inclinometer</string>
+	<string name="map_widget_group_inclinometer_desc">Vehicle tilt: pitch (forward/backward) and roll (left/right).</string>
+	<string name="inclinometer_pitch">Pitch</string>
+	<string name="map_widget_inclinometer_pitch_desc">Shows the forward or backward tilt of the vehicle.</string>
+	<string name="inclinometer_roll">Roll</string>
+	<string name="map_widget_inclinometer_roll_desc">Shows the left or right tilt of the vehicle.</string>
+	<string name="inclinometer_units">Units</string>
+	<string name="shared_string_percent">Percent</string>
+	<string name="inclinometer_color_thresholds">Color thresholds</string>
+	<string name="inclinometer_warning_angle">Warning angle</string>
+	<string name="inclinometer_critical_angle">Critical angle</string>
+	<string name="inclinometer_calibration">Calibration</string>
+	<string name="inclinometer_calibration_desc">Park on level ground with the device fixed in its mount.</string>
+	<string name="inclinometer_calibration_applies_to_all">Applies to all inclinometer widgets.</string>
+	<string name="inclinometer_calibrated">Calibrated</string>
+	<string name="inclinometer_not_calibrated">Not calibrated</string>
+	<string name="inclinometer_calibrate">Calibrate</string>
+	<string name="inclinometer_recalibrate">Recalibrate</string>
+	<string name="inclinometer_reset_calibration">Reset calibration</string>
+	<string name="inclinometer_calibration_saved">Calibration saved</string>
+	<string name="inclinometer_sensor_unavailable">Tilt sensor is not available on this device.</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>
