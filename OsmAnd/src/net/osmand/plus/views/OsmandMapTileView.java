@@ -95,6 +95,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 	public static final float DEFAULT_ELEVATION_ANGLE = 90;
 	public static final float MIN_ALLOWED_ELEVATION_ANGLE = 10;
+	private static final float MIN_AUTO_ELEVATION_ANGLE = 20;
 	public static final int MAP_DEFAULT_COLOR = 0xffebe7e4;
 	public static final int FOG_DEFAULT_COLOR = 0xffebe7e4;
 	public static final int SKY_DEFAULT_COLOR = 0xffffffff;
@@ -675,7 +676,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 		zoom.changeZoom(mapRendererView, zoomStep);
 		animatedDraggingThread.startZooming(zoom.getBaseZoom(), zoom.getZoomFloatPart(), null, false);
-		if (adjustTiltAngle && MultiTouchSupport.isTiltSupportEnabled(app)) {
+		if (adjustTiltAngle && !isTiltSetManually() && MultiTouchSupport.isTiltSupportEnabled(app)) {
 			adjustTiltAngle(zoom, previousZoom);
 		}
 
@@ -695,6 +696,10 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 
 	public boolean is3DMode() {
 		return elevationAngle != DEFAULT_ELEVATION_ANGLE;
+	}
+
+	private boolean isTiltSetManually() {
+		return app.getMapButtonsHelper().getMap3DButtonState().getElevationAngle() != DEFAULT_ELEVATION_ANGLE;
 	}
 
 	public void adjustTiltAngle() {
@@ -719,7 +724,7 @@ public class OsmandMapTileView implements IMapDownloaderCallback {
 			baseZoom = Math.max(MIN_ZOOM_LEVEL_TO_ADJUST_CAMERA_TILT, Math.min(baseZoom, MAX_ZOOM_LIMIT));
 		}
 		int angle = 90 - (baseZoom - 2) * 5;
-		return (int) Math.max(minAllowedElevationAngle, Math.min(angle, DEFAULT_ELEVATION_ANGLE));
+		return (int) Math.max(MIN_AUTO_ELEVATION_ANGLE, Math.min(angle, DEFAULT_ELEVATION_ANGLE));
 	}
 
 	public float getMinAllowedElevationAngle() {
