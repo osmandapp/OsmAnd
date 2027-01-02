@@ -74,6 +74,7 @@ import net.osmand.plus.search.ShareHistoryAsyncTask.OnShareHistoryListener;
 import net.osmand.plus.search.history.HistoryEntry;
 import net.osmand.plus.search.history.SearchHistoryHelper;
 import net.osmand.plus.search.listitems.QuickSearchButtonListItem;
+import net.osmand.plus.search.listitems.QuickSearchCityListItem;
 import net.osmand.plus.search.listitems.QuickSearchDisabledHistoryItem;
 import net.osmand.plus.search.listitems.QuickSearchHeaderListItem;
 import net.osmand.plus.search.listitems.QuickSearchListItem;
@@ -240,6 +241,8 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 	private static boolean isDebugMode = SearchUICore.isDebugMode();
 	private ProcessTopIndex processTopIndexAfterLoad = ProcessTopIndex.NO;
 	private final Stack<String> addressSearchStack = new Stack<>();
+	@Nullable
+	private String cityAddressQuery;
 
 	private enum ProcessTopIndex {
 		FILTER,
@@ -493,6 +496,10 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			@Override
 			public void afterTextChanged(Editable s) {
 				String newQueryText = s.toString();
+				if (cityAddressQuery != null && !newQueryText.startsWith(cityAddressQuery)) {
+					cityAddressQuery = null;
+					restoreSearch();
+				}
 				updateClearButtonAndHint();
 				updateClearButtonVisibility(true);
 				boolean textEmpty = newQueryText.isEmpty();
@@ -3020,8 +3027,13 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			List<QuickSearchListItem> rows = new ArrayList<>();
 			List<SearchResult> results = res == null ? null : res.getVisibleSpatialSearchResults();
 			if (!Algorithms.isEmpty(results)) {
+				boolean addressButtonAvailable = isCityAddressButtonAvailable();
 				for (SearchResult sr : results) {
-					rows.add(new QuickSearchListItem(app, sr));
+					if (addressButtonAvailable && (sr.objectType == CITY || sr.objectType == VILLAGE) && sr.location != null) {
+						rows.add(new QuickSearchCityListItem(app, sr, v -> searchAddressInCity(sr)));
+					} else {
+						rows.add(new QuickSearchListItem(app, sr));
+					}
 				}
 				updateSendEmptySearchBottomBar(false);
 			}
@@ -3030,6 +3042,18 @@ public class QuickSearchDialogFragment extends BaseFullScreenDialogFragment impl
 			addUpdateMapsForNewSearchRow();
 			updateTopFilterChips();
 		}
+	}
+
+	private boolean isCityAddressButtonAvailable() {
+		return !addressSearch && !isTextEmpty() && searchUICore.getPhrase().getLastSelectedWord() == null;
+	}
+
+	private void searchAddressInCity(@NonNull SearchResult city) {
+		saveAddressSearchState();
+		startAddressSearch();
+		completeQueryWithObject(city);
+		cityAddressQuery = searchQuery;
+		openKeyboard();
 	}
 
 	private void addUpdateMapsForNewSearchRow() {

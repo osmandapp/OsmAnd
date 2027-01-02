@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
 	android:background="?attr/card_and_list_background_basic"
+	android:descendantFocusability="blocksDescendants"
 	android:orientation="vertical">
 
 	<LinearLayout
@@ -120,6 +122,32 @@
 				tools:text="69km to Amsterdam" />
 
 		</LinearLayout>
+
+		<FrameLayout
+			android:id="@+id/search_address_button"
+			android:layout_width="wrap_content"
+			android:layout_height="match_parent"
+			android:visibility="gone">
+
+			<TextView
+				android:layout_width="wrap_content"
+				android:layout_height="36dp"
+				android:layout_gravity="center_vertical"
+				android:background="@drawable/bg_search_address_button"
+				android:drawablePadding="6dp"
+				android:duplicateParentState="true"
+				android:gravity="center_vertical"
+				android:maxLines="1"
+				android:paddingStart="@dimen/content_padding_small"
+				android:paddingEnd="@dimen/content_padding_small"
+				android:text="@string/shared_string_address"
+				android:textColor="?attr/active_color_primary"
+				android:textSize="@dimen/default_desc_text_size"
+				android:textStyle="bold"
+				app:drawableStartCompat="@drawable/ic_action_search_16"
+				app:drawableTint="?attr/active_color_primary" />
+
+		</FrameLayout>
 
 		<FrameLayout
 			android:id="@+id/image_container"
