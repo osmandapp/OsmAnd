@@ -378,6 +378,18 @@ class GpxUtilitiesLoadTest {
 		assertFalse(saved.contains("<osmand:speed>0</osmand:speed>"), saved)
 	}
 
+	@Test
+	fun testAsStringReturnsWholeGpx() {
+		val gpxFile = GpxFile("test")
+		gpxFile.addPoint(WptPt().apply {
+			lat = 52.5163
+			lon = 13.3777
+			name = "Brandenburger Tor"
+		})
+
+		assertEquals(writeGpxToString(gpxFile), GpxUtilities.asString(gpxFile))
+	}
+
 	private fun buildTimedTrackGpx(pointsCount: Int, startTime: Long): String {
 		return buildString {
 			append("<gpx version=\"1.1\" creator=\"test\"><trk><trkseg>")

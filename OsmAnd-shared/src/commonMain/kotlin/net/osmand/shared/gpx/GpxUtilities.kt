@@ -535,7 +535,7 @@ object GpxUtilities {
 	fun asString(gpxFile: GpxFile): String {
 		val writer = Buffer()
 		writeGpx(null, writer, gpxFile, null)
-		return writer.toString()
+		return writer.readUtf8()
 	}
 
 	fun writeGpxFile(file: KFile, gpxFile: GpxFile): KException? {
