@@ -14,6 +14,7 @@ import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
@@ -26,6 +27,7 @@ import net.osmand.plus.plugins.monitoring.OsmandMonitoringPlugin;
 import net.osmand.plus.profiles.SelectCopyAppModeBottomSheet;
 import net.osmand.plus.profiles.SelectCopyAppModeBottomSheet.CopyAppModePrefsListener;
 import net.osmand.plus.settings.backend.ApplicationMode;
+import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.bottomsheets.ResetProfilePrefsBottomSheet;
 import net.osmand.plus.settings.bottomsheets.ResetProfilePrefsBottomSheet.ResetAppModePrefsListener;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
@@ -83,6 +85,7 @@ public class AccessibilitySettingsFragment extends BaseSettingsFragment implemen
 
 		setupSmartAutoAnnouncePref();
 		setupAutoAnnouncePeriodPref();
+		setupWalkAssistPrefs();
 
 		setupDirectionStylePref();
 		setupDirectionAudioFeedbackPref();
@@ -190,6 +193,41 @@ public class AccessibilitySettingsFragment extends BaseSettingsFragment implemen
 		autoAnnouncePeriod.setEntries(entries);
 		autoAnnouncePeriod.setEntryValues(entryValues);
 		autoAnnouncePeriod.setDescription(R.string.access_autoannounce_period_descr);
+	}
+
+	private void setupWalkAssistPrefs() {
+		AccessibilityPlugin plugin = PluginsHelper.getPlugin(AccessibilityPlugin.class);
+		if (plugin == null) {
+			return;
+		}
+		setupSwitchDescription(plugin.TRACK_POSITION_AUTO_ANNOUNCE, R.string.track_position_auto_announce_descr);
+		setupSwitchDescription(plugin.TRACK_INTERSECTION_ANNOUNCE, R.string.track_intersection_announce_descr);
+		setupSwitchDescription(plugin.INTERSECTION_SHAPE_ANNOUNCE, R.string.intersection_shape_announce_descr);
+		setupSwitchDescription(plugin.PLACE_CHANGE_ANNOUNCE, R.string.place_change_announce_descr);
+		setupSwitchDescription(plugin.PLACE_SHAPE_ANNOUNCE, R.string.place_shape_announce_descr);
+		setupSwitchDescription(plugin.TRANSIT_STOP_ANNOUNCE, R.string.transit_stop_announce_descr);
+		setupSwitchDescription(plugin.GPS_ACCURACY_ANNOUNCE, R.string.gps_accuracy_announce_descr);
+
+		int[] minutes = {1, 2, 3, 5, 10, 15, 30};
+		Integer[] entryValues = new Integer[minutes.length];
+		String[] entries = new String[minutes.length];
+		for (int i = 0; i < minutes.length; i++) {
+			entryValues[i] = minutes[i] * 60 * 1000;
+			entries[i] = minutes[i] + " " + getString(R.string.int_min);
+		}
+		ListPreferenceEx period = findPreference(plugin.TRACK_POSITION_ANNOUNCE_PERIOD.getId());
+		if (period != null) {
+			period.setEntries(entries);
+			period.setEntryValues(entryValues);
+			period.setDescription(R.string.track_position_announce_period_descr);
+		}
+	}
+
+	private void setupSwitchDescription(@NonNull CommonPreference<Boolean> preference, @StringRes int descriptionId) {
+		SwitchPreferenceEx pref = findPreference(preference.getId());
+		if (pref != null) {
+			pref.setDescription(getString(descriptionId));
+		}
 	}
 
 	private void setupDirectionStylePref() {

@@ -117,4 +117,19 @@ public class MapUtilsTest {
 		}
 	}
 
+	@Test
+	public void initialBearing() {
+		Assert.assertEquals(0, MapUtils.getInitialBearing(50.0, 10.0, 50.1, 10.0), 0.01);
+		Assert.assertEquals(90, MapUtils.getInitialBearing(0, 10.0, 0, 10.1), 0.01);
+		Assert.assertEquals(-90, MapUtils.getInitialBearing(0, 10.1, 0, 10.0), 0.01);
+	}
+
+	@Test
+	public void clockHour() {
+		Assert.assertEquals(12, MapUtils.getClockHour(10, 0));
+		Assert.assertEquals(3, MapUtils.getClockHour(90, 0));
+		Assert.assertEquals(9, MapUtils.getClockHour(-90, 0));
+		Assert.assertEquals(6, MapUtils.getClockHour(0, 180));
+		Assert.assertEquals(1, MapUtils.getClockHour(40, 10));
+	}
 }
