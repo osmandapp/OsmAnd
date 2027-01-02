@@ -268,8 +268,8 @@ public abstract class OsmandPlugin {
 		return false;
 	}
 
-	public boolean disablePreferences() {
-		return !isActive();
+	public boolean arePreferencesEnabled() {
+		return isActive();
 	}
 
 	/**
@@ -336,6 +336,9 @@ public abstract class OsmandPlugin {
 
 	protected boolean isAvailable(OsmandApplication app) {
 		return checkPluginPackage(app, this) || !isPaid();
+	}
+
+	protected void onMarketAvailabilityChanged() {
 	}
 
 	protected List<IndexItem> getMapsForType(@NonNull LatLon latLon, @NonNull DownloadActivityType type) {

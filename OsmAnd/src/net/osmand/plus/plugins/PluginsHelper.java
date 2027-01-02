@@ -256,11 +256,16 @@ public class PluginsHelper {
 
 	public static void checkInstalledMarketPlugins(@NonNull OsmandApplication app, @Nullable Activity activity) {
 		for (OsmandPlugin plugin : getMarketPlugins()) {
-			if (plugin.getInstallURL() != null && plugin.isAvailable(app)) {
+			boolean wasAvailable = plugin.getInstallURL() == null;
+			if (!wasAvailable && plugin.isAvailable(app)) {
 				plugin.onInstall(app, activity);
 				initPlugin(app, plugin);
 			}
 			updateMarketPlugin(app, plugin);
+			boolean available = plugin.getInstallURL() == null;
+			if (wasAvailable != available) {
+				plugin.onMarketAvailabilityChanged();
+			}
 		}
 		app.getMapButtonsHelper().updateActionTypes();
 	}

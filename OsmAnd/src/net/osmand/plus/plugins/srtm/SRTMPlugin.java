@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle;
 
 import net.osmand.IndexConstants;
 import net.osmand.StateChangedListener;
+import net.osmand.aidlapi.OsmAndCustomizationConstants;
 import net.osmand.core.android.MapRendererContext;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.data.LatLon;
@@ -40,7 +41,6 @@ import net.osmand.plus.plugins.srtm.building.Buildings3DColorType;
 import net.osmand.plus.plugins.srtm.building.SunLight;
 import net.osmand.plus.plugins.srtm.building.SunLightMode;
 import net.osmand.plus.quickaction.QuickActionType;
-import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
@@ -110,6 +110,7 @@ public class SRTMPlugin extends OsmandPlugin {
 	public final CommonPreference<Integer> HILLSHADE_SUN_AZIMUTH;
 	public final CommonPreference<SunLightMode> SUN_LIGHT_MODE;
 	public final CommonPreference<Long> SUN_LIGHT_TIME;
+	private final CommonPreference<String> CONTOUR_LINES;
 
 	private final StateChangedListener<Boolean> enable3DMapsListener;
 	private final StateChangedListener<Boolean> terrainListener;
@@ -144,6 +145,7 @@ public class SRTMPlugin extends OsmandPlugin {
 		TERRAIN_MODE = registerStringPreference("terrain_mode", tms.length == 0 ? "" : tms[0].getKeyName()).makeProfile();
 		TERRAIN_SHADOWS_INTENSITY = registerIntPreference("terrain_shadows_intensity", DEFAULT_TERRAIN_SHADOWS_INTENSITY).makeProfile().cache();
 
+		CONTOUR_LINES = registerRenderingPreference(CONTOUR_LINES_ATTR, CONTOUR_LINES_DISABLED_VALUE);
 		CONTOUR_LINES_ZOOM = registerStringPreference("contour_lines_zoom", null).makeProfile().cache();
 
 		HILLSHADE_SUN_ANGLE = registerIntPreference("hillshade_sun_angle", DEFAULT_HILLSHADE_SUN_ANGLE).makeGlobal().cache();
@@ -338,8 +340,6 @@ public class SRTMPlugin extends OsmandPlugin {
 
 	@Override
 	public boolean init(@NonNull OsmandApplication app, Activity activity) {
-		OsmandSettings settings = app.getSettings();
-		settings.getCustomRenderProperty(CONTOUR_LINES_ATTR).setDefaultValue("13");
 		MapRendererContext ctx = net.osmand.plus.views.corenative.NativeCoreContext.getMapRendererContext();
 		if (ctx != null) {
 			ctx.updateSunPosition();
@@ -349,8 +349,6 @@ public class SRTMPlugin extends OsmandPlugin {
 				ctx.reset3DObjectsProvider();
 			}
 		}
-		NativeCoreContext.updateContourLinesDirectory(app, true);
-		app.getResourceManager().updateContourLinesIndexes();
 		// Turned on while a map is on screen: no resume or car session start will follow
 		if (activity instanceof MapActivity mapActivity
 				&& AndroidUtils.isStateAtLeast(mapActivity, Lifecycle.State.RESUMED)) {
@@ -365,8 +363,6 @@ public class SRTMPlugin extends OsmandPlugin {
 	public void disable(@NonNull OsmandApplication app) {
 		super.disable(app);
 		sunLight.stopLiveUpdates();
-		NativeCoreContext.updateContourLinesDirectory(app, false);
-		app.getResourceManager().updateContourLinesIndexes();
 	}
 
 	@Override
@@ -386,9 +382,32 @@ public class SRTMPlugin extends OsmandPlugin {
 	@Override
 	public void setEnabled(boolean enabled) {
 		super.setEnabled(enabled);
-		MapRendererContext mapRendererContext = NativeCoreContext.getMapRendererContext();
-		if (mapRendererContext != null) {
-			updateMapPresentationEnvironment(mapRendererContext);
+		updateMapPresentationEnvironment();
+		updateContourLines();
+	}
+
+	@Override
+	protected void onMarketAvailabilityChanged() {
+		updateContourLines();
+	}
+
+	private void updateContourLines() {
+		boolean active = isActive();
+		NativeCoreContext.updateContourLinesDirectory(app, active);
+		app.getResourceManager().updateContourLinesIndexes();
+
+		String defaultValue = active ? "13" : CONTOUR_LINES_DISABLED_VALUE;
+		if (defaultValue.equals(CONTOUR_LINES.getDefaultValue())) {
+			return;
+		}
+		CONTOUR_LINES.setDefaultValue(defaultValue);
+
+		// The map may already be using the previous style when access changes.
+		OsmandMapTileView mapView = app.getOsmandMap().getMapView();
+		if (mapView.hasMapRenderer()) {
+			mapView.updateMapSettings(false, null);
+		} else if (mapView.getView() != null) {
+			mapView.refreshMapComplete();
 		}
 	}
 
@@ -620,7 +639,7 @@ public class SRTMPlugin extends OsmandPlugin {
 		if (contourLinesProp != null) {
 			boolean contourLinesSelected = isContourLinesLayerEnabled(app);
 			String descr = AndroidUtils.getRenderingStringPropertyValue(app, contourLinesProp);
-			adapter.addItem(new ContextMenuItem(CONTOUR_LINES)
+			adapter.addItem(new ContextMenuItem(OsmAndCustomizationConstants.CONTOUR_LINES)
 					.setTitleId(R.string.download_srtm_maps, mapActivity)
 					.setSelected(contourLinesSelected)
 					.setIcon(R.drawable.ic_plugin_srtm)
@@ -812,6 +831,10 @@ public class SRTMPlugin extends OsmandPlugin {
 	}
 
 	public void toggleContourLines(MapActivity activity, boolean isChecked, Runnable callback) {
+		if (isLocked()) {
+			ChoosePlanFragment.showInstance(activity, OsmAndFeature.TERRAIN);
+			return;
+		}
 		RenderingRuleProperty contourLinesProp = app.getRendererRegistry().getCustomRenderingRuleProperty(CONTOUR_LINES_ATTR);
 		if (contourLinesProp != null) {
 			CommonPreference<String> pref = settings.getCustomRenderProperty(contourLinesProp.getAttrName());
@@ -882,6 +905,10 @@ public class SRTMPlugin extends OsmandPlugin {
 			} else {
 				preference.set(values[which - 1]);
 			}
+			// A saved quick action can open this dialog while Topography is disabled.
+			if (preference == CONTOUR_LINES) {
+				PluginsHelper.enablePluginIfNeeded(activity, app, this, true);
+			}
 			activity.refreshMapComplete();
 		});
 	}
@@ -905,9 +932,8 @@ public class SRTMPlugin extends OsmandPlugin {
 
 	@Override
 	protected CommonPreference<String> registerRenderingPreference(@NonNull RenderingRuleProperty property) {
-		String attrName = property.getAttrName();
-		String defValue = CONTOUR_LINES_ATTR.equals(attrName) ? CONTOUR_LINES_DISABLED_VALUE : "";
-		return registerRenderingPreference(attrName, defValue);
+		// Selecting a renderer must not reset the default set by the plugin.
+		return CONTOUR_LINES_ATTR.equals(property.getAttrName()) ? CONTOUR_LINES : super.registerRenderingPreference(property);
 	}
 
 	public void onIndexItemDownloaded(@NonNull IndexItem item, boolean updatingFile) {

@@ -183,8 +183,8 @@ public class NauticalMapsPlugin extends OsmandPlugin {
 	}
 
 	@Override
-	public boolean disablePreferences() {
-		return false;
+	public boolean arePreferencesEnabled() {
+		return true;
 	}
 
 	@Nullable

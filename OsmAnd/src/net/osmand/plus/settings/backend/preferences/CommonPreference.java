@@ -143,7 +143,12 @@ public abstract class CommonPreference<T> extends PreferenceWithListener<T> {
 	}
 
 	public boolean copyModeValue(@NonNull ApplicationMode from, @NonNull ApplicationMode to) {
-		return setModeValue(to, getModeValue(from));
+		if (!canApplyStoredValue() && !isSetForMode(from)) {
+			// Keep the destination on its default when the plugin becomes active again.
+			resetModeToDefault(to);
+			return !isSetForMode(to);
+		}
+		return setModeValue(to, getValueForTransfer(from));
 	}
 
 	@Override
@@ -216,18 +221,21 @@ public abstract class CommonPreference<T> extends PreferenceWithListener<T> {
 		} else if (mode == null) {
 			return defaultValue;
 		}
+		return canApplyStoredValue() ? getStoredModeValue(mode) : getProfileDefaultValue(mode);
+	}
+
+	private T getStoredModeValue(@NonNull ApplicationMode mode) {
+		return getValue(settings.getProfilePreferences(mode), getProfileDefaultValue(mode));
+	}
+
+	private boolean canApplyStoredValue() {
 		OsmandPlugin plugin = getRelatedPlugin();
-		if (plugin != null && plugin.disablePreferences()) {
-			return getProfileDefaultValue(mode);
-		}
-		T defaultV = getProfileDefaultValue(mode);
-		return getValue(settings.getProfilePreferences(mode), defaultV);
+		return plugin == null || plugin.arePreferencesEnabled();
 	}
 
 	@Override
 	public T get() {
-		OsmandPlugin plugin = getRelatedPlugin();
-		if (plugin != null && plugin.disablePreferences()) {
+		if (!canApplyStoredValue()) {
 			return getDefaultValue();
 		}
 		if (cache && cachedValue != null && cachedPreference == getPreferences()) {
@@ -367,7 +375,7 @@ public abstract class CommonPreference<T> extends PreferenceWithListener<T> {
 		if (appMode != null) {
 			if (!global) {
 				if (isSetForMode(appMode)) {
-					String value = getExportValue(appMode);
+					String value = toString(getValueForTransfer(appMode));
 					if (value != null) {
 						json.put(getId(), value);
 					}
@@ -376,7 +384,7 @@ public abstract class CommonPreference<T> extends PreferenceWithListener<T> {
 			}
 		} else if (global) {
 			if (isSet()) {
-				String value = getExportValue(null);
+				String value = toString(getValueForTransfer(null));
 				if (value != null) {
 					json.put(getId(), value);
 				}
@@ -387,14 +395,11 @@ public abstract class CommonPreference<T> extends PreferenceWithListener<T> {
 	}
 
 	@Nullable
-	private String getExportValue(@Nullable ApplicationMode mode) {
-		OsmandPlugin plugin = getRelatedPlugin();
-		if (plugin == null || !plugin.disablePreferences()) {
-			return mode != null ? asStringModeValue(mode) : asString();
+	private T getValueForTransfer(@Nullable ApplicationMode mode) {
+		if (canApplyStoredValue()) {
+			return mode == null ? get() : getModeValue(mode);
 		}
-		Object prefs = mode != null ? settings.getProfilePreferences(mode) : getPreferences();
-		T defaultValue = mode != null ? getProfileDefaultValue(mode) : getDefaultValue();
-		return toString(getValue(prefs, defaultValue));
+		return mode == null ? getValue(getPreferences(), getDefaultValue()) : getStoredModeValue(mode);
 	}
 
 	@Override
