@@ -30,7 +30,7 @@ public class BinaryRoutePlanner {
 
 	protected static final Log log = PlatformUtil.getLog(BinaryRoutePlanner.class);
 
-	private static final int ROUTE_POINTS = 11;
+	static final int ROUTE_POINTS = 11;
 	static boolean ASSERT_CHECKS = true;
 	static boolean TRACE_ROUTING = false;
 	static int TEST_ID = 194349150;
@@ -48,7 +48,7 @@ public class BinaryRoutePlanner {
 	}
 
 
-	private static class SegmentsComparator implements Comparator<RouteSegmentCost> {
+	static class SegmentsComparator implements Comparator<RouteSegmentCost> {
 		@Override
 		public int compare(RouteSegmentCost o1, RouteSegmentCost o2) {
 			return Double.compare(o1.cost, o2.cost);
@@ -59,7 +59,7 @@ public class BinaryRoutePlanner {
 		return ctx.config.heuristicCoefficient * distanceToEnd + distanceFromStart;
 	}
 
-	private static class RouteSegmentCost {
+	static class RouteSegmentCost {
 		float cost;
 		RouteSegment segment;
 		
@@ -523,7 +523,7 @@ public class BinaryRoutePlanner {
 		return distOnRoadToPass / speed;
 	}
 
-	private void processRouteSegment(final RoutingContext ctx, boolean reverseWaySearch,
+	void processRouteSegment(final RoutingContext ctx, boolean reverseWaySearch,
 			PriorityQueue<RouteSegmentCost> graphSegments, TLongObjectMap<RouteSegment> visitedSegments,
 			RouteSegment startSegment, TLongObjectMap<RouteSegment> oppositeSegments,
 			TLongObjectMap<RouteSegment> boundaries, boolean doNotAddIntersections) {
