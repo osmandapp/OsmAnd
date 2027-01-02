@@ -93,6 +93,7 @@ import net.osmand.plus.profiles.LocationIcon;
 import net.osmand.plus.profiles.ProfileIconColors;
 import net.osmand.plus.render.RendererRegistry;
 import net.osmand.plus.resources.SQLiteTileSource;
+import net.osmand.plus.routing.AlarmInfoType;
 import net.osmand.plus.routing.RouteService;
 import net.osmand.plus.search.history.SearchHistoryHelper;
 import net.osmand.plus.settings.backend.menuitems.ContextMenuItemsSettings;
@@ -1807,6 +1808,7 @@ public class OsmandSettings {
 	public final OsmandPreference<Boolean> TURN_BY_TURN_DIRECTIONS = new BooleanPreference(this, "turn_by_turn_directions", true).makeProfile().cache();
 	public final OsmandPreference<Boolean> SPEAK_STREET_NAMES = new BooleanPreference(this, "speak_street_names", true).makeProfile().cache();
 	public final CommonPreference<Boolean> SPEAK_TRAFFIC_WARNINGS = new BooleanPreference(this, "speak_traffic_warnings", true).makeProfile().cache();
+	public final ListStringPreference SILENT_TRAFFIC_WARNINGS = (ListStringPreference) new ListStringPreference(this, "silent_traffic_warnings", "", ",").makeProfile().cache();
 	public final CommonPreference<Boolean> SPEAK_PEDESTRIAN = new BooleanPreference(this, "speak_pedestrian", false).makeProfile().cache();
 
 	{
@@ -1823,6 +1825,10 @@ public class OsmandSettings {
 
 	public final OsmandPreference<Boolean> SPEED_CAMERAS_UNINSTALLED = new BooleanPreference(this, "speed_cameras_uninstalled", false).makeGlobal().makeShared();
 	public final OsmandPreference<Boolean> SPEED_CAMERAS_ALERT_SHOWED = new BooleanPreference(this, "speed_cameras_alert_showed", false).makeGlobal();
+
+	public boolean shouldSpeakTrafficWarning(@NonNull ApplicationMode mode, @NonNull AlarmInfoType type) {
+		return SPEAK_TRAFFIC_WARNINGS.getModeValue(mode) && !SILENT_TRAFFIC_WARNINGS.containsValue(mode, type.name());
+	}
 
 	public Set<String> getForbiddenTypes() {
 		Set<String> typeNames = new HashSet<>();

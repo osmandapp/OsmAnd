@@ -48,9 +48,9 @@
 		android:layout="@layout/divider_half_item"
 		android:selectable="false" />
 
-	<SwitchPreferenceCompat
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="speak_traffic_warnings"
-		android:layout="@layout/preference_switch"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
 		android:title="@string/speak_traffic_warnings" />
 
 	<SwitchPreferenceCompat

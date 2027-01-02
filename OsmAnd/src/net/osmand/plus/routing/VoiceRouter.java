@@ -354,7 +354,7 @@ public class VoiceRouter {
 			announceSpeedAlarm(info.getIntValue(), speed);
 		} else {
 			OsmandSettings settings = router.getSettings();
-			boolean speakTrafficWarnings = settings.SPEAK_TRAFFIC_WARNINGS.get();
+			boolean speakTrafficWarnings = settings.shouldSpeakTrafficWarning(settings.getApplicationMode(), type);
 			boolean speakTunnels = type == AlarmInfoType.TUNNEL && settings.SPEAK_TUNNELS.get();
 			boolean speakPedestrian = type == AlarmInfoType.PEDESTRIAN && settings.SPEAK_PEDESTRIAN.get();
 			boolean speakSpeedCamera = (type == AlarmInfoType.SPEED_CAMERA || type == AlarmInfoType.RED_LIGHT_CAMERA) && settings.SPEAK_SPEED_CAMERA.get();
