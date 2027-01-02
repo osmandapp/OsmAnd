@@ -13,6 +13,7 @@ import net.osmand.data.LatLon;
 import net.osmand.map.WorldRegion;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.helpers.TargetPoint;
 import net.osmand.plus.onlinerouting.engine.OnlineRoutingEngine;
 import net.osmand.plus.routing.GPXRouteParams.GPXRouteParamsBuilder;
 import net.osmand.plus.settings.backend.ApplicationMode;
@@ -264,6 +265,8 @@ class RouteRecalculationHelper {
 			RouteCalculationParams params = new RouteCalculationParams();
 			params.start = start;
 			params.end = end;
+			TargetPoint target = app.getTargetPointsHelper().getPointToNavigate();
+			params.endAddress = target != null && end.equals(target.getLatLon()) ? target.getSearchedAddress() : null;
 			params.intermediates = intermediates;
 			if (gpxRoute != null) {
 				params.gpxRoute = gpxRoute.build(app, end);

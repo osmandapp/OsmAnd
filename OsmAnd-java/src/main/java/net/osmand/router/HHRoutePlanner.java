@@ -409,12 +409,14 @@ public class HHRoutePlanner<T extends NetworkDBPoint> {
 		int startReiterate = -1, endReiterate = -1;
 		boolean found = false;
 		progress.hhIterationProgress(0.00); // %
-		RouteSegmentPoint startPnt = planner.findRouteSegment(start.getLatitude(), start.getLongitude(), hctx.rctx, null);
+		RouteSegmentPoint startPnt = planner.findRouteSegment(start.getLatitude(), start.getLongitude(), hctx.rctx, null, false, false,
+				hctx.config.INTERMEDIATE_START, null);
 		if (startPnt == null) {
 			return;
 		}
 		progress.hhIterationProgress(0.25); // %
-		RouteSegmentPoint endPnt = planner.findRouteSegment(end.getLatitude(), end.getLongitude(), hctx.rctx, null);
+		RouteSegmentPoint endPnt = planner.findRouteSegment(end.getLatitude(), end.getLongitude(), hctx.rctx, null, false, false, true,
+				hctx.config.FINISH_ADDRESS);
 		if (endPnt == null) {
 			return;
 		}

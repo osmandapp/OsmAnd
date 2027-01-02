@@ -46,7 +46,8 @@ class RoutePlannerFrontEnd {
 	@JvmOverloads
 	fun findRouteSegment(
 		lat: Double, lon: Double, ctx: RoutingContext, list: MutableList<RouteSegmentPoint>?,
-		transportStop: Boolean = false, allowDuplications: Boolean = false
+		transportStop: Boolean = false, allowDuplications: Boolean = false, destination: Boolean = false,
+		finishAddress: String? = null
 	): RouteSegmentPoint? {
 		val now = nanoTime()
 		val px = KMapUtils.get31TileNumberX(lon)
@@ -65,7 +66,10 @@ class RoutePlannerFrontEnd {
 				val road = calcPreciseRouteSegmentPoint(r, px, py)
 				if (road != null) {
 					if (!transportStop) {
-						val prio = ctx.getRouter().defineDestinationPriority(road.getRoad())
+						var prio = ctx.getRouter().defineDestinationPriority(road.getRoad())
+						if (!destination && prio > 0) {
+							prio = 1f
+						}
 						if (prio > 0) {
 							road.distToProj = (road.distToProj + GPS_POSSIBLE_ERROR * GPS_POSSIBLE_ERROR) / (prio * prio)
 							candidates.add(road)
@@ -75,6 +79,9 @@ class RoutePlannerFrontEnd {
 					}
 				}
 			}
+		}
+		if (!transportStop && !finishAddress.isNullOrEmpty()) {
+			preferFinishStreet(candidates, finishAddress)
 		}
 		candidates.sortWith { o1, o2 -> o1.distToProj.compareTo(o2.distToProj) }
 		ctx.calculationProgress?.let { it.timeToFindInitialSegments += (nanoTime() - now) }
@@ -104,6 +111,60 @@ class RoutePlannerFrontEnd {
 			return ps
 		}
 		return null
+	}
+
+	// the street of the address and unnamed service roads that start from it
+	private fun preferFinishStreet(list: List<RouteSegmentPoint>, address: String) {
+		val streetPoints = HashSet<Long>()
+		val serviceRoads = ArrayList<RouteSegmentPoint>()
+		for (p in list) {
+			val road = p.getRoad()
+			if (isStreetOfAddress(road, address)) {
+				p.distToProj /= FINISH_STREET_PRIORITY * FINISH_STREET_PRIORITY
+				for (i in 0 until road.getPointsLength()) {
+					streetPoints.add((road.getPoint31XTile(i).toLong() shl 31) + road.getPoint31YTile(i))
+				}
+			} else if (road.getName().isNullOrEmpty() && road.getHighway() == "service") {
+				serviceRoads.add(p)
+			}
+		}
+		for (p in serviceRoads) {
+			val road = p.getRoad()
+			val connected = (0 until road.getPointsLength()).any {
+				streetPoints.contains((road.getPoint31XTile(it).toLong() shl 31) + road.getPoint31YTile(it))
+			}
+			if (connected) {
+				p.distToProj /= FINISH_STREET_PRIORITY * FINISH_STREET_PRIORITY
+			}
+		}
+	}
+
+	private fun isStreetOfAddress(road: RouteDataObject, address: String): Boolean {
+		val names = road.getNames() ?: return false
+		val region = road.region ?: return false
+		for (k in names.keys()) {
+			val name = k == region.nameTypeRule
+					|| (k < region.routeEncodingRules.size && region.routeEncodingRules[k]?.getTag()?.startsWith("name:") == true)
+			if (name && containsWords(address, names[k])) {
+				return true
+			}
+		}
+		return false
+	}
+
+	private fun containsWords(text: String, words: String?): Boolean {
+		if (words.isNullOrEmpty()) {
+			return false
+		}
+		var i = text.indexOf(words)
+		while (i >= 0) {
+			val end = i + words.length
+			if ((i == 0 || !text[i - 1].isLetterOrDigit()) && (end == text.length || !text[end].isLetterOrDigit())) {
+				return true
+			}
+			i = text.indexOf(words, i + 1)
+		}
+		return false
 	}
 
 	fun calcPreciseRouteSegmentPoint(r: RouteDataObject, x: Int, y: Int): RouteSegmentPoint? {
@@ -241,8 +302,9 @@ class RoutePlannerFrontEnd {
 			mp[allowPrivateKey] = "true"
 			mp[GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED] = "true"
 			ctx.setRouter(GeneralRouter(router.getProfile(), mp))
-			for (latLon in points) {
-				val rp = findRouteSegment(latLon.latitude, latLon.longitude, ctx, null)
+			for ((i, latLon) in points.withIndex()) {
+				val rp = findRouteSegment(latLon.latitude, latLon.longitude, ctx, null, destination = true,
+					finishAddress = if (i == points.size - 1) ctx.finishAddress else null)
 				if (rp != null && rp.road != null) {
 					if (rp.getRoad().hasPrivateAccess(ctx.config.router.getProfile())) {
 						res = true
@@ -317,6 +379,7 @@ class RoutePlannerFrontEnd {
 			progress.totalIterations++
 			val nctx = buildRoutingContext(ctx.config, ctx.getMaps(), RouteCalculationMode.BASE)
 			nctx.calculationProgress = progress
+			nctx.finishAddress = ctx.finishAddress
 			val baseRes = searchRoute(nctx, start, end, intermediates)
 			if (!baseRes.isCorrect()) {
 				return baseRes
@@ -326,18 +389,18 @@ class RoutePlannerFrontEnd {
 		}
 		var indexNotFound = 0
 		val points = ArrayList<RouteSegmentPoint>()
-		if (!addSegment(start, ctx, indexNotFound++, points, ctx.startTransportStop)) {
+		if (!addSegment(start, ctx, indexNotFound++, points, ctx.startTransportStop, false, null)) {
 			return RouteCalcResult("Start point is not located")
 		}
 		if (intermediates != null) {
 			for (l in intermediates) {
-				if (!addSegment(l, ctx, indexNotFound++, points, false)) {
+				if (!addSegment(l, ctx, indexNotFound++, points, false, true, null)) {
 					println(points[points.size - 1].getRoad().toString())
 					return RouteCalcResult("Intermediate point is not located")
 				}
 			}
 		}
-		if (!addSegment(end, ctx, indexNotFound++, points, ctx.targetTransportStop)) {
+		if (!addSegment(end, ctx, indexNotFound++, points, ctx.targetTransportStop, true, ctx.finishAddress)) {
 			return RouteCalcResult("End point is not located")
 		}
 		progress.nextIteration()
@@ -357,7 +420,8 @@ class RoutePlannerFrontEnd {
 				ctx.config.penaltyForReverseDirection /= 2.0 // relax reverse-penalty (only for inter-points)
 			}
 			progress?.hhTargetsProgress(i, targets.size)
-			val res = calculateHHRoute(routePlanner, ctx, if (i == 0) start else targets[i - 1], targets[i], dir)
+			val res = calculateHHRoute(routePlanner, ctx, if (i == 0) start else targets[i - 1], targets[i], dir, i > 0,
+				if (i == targets.size - 1) ctx.finishAddress else null)
 			ctx.config.penaltyForReverseDirection = initialPenalty
 			if (r == null) {
 				r = res
@@ -377,11 +441,13 @@ class RoutePlannerFrontEnd {
 	}
 
 	private fun calculateHHRoute(
-		routePlanner: HHRoutePlanner, ctx: RoutingContext, start: KLatLon, end: KLatLon, dir: Double?
+		routePlanner: HHRoutePlanner, ctx: RoutingContext, start: KLatLon, end: KLatLon, dir: Double?, intermediateStart: Boolean, finishAddress: String?
 	): HHNetworkRouteRes? {
 		try {
 			val cfg = HHRoutePlanner.prepareDefaultRoutingConfig(hhRoutingConfig)
 			cfg.INITIAL_DIRECTION = dir
+			cfg.INTERMEDIATE_START = intermediateStart
+			cfg.FINISH_ADDRESS = finishAddress
 			val res = routePlanner.runRouting(start, end, cfg)
 			if (res.error == null) {
 				ctx.calculationProgress?.hhIteration(RouteCalculationProgress.HHIteration.DONE)
@@ -492,8 +558,9 @@ class RoutePlannerFrontEnd {
 		}
 	}
 
-	private fun addSegment(s: KLatLon, ctx: RoutingContext, indexNotFound: Int, res: MutableList<RouteSegmentPoint>, transportStop: Boolean): Boolean {
-		val f = findRouteSegment(s.latitude, s.longitude, ctx, null, transportStop)
+	private fun addSegment(s: KLatLon, ctx: RoutingContext, indexNotFound: Int, res: MutableList<RouteSegmentPoint>, transportStop: Boolean,
+		destination: Boolean, finishAddress: String?): Boolean {
+		val f = findRouteSegment(s.latitude, s.longitude, ctx, null, transportStop, destination = destination, finishAddress = finishAddress)
 		if (f == null) {
 			ctx.calculationProgress!!.segmentNotFound = indexNotFound
 			return false
@@ -680,6 +747,7 @@ class RoutePlannerFrontEnd {
 
 		// Check issue #8649
 		const val GPS_POSSIBLE_ERROR = 7.0
+		private const val FINISH_STREET_PRIORITY = 2.0
 
 		/** Read by the HH config: with the missing maps check on, only the best group of HH files is routed over. */
 		@JvmField

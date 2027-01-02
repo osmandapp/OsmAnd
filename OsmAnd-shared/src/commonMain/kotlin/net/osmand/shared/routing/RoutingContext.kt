@@ -168,6 +168,9 @@ class RoutingContext : RoutingRequest {
 		startSegmentInd = minOf(start.getSegmentStart().toInt(), start.getSegmentEnd().toInt())
 	}
 
+	@JvmField
+	var finishAddress: String? = null
+
 	fun initTargetPoint(end: RouteSegmentPoint) {
 		targetX = end.preciseX
 		targetY = end.preciseY

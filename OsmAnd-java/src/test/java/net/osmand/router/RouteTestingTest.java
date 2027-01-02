@@ -169,6 +169,7 @@ public class RouteTestingTest {
 			}
 
 			ctx.leftSideNavigation = false;
+			ctx.finishAddress = params.get("finishAddress");
 			List<RouteSegmentResult> routeSegments = fe.searchRoute(ctx, te.getStartPoint(), te.getEndPoint(),
 					te.getTransitPoint()).detailed;
 			Set<Long> reachedSegments = new TreeSet<Long>();

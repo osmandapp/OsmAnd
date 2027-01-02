@@ -67,6 +67,7 @@ class RouteTestingTest {
 		}
 		val ctx = fe.buildRoutingContext(config, readers, RouteCalculationMode.NORMAL)
 		ctx.leftSideNavigation = false
+		ctx.finishAddress = params["finishAddress"]
 		val routeSegments = fe.searchRoute(ctx, entry.startPoint, entry.endPoint, entry.transitPoints).detailed
 		val reachedSegments = HashSet<Long>()
 		val reachedSegmentPoints = HashSet<String>()
