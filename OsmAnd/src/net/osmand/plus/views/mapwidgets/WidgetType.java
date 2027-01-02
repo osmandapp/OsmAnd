@@ -67,6 +67,7 @@ public enum WidgetType {
 
 	SIDE_MARKER_1("map_marker_1st", R.string.marker_1st, R.string.first_marker_widget_desc, R.drawable.widget_marker_day, R.drawable.widget_marker_night, 0, WidgetGroup.MAP_MARKERS, RIGHT),
 	SIDE_MARKER_2("map_marker_2nd", R.string.marker_2nd, R.string.second_marker_widget_desc, R.drawable.widget_marker_day, R.drawable.widget_marker_night, 0, WidgetGroup.MAP_MARKERS, RIGHT),
+	FIXED_MARKER("fixed_marker", R.string.fixed_marker, R.string.fixed_marker_widget_desc, R.drawable.widget_marker_day, R.drawable.widget_marker_night, 0, WidgetGroup.MAP_MARKERS, RIGHT),
 
 	RELATIVE_BEARING("relative_bearing", R.string.map_widget_bearing, R.string.relative_bearing_widget_desc, R.drawable.widget_relative_bearing_day, R.drawable.widget_relative_bearing_night, 0, WidgetGroup.BEARING, RIGHT),
 	MAGNETIC_BEARING("magnetic_bearing", R.string.map_widget_magnetic_bearing, R.string.magnetic_bearing_widget_desc, R.drawable.widget_bearing_day, R.drawable.widget_bearing_night, 0, WidgetGroup.BEARING, RIGHT),
@@ -370,6 +371,8 @@ public enum WidgetType {
 			return new TimeToNavigationPointInfoFragment();
 		} else if (this == SIDE_MARKER_1 || this == SIDE_MARKER_2) {
 			return new MapMarkerSideWidgetInfoFragment();
+		} else if (this == FIXED_MARKER) {
+			return new FixedMarkerWidgetInfoFragment();
 		} else if (this == AVERAGE_SPEED) {
 			return new AverageSpeedWidgetSettingFragment();
 		} else if (this == SUNRISE || this == SUNSET || this == SUN_POSITION) {

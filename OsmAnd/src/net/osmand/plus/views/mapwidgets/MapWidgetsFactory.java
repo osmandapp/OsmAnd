@@ -14,6 +14,7 @@ import net.osmand.plus.views.mapwidgets.widgets.BearingWidget.BearingType;
 import net.osmand.plus.views.mapwidgets.widgets.DistanceToPointWidget.DistanceToDestinationWidget;
 import net.osmand.plus.views.mapwidgets.widgets.DistanceToPointWidget.DistanceToIntermediateDestinationWidget;
 import net.osmand.plus.views.mapwidgets.widgets.routeinfo.RouteInfoWidget;
+import net.osmand.plus.views.mapwidgets.widgetstates.FixedMarkerWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.GlideAverageWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.GlideTargetWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.MapMarkerSideWidgetState;
@@ -67,6 +68,8 @@ public class MapWidgetsFactory {
 			case SIDE_MARKER_2:
 				MapMarkerSideWidgetState secondMarkerState = new MapMarkerSideWidgetState(app, customId, false);
 				return new MapMarkerSideWidget(mapActivity, secondMarkerState, customId, panel);
+			case FIXED_MARKER:
+				return new FixedMarkerWidget(mapActivity, new FixedMarkerWidgetState(app, customId), customId, panel);
 			case RELATIVE_BEARING:
 				return new BearingWidget(mapActivity, BearingType.RELATIVE_BEARING, customId, panel);
 			case MAGNETIC_BEARING:

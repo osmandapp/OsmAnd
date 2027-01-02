@@ -11,6 +11,13 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="fixed_marker">Fixed marker</string>
+	<string name="fixed_marker_widget_desc">Shows the direction and distance to one place you choose. It stays the same when you pass it or clear the marker list.</string>
+	<string name="fixed_marker_favorite_deleted">Favorite deleted, last location is used</string>
+	<string name="fixed_marker_name_caption">Leave empty to use the name of the place</string>
+	<string name="fixed_marker_show_only_name">Show only name</string>
+	<string name="fixed_marker_show_only_name_desc">Hides the distance</string>
+	<string name="map_markers_widgets_desc">Widgets show the distance or estimated time of arrival (ETA) to the first two map markers, and the direction and distance to one fixed place.</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>

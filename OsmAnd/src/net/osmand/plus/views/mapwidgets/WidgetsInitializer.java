@@ -23,6 +23,7 @@ import static net.osmand.plus.views.mapwidgets.WidgetType.RADIUS_RULER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.RELATIVE_BEARING;
 import static net.osmand.plus.views.mapwidgets.WidgetType.ROUTE_INFO;
 import static net.osmand.plus.views.mapwidgets.WidgetType.SECOND_NEXT_TURN;
+import static net.osmand.plus.views.mapwidgets.WidgetType.FIXED_MARKER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.SIDE_MARKER_1;
 import static net.osmand.plus.views.mapwidgets.WidgetType.SIDE_MARKER_2;
 import static net.osmand.plus.views.mapwidgets.WidgetType.SMALL_NEXT_TURN;
@@ -124,6 +125,7 @@ public class WidgetsInitializer {
 		addWidgetInfo(TIME_TO_DESTINATION);
 		addWidgetInfo(SIDE_MARKER_1);
 		addWidgetInfo(SIDE_MARKER_2);
+		addWidgetInfo(FIXED_MARKER);
 		addWidgetInfo(SUNRISE);
 		addWidgetInfo(SUNSET);
 		addWidgetInfo(SUN_POSITION);
