@@ -3,6 +3,7 @@ package net.osmand.binary;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -72,6 +73,10 @@ import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteRegion;
 import net.osmand.binary.BinaryMapRouteReaderAdapter.RouteSubregion;
 import net.osmand.binary.BinaryMapTransportReaderAdapter.TransportIndex;
 import net.osmand.binary.NameIndexReader.PrefixNameValue;
+import net.osmand.binary.OsmandOdb.AddressNameIndexDataAtom;
+import net.osmand.binary.OsmandOdb.OsmAndAddressNameIndexData.AddressNameIndexData;
+import net.osmand.binary.OsmandOdb.OsmAndPoiNameIndex.OsmAndPoiNameIndexData;
+import net.osmand.binary.OsmandOdb.OsmAndPoiNameIndexDataAtom;
 import net.osmand.binary.OsmandOdb.MapDataBlock;
 import net.osmand.binary.OsmandOdb.OsmAndMapIndex.MapDataBox;
 import net.osmand.binary.OsmandOdb.OsmAndMapIndex.MapEncodingRule;
@@ -94,6 +99,7 @@ import net.osmand.router.HHRouteDataStructure.HHRoutingContext;
 import net.osmand.router.HHRouteDataStructure.NetworkDBPoint;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
+import net.osmand.util.SearchAlgorithms;
 
 public class BinaryMapIndexReader {
 
@@ -1550,6 +1556,95 @@ public class BinaryMapIndexReader {
 		return res;
 	}
 	
+
+	public int readNameIndexBlockLength(long shift) throws IOException {
+		codedIS.seek(shift);
+		return codedIS.readRawVarint32();
+	}
+
+	public PrefixNameValue readNameIndexAtoms(NameIndexReader reader, String key, long shift, TLongArrayList ranges) throws IOException {
+		boolean poi = reader.poiRegion != null;
+		int atomField = poi ? OsmAndPoiNameIndexData.ATOMS_FIELD_NUMBER : AddressNameIndexData.ATOM_FIELD_NUMBER;
+		int length = readNameIndexBlockLength(shift);
+		long start = codedIS.getTotalBytesRead();
+		long atoms = start;
+		while (atoms < start + length && WireFormat.getTagFieldNumber(codedIS.readTag()) != atomField) {
+			codedIS.seek(atoms);
+			codedIS.skipField(codedIS.readTag());
+			atoms = codedIS.getTotalBytesRead();
+		}
+		ByteArrayOutputStream block = new ByteArrayOutputStream();
+		copyNameIndexBytes(reader, start, atoms, block);
+		for (int i = 0; i < ranges.size(); i += 2) {
+			copyNameIndexBytes(reader, ranges.get(i), ranges.get(i + 1), block);
+		}
+		PrefixNameValue res = reader.new PrefixNameValue();
+		res.key = key;
+		res.shift = shift;
+		res.data = block.toByteArray();
+		return res;
+	}
+
+	private void copyNameIndexBytes(NameIndexReader reader, long start, long end, ByteArrayOutputStream out) throws IOException {
+		codedIS.seek(start);
+		out.write(codedIS.readRawBytes((int) (end - start)));
+		reader.readAtomsBytes((int) (end - start));
+	}
+
+	public TLongArrayList readNameIndexTiles(NameIndexReader reader, long shift, int[] wordTokens) throws IOException {
+		TLongArrayList res = new TLongArrayList();
+		boolean poi = reader.poiRegion != null;
+		int atomField = poi ? OsmAndPoiNameIndexData.ATOMS_FIELD_NUMBER : AddressNameIndexData.ATOM_FIELD_NUMBER;
+		int length = readNameIndexBlockLength(shift);
+		long pos = codedIS.getTotalBytesRead();
+		long end = pos + length;
+		while (pos < end) {
+			codedIS.seek(pos);
+			int t = codedIS.readTag();
+			if (WireFormat.getTagFieldNumber(t) != atomField) {
+				codedIS.skipField(t);
+				pos = codedIS.getTotalBytesRead();
+				continue;
+			}
+			long old = codedIS.pushLimitLong(codedIS.readRawVarint32());
+			int word;
+			long tile;
+			int jump = 0;
+			if (poi) {
+				OsmAndPoiNameIndexDataAtom a = OsmAndPoiNameIndexDataAtom.parseFrom(codedIS);
+				word = NameIndexReader.getAtomWord(a.getSuffixesBitsetIndexList(), wordTokens.length - 1);
+				tile = NameIndexTile.of(a.getX(), a.getY(), null).id();
+				jump = convertFixed32ToRef(a.getShiftToNextZ12Tile());
+				if (wordTokens[word] == 0) {
+					jump = Math.max(jump, Math.max(convertFixed32ToRef(a.getShiftToNextZ8Tile()),
+							convertFixed32ToRef(a.getShiftToNextZ10Tile())));
+				}
+			} else {
+				AddressNameIndexDataAtom a = AddressNameIndexDataAtom.parseFrom(codedIS);
+				int x16 = a.getXy16Count() == 0 ? 0 : a.getXy16(0) >>> 16;
+				int y16 = a.getXy16Count() == 0 ? 0 : a.getXy16(0) & 0xffff;
+				word = NameIndexReader.getAtomWord(a.getSuffixesBitsetIndexList(), wordTokens.length - 1);
+				tile = NameIndexTile.of(x16, y16, a.hasBbox() ? SearchAlgorithms.decodeBboxForNameAtomsBytes(a.getBbox(), x16, y16) : null).id();
+			}
+			codedIS.popLimit(old);
+			long next = codedIS.getTotalBytesRead();
+			reader.readAtomsBytes((int) (next - pos));
+			if (jump > 0) {
+				reader.skipAtomsBytes(pos + jump - next);
+				next = pos + jump;
+			}
+			if (wordTokens[word] != 0) {
+				int last = res.size() - 4;
+				if (last >= 0 && res.get(last + 1) == pos && res.get(last + 2) == tile && res.get(last + 3) == word) {
+					res.set(last + 1, next);
+				} else {
+					res.add(new long[] { pos, next, tile, word });
+				}
+			}
+			pos = next;
+		}
+		return res;
+	}
 
 	public Map<PoiCategory, List<String>> searchPoiCategoriesByName(String query, Map<PoiCategory, List<String>> map) throws IOException {
 		if (query == null || query.length() == 0) {

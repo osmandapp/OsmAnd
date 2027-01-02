@@ -193,6 +193,7 @@ public class SpatialTextSearch {
 		//////// INTERSECTION ALGORITHM ////////
 		public int[] OPTIM_LIMIT_RADIUS = new int[] {10_000, 30_000, 80_000, 200_000}; // 
 //		public int[] OPTIM_LIMIT_RADIUS = new int[] {}; 
+		public long LIMIT_READ_ATOMS = Math.max(20_000, (Runtime.getRuntime().maxMemory() - 40_000_000) / 2048);
 		public int OPTIM_LIMIT_INTERSECTIONS = 30_000; // 10K (fast enough) or 50K (slow) - in new york  26,630 (3) -> 2,502 unique
 		
 		// Limit evaluation intersection for unique objects

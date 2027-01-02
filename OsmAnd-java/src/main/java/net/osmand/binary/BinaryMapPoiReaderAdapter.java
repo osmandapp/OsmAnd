@@ -436,6 +436,10 @@ public class BinaryMapPoiReaderAdapter {
 				codedIS.popLimit(oldLimit);
 				break;
 			case OsmandOdb.OsmAndPoiNameIndex.DATA_FIELD_NUMBER :
+				if (pi.isKeysOnly()) {
+					codedIS.skipRawBytes(codedIS.getBytesUntilLimit());
+					return pi.getMatchedPrefixes(pi.query.query);
+				}
 				long shift = codedIS.getTotalBytesRead();
 				if (ind == -1 && loffsets != null) {
 					res = pi.getAtomsToLoad(loffsets);
