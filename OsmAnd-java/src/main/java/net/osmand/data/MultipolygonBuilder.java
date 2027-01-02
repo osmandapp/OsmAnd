@@ -183,7 +183,9 @@ public class MultipolygonBuilder {
 	}
 
 	public void createClimbingOuterWay(Entity e, List<Node> nodes) throws SQLException {
-		nodes = JarvisAlgorithm.createConvexPolygon(nodes);
+		if (nodes.size() < 3) {
+			return;
+		}
 		int radius = "crag".equals(e.getTag(OSMSettings.OSMTagKey.CLIMBING)) ? 10 : 50;
 		nodes = JarvisAlgorithm.expandPolygon(nodes, radius);
 
