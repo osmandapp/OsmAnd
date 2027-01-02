@@ -16,6 +16,7 @@ import static net.osmand.plus.views.mapwidgets.WidgetType.ALTITUDE_MAP_CENTER;
 import static net.osmand.plus.views.mapwidgets.WidgetType.ALTITUDE_MY_LOCATION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.AVERAGE_SPEED;
 import static net.osmand.plus.views.mapwidgets.WidgetType.BATTERY;
+import static net.osmand.plus.views.mapwidgets.WidgetType.COURSE;
 import static net.osmand.plus.views.mapwidgets.WidgetType.CURRENT_SPEED;
 import static net.osmand.plus.views.mapwidgets.WidgetType.CURRENT_TIME;
 import static net.osmand.plus.views.mapwidgets.WidgetType.DISTANCE_TO_DESTINATION;
@@ -169,6 +170,7 @@ public class WidgetsAvailabilityHelper {
 		regWidgetAvailability(RELATIVE_BEARING, all);
 		regWidgetAvailability(MAGNETIC_BEARING, all);
 		regWidgetAvailability(TRUE_BEARING, all);
+		regWidgetAvailability(COURSE, all);
 		regWidgetAvailability(RADIUS_RULER, all);
 		regWidgetAvailability(CURRENT_TIME, all);
 	}

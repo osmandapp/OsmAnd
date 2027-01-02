@@ -11,6 +11,11 @@
 	Strings for OsmAnd core
 	Thx - Hardy
 -->
+	<string name="map_widget_course">Course</string>
+	<string name="course_widget_desc">Shows the direction you are moving in, measured clockwise from north (course over ground). Works without navigation. Shows a dash while you stand still.</string>
+	<string name="course_format_cardinal">Cardinal directions (N, NNE, NE)</string>
+	<string name="route_head_direction">Head %1$s</string>
+	<string name="bearing_widget_target">Target</string>
 	<string name="traffic_warning_tram">Tram crossing</string>
 	<string name="speak_street_names_by_local_voice">Street names in the local voice</string>
 	<string name="speak_street_names_by_local_voice_descr">Voice prompts read street names with the TTS voice of the map region\'s language. Works when the map language is \"Local names\" and that voice is installed.</string>

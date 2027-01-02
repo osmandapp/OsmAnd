@@ -6,6 +6,7 @@ import static net.osmand.plus.views.mapwidgets.WidgetType.AVERAGE_SPEED;
 import static net.osmand.plus.views.mapwidgets.WidgetType.BATTERY;
 import static net.osmand.plus.views.mapwidgets.WidgetType.COORDINATES_CURRENT_LOCATION;
 import static net.osmand.plus.views.mapwidgets.WidgetType.COORDINATES_MAP_CENTER;
+import static net.osmand.plus.views.mapwidgets.WidgetType.COURSE;
 import static net.osmand.plus.views.mapwidgets.WidgetType.CURRENT_SPEED;
 import static net.osmand.plus.views.mapwidgets.WidgetType.CURRENT_TIME;
 import static net.osmand.plus.views.mapwidgets.WidgetType.DISTANCE_TO_DESTINATION;
@@ -111,6 +112,7 @@ public class WidgetsInitializer {
 		addWidgetInfo(RELATIVE_BEARING);
 		addWidgetInfo(MAGNETIC_BEARING);
 		addWidgetInfo(TRUE_BEARING);
+		addWidgetInfo(COURSE);
 		addWidgetInfo(CURRENT_SPEED);
 		addWidgetInfo(AVERAGE_SPEED);
 		addWidgetInfo(MAX_SPEED);

@@ -20,6 +20,8 @@ import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.plus.views.layers.base.OsmandMapLayer.DrawSettings;
 import net.osmand.plus.views.mapwidgets.WidgetType;
 import net.osmand.plus.views.mapwidgets.WidgetsPanel;
+import net.osmand.plus.views.mapwidgets.widgetstates.BearingWidgetState;
+import net.osmand.plus.views.mapwidgets.widgetstates.BearingWidgetState.BearingTarget;
 import net.osmand.util.Algorithms;
 
 import java.util.List;
@@ -32,12 +34,21 @@ public class BearingWidget extends SimpleWidget {
 	private final OsmAndLocationProvider locationProvider;
 	private final BearingType bearingType;
 
+	private final BearingWidgetState widgetState;
+
 	private int cachedBearing;
 
-	public BearingWidget(@NonNull MapActivity mapActivity, @NonNull BearingType bearingType, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
+	public BearingWidget(@NonNull MapActivity mapActivity, @NonNull BearingType bearingType, @NonNull BearingWidgetState widgetState, @Nullable String customId, @Nullable WidgetsPanel widgetsPanel) {
 		super(mapActivity, bearingType.widgetType, customId, widgetsPanel);
 		this.locationProvider = app.getLocationProvider();
 		this.bearingType = bearingType;
+		this.widgetState = widgetState;
+	}
+
+	@NonNull
+	@Override
+	public BearingWidgetState getWidgetState() {
+		return widgetState;
 	}
 
 	@Override
@@ -50,24 +61,33 @@ public class BearingWidget extends SimpleWidget {
 
 	@Override
 	protected void updateSimpleWidgetInfo(@Nullable DrawSettings drawSettings) {
-		int bearing = getBearing();
+		Location myLocation = locationProvider.getLastKnownLocation();
+		BearingTarget target = widgetState.getTarget();
+		Location routePoint = target == BearingTarget.NAVIGATION ? getNextStraightRoutePoint() : null;
+		Location destination = myLocation != null ? getDestinationLocation(myLocation, target, routePoint) : null;
+
+		int bearing = getBearing(myLocation, destination);
 		boolean bearingChanged = cachedBearing != bearing;
 		if (isUpdateNeeded() || bearingChanged) {
 			cachedBearing = bearing;
 			if (bearing != INVALID_BEARING) {
-				String formattedAzimuth = OsmAndFormatter.getFormattedAzimuth(bearing, app);
-				String postfix = bearingType == MAGNETIC_BEARING ? " M" : "";
-				setText(formattedAzimuth + postfix, null);
+				setText(formatBearing(bearing), null);
 			} else {
-				setText(null, null);
+				setText(target == BearingTarget.MAP_CENTER ? NO_VALUE : null, null);
 			}
 		}
 	}
 
-	private int getBearing() {
-		Location myLocation = locationProvider.getLastKnownLocation();
-		Location destination = myLocation != null ? getDestinationLocation(myLocation) : null;
+	@NonNull
+	private String formatBearing(int bearing) {
+		return switch (bearingType) {
+			case RELATIVE_BEARING -> OsmAndFormatter.getFormattedAzimuth(bearing, app);
+			case MAGNETIC_BEARING -> OsmAndFormatter.getFormattedCompassAzimuth(bearing, app) + " M";
+			case TRUE_BEARING -> OsmAndFormatter.getFormattedCompassAzimuth(bearing, app);
+		};
+	}
 
+	private int getBearing(@Nullable Location myLocation, @Nullable Location destination) {
 		if (myLocation == null || destination == null) {
 			return INVALID_BEARING;
 		}
@@ -77,8 +97,7 @@ public class BearingWidget extends SimpleWidget {
 			return (int) trueBearing;
 		}
 
-		GeomagneticField destGf = getGeomagneticField(destination);
-		float magneticBearing = trueBearing - destGf.getDeclination();
+		float magneticBearing = trueBearing - getGeomagneticField(myLocation).getDeclination();
 
 		if (bearingType == MAGNETIC_BEARING) {
 			return (int) magneticBearing;
@@ -90,17 +109,18 @@ public class BearingWidget extends SimpleWidget {
 	}
 
 	@Nullable
-	private Location getDestinationLocation(@NonNull Location fromLocation) {
-		LatLon destLatLon = null;
-		List<TargetPoint> points = app.getTargetPointsHelper().getIntermediatePointsWithTarget();
-		if (!Algorithms.isEmpty(points)) {
-			destLatLon = points.get(0).getLatLon();
-		}
-
-		List<MapMarker> markers = app.getMapMarkersHelper().getMapMarkers();
-		if (destLatLon == null && !Algorithms.isEmpty(markers)) {
-			destLatLon = markers.get(0).point;
-		}
+	private Location getDestinationLocation(@NonNull Location fromLocation, @NonNull BearingTarget target,
+	                                        @Nullable Location routePoint) {
+		LatLon destLatLon = switch (target) {
+			case NAVIGATION -> {
+				LatLon point = routePoint != null
+						? new LatLon(routePoint.getLatitude(), routePoint.getLongitude()) : getNavigationPoint();
+				yield point != null ? point : getFirstMarkerPoint();
+			}
+			case FIRST_MARKER -> getFirstMarkerPoint();
+			case MAP_CENTER -> mapActivity.getMapViewTrackingUtilities().isMapLinkedToLocation()
+					? null : mapActivity.getMapLocation();
+		};
 
 		if (destLatLon != null) {
 			Location destLocation = new Location("", destLatLon.getLatitude(), destLatLon.getLongitude());
@@ -109,6 +129,23 @@ public class BearingWidget extends SimpleWidget {
 		}
 
 		return null;
+	}
+
+	@Nullable
+	private Location getNextStraightRoutePoint() {
+		return routingHelper.isRouteCalculated() ? routingHelper.getRoute().getNextStraightRoutePoint() : null;
+	}
+
+	@Nullable
+	private LatLon getNavigationPoint() {
+		List<TargetPoint> points = app.getTargetPointsHelper().getIntermediatePointsWithTarget();
+		return Algorithms.isEmpty(points) ? null : points.get(0).getLatLon();
+	}
+
+	@Nullable
+	private LatLon getFirstMarkerPoint() {
+		List<MapMarker> markers = app.getMapMarkersHelper().getMapMarkers();
+		return Algorithms.isEmpty(markers) ? null : markers.get(0).point;
 	}
 
 	private int getRelativeBearing(@NonNull Location myLocation, float magneticBearingToDest) {

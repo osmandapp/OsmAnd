@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.binary.RouteDataObject;
 import net.osmand.plus.OsmandApplication;
+import net.osmand.plus.R;
 import net.osmand.plus.utils.OsmAndFormatter;
 import net.osmand.router.ExitInfo;
 import net.osmand.router.TurnType;
@@ -33,6 +34,10 @@ public class RouteDirectionInfo {
 	private String destinationRef;
 
 	private RouteDataObject routeDataObject;
+
+	@Nullable
+	private Float headBearing;
+	private boolean straightLine;
 
 	@Nullable
 	private ExitInfo exitInfo;
@@ -83,9 +88,35 @@ public class RouteDirectionInfo {
 
 	public String getDescriptionRoutePart(@NonNull Context context, boolean forceTurnType) {
 		if (forceTurnType && Algorithms.isEmpty(descriptionRoute)) {
-			return RouteCalculationResult.toString(turnType, context, true);
+			return getHeadDescription(context, RouteCalculationResult.toString(turnType, context, true));
 		}
-		return descriptionRoute;
+		return getHeadDescription(context, descriptionRoute);
+	}
+
+	@NonNull
+	private String getHeadDescription(@NonNull Context context, @NonNull String description) {
+		if (headBearing == null || !description.equals(context.getString(R.string.route_head))) {
+			return description;
+		}
+		String direction = context.getString(OsmAndFormatter.getCardinalDirectionNameId(headBearing));
+		String head = context.getString(R.string.route_head_direction, direction);
+		if (straightLine) {
+			OsmandApplication app = (OsmandApplication) context.getApplicationContext();
+			String azimuth = OsmAndFormatter.getFormattedCompassAzimuth(headBearing, app);
+			return context.getString(R.string.ltr_or_rtl_combine_via_bold_point, head, azimuth);
+		}
+		return head;
+	}
+
+	void copyDescription(@NonNull RouteDirectionInfo info) {
+		descriptionRoute = info.descriptionRoute;
+		headBearing = info.headBearing;
+		straightLine = info.straightLine;
+	}
+
+	public void setHeadBearing(float headBearing, boolean straightLine) {
+		this.headBearing = headBearing;
+		this.straightLine = straightLine;
 	}
 
 	public String getRef() {

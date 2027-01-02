@@ -71,6 +71,7 @@ public enum WidgetType {
 	RELATIVE_BEARING("relative_bearing", R.string.map_widget_bearing, R.string.relative_bearing_widget_desc, R.drawable.widget_relative_bearing_day, R.drawable.widget_relative_bearing_night, 0, WidgetGroup.BEARING, RIGHT),
 	MAGNETIC_BEARING("magnetic_bearing", R.string.map_widget_magnetic_bearing, R.string.magnetic_bearing_widget_desc, R.drawable.widget_bearing_day, R.drawable.widget_bearing_night, 0, WidgetGroup.BEARING, RIGHT),
 	TRUE_BEARING("true_bearing", R.string.map_widget_true_bearing, R.string.true_bearing_wdiget_desc, R.drawable.widget_true_bearing_day, R.drawable.widget_true_bearing_night, 0, WidgetGroup.BEARING, RIGHT),
+	COURSE("course", R.string.map_widget_course, R.string.course_widget_desc, R.drawable.widget_course_day, R.drawable.widget_course_night, 0, WidgetGroup.BEARING, RIGHT),
 	CURRENT_SPEED("speed", R.string.map_widget_current_speed, R.string.current_speed_widget_desc, R.drawable.widget_speed_day, R.drawable.widget_speed_night, R.string.docs_widget_current_speed, null, RIGHT),
 	AVERAGE_SPEED("average_speed", R.string.map_widget_average_speed, R.string.average_speed_widget_desc, R.drawable.widget_average_speed_day, R.drawable.widget_average_speed_night, 0, null, RIGHT),
 	MAX_SPEED("max_speed", R.string.map_widget_max_speed, R.string.max_speed_widget_desc, R.drawable.widget_max_speed_day, R.drawable.widget_max_speed_night, R.string.docs_widget_max_speed, null, RIGHT),
@@ -396,6 +397,10 @@ public enum WidgetType {
 			return new RouteInfoWidgetInfoFragment();
 		} else if (this == STREET_NAME) {
 			return new StreetNameWidgetInfoFragment();
+		} else if (this == RELATIVE_BEARING || this == MAGNETIC_BEARING || this == TRUE_BEARING) {
+			return new BearingWidgetSettingFragment();
+		} else if (this == COURSE) {
+			return new CourseWidgetSettingFragment();
 		}
 
 		if (widgetInfo instanceof SimpleWidgetInfo) {

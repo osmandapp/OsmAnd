@@ -216,7 +216,7 @@ public class RouteProvider {
 					if(info.routeEndPointOffset != 0) {
 						ch.routeEndPointOffset = info.routeEndPointOffset - startIndex;
 					}
-					ch.setDescriptionRoute(info.getDescriptionRoutePart(params.ctx));
+					ch.copyDescription(info);
 					ch.setRouteDataObject(info.getRouteDataObject());
 					// Issue #2894
 					if (info.getRef() != null && !"null".equals(info.getRef())) {
@@ -944,6 +944,7 @@ public class RouteProvider {
 			for (LatLon l : params.intermediates) {
 				points.add(new Location(params.extraIntermediates ? "" : "pnt", l.getLatitude(), l.getLongitude()));
 			}
+			params.straightRoutePoints = params.intermediates;
 			if (params.extraIntermediates) {
 				params.intermediates = null;
 			}

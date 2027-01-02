@@ -15,6 +15,8 @@ import net.osmand.plus.views.mapwidgets.widgets.DistanceToPointWidget.DistanceTo
 import net.osmand.plus.views.mapwidgets.widgets.DistanceToPointWidget.DistanceToIntermediateDestinationWidget;
 import net.osmand.plus.views.mapwidgets.widgets.routeinfo.RouteInfoWidget;
 import net.osmand.plus.views.mapwidgets.widgetstates.GlideAverageWidgetState;
+import net.osmand.plus.views.mapwidgets.widgetstates.BearingWidgetState;
+import net.osmand.plus.views.mapwidgets.widgetstates.CourseWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.GlideTargetWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.MapMarkerSideWidgetState;
 import net.osmand.plus.views.mapwidgets.widgetstates.SunriseSunsetWidgetState;
@@ -68,11 +70,13 @@ public class MapWidgetsFactory {
 				MapMarkerSideWidgetState secondMarkerState = new MapMarkerSideWidgetState(app, customId, false);
 				return new MapMarkerSideWidget(mapActivity, secondMarkerState, customId, panel);
 			case RELATIVE_BEARING:
-				return new BearingWidget(mapActivity, BearingType.RELATIVE_BEARING, customId, panel);
+				return new BearingWidget(mapActivity, BearingType.RELATIVE_BEARING, new BearingWidgetState(app, customId, widgetType), customId, panel);
 			case MAGNETIC_BEARING:
-				return new BearingWidget(mapActivity, BearingType.MAGNETIC_BEARING, customId, panel);
+				return new BearingWidget(mapActivity, BearingType.MAGNETIC_BEARING, new BearingWidgetState(app, customId, widgetType), customId, panel);
 			case TRUE_BEARING:
-				return new BearingWidget(mapActivity, BearingType.TRUE_BEARING, customId, panel);
+				return new BearingWidget(mapActivity, BearingType.TRUE_BEARING, new BearingWidgetState(app, customId, widgetType), customId, panel);
+			case COURSE:
+				return new CourseWidget(mapActivity, new CourseWidgetState(app, customId), customId, panel);
 			case CURRENT_SPEED:
 				return new CurrentSpeedWidget(mapActivity, customId, panel);
 			case AVERAGE_SPEED:
