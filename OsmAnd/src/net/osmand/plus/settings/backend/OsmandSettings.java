@@ -3534,12 +3534,13 @@ public class OsmandSettings {
 		return USE_OPENGL_RENDER.get() && !OPENGL_RENDER_AUTO_DISABLED.get();
 	}
 
-	// An explicit user choice clears the local fallback before retrying V2;
+	// An explicit user choice clears the local fallback and the failure count before retrying V2;
 	// choosing V1 while V1 is in use writes nothing. V2 is always written: on 32-bit
 	// devices NativeCoreContext starts it only once the choice is stored.
 	public void setOpenGlRendererEnabled(boolean enabled) {
 		if ((enabled || isOpenGlRendererEnabled()) && USE_OPENGL_RENDER.set(enabled)) {
 			OPENGL_RENDER_AUTO_DISABLED.set(false);
+			OPENGL_RENDER_FAILED.set(0);
 		}
 	}
 
