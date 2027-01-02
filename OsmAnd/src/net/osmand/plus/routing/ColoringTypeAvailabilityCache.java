@@ -24,9 +24,9 @@ public class ColoringTypeAvailabilityCache {
 		this.app = app;
 	}
 
-	public boolean isColoringAvailable(@NonNull RouteCalculationResult route,
-	                                   @NonNull ColoringType routeColoringType,
-	                                   @Nullable String routeInfoAttribute) {
+	public synchronized boolean isColoringAvailable(@NonNull RouteCalculationResult route,
+	                                                @NonNull ColoringType routeColoringType,
+	                                                @Nullable String routeInfoAttribute) {
 		if (!route.equals(prevRoute)) {
 			resetCache();
 			prevRoute = route;
@@ -43,7 +43,7 @@ public class ColoringTypeAvailabilityCache {
 		return available;
 	}
 
-	public void resetCache() {
+	public synchronized void resetCache() {
 		cache.clear();
 	}
 }

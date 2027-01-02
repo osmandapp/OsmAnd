@@ -1,11 +1,14 @@
 package net.osmand.plus.views;
 
 import android.graphics.Point;
+import android.graphics.Rect;
 import android.view.Display;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import net.osmand.Location;
+import net.osmand.data.QuadRect;
 import net.osmand.data.RotatedTileBox;
 import net.osmand.map.MapTileDownloader.IMapDownloaderCallback;
 import net.osmand.plus.OsmandApplication;
@@ -25,6 +28,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class OsmandMap {
+
+	private static final float ROUTE_OVERVIEW_FIT_PERCENT = 0.85f;
 
 	private final OsmandApplication app;
 
@@ -195,6 +200,50 @@ public class OsmandMap {
 	}
 
 	public void fitCurrentRouteToMap(boolean portrait, int leftBottomPaddingPx) {
+		QuadRect rect = getRouteRect(app.getRoutingHelper().getCurrentCalculatedRoute());
+		if (rect != null) {
+			RotatedTileBox tb = getMapView().getRotatedTileBox();
+			int tileBoxWidthPx = 0;
+			int tileBoxHeightPx = 0;
+			if (!portrait) {
+				tileBoxWidthPx = tb.getPixWidth() - leftBottomPaddingPx;
+			} else {
+				tileBoxHeightPx = tb.getPixHeight() - leftBottomPaddingPx;
+			}
+			getMapView().fitRectToMap(rect.left, rect.right, rect.top, rect.bottom,
+					tileBoxWidthPx, tileBoxHeightPx, AndroidUtils.getStatusBarHeight(app));
+		}
+	}
+
+	public void fitRemainingRouteToMap() {
+		QuadRect rect = getRouteRect(app.getRoutingHelper().getRoute().getRouteLocations());
+		if (rect != null) {
+			OsmandMapTileView mapView = getMapView();
+			RotatedTileBox tb = mapView.getRotatedTileBox();
+			int areaTop = 0;
+			int areaBottom = tb.getPixHeight();
+			if (mapView.getMapActivity() != null) {
+				areaTop = AndroidUtils.getStatusBarHeight(app);
+				for (Rect covered : mapLayers.getMapInfoLayer().getCoveredScreenRects()) {
+					if (covered.isEmpty()) {
+						continue;
+					}
+					if (covered.centerY() < tb.getPixHeight() / 2) {
+						areaTop = Math.max(areaTop, covered.bottom);
+					} else {
+						areaBottom = Math.min(areaBottom, covered.top);
+					}
+				}
+			}
+			int marginTopPx = (areaTop + areaBottom) / 2 - tb.getCenterPixelY();
+			int marginLeftPx = tb.getPixWidth() / 2 - tb.getCenterPixelX();
+			mapView.fitRectToMap(tb, rect.left, rect.right, rect.top, rect.bottom, tb.getPixWidth(),
+					areaBottom - areaTop, marginTopPx, marginLeftPx, false, ROUTE_OVERVIEW_FIT_PERCENT, false);
+		}
+	}
+
+	@Nullable
+	private QuadRect getRouteRect(@NonNull List<Location> list) {
 		RoutingHelper rh = app.getRoutingHelper();
 		Location lt = rh.getLastProjection();
 		if (lt == null) {
@@ -203,7 +252,6 @@ public class OsmandMap {
 		if (lt != null) {
 			double left = lt.getLongitude(), right = lt.getLongitude();
 			double top = lt.getLatitude(), bottom = lt.getLatitude();
-			List<Location> list = rh.getCurrentCalculatedRoute();
 			for (Location l : list) {
 				left = Math.min(left, l.getLongitude());
 				right = Math.max(right, l.getLongitude());
@@ -223,15 +271,8 @@ public class OsmandMap {
 				top = Math.max(top, l.getLatitude());
 				bottom = Math.min(bottom, l.getLatitude());
 			}
-			RotatedTileBox tb = getMapView().getRotatedTileBox();
-			int tileBoxWidthPx = 0;
-			int tileBoxHeightPx = 0;
-			if (!portrait) {
-				tileBoxWidthPx = tb.getPixWidth() - leftBottomPaddingPx;
-			} else {
-				tileBoxHeightPx = tb.getPixHeight() - leftBottomPaddingPx;
-			}
-			getMapView().fitRectToMap(left, right, top, bottom, tileBoxWidthPx, tileBoxHeightPx, AndroidUtils.getStatusBarHeight(app));
+			return new QuadRect(left, top, right, bottom);
 		}
+		return null;
 	}
 }
