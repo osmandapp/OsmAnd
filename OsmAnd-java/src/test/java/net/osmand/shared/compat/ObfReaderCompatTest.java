@@ -186,6 +186,7 @@ public class ObfReaderCompatTest {
 		assertArrayEquals(m + " nameIds", j.nameIds, k.nameIds);
 		assertArrayEquals(m + " restrictions", j.restrictions, k.restrictions);
 		assertArrayEquals(m + " restrictionsVia", j.restrictionsVia, k.restrictionsVia);
+		assertArrayEquals(m + " restrictionsTags", j.restrictionsTags, k.restrictionsTags);
 		assertEquals(m + " pointTypes", Arrays.deepToString(j.pointTypes), Arrays.deepToString(k.pointTypes));
 		assertEquals(m + " pointNameTypes", Arrays.deepToString(j.pointNameTypes), Arrays.deepToString(k.pointNameTypes));
 		assertEquals(m + " pointNames", Arrays.deepToString(j.pointNames), Arrays.deepToString(k.pointNames));

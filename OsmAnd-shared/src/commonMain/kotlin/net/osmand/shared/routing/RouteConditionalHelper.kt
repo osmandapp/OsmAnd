@@ -131,13 +131,44 @@ class RouteConditionalHelper {
 		if (openingHours == null || !isFerry(rdo)) {
 			return false
 		}
-		val hours = if (parsedOpeningHours.containsKey(openingHours)) {
-			parsedOpeningHours[openingHours]
-		} else {
-			OpeningHoursParser.parseOpenedHours(openingHours).also { parsedOpeningHours[openingHours] = it }
-		}
+		val hours = parseOpeningHours(openingHours)
 		return hours != null && !hours.isOpenedForTime(conditionalTime)
 	}
+
+	fun processRestrictionTags(rdo: RouteDataObject, exceptVehicles: String?, conditionalTime: OpeningHoursTime?) {
+		if (rdo.restrictionsTags == null) {
+			return
+		}
+		val active = (0 until rdo.getRestrictionLength()).map { rdo.getRestrictionInfo(it) }.filter {
+			val condition = it.getTag(RouteDataObject.RestrictionInfo.CONDITION_TAG)
+			(condition == null || isConditionMet(condition, conditionalTime)) &&
+					!isExcepted(it.getTag(RouteDataObject.RestrictionInfo.EXCEPT_TAG), exceptVehicles)
+		}
+		rdo.restrictions = null
+		rdo.restrictionsVia = null
+		rdo.restrictionsTags = null
+		for ((i, info) in active.withIndex()) {
+			rdo.setRestriction(i, info.toWay, info.type, info.viaWay)
+		}
+	}
+
+	private fun isExcepted(except: String?, exceptVehicles: String?): Boolean {
+		if (except == null || exceptVehicles == null) {
+			return false
+		}
+		val vehicles = exceptVehicles.split(";")
+		return except.split(";").any { it in vehicles }
+	}
+
+	private fun isConditionMet(condition: String, conditionalTime: OpeningHoursTime?): Boolean =
+		conditionalTime != null && parseOpeningHours(condition)?.isOpenedForTime(conditionalTime) == true
+
+	private fun parseOpeningHours(value: String): OpeningHoursParser.OpeningHours? =
+		if (parsedOpeningHours.containsKey(value)) {
+			parsedOpeningHours[value]
+		} else {
+			OpeningHoursParser.parseOpenedHours(value).also { parsedOpeningHours[value] = it }
+		}
 
 	private fun isFerry(rdo: RouteDataObject): Boolean {
 		for (type in rdo.types!!) {
