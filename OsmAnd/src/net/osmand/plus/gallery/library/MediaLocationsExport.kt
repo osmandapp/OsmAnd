@@ -1,5 +1,6 @@
 package net.osmand.plus.gallery.library
 
+import androidx.annotation.VisibleForTesting
 import androidx.fragment.app.FragmentActivity
 import net.osmand.plus.OsmandApplication
 import net.osmand.plus.R
@@ -12,6 +13,7 @@ import net.osmand.plus.utils.AndroidUtils
 import net.osmand.shared.gpx.GpxFile
 import net.osmand.shared.gpx.primitives.Link
 import net.osmand.shared.gpx.primitives.WptPt
+import net.osmand.shared.media.LinkMediaFactory
 import net.osmand.shared.media.domain.MediaItem
 import net.osmand.shared.media.domain.MediaType
 import net.osmand.shared.media.library.MediaFormatting
@@ -59,7 +61,8 @@ class MediaLocationsExport(private val app: OsmandApplication) {
 		}
 	}
 
-	private fun createPoint(entry: MediaLibraryEntry): WptPt? {
+	@VisibleForTesting
+	internal fun createPoint(entry: MediaLibraryEntry): WptPt? {
 		val location = entry.location ?: return null
 		if (!isKnownLocation(location.latitude, location.longitude)) return null
 		val type = typeName(entry.type)
@@ -67,7 +70,9 @@ class MediaLocationsExport(private val app: OsmandApplication) {
 			lat = location.latitude
 			lon = location.longitude
 			name = entry.title
-			link = Link(entry.href)
+			// A file name, which JOSM and other apps open next to the GPX file, unlike osmand://
+			link = Link((entry.mediaItem as? MediaItem.Internal)
+				?.let { LinkMediaFactory.getInternalMediaFileName(it.relativePath) } ?: entry.href)
 			(entry.dateMs ?: entry.lastModifiedMs)?.takeIf { it > 0 }?.let { time = it }
 			category = type
 			desc = entry.durationMs?.takeIf { entry.type != MediaType.PHOTO && it > 0 }
