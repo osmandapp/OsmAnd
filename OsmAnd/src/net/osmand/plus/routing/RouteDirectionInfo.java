@@ -37,6 +37,30 @@ public class RouteDirectionInfo {
 	@Nullable
 	private ExitInfo exitInfo;
 
+	@Nullable
+	private String turnLanes;
+
+	@Nullable
+	private boolean[] busLanes;
+
+	@Nullable
+	public String getTurnLanes() {
+		return turnLanes;
+	}
+
+	public void setTurnLanes(@Nullable String turnLanes) {
+		this.turnLanes = turnLanes;
+	}
+
+	@Nullable
+	public boolean[] getBusLanes() {
+		return busLanes;
+	}
+
+	public void setBusLanes(@Nullable boolean[] busLanes) {
+		this.busLanes = busLanes;
+	}
+
 	public String getDestinationName() {
 		return destinationName;
 	}

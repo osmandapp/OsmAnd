@@ -169,6 +169,8 @@ public class RouteDirectionsCard extends MapBaseCard {
 				if (lanes != null) {
 					LanesDrawable lanesDrawable = new LanesDrawable(mapActivity, 1);
 					lanesDrawable.lanes = lanes;
+					lanesDrawable.turnLanes = model.getTurnLanes();
+					lanesDrawable.busLanes = model.getBusLanes();
 					lanesDrawable.isTurnByTurn = true;
 					lanesDrawable.isNightMode = nightMode;
 					lanesDrawable.updateBounds();

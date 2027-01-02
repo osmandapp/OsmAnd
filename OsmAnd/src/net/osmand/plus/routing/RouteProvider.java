@@ -218,6 +218,8 @@ public class RouteProvider {
 					}
 					ch.setDescriptionRoute(info.getDescriptionRoutePart(params.ctx));
 					ch.setRouteDataObject(info.getRouteDataObject());
+					ch.setTurnLanes(info.getTurnLanes());
+					ch.setBusLanes(info.getBusLanes());
 					// Issue #2894
 					if (info.getRef() != null && !"null".equals(info.getRef())) {
 						ch.setRef(info.getRef());

@@ -33,9 +33,11 @@ import net.osmand.plus.views.mapwidgets.appearance.PanelAppearanceApplier;
 import net.osmand.plus.views.mapwidgets.appearance.ResolvedPanelAppearance;
 import net.osmand.router.RouteResultPreparation;
 import net.osmand.router.TurnType;
+import net.osmand.util.MapUtils;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 public class LanesWidget extends MapWidget {
 
@@ -83,6 +85,8 @@ public class LanesWidget extends MapWidget {
 	public void updateInfo(@NonNull View view, @Nullable DrawSettings drawSettings) {
 		int imminent = -1;
 		int[] lanes = null;
+		String turnLanes = null;
+		boolean[] busLanes = null;
 		int distance = 0;
 
 		boolean followingMode = routingHelper.isFollowingMode();
@@ -99,6 +103,10 @@ public class LanesWidget extends MapWidget {
 						? 0
 						: lastKnownLocation.getBearing();
 				lanes = RouteResultPreparation.parseTurnLanes(ro, degree / 180 * Math.PI);
+				double angle = MapUtils.alignAngleDifference(degree / 180 * Math.PI - ro.directionRoute(0, true));
+				boolean forward = Math.abs(angle) < Math.PI / 2;
+				turnLanes = ro.getTurnLanes(forward);
+				busLanes = ro.getBusLanes(forward);
 				if (lanes == null) {
 					lanes = RouteResultPreparation.parseLanes(ro, degree / 180 * Math.PI);
 				}
@@ -114,14 +122,19 @@ public class LanesWidget extends MapWidget {
 			if (directionInfo != null && turnType != null &&
 					!timeDistances.tooFarToDisplayLanes(turnType, directionInfo.distanceTo)) {
 				lanes = directionInfo.directionInfo.getTurnType().getLanes();
+				turnLanes = directionInfo.directionInfo.getTurnLanes();
+				busLanes = directionInfo.directionInfo.getBusLanes();
 				imminent = directionInfo.imminent;
 				distance = directionInfo.distanceTo;
 			}
 		}
 
+		if (!settings.SHOW_MINOR_TURNS.get()) {
+			turnLanes = null;
+		}
 		boolean visible = lanes != null && lanes.length > 0 && !shouldHide();
 		if (visible) {
-			updateLanes(lanes, imminent, distance);
+			updateLanes(lanes, turnLanes, busLanes, imminent, distance);
 		}
 
 		updateVisibility(visible);
@@ -148,11 +161,15 @@ public class LanesWidget extends MapWidget {
 		return updatedVisibility;
 	}
 
-	private void updateLanes(@NonNull int[] lanes, int imminent, int distance) {
-		boolean updateDrawable = !Arrays.equals(lanesDrawable.lanes, lanes) || (imminent == 0) != lanesDrawable.imminent;
+	private void updateLanes(@NonNull int[] lanes, @Nullable String turnLanes, @Nullable boolean[] busLanes, int imminent, int distance) {
+		boolean updateDrawable = !Arrays.equals(lanesDrawable.lanes, lanes)
+				|| !Objects.equals(lanesDrawable.turnLanes, turnLanes)
+				|| !Arrays.equals(lanesDrawable.busLanes, busLanes) || (imminent == 0) != lanesDrawable.imminent;
 		if (updateDrawable) {
 			lanesDrawable.imminent = imminent == 0;
 			lanesDrawable.lanes = lanes;
+			lanesDrawable.turnLanes = turnLanes;
+			lanesDrawable.busLanes = busLanes;
 			lanesDrawable.updateBounds();
 			lanesImage.setImageDrawable(null);
 			lanesImage.setImageDrawable(lanesDrawable);

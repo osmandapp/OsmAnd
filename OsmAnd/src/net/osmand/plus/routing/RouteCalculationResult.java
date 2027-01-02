@@ -443,6 +443,11 @@ public class RouteCalculationResult {
 				String actualExitRef = null, actualExitName = null;
 				String currentExitRef = null, currentExitName = null;
 				RouteDirectionInfo info = new RouteDirectionInfo(s.getSegmentSpeed(), turn);
+				if (routeInd > 0) {
+					RouteSegmentResult previous = list.get(routeInd - 1);
+					info.setTurnLanes(previous.getObject().getTurnLanes(previous.isForwardDirection()));
+					info.setBusLanes(previous.getObject().getBusLanes(previous.isForwardDirection()));
+				}
 				if (routeInd < list.size()) {
 					int lind = routeInd;
 					if (turn.isRoundAbout()) {
@@ -1307,6 +1312,8 @@ public class RouteCalculationResult {
 						p.routePointOffset = i.routePointOffset;
 						p.routeEndPointOffset = i.routeEndPointOffset;
 						p.setRouteDataObject(i.getRouteDataObject());
+						p.setTurnLanes(i.getTurnLanes());
+						p.setBusLanes(i.getBusLanes());
 						p.setDestinationName(i.getDestinationName());
 						p.setRef(i.getRef());
 						p.setStreetName(i.getStreetName());
