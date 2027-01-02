@@ -200,12 +200,11 @@ public class TransportRoutePlanner {
 				}
 				prevStop = stop;
 			}
-			if (finish != null) {
+			if (finish != null && !isPointlessTrip(ctx, finish, totalDistance)) {
 				if (finishTime > finish.distFromStart) {
 					finishTime = finish.distFromStart;
 				}
-				if (finish.distFromStart < finishTime * ctx.cfg.increaseForAlternativesRoutes && 
-						(finish.distFromStart < maxTravelTimeCmpToWalk || results.size() == 0)) {
+				if (finish.distFromStart < finishTime * ctx.cfg.increaseForAlternativesRoutes) {
 					results.add(finish);
 					// Stop when results reached range [1000 min, 2500 (for default limit * changes), 5000 max]
 					int optimalLimitOfResults = 25 * ctx.cfg.ptLimitResultsByNumber * ctx.cfg.maxNumberOfChanges;
@@ -303,6 +302,9 @@ public class TransportRoutePlanner {
 					break;
 				}
 			}
+			if (!exclude && hasPointlessTransfer(ctx, route)) {
+				exclude = true;
+			}
 			if (!exclude) {
 				for (TransportRouteResult s : lst) {
 					if (ctx.calculationProgress != null && ctx.calculationProgress.isCancelled) {
@@ -342,6 +344,57 @@ public class TransportRoutePlanner {
 		}
 
 		return lst;
+	}
+
+	private boolean isPointlessTrip(TransportRoutingContext ctx, TransportRouteSegment finish, double directDistance) {
+		double walkDist = finish.walkDist;
+		TransportRouteSegment first = finish.parentRoute;
+		for (TransportRouteSegment s = finish.parentRoute; s != null; s = s.parentRoute) {
+			walkDist += s.walkDist;
+			first = s;
+		}
+		LatLon lastStop = finish.parentRoute.getStop(finish.parentStop).getLocation();
+		return walkDist > directDistance * ctx.cfg.maxWalkRatio
+				|| MapUtils.getDistance(first.getLocation(), lastStop) < ctx.cfg.minTripDistance;
+	}
+
+	boolean hasPointlessTransfer(TransportRoutingContext ctx, TransportRouteResult route) {
+		List<TransportRouteResultSegment> segments = route.getSegments();
+		for (int i = 0; i < segments.size(); i++) {
+			double rideBetween = 0;
+			for (int j = i + 1; j < segments.size(); j++) {
+				if (returnsToPassedStop(ctx, segments.get(i), segments.get(j), rideBetween)) {
+					return true;
+				}
+				rideBetween += segments.get(j).travelDistApproximate;
+			}
+		}
+		return false;
+	}
+
+	private boolean returnsToPassedStop(TransportRoutingContext ctx, TransportRouteResultSegment before,
+			TransportRouteResultSegment after, double rideBetween) {
+		List<TransportStop> stopsBefore = before.getTravelStops();
+		List<TransportStop> stopsAfter = after.getTravelStops();
+		double rideToTransfer = 0;
+		for (int i = stopsBefore.size() - 1; i >= 0; i--) {
+			LatLon passed = stopsBefore.get(i).getLocation();
+			if (i < stopsBefore.size() - 1) {
+				rideToTransfer += MapUtils.getDistance(passed, stopsBefore.get(i + 1).getLocation());
+			}
+			double ride = rideToTransfer + rideBetween;
+			for (int j = 0; j < stopsAfter.size(); j++) {
+				LatLon next = stopsAfter.get(j).getLocation();
+				if (j > 0) {
+					ride += MapUtils.getDistance(stopsAfter.get(j - 1).getLocation(), next);
+				}
+				double shift = MapUtils.getDistance(passed, next);
+				if (shift < ctx.cfg.minTripDistance && shift < ride * (1 - ctx.cfg.maxWalkRatio)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private boolean excludeRoute(TransportRoutingContext ctx, TransportRouteResult fastRoute, TransportRouteResult testRoute) {

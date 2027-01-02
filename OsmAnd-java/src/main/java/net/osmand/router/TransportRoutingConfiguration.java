@@ -26,6 +26,9 @@ public class TransportRoutingConfiguration {
 	public int combineAltRoutesDiffStops = 120;
 	public int combineAltRoutesSumDiffStops = 300;
 
+	public double maxWalkRatio = 0.7;
+	public int minTripDistance = 300;
+
 	public int maxRouteTime = 60 * 60 * 10; // 10 hours
 	public int maxRouteDistance = 0; // distance for maxRouteTime
 	public int maxRouteIncreaseSpeed = 30; // speed to increase route time
