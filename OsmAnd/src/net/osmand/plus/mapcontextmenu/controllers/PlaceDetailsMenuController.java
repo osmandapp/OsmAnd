@@ -1,5 +1,7 @@
 package net.osmand.plus.mapcontextmenu.controllers;
 
+import android.graphics.drawable.Drawable;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -38,6 +40,13 @@ public class PlaceDetailsMenuController extends AmenityMenuController {
 		if (!Algorithms.isEmpty(renderedObjects)) {
 			renderedObjectController = new RenderedObjectMenuController(activity, description, renderedObjects.get(0));
 		}
+	}
+
+	@Nullable
+	@Override
+	public Drawable getRightIcon() {
+		Drawable icon = renderedObjectController != null ? renderedObjectController.getRightIcon() : null;
+		return icon != null ? icon : super.getRightIcon();
 	}
 
 	public int getRightIconId() {

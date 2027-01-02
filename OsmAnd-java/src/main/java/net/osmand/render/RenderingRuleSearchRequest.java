@@ -7,11 +7,14 @@ import static net.osmand.render.RenderingRuleProperty.INT_TYPE;
 import static net.osmand.render.RenderingRuleProperty.STRING_TYPE;
 
 import net.osmand.binary.BinaryMapDataObject;
+import net.osmand.binary.BinaryMapIndexReader.MapIndex;
 import net.osmand.util.Algorithms;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class RenderingRuleSearchRequest {
@@ -423,6 +426,33 @@ public class RenderingRuleSearchRequest {
 	public String searchIconByTags(Map<String, String> transformedTags) {
 		return searchTopOrderedPropertyByTags(transformedTags, RenderingRulesStorage.POINT_RULES,
 				storage.PROPS.R_ICON, storage.PROPS.R_ICON_ORDER);
+	}
+
+	public List<String> searchIconLayers(String tag, Map<String, String> tags, int zoom) {
+		MapIndex mapIndex = new MapIndex();
+		int[] additionalTypes = new int[tags.size()];
+		int id = 0;
+		for (Map.Entry<String, String> entry : tags.entrySet()) {
+			additionalTypes[id] = id + 1;
+			mapIndex.initMapEncodingRule(1, ++id, entry.getKey(), entry.getValue());
+		}
+		BinaryMapDataObject mapObject = new BinaryMapDataObject(-1, new int[0], null,
+				RenderingRulesStorage.POINT_RULES, false, new int[0], additionalTypes, 0, 0);
+		mapObject.setMapIndex(mapIndex);
+
+		List<String> layers = new ArrayList<>();
+		setInitialTagValueZoom(tag, tags.get(tag), zoom, mapObject);
+		if (search(RenderingRulesStorage.POINT_RULES) && isSpecified(ALL.R_ICON)) {
+			RenderingRuleProperty[] layerProperties = {ALL.R_SHIELD, ALL.R_ICON__1, ALL.R_ICON,
+					ALL.R_ICON_2, ALL.R_ICON_3, ALL.R_ICON_4, ALL.R_ICON_5};
+			for (RenderingRuleProperty property : layerProperties) {
+				String icon = getStringPropertyValue(property);
+				if (!Algorithms.isEmpty(icon)) {
+					layers.add(icon);
+				}
+			}
+		}
+		return layers;
 	}
 
 	private String searchTopOrderedPropertyByTags(Map<String, String> transformedTags, int rulesNumber,

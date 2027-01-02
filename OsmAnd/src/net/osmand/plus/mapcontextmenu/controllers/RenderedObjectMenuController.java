@@ -1,5 +1,7 @@
 package net.osmand.plus.mapcontextmenu.controllers;
 
+import android.graphics.drawable.Drawable;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -17,6 +19,7 @@ import net.osmand.plus.mapcontextmenu.builders.RenderedObjectMenuBuilder;
 import net.osmand.plus.mapcontextmenu.other.ShareMenu;
 import net.osmand.plus.mapcontextmenu.other.SharePoiParams;
 import net.osmand.plus.render.RenderingIcons;
+import net.osmand.plus.render.SeamarkIcon;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.util.Algorithms;
 
@@ -76,6 +79,12 @@ public class RenderedObjectMenuController extends MenuController {
 	@Override
 	public boolean displayDistanceDirection() {
 		return true;
+	}
+
+	@Nullable
+	@Override
+	public Drawable getRightIcon() {
+		return new SeamarkIcon(getApplication()).getDrawable(renderedObject.getTags());
 	}
 
 	@Override
