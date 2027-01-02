@@ -82,7 +82,8 @@ class JunctionWording(
 		if (junction.origin != null && taken == null && junction.departureBearing.isNaN()) {
 			// Walking freely: the branch taken is not known, all the branches ahead are told
 			val ahead = junction.branches.filter { it != junction.origin }
-			sentences.add(app.getString(R.string.intersection_branch_list, nameList(junction, ahead, descriptions)))
+			sentences.add(app.getString(R.string.intersection_branch_list,
+				branchList(junction, ahead, descriptions) { junction.getClockHour(it) }))
 			return sentences.joinToString(SENTENCE_SEPARATOR)
 		}
 		if (taken != null) {
