@@ -41,6 +41,8 @@ import net.osmand.plus.plugins.externalsensors.devices.sensors.DeviceChangeableP
 import net.osmand.plus.plugins.externalsensors.devices.sensors.SensorTextWidget;
 import net.osmand.plus.plugins.externalsensors.devices.sensors.SensorWidgetDataFieldType;
 import net.osmand.plus.plugins.externalsensors.dialogs.ExternalDevicesListFragment;
+import net.osmand.plus.plugins.externalsensors.power.BikePowerWidget;
+import net.osmand.plus.plugins.externalsensors.power.RidePower;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
@@ -88,6 +90,7 @@ public class ExternalSensorsPlugin extends OsmandPlugin {
 	private final Map<String, ScheduledFuture<?>> reconnectingDevices = new ConcurrentHashMap<>();
 
 
+	private final RidePower ridePower;
 	private ScanDevicesListener scanDevicesListener;
 	private CommonPreferenceProvider<String> deviceSettingsPreferenceProvider = new CommonPreferenceProvider<>() {
 		@NonNull
@@ -105,7 +108,8 @@ public class ExternalSensorsPlugin extends OsmandPlugin {
 		HEART_RATE_SENSOR_WRITE_TO_TRACK_DEVICE_ID = registerStringPreference(ExternalSensorTrackDataType.HEART_RATE.getPreferenceId(), ANY_DEVICE).makeProfile().cache();
 		TEMPERATURE_SENSOR_WRITE_TO_TRACK_DEVICE_ID = registerStringPreference(ExternalSensorTrackDataType.TEMPERATURE.getPreferenceId(), ANY_DEVICE).makeProfile().cache();
 
-		devicesHelper = new ExternalSensorsDeviceHelper(app, deviceSettingsPreferenceProvider);
+		ridePower = new RidePower(app);
+		devicesHelper = new ExternalSensorsDeviceHelper(app, deviceSettingsPreferenceProvider, ridePower);
 		settings = app.getSettings();
 	}
 
@@ -310,7 +314,7 @@ public class ExternalSensorsPlugin extends OsmandPlugin {
 		MapWidget heartRateWidget = new SensorTextWidget(mapActivity, appMode, HEART_RATE);
 		widgetsInfos.add(creator.createWidgetInfo(heartRateWidget));
 
-		MapWidget bikePowerWidget = new SensorTextWidget(mapActivity, appMode, BIKE_POWER);
+		MapWidget bikePowerWidget = new BikePowerWidget(mapActivity, appMode, ridePower);
 		widgetsInfos.add(creator.createWidgetInfo(bikePowerWidget));
 
 		MapWidget bikeCadenceWidget = new SensorTextWidget(mapActivity, appMode, BIKE_SPEED);
@@ -333,7 +337,7 @@ public class ExternalSensorsPlugin extends OsmandPlugin {
 			case HEART_RATE:
 				return new SensorTextWidget(mapActivity, appMode, HEART_RATE, customId, widgetsPanel);
 			case BICYCLE_POWER:
-				return new SensorTextWidget(mapActivity, appMode, BIKE_POWER, customId, widgetsPanel);
+				return new BikePowerWidget(mapActivity, appMode, ridePower, customId, widgetsPanel);
 			case BICYCLE_CADENCE:
 				return new SensorTextWidget(mapActivity, appMode, BIKE_CADENCE, customId, widgetsPanel);
 			case BICYCLE_SPEED:

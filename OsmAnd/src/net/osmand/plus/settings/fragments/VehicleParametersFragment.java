@@ -23,6 +23,7 @@ import net.osmand.plus.routing.RouteService;
 import net.osmand.plus.routing.RoutingHelperUtils;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.preferences.StringPreference;
+import net.osmand.plus.settings.bottomsheets.FtpBottomSheet;
 import net.osmand.plus.settings.bottomsheets.FuelTankCapacityBottomSheet;
 import net.osmand.plus.settings.bottomsheets.SimpleSingleSelectionBottomSheet;
 import net.osmand.plus.settings.bottomsheets.VehicleParametersBottomSheet;
@@ -92,6 +93,22 @@ public class VehicleParametersFragment extends BaseSettingsFragment {
 		if (routerProfile != GeneralRouterProfile.PUBLIC_TRANSPORT) {
 			setupDefaultSpeedPref();
 		}
+		if (routerProfile == GeneralRouterProfile.BICYCLE) {
+			setupFtpPref();
+		}
+	}
+
+	private void setupFtpPref() {
+		int ftp = settings.FUNCTIONAL_THRESHOLD_POWER.getModeValue(getSelectedAppMode());
+		Preference ftpPref = new Preference(requireContext());
+		ftpPref.setKey(settings.FUNCTIONAL_THRESHOLD_POWER.getId());
+		ftpPref.setTitle(R.string.functional_threshold_power);
+		ftpPref.setSummary(ftp > 0
+				? getString(R.string.ltr_or_rtl_combine_via_space, String.valueOf(ftp), getString(R.string.bike_power_unit))
+				: getString(R.string.shared_string_none));
+		ftpPref.setIcon(getPersistentPrefIcon(R.drawable.ic_action_sensor_bicycle_power_outlined));
+		ftpPref.setLayoutResource(R.layout.preference_with_descr);
+		getPreferenceScreen().addPreference(ftpPref);
 	}
 
 	private void showFuelCategory(@NonNull Map<String, RoutingParameter> parameters, @Nullable GeneralRouterProfile routerProfile) {
@@ -257,6 +274,8 @@ public class VehicleParametersFragment extends BaseSettingsFragment {
 				FuelTankCapacityBottomSheet.showInstance(fragmentManager, preference.getKey(),
 						this, false, getSelectedAppMode());
 			}
+		} else if (settings.FUNCTIONAL_THRESHOLD_POWER.getId().equals(key)) {
+			FtpBottomSheet.showInstance(getParentFragmentManager(), this, false, getSelectedAppMode());
 		}
 		return super.onPreferenceClick(preference);
 	}
@@ -295,7 +314,9 @@ public class VehicleParametersFragment extends BaseSettingsFragment {
 
 	@Override
 	public void onPreferenceChanged(@NonNull String prefId) {
-		recalculateRoute();
+		if (!settings.FUNCTIONAL_THRESHOLD_POWER.getId().equals(prefId)) {
+			recalculateRoute();
+		}
 	}
 
 	private void recalculateRoute() {
