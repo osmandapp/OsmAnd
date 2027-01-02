@@ -51,6 +51,7 @@ public class HHRouteDataStructure {
 		int MAX_COUNT_REITERATION_WITH_MISSING_MAPS = 3; // speed up HH-to-A* fallback if outdated maps were found
 
 		Double INITIAL_DIRECTION = null;
+		boolean INTERMEDIATE_START = false;
 
 		boolean STRICT_BEST_GROUP_MAPS = false; // derived from RoutePlannerFrontEnd.CALCULATE_MISSING_MAPS
 

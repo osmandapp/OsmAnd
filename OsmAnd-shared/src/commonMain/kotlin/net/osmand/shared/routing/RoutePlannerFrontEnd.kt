@@ -46,7 +46,7 @@ class RoutePlannerFrontEnd {
 	@JvmOverloads
 	fun findRouteSegment(
 		lat: Double, lon: Double, ctx: RoutingContext, list: MutableList<RouteSegmentPoint>?,
-		transportStop: Boolean = false, allowDuplications: Boolean = false
+		transportStop: Boolean = false, allowDuplications: Boolean = false, destination: Boolean = false
 	): RouteSegmentPoint? {
 		val now = nanoTime()
 		val px = KMapUtils.get31TileNumberX(lon)
@@ -65,7 +65,10 @@ class RoutePlannerFrontEnd {
 				val road = calcPreciseRouteSegmentPoint(r, px, py)
 				if (road != null) {
 					if (!transportStop) {
-						val prio = ctx.getRouter().defineDestinationPriority(road.getRoad())
+						var prio = ctx.getRouter().defineDestinationPriority(road.getRoad())
+						if (!destination && prio > 0) {
+							prio = 1f
+						}
 						if (prio > 0) {
 							road.distToProj = (road.distToProj + GPS_POSSIBLE_ERROR * GPS_POSSIBLE_ERROR) / (prio * prio)
 							candidates.add(road)
@@ -242,7 +245,7 @@ class RoutePlannerFrontEnd {
 			mp[GeneralRouter.CHECK_ALLOW_PRIVATE_NEEDED] = "true"
 			ctx.setRouter(GeneralRouter(router.getProfile(), mp))
 			for (latLon in points) {
-				val rp = findRouteSegment(latLon.latitude, latLon.longitude, ctx, null)
+				val rp = findRouteSegment(latLon.latitude, latLon.longitude, ctx, null, destination = true)
 				if (rp != null && rp.road != null) {
 					if (rp.getRoad().hasPrivateAccess(ctx.config.router.getProfile())) {
 						res = true
@@ -326,18 +329,18 @@ class RoutePlannerFrontEnd {
 		}
 		var indexNotFound = 0
 		val points = ArrayList<RouteSegmentPoint>()
-		if (!addSegment(start, ctx, indexNotFound++, points, ctx.startTransportStop)) {
+		if (!addSegment(start, ctx, indexNotFound++, points, ctx.startTransportStop, false)) {
 			return RouteCalcResult("Start point is not located")
 		}
 		if (intermediates != null) {
 			for (l in intermediates) {
-				if (!addSegment(l, ctx, indexNotFound++, points, false)) {
+				if (!addSegment(l, ctx, indexNotFound++, points, false, true)) {
 					println(points[points.size - 1].getRoad().toString())
 					return RouteCalcResult("Intermediate point is not located")
 				}
 			}
 		}
-		if (!addSegment(end, ctx, indexNotFound++, points, ctx.targetTransportStop)) {
+		if (!addSegment(end, ctx, indexNotFound++, points, ctx.targetTransportStop, true)) {
 			return RouteCalcResult("End point is not located")
 		}
 		progress.nextIteration()
@@ -357,7 +360,7 @@ class RoutePlannerFrontEnd {
 				ctx.config.penaltyForReverseDirection /= 2.0 // relax reverse-penalty (only for inter-points)
 			}
 			progress?.hhTargetsProgress(i, targets.size)
-			val res = calculateHHRoute(routePlanner, ctx, if (i == 0) start else targets[i - 1], targets[i], dir)
+			val res = calculateHHRoute(routePlanner, ctx, if (i == 0) start else targets[i - 1], targets[i], dir, i > 0)
 			ctx.config.penaltyForReverseDirection = initialPenalty
 			if (r == null) {
 				r = res
@@ -377,11 +380,12 @@ class RoutePlannerFrontEnd {
 	}
 
 	private fun calculateHHRoute(
-		routePlanner: HHRoutePlanner, ctx: RoutingContext, start: KLatLon, end: KLatLon, dir: Double?
+		routePlanner: HHRoutePlanner, ctx: RoutingContext, start: KLatLon, end: KLatLon, dir: Double?, intermediateStart: Boolean
 	): HHNetworkRouteRes? {
 		try {
 			val cfg = HHRoutePlanner.prepareDefaultRoutingConfig(hhRoutingConfig)
 			cfg.INITIAL_DIRECTION = dir
+			cfg.INTERMEDIATE_START = intermediateStart
 			val res = routePlanner.runRouting(start, end, cfg)
 			if (res.error == null) {
 				ctx.calculationProgress?.hhIteration(RouteCalculationProgress.HHIteration.DONE)
@@ -492,8 +496,8 @@ class RoutePlannerFrontEnd {
 		}
 	}
 
-	private fun addSegment(s: KLatLon, ctx: RoutingContext, indexNotFound: Int, res: MutableList<RouteSegmentPoint>, transportStop: Boolean): Boolean {
-		val f = findRouteSegment(s.latitude, s.longitude, ctx, null, transportStop)
+	private fun addSegment(s: KLatLon, ctx: RoutingContext, indexNotFound: Int, res: MutableList<RouteSegmentPoint>, transportStop: Boolean, destination: Boolean): Boolean {
+		val f = findRouteSegment(s.latitude, s.longitude, ctx, null, transportStop, destination = destination)
 		if (f == null) {
 			ctx.calculationProgress!!.segmentNotFound = indexNotFound
 			return false
