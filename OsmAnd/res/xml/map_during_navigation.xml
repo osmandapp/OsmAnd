@@ -8,7 +8,7 @@
 		android:selectable="false"
 		android:title="@string/map_during_navigation_info" />
 
-	<net.osmand.plus.settings.preferences.ListPreferenceEx
+	<Preference
 		android:key="auto_follow_route"
 		android:layout="@layout/preference_with_descr"
 		android:title="@string/choose_auto_follow_route" />

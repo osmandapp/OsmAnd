@@ -26,6 +26,7 @@ import net.osmand.plus.OsmAndLocationProvider.OsmAndLocationListener;
 import net.osmand.plus.OsmAndTaskManager;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
+import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.auto.NavigationSession;
 import net.osmand.plus.dashboard.DashboardOnMap;
 import net.osmand.plus.helpers.MapDisplayPositionManager;
@@ -332,6 +333,10 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 				} else if (location != null) {
 					showViewAngle = (tb != null && NativeUtilities.containsLatLon(mapRenderer, tb, location.getLatitude(), location.getLongitude()));
 					registerUnregisterSensor(location, false);
+					if (!isMapLinkedToLocation() && settings.AUTO_FOLLOW_ALWAYS.get() && !routingHelper.isFollowingMode()
+							&& !app.hasMessagesInUiThread(AUTO_FOLLOW_MSG_ID)) {
+						scheduleAutoFollow();
+					}
 			}
 			this.showViewAngle = showViewAngle;
 			followingMode = routingHelper.isFollowingMode();
@@ -563,7 +568,8 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 
 	private void backToLocationWithDelay(int delay) {
 		app.runInUIThreadAndCancelPrevious(AUTO_FOLLOW_MSG_ID, () -> {
-			if (mapView != null && !isMapLinkedToLocation() && contextMenu == null) {
+			if (mapView != null && !isMapLinkedToLocation() && contextMenu == null
+					&& (routingHelper.isFollowingMode() || canAutoFollowWithoutNavigation())) {
 				app.showToastMessage(R.string.auto_follow_location_enabled);
 				backToLocationImpl(15, false);
 			}
@@ -572,11 +578,23 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 
 	public void resetBackToLocation() {
 		if (app.hasMessagesInUiThread(AUTO_FOLLOW_MSG_ID)) {
-			int autoFollow = settings.AUTO_FOLLOW_ROUTE.get();
-			if (autoFollow > 0 && routingHelper.isFollowingMode() && !routePlanningMode) {
-				backToLocationWithDelay(autoFollow);
-			}
+			scheduleAutoFollow();
 		}
+	}
+
+	private void scheduleAutoFollow() {
+		int autoFollow = settings.AUTO_FOLLOW_ROUTE.get();
+		if (autoFollow > 0 && !routePlanningMode && !trackingPaused
+				&& (routingHelper.isFollowingMode() || settings.AUTO_FOLLOW_ALWAYS.get())) {
+			backToLocationWithDelay(autoFollow);
+		}
+	}
+
+	private boolean canAutoFollowWithoutNavigation() {
+		MapActivity mapActivity = mapView.getMapActivity();
+		return settings.AUTO_FOLLOW_ALWAYS.get() && !routePlanningMode && mapActivity != null
+				&& mapActivity.getWidgetsVisibilityHelper().isOnlyMapVisible()
+				&& app.getLocationProvider().getLastKnownLocation() != null;
 	}
 
 	/**
@@ -609,10 +627,7 @@ public class MapViewTrackingUtilities implements OsmAndLocationListener, IMapLoc
 		}
 		settings.MAP_LINKED_TO_LOCATION.set(isMapLinkedToLocation);
 		if (!isMapLinkedToLocation) {
-			int autoFollow = settings.AUTO_FOLLOW_ROUTE.get();
-			if (autoFollow > 0 && routingHelper.isFollowingMode() && !routePlanningMode && !trackingPaused) {
-				backToLocationWithDelay(autoFollow);
-			}
+			scheduleAutoFollow();
 		} else {
 			updateSettings(false);
 		}

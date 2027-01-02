@@ -99,6 +99,13 @@ public class WidgetsVisibilityHelper {
 				&& shouldShowElementOnActiveScreen(FAB_BUTTON);
 	}
 
+	public boolean isOnlyMapVisible() {
+		return shouldShowFabButton()
+				&& !isInMovingMarkerMode()
+				&& !isInConfigureMapOptionMode()
+				&& !isDashboardVisible();
+	}
+
 	public boolean shouldShowTopCoordinatesWidget() {
 		return !isInAppearancePreviewMode()
 				&& !mapActivity.shouldHideTopControls()
