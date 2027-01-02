@@ -38,7 +38,7 @@
 	<string name="intersection_shape_star">star-shaped intersection with %1$d branches</string>
 	<string name="intersection_shape_t">T junction</string>
 	<string name="intersection_shape_x">X-shaped crossing</string>
-	<string name="intersection_take_named">Take %1$s</string>
+	<string name="intersection_take">Take %1$s: %2$s</string>
 	<string name="intersection_track_off_road">Follow the track at %1$s</string>
 	<string name="nearest_intersection">Nearest intersection: %1$s, %2$s away, %3$d branches: %4$s.</string>
 	<string name="nearest_roundabout">Nearest roundabout: %1$s, %2$s away</string>
@@ -75,11 +75,7 @@
 	<string name="transit_tram_stop">Tram stop %1$s</string>
 	<string name="transit_with_details">%1$s: %2$s.</string>
 	<string name="way_along">%1$s along %2$s</string>
-	<string name="way_backwards">%1$s, backwards</string>
 	<string name="way_leading_to">%1$s towards %2$s</string>
-	<string name="way_on_the_left">%1$s, on the left</string>
-	<string name="way_on_the_right">%1$s, on the right</string>
-	<string name="way_straight_on">%1$s, straight on</string>
 	<string name="way_type_alley">alley</string>
 	<string name="way_type_alley_of">path</string>
 	<string name="way_type_bridleway">bridleway</string>

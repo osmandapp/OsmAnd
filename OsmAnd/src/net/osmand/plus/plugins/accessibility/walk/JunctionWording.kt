@@ -12,7 +12,7 @@ import net.osmand.util.MapUtils
 /**
  * The sentence of a junction, built on the [WalkAssist] thread as it reads the areas around unnamed ways.
  *
- * @param ahead said before reaching it: its shape and the names of its branches, without clock positions
+ * @param ahead said before reaching it: its shape, and its branches with their clock positions
  */
 class JunctionText(val junction: Junction, val ahead: String)
 
@@ -56,7 +56,8 @@ class JunctionWording(
 		val sentences = mutableListOf(title(junction))
 		val taken = junction.taken
 		if (taken != null) {
-			sentences.add(app.getString(R.string.intersection_take_named, descriptions.getValue(taken)))
+			sentences.add(app.getString(R.string.intersection_take, clock(junction.getClockHour(taken)),
+				descriptions.getValue(taken)))
 		} else {
 			// The track leaves the roads here: only a clock position can say where
 			sentences.add(app.getString(R.string.intersection_track_off_road,
@@ -64,7 +65,8 @@ class JunctionWording(
 		}
 		val others = junction.others
 		if (others.isNotEmpty()) {
-			sentences.add(app.getString(R.string.intersection_other_branches, nameList(junction, others, descriptions)))
+			sentences.add(app.getString(R.string.intersection_other_branches,
+				branchList(junction, others, descriptions) { junction.getClockHour(it) }))
 		}
 		return sentences.joinToString(SENTENCE_SEPARATOR)
 	}
@@ -102,31 +104,15 @@ class JunctionWording(
 	}
 
 	/**
-	 * "Rue Victor Hugo; path", clockwise from straight ahead, without clock positions. The street the user arrives by is
-	 * told "straight on" when it goes on ahead, and two branches told the same get their side, as "passage; passage"
-	 * did not say which was which.
+	 * "12 o'clock, Rue Victor Hugo; 3 o'clock, path", clockwise from straight ahead. The two carriageways of one street
+	 * at the same hour are told once.
 	 */
-	private fun nameList(junction: Junction, branches: List<Branch>, descriptions: Map<Branch, String>): String {
-		val sorted = branches.sortedBy { junction.getClockHour(it) % 12 }
-		val repeated = sorted.groupingBy { descriptions.getValue(it) }.eachCount().filterValues { it > 1 }.keys
-		val origin = junction.origin
-		val told = LinkedHashSet<String>()
-		for (b in sorted) {
-			val description = descriptions.getValue(b)
-			val side = sideOf(junction.getClockHour(b))
-			val goesOn = origin != null && b.name != null && b.name == origin.name && side == R.string.way_straight_on
-			// Two pieces of one street on the same side ("Main Street, on the left" twice) are told once
-			told.add(if (goesOn || description in repeated) app.getString(side, description) else description)
-		}
-		return told.joinToString(app.getString(R.string.intersection_branch_separator))
-	}
-
-	/** "12 o'clock, Rue Victor Hugo; 3 o'clock, path", clockwise from straight ahead. */
 	private fun branchList(junction: Junction, branches: List<Branch>, descriptions: Map<Branch, String>,
 	                       hour: (Branch) -> Int): String {
-		return branches.sortedBy { hour(it) % 12 }.joinToString(app.getString(R.string.intersection_branch_separator)) {
-			app.getString(R.string.ltr_or_rtl_combine_via_comma, clock(hour(it)), descriptions.getValue(it))
-		}
+		return branches.sortedBy { hour(it) % 12 }
+			.map { app.getString(R.string.ltr_or_rtl_combine_via_comma, clock(hour(it)), descriptions.getValue(it)) }
+			.distinct()
+			.joinToString(app.getString(R.string.intersection_branch_separator))
 	}
 
 	/** Name, otherwise what the way is: "Main Street", "path of City Park", "road, D 12". */
@@ -190,18 +176,6 @@ class JunctionWording(
 	}
 
 	private fun comma(a: String, b: String) = app.getString(R.string.ltr_or_rtl_combine_via_comma, a, b)
-
-	/** "%1$s, straight on" from 11 to 1 o'clock, then on the right, backwards, on the left. */
-	@StringRes
-	private fun sideOf(hour: Int): Int {
-		val h = hour % 12
-		return when {
-			h <= 1 || h == 11 -> R.string.way_straight_on
-			h <= 4 -> R.string.way_on_the_right
-			h <= 7 -> R.string.way_backwards
-			else -> R.string.way_on_the_left
-		}
-	}
 
 	@StringRes
 	private fun roadType(branch: Branch): Int {
