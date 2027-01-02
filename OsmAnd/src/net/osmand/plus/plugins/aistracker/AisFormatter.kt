@@ -27,7 +27,8 @@ object AisFormatter {
 	fun formatNauticalMiles(app: OsmandApplication, miles: Float, mode: ApplicationMode): String {
 		val metrics = app.settings.METRIC_SYSTEM.getModeValue(mode)
 		if (metrics == MetricsConstants.NAUTICAL_MILES_AND_METERS
-			|| metrics == MetricsConstants.NAUTICAL_MILES_AND_FEET) {
+			|| metrics == MetricsConstants.NAUTICAL_MILES_AND_FEET
+			|| metrics == MetricsConstants.NAUTICAL_MILES_AND_YARDS) {
 			return app.getString(R.string.ltr_or_rtl_combine_via_space, formatMiles(miles),
 				app.getString(R.string.nm))
 		}

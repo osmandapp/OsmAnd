@@ -138,7 +138,8 @@ class SettingsCatalog(private val ctx: Context, private val osmandPackage: Strin
 			AppSetting("auto_zoom_map_on_off", "auto_zoom_map", "true, false"),
 			AppSetting("voice_mute", "voice_announces", "true, false", "true mutes the voice prompts"),
 			AppSetting("default_metric_system", "shared_string_length", "KILOMETERS_AND_METERS, MILES_AND_FEET, " +
-					"MILES_AND_METERS, MILES_AND_YARDS, NAUTICAL_MILES_AND_METERS, NAUTICAL_MILES_AND_FEET", "units of distance"),
+					"MILES_AND_METERS, MILES_AND_YARDS, NAUTICAL_MILES_AND_METERS, NAUTICAL_MILES_AND_FEET, " +
+					"NAUTICAL_MILES_AND_YARDS", "units of distance"),
 			AppSetting("default_speed_system", "shared_string_speed", "KILOMETERS_PER_HOUR, MILES_PER_HOUR, " +
 					"METERS_PER_SECOND, MINUTES_PER_MILE, MINUTES_PER_KILOMETER, NAUTICALMILES_PER_HOUR", "units of speed"),
 			AppSetting("altitude_metrics", "altitude", "METERS, FEET", "units of altitude and height"),

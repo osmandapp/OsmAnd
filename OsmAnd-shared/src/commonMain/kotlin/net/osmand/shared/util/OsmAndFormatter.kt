@@ -48,7 +48,7 @@ object OsmAndFormatter {
 		mainUnitInMeters =
 			when (mc) {
 				MetricsConstants.MILES_AND_FEET, MetricsConstants.MILES_AND_METERS -> METERS_IN_ONE_MILE
-				MetricsConstants.NAUTICAL_MILES_AND_METERS, MetricsConstants.NAUTICAL_MILES_AND_FEET -> METERS_IN_ONE_NAUTICALMILE
+				MetricsConstants.NAUTICAL_MILES_AND_METERS, MetricsConstants.NAUTICAL_MILES_AND_FEET, MetricsConstants.NAUTICAL_MILES_AND_YARDS -> METERS_IN_ONE_NAUTICALMILE
 				else -> METERS_IN_KILOMETER
 			}
 		return distance * mainUnitInMeters

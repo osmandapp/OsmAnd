@@ -24,7 +24,7 @@ object MetricRowBehaviour : DefaultPoiAdditionalRowBehaviour() {
 				    MetricsConstants.MILES_AND_FEET, MetricsConstants.NAUTICAL_MILES_AND_FEET ->
 					    "${DISTANCE_FORMAT.format(valueAsDouble * FEET_IN_ONE_METER)} ${app.getString(R.string.foot)}"
 
-				    MetricsConstants.MILES_AND_YARDS ->
+				    MetricsConstants.MILES_AND_YARDS, MetricsConstants.NAUTICAL_MILES_AND_YARDS ->
 					    "${DISTANCE_FORMAT.format(valueAsDouble * YARDS_IN_ONE_METER)} ${app.getString(R.string.yard)}"
 
 				    else ->

@@ -684,6 +684,7 @@ class VehicleMetricsPlugin(app: OsmandApplication) : OsmandPlugin(app), OBDReadS
 				}
 
 				MetricsConstants.NAUTICAL_MILES_AND_FEET,
+				MetricsConstants.NAUTICAL_MILES_AND_YARDS,
 				MetricsConstants.NAUTICAL_MILES_AND_METERS -> {
 					OsmAndFormatter.METERS_IN_ONE_NAUTICALMILE
 				}
@@ -1064,7 +1065,7 @@ class VehicleMetricsPlugin(app: OsmandApplication) : OsmandPlugin(app), OBDReadS
 				app.getString(R.string.mile)
 			}
 
-			MetricsConstants.NAUTICAL_MILES_AND_FEET, MetricsConstants.NAUTICAL_MILES_AND_METERS -> {
+			MetricsConstants.NAUTICAL_MILES_AND_FEET, MetricsConstants.NAUTICAL_MILES_AND_YARDS, MetricsConstants.NAUTICAL_MILES_AND_METERS -> {
 				app.getString(R.string.nm)
 			}
 
@@ -1086,6 +1087,7 @@ class VehicleMetricsPlugin(app: OsmandApplication) : OsmandPlugin(app), OBDReadS
 			}
 
 			MetricsConstants.NAUTICAL_MILES_AND_FEET,
+			MetricsConstants.NAUTICAL_MILES_AND_YARDS,
 			MetricsConstants.NAUTICAL_MILES_AND_METERS -> {
 				app.getString(R.string.nm)
 			}
@@ -1124,7 +1126,7 @@ class VehicleMetricsPlugin(app: OsmandApplication) : OsmandPlugin(app), OBDReadS
 				volumeResult * OsmAndFormatter.METERS_IN_ONE_MILE / 1000
 			}
 
-			MetricsConstants.NAUTICAL_MILES_AND_FEET, MetricsConstants.NAUTICAL_MILES_AND_METERS -> {
+			MetricsConstants.NAUTICAL_MILES_AND_FEET, MetricsConstants.NAUTICAL_MILES_AND_YARDS, MetricsConstants.NAUTICAL_MILES_AND_METERS -> {
 				volumeResult * OsmAndFormatter.METERS_IN_ONE_NAUTICALMILE / 1000
 			}
 
@@ -1166,7 +1168,8 @@ class VehicleMetricsPlugin(app: OsmandApplication) : OsmandPlugin(app), OBDReadS
 			when (mc) {
 				MetricsConstants.KILOMETERS_AND_METERS -> R.string.km
 				MetricsConstants.NAUTICAL_MILES_AND_METERS,
-				MetricsConstants.NAUTICAL_MILES_AND_FEET -> R.string.nm
+				MetricsConstants.NAUTICAL_MILES_AND_FEET,
+				MetricsConstants.NAUTICAL_MILES_AND_YARDS -> R.string.nm
 
 				else -> R.string.mile
 			})
