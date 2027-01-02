@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TopoPrint</title>
+<link rel="stylesheet" href="style.css">
+<style id="page-size">@page { size: 210mm 297mm; margin: 0; }</style>
+<script src="/__osmand/api.js"></script>
+<script src="utm.js"></script>
+</head>
+<body>
+<div id="setup" class="screen">
+  <header>
+    <div class="title">TopoPrint <span class="badge">web extension</span></div>
+    <button class="icon" id="close" aria-label="Close">✕</button>
+  </header>
+  <div class="grid">
+    <label>Paper
+      <select id="paper"><option>A5</option><option selected>A4</option><option>A3</option></select>
+    </label>
+    <label>Orientation
+      <select id="orient"><option value="p">Portrait</option><option value="l">Landscape</option></select>
+    </label>
+    <label>Scale
+      <select id="scale">
+        <option value="10000">1:10 000</option>
+        <option value="25000" selected>1:25 000</option>
+        <option value="50000">1:50 000</option>
+        <option value="100000">1:100 000</option>
+      </select>
+    </label>
+    <label>Resolution
+      <select id="dpi"><option value="150">150 dpi</option><option value="200" selected>200 dpi</option><option value="300">300 dpi</option></select>
+    </label>
+    <label class="wide">Title
+      <input id="title" type="text" placeholder="Map title">
+    </label>
+  </div>
+  <div id="info" class="info">…</div>
+  <div class="actions">
+    <button id="fit" class="secondary">Fit frame</button>
+    <button id="make" class="primary">Create sheet</button>
+  </div>
+</div>
+
+<div id="result" class="screen hidden">
+  <header>
+    <button class="icon" id="back" aria-label="Back">←</button>
+    <div class="title" id="resultTitle">Sheet</div>
+    <span></span>
+  </header>
+  <div class="actions">
+    <button id="print" class="primary">Print / PDF</button>
+    <button id="save" class="secondary">Save SVG</button>
+    <button id="share" class="secondary">Share</button>
+  </div>
+  <div id="stats" class="info"></div>
+  <div id="sheet"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
