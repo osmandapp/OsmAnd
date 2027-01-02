@@ -91,6 +91,7 @@ public class SpatialSearchToken {
 	final SearchModRules globalRules;
 	// the word by the rules of the locale of every map it is matched with
 	Map<String, LocaleRules> localeRules = new LinkedHashMap<>();
+	private LocaleRules lastRules;
 	// the word without the rules of a map: POI categories, a word not matched with a map yet
 	final LocaleRules noRules;
 	boolean categoryMatchMode = false;
@@ -132,6 +133,18 @@ public class SpatialSearchToken {
 		noRules = new LocaleRules("");
 	}
 
+	static class MatchCache extends HashMap<String, Boolean> {
+		private static final int MAX_WORDS = 4096;
+
+		@Override
+		public Boolean put(String word, Boolean matched) {
+			if (size() >= MAX_WORDS) {
+				clear();
+			}
+			return super.put(word, matched);
+		}
+	}
+
 	private record QueryMatcher(QueryForm form, CollatorStringMatcher matcher) {
 	}
 
@@ -142,8 +155,8 @@ public class SpatialSearchToken {
 		List<QueryMatcher> scopedMatch = new ArrayList<>();
 		// all forms: a key of a name index has no owner
 		CollatorStringMatcher[] prefixMatch;
-		Map<String, Boolean> fastMatchCheck = new HashMap<String, Boolean>();
-		Map<String, Boolean> fastPrefMatchCheck = new HashMap<String, Boolean>();
+		final MatchCache fastMatchCheck = new MatchCache();
+		final MatchCache fastPrefMatchCheck = new MatchCache();
 
 		final boolean partOfBuilding;
 
@@ -170,6 +183,13 @@ public class SpatialSearchToken {
 		if (lr == null) {
 			lr = new LocaleRules(locale);
 			localeRules.put(locale, lr);
+		}
+		if (lr != lastRules) {
+			if (lastRules != null) {
+				lastRules.fastMatchCheck.clear();
+				lastRules.fastPrefMatchCheck.clear();
+			}
+			lastRules = lr;
 		}
 		return lr;
 	}

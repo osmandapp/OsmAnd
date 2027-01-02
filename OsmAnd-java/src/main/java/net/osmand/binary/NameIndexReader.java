@@ -1,6 +1,7 @@
 package net.osmand.binary;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -84,9 +85,11 @@ public class NameIndexReader {
 	private boolean cacheRawBlocks;
 	
 	// common words
-	private CommonIndexedStats commonStats;
-	private List<String> commonsList = new ArrayList<String>();
-	private Map<String, ValueFreq> commonStatsValues = null;
+	private byte[] commonStats;
+	private String[] commonWords;
+	private long[] commonHashes;
+	private int[] commonMatched;
+	private int[] commonNonindexed;
 	private StringPrefixTree<ValueFreq> commonStatsTree = null;
 	
 	// stats
@@ -250,25 +253,38 @@ public class NameIndexReader {
 	
 	
 	public Map<String, ValueFreq> getCommonWordsStats() {
-		if (commonStatsValues != null) {
-			return commonStatsValues;
-		}
 		if (commonStats == null) {
 			return null;
 		}
-		commonStatsValues = new HashMap<>();
-		String name = null;
-		int valueCount = commonStats.getValueCount();
-		for (int i = 0; i < valueCount; i++) {
-			name = SearchAlgorithms.nameIndexDecodeDictionarySuffix(name, commonStats.getValue(i));
-			ValueFreq vf = new ValueFreq(name, commonStats.getMatched(i));
-			vf.extra = commonStats.getMatched(i) - commonStats.getNonindexed(i);
-			ValueFreq old = commonStatsValues.put(vf.value, vf);
+		Map<String, ValueFreq> values = new HashMap<>();
+		for (int i = 0; i < commonHashes.length; i++) {
+			ValueFreq old = values.put(getCommonIndexed(i), createCommonWord(i));
 			if (old != null) {
 				throw new UnsupportedOperationException();
 			}
 		}
-		return commonStatsValues;
+		return values;
+	}
+
+	public ValueFreq getCommonWord(String word) {
+		if (commonStats == null) {
+			return null;
+		}
+		long hash = (long) word.hashCode() << 32;
+		int ind = Arrays.binarySearch(commonHashes, hash);
+		for (int i = ind < 0 ? -ind - 1 : ind; i < commonHashes.length && commonHashes[i] >> 32 == hash >> 32; i++) {
+			int wordInd = (int) commonHashes[i];
+			if (commonWords[wordInd].equals(word)) {
+				return createCommonWord(wordInd);
+			}
+		}
+		return null;
+	}
+
+	private ValueFreq createCommonWord(int ind) {
+		ValueFreq vf = new ValueFreq(getCommonIndexed(ind), commonMatched[ind]);
+		vf.extra = commonMatched[ind] - commonNonindexed[ind];
+		return vf;
 	}
 	
 	public StringPrefixTree<ValueFreq> getCommonWordsTree() {
@@ -288,24 +304,41 @@ public class NameIndexReader {
 		return commonStatsTree;
 	}
 
-	public CommonIndexedStats getCommonStats() {
-		return commonStats;
+	public boolean hasCommonStats() {
+		return commonStats != null;
 	}
 
-	public void setCommonIndexed(CommonIndexedStats commonStats) {
-		if (this.commonStats != null) {
+	public CommonIndexedStats getCommonStats() {
+		try {
+			return commonStats == null ? null : CommonIndexedStats.parseFrom(commonStats);
+		} catch (InvalidProtocolBufferException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	public void setCommonIndexed(CommonIndexedStats stats) {
+		if (commonStats != null) {
 			throw new IllegalStateException();
 		}
-		this.commonStats = commonStats;
+		commonStats = stats.toByteArray();
+		int count = stats.getValueCount();
+		commonHashes = new long[count];
+		commonWords = new String[count];
+		commonMatched = new int[count];
+		commonNonindexed = new int[count];
 		String name = null;
-		for (String s : commonStats.getValueList()) {
-			name = SearchAlgorithms.nameIndexDecodeDictionarySuffix(name, s);
-			commonsList.add(name);
+		for (int i = 0; i < count; i++) {
+			name = SearchAlgorithms.nameIndexDecodeDictionarySuffix(name, stats.getValue(i));
+			commonWords[i] = name;
+			commonHashes[i] = (long) name.hashCode() << 32 | i;
+			commonMatched[i] = i < stats.getMatchedCount() ? stats.getMatched(i) : 0;
+			commonNonindexed[i] = i < stats.getNonindexedCount() ? stats.getNonindexed(i) : 0;
 		}
+		Arrays.sort(commonHashes);
 	}
 	
 	public String getCommonIndexed(int ind) {
-		return commonsList.get(ind);
+		return commonWords[ind];
 	}
 	
 	public void resetMatchedKeys(String query) {
@@ -932,7 +965,7 @@ public class NameIndexReader {
 		
 		for (Integer i : p.poi == null ? p.addr.getSuffixesCommonDictionaryList()
 				: p.poi.getSuffixesCommonDictionaryList()) {
-			String value = commonsList.get(i);
+			String value = getCommonIndexed(i);
 			suffixes.add(new ValueFreq(" ^" + value, 0));
 		}
 		if (suffStats != null && suffStats.longestSuffixes.size() < suffixes.size()) {

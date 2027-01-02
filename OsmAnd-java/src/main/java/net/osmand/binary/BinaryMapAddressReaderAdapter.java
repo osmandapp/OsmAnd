@@ -949,7 +949,7 @@ public class BinaryMapAddressReaderAdapter {
 			case OsmAndAddressNameIndexData.COMMONSTATS_FIELD_NUMBER:
 				length = codedIS.readRawVarint32();
 				oldLimit = codedIS.pushLimitLong(length);
-				if (pi.getCommonStats() != null) {
+				if (pi.hasCommonStats()) {
 					codedIS.skipRawBytes(codedIS.getBytesUntilLimit());
 				} else {
 					pi.readTableBytes(length);

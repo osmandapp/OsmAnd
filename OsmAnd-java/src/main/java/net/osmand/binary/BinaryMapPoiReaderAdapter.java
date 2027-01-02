@@ -427,7 +427,7 @@ public class BinaryMapPoiReaderAdapter {
 			case OsmandOdb.OsmAndPoiNameIndex.COMMONSTATS_FIELD_NUMBER :
 				length = codedIS.readRawVarint32();
 				oldLimit = codedIS.pushLimitLong(length);
-				if (pi.getCommonStats() != null) {
+				if (pi.hasCommonStats()) {
 					codedIS.skipRawBytes(codedIS.getBytesUntilLimit());
 				} else {
 					CommonIndexedStats stat = OsmandOdb.CommonIndexedStats.parseFrom(codedIS);
