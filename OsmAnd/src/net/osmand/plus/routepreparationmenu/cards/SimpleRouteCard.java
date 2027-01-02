@@ -136,6 +136,7 @@ public class SimpleRouteCard extends MapBaseCard {
 				data = new LineData(dataSets);
 				lineData = data;
 			}
+			ChartUtils.setupIntermediatePoints(app, chart, gpxFile, analysis, (OrderedLineDataSet) data.getDataSetByIndex(0));
 			chart.setData(data);
 		}
 		AndroidUiHelper.updateVisibility(chart, analysis.hasElevationData());

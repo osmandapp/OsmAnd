@@ -13,6 +13,7 @@ import static net.osmand.plus.utils.OsmAndFormatter.MIN_SPEED_FOR_PACE;
 import static net.osmand.plus.utils.OsmAndFormatter.YARDS_IN_ONE_METER;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.util.Pair;
 
 import androidx.annotation.ColorInt;
@@ -39,6 +40,7 @@ import com.github.mikephil.charting.formatter.IAxisValueFormatter;
 import com.github.mikephil.charting.interfaces.datasets.ILineDataSet;
 import com.github.mikephil.charting.utils.Utils;
 
+import net.osmand.Location;
 import net.osmand.gpx.ElevationDiffsCalculator;
 import net.osmand.gpx.ElevationDiffsCalculator.Extremum;
 import net.osmand.gpx.GPXInterpolator;
@@ -47,6 +49,7 @@ import net.osmand.plus.R;
 import net.osmand.plus.download.local.dialogs.MemoryInfo;
 import net.osmand.plus.download.local.dialogs.MemoryInfo.MemoryItem;
 import net.osmand.plus.plugins.PluginsHelper;
+import net.osmand.plus.routing.RouteCalculationResult;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
 import net.osmand.plus.settings.backend.preferences.ListStringPreference;
@@ -61,9 +64,12 @@ import net.osmand.router.RouteStatisticsHelper.RouteStatistics;
 import net.osmand.shared.ColorPalette;
 import net.osmand.shared.ColorPalette.ColorValue;
 import net.osmand.shared.settings.enums.SpeedConstants;
+import net.osmand.shared.gpx.GpxFile;
 import net.osmand.shared.gpx.GpxTrackAnalysis;
 import net.osmand.shared.gpx.PointAttributes;
+import net.osmand.shared.gpx.primitives.WptPt;
 import net.osmand.util.Algorithms;
+import net.osmand.util.MapUtils;
 
 import java.text.MessageFormat;
 import java.util.ArrayList;
@@ -103,6 +109,34 @@ public class ChartUtils {
 		chart.setupGPXChart(markerView, appearance.getTopOffset(), appearance.getBottomOffset(),
 				xAxisGridColor, labelsColor, yAxisGridColor, FontCache.getMediumFont(),
 				appearance.getUseGesturesAndScale());
+	}
+
+	public static void setupIntermediatePoints(@NonNull OsmandApplication app,
+	                                           @NonNull ElevationChart chart,
+	                                           @NonNull GpxFile routeGpx,
+	                                           @NonNull GpxTrackAnalysis analysis,
+	                                           @NonNull OrderedLineDataSet dataSet) {
+		List<Float> positions = new ArrayList<>();
+		RouteCalculationResult route = app.getRoutingHelper().getRoute();
+		List<Location> locations = route.getImmutableAllLocations();
+		List<WptPt> points = routeGpx.getAllSegmentsPoints();
+		int startIndex = locations.size() - points.size();
+		if (!points.isEmpty() && startIndex >= 0 && MapUtils.areLatLonEqual(locations.get(startIndex),
+				points.get(0).getLat(), points.get(0).getLon())) {
+			List<Integer> intermediates = route.getIntermediateLocationIndexes();
+			boolean distanceAxis = dataSet.getDataSetAxisType() == DISTANCE;
+			int index = startIndex;
+			float x = 0;
+			for (PointAttributes attribute : analysis.getPointAttributes()) {
+				x += Math.max(0, distanceAxis ? attribute.getDistance() : attribute.getTimeDiff());
+				if (index > startIndex && intermediates.contains(index)) {
+					positions.add(x / dataSet.getDivX());
+				}
+				index++;
+			}
+		}
+		Drawable icon = app.getUIUtilities().getIcon(R.drawable.list_intermediate);
+		chart.setXAxisRenderer(new IntermediatePointsXAxisRenderer(chart, icon, positions));
 	}
 
 	private static float setupAxisDistance(OsmandApplication ctx, AxisBase axisBase, double meters) {

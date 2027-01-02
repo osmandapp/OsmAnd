@@ -749,6 +749,10 @@ public class TrackDetailsMenu {
 			OrderedLineDataSet dataSet2 = (OrderedLineDataSet) ds2;
 			return Float.compare(dataSet2.getPriority(), dataSet1.getPriority());
 		});
+		if (gpxItem.chartPointLayer == ChartPointLayer.ROUTE && !dataSets.isEmpty()) {
+			ChartUtils.setupIntermediatePoints(app, chart, gpxItem.group.getGpxFile(), analysis,
+					(OrderedLineDataSet) dataSets.get(0));
+		}
 		chart.setData(new LineData(dataSets));
 		updateChart(chart);
 
