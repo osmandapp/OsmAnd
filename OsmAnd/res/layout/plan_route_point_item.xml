@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical">
+
+	<LinearLayout
+		android:id="@+id/segment_header"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:paddingHorizontal="16dp"
+		android:paddingTop="14dp"
+		android:paddingBottom="10dp"
+		android:visibility="gone">
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/segment_title"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:textColor="?android:textColorPrimary"
+			android:textSize="16sp"
+			app:typefaceWeight="medium" />
+
+		<TextView
+			android:id="@+id/segment_descr"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:textColor="?android:textColorSecondary"
+			android:textSize="14sp" />
+	</LinearLayout>
+
+	<LinearLayout
+		android:id="@+id/section_header"
+		android:layout_width="match_parent"
+		android:layout_height="52dp"
+		android:layout_marginBottom="1dp"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingHorizontal="16dp"
+		android:visibility="gone">
+
+		<androidx.appcompat.widget.AppCompatImageView
+			android:id="@+id/section_icon"
+			android:layout_width="24dp"
+			android:layout_height="24dp"
+			android:layout_marginEnd="16dp" />
+
+		<net.osmand.plus.widgets.TextViewEx
+			android:id="@+id/section_title"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:textColor="?android:textColorPrimary"
+			android:textSize="16sp"
+			app:typefaceWeight="medium" />
+
+		<TextView
+			android:id="@+id/section_distance"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:textColor="?android:textColorSecondary"
+			android:textSize="14sp" />
+	</LinearLayout>
+
+	<LinearLayout
+		android:id="@+id/point_row"
+		android:layout_width="match_parent"
+		android:layout_height="60dp"
+		android:layout_marginBottom="1dp"
+		android:gravity="center_vertical"
+		android:orientation="horizontal">
+
+		<ImageButton
+			android:id="@+id/measure_point_remove_image_button"
+			android:layout_width="56dp"
+			android:layout_height="match_parent"
+			android:background="?attr/selectableItemBackground"
+			android:contentDescription="@string/shared_string_remove" />
+
+		<TextView
+			android:id="@+id/measure_point_number"
+			android:layout_width="28dp"
+			android:layout_height="28dp"
+			android:layout_marginEnd="14dp"
+			android:background="@drawable/bg_plan_route_number"
+			android:gravity="center"
+			android:textColor="?android:textColorSecondary"
+			android:textSize="12sp" />
+
+		<LinearLayout
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:orientation="vertical">
+
+			<TextView
+				android:id="@+id/measure_point_title"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:maxLines="1"
+				android:textColor="?android:textColorPrimary"
+				android:textSize="16sp" />
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="horizontal">
+
+				<TextView
+					android:id="@+id/measure_point_descr"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:maxLines="1"
+					android:textColor="?android:textColorSecondary"
+					android:textSize="14sp" />
+
+				<TextView
+					android:id="@+id/measure_point_ele"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginHorizontal="8dp"
+					android:maxLines="1"
+					android:textColor="?android:textColorSecondary"
+					android:textSize="14sp" />
+
+				<TextView
+					android:id="@+id/measure_point_speed"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:maxLines="1"
+					android:textColor="?android:textColorSecondary"
+					android:textSize="14sp" />
+			</LinearLayout>
+		</LinearLayout>
+
+		<androidx.appcompat.widget.AppCompatImageView
+			android:id="@+id/measure_point_reorder_icon"
+			android:layout_width="56dp"
+			android:layout_height="match_parent"
+			android:scaleType="center"
+			android:tint="?attr/secondary_icon_color" />
+	</LinearLayout>
+</LinearLayout>

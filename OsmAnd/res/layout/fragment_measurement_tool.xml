@@ -39,7 +39,7 @@
 		    android:id="@+id/main_content"
 		    android:layout_width="match_parent"
 		    android:layout_height="wrap_content"
-		    android:background="?attr/list_background_color"
+		    android:background="@drawable/bg_plan_route_sheet"
 		    android:clickable="true"
 		    android:focusable="true"
 		    android:orientation="vertical">
@@ -165,7 +165,7 @@
             <FrameLayout
                 android:id="@+id/cards_container"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/measurement_tool_info_cards_container_height"
+                android:layout_height="340dp"
                 android:visibility="gone" />
 
             <View
@@ -177,7 +177,8 @@
             <LinearLayout
                 android:id="@+id/measure_mode_controls"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/measurement_tool_controls_height"
+                android:layout_height="60dp"
+                android:gravity="center_vertical"
                 android:paddingTop="@dimen/measurement_tool_button_margin"
                 android:paddingBottom="@dimen/measurement_tool_button_margin"
                 android:paddingLeft="@dimen/measurement_tool_button_margin"
@@ -185,27 +186,10 @@
                 android:paddingStart="@dimen/measurement_tool_button_margin"
                 android:paddingEnd="@dimen/measurement_tool_button_margin">
 
-                <FrameLayout
+                <Space
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_weight="1">
-
-                    <net.osmand.plus.widgets.TextViewEx
-                        android:id="@+id/options_button"
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackground"
-                        android:ellipsize="end"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:paddingStart="@dimen/measurement_tool_text_button_padding_small"
-                        android:paddingLeft="@dimen/measurement_tool_text_button_padding_small"
-                        android:paddingEnd="@dimen/measurement_tool_text_button_padding_small"
-                        android:paddingRight="@dimen/measurement_tool_text_button_padding_small"
-                        android:text="@string/shared_string_options"
-                        android:textColor="?attr/color_dialog_buttons"
-                        app:typefaceWeight="medium"/>
-                </FrameLayout>
+                    android:layout_weight="1" />
 
                 <ImageButton
                     android:id="@+id/undo_point_button"
@@ -232,13 +216,18 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1">
 
-                    <include
+                    <net.osmand.plus.widgets.TextViewEx
                         android:id="@+id/add_point_button"
-                        layout="@layout/bottom_sheet_dialog_button"
                         android:layout_width="wrap_content"
                         android:layout_height="match_parent"
                         android:layout_gravity="end"
-                        android:minWidth="@dimen/measurement_tool_button_width" />
+                        android:background="@drawable/bg_plan_route_primary"
+                        android:drawablePadding="8dp"
+                        android:gravity="center"
+                        android:paddingHorizontal="20dp"
+                        android:text="@string/layer_route"
+                        android:textColor="@color/card_and_list_background_light"
+                        app:typefaceWeight="medium" />
 
                 </FrameLayout>
 

@@ -929,6 +929,15 @@ public class MeasurementEditingContext implements IRouteSettingsListener {
 		}
 	}
 
+	@NonNull
+	public List<WptPt> getWaypoints() {
+		List<WptPt> waypoints = new ArrayList<>();
+		if (gpxData != null && gpxData.getGpxFile() != null) {
+			waypoints.addAll(gpxData.getGpxFile().getPointsList());
+		}
+		return waypoints;
+	}
+
 	private List<WptPt> collectRoutePointsFromSegment(TrkSegment segment, int segmentIndex) {
 		List<WptPt> routePoints = gpxData.getGpxFile().getRoutePoints(segmentIndex);
 		int prevPointIndex = 0;
