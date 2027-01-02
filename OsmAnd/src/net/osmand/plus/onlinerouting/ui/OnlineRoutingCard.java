@@ -1,7 +1,7 @@
 package net.osmand.plus.onlinerouting.ui;
 
+import android.content.res.ColorStateList;
 import android.text.Editable;
-import android.view.Gravity;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.google.android.material.textfield.TextInputLayout;
 
 import net.osmand.CallbackWithObject;
 import net.osmand.plus.R;
@@ -23,7 +24,6 @@ import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.utils.UiUtilities.CompoundButtonType;
-import net.osmand.plus.widgets.OsmandTextFieldBoxes;
 import net.osmand.plus.widgets.chips.ChipItem;
 import net.osmand.plus.widgets.chips.HorizontalChipsView;
 
@@ -40,7 +40,7 @@ public class OnlineRoutingCard extends MapBaseCard {
 	private CheckBox checkBox;
 	private TextView tvCheckBoxDescription;
 	private View fieldBoxContainer;
-	private OsmandTextFieldBoxes textFieldBoxes;
+	private TextInputLayout textInputLayout;
 	private EditText editText;
 	private TextView tvHelperText;
 	private TextView tvErrorText;
@@ -73,7 +73,7 @@ public class OnlineRoutingCard extends MapBaseCard {
 		checkBox = view.findViewById(R.id.checkbox);
 		tvCheckBoxDescription = view.findViewById(R.id.checkbox_description);
 		fieldBoxContainer = view.findViewById(R.id.field_box_container);
-		textFieldBoxes = view.findViewById(R.id.field_box);
+		textInputLayout = view.findViewById(R.id.field_box);
 		editText = view.findViewById(R.id.edit_text);
 		tvHelperText = view.findViewById(R.id.helper_text);
 		tvErrorText = view.findViewById(R.id.error_text);
@@ -81,8 +81,8 @@ public class OnlineRoutingCard extends MapBaseCard {
 		button = view.findViewById(R.id.button);
 
 		int activeColor = appMode.getProfileColor(nightMode);
-		textFieldBoxes.setPrimaryColor(activeColor);
-		textFieldBoxes.setGravityFloatingLabel(Gravity.START);
+		textInputLayout.setBoxStrokeColor(activeColor);
+		textInputLayout.setHintTextColor(ColorStateList.valueOf(activeColor));
 
 		editText.addTextChangedListener(new SimpleTextWatcher() {
 			@Override
@@ -166,11 +166,13 @@ public class OnlineRoutingCard extends MapBaseCard {
 
 	public void setFieldBoxLabelText(@NonNull String labelText) {
 		showElements(fieldBoxContainer);
-		textFieldBoxes.setLabelText(labelText);
+		textInputLayout.setHint(labelText);
 	}
 
 	public void hideFieldBoxLabel() {
-		textFieldBoxes.makeCompactPadding();
+		textInputLayout.setHintEnabled(false);
+		int paddingV = getDimen(R.dimen.content_padding);
+		editText.setPaddingRelative(editText.getPaddingStart(), paddingV, editText.getPaddingEnd(), paddingV);
 	}
 
 	public void setFieldBoxHelperText(@NonNull String helperText) {

@@ -371,6 +371,20 @@
         <item name="hintTextColor">?android:textColorSecondary</item>
     </style>
 
+    <style name="Widget.App.TextInputLayout.FilledBox" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+        <item name="android:textColorHint">?android:textColorSecondary</item>
+        <item name="boxBackgroundColor">@color/input_layout_bg_color</item>
+        <item name="boxStrokeColor">?attr/active_color_basic</item>
+        <item name="boxStrokeErrorColor">@color/color_invalid</item>
+        <item name="cursorErrorColor">@color/color_invalid</item>
+        <item name="endIconTint">?attr/default_icon_color</item>
+        <item name="errorIconTint">@color/color_invalid</item>
+        <item name="errorTextColor">@color/color_invalid</item>
+        <item name="helperTextTextColor">?android:textColorSecondary</item>
+        <item name="hintTextColor">?attr/active_color_basic</item>
+        <item name="suffixTextColor">?android:textColorSecondary</item>
+    </style>
+
     <style name="MaterialOsmandFab">
         <item name="cornerSize">16dp</item>
         <item name="rippleColor">?attr/active_color_primary</item>

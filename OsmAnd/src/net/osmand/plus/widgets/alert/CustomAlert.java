@@ -4,10 +4,12 @@ import static android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE;
 import static net.osmand.plus.widgets.alert.AlertDialogData.INVALID_ID;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,15 +19,12 @@ import androidx.appcompat.app.AlertDialog.Builder;
 import androidx.fragment.app.FragmentActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
-import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.utils.AndroidUtils;
-import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
-import net.osmand.plus.widgets.OsmandTextFieldBoxes;
 
-import studio.carbonylgroup.textfieldboxes.ExtendedEditText;
 
 public class CustomAlert {
 
@@ -43,29 +42,23 @@ public class CustomAlert {
 
 	public static void showInput(@NonNull AlertDialogData data, @NonNull FragmentActivity activity,
 	                             @Nullable String initialText, @Nullable String caption) {
-		OsmandApplication app = (OsmandApplication) activity.getApplicationContext();
 		LayoutInflater inflater = LayoutInflater.from(data.getContext());
-		UiUtilities iconsCache = app.getUIUtilities();
 
 		AlertDialog.Builder builder = createAlertDialogBuilder(data);
 		View view = inflater.inflate(R.layout.alert_dialog_input, null, false);
-		OsmandTextFieldBoxes textBox = view.findViewById(R.id.text_box);
-		ExtendedEditText editText = view.findViewById(R.id.edit_text);
+		TextInputLayout textBox = view.findViewById(R.id.text_box);
+		EditText editText = view.findViewById(R.id.edit_text);
 		data.putExtra(AlertDialogExtra.EDIT_TEXT, editText);
 		builder.setView(view);
 
 		Integer controlsColor = data.getControlsColor();
 		if (controlsColor != null) {
-			textBox.setPrimaryColor(controlsColor);
+			textBox.setBoxStrokeColor(controlsColor);
+			textBox.setHintTextColor(ColorStateList.valueOf(controlsColor));
 		}
 		if (caption != null) {
-			textBox.setLabelText(caption);
+			textBox.setHint(caption);
 		}
-		Drawable iconActionRemove = iconsCache.getIcon(
-				R.drawable.ic_action_remove_circle,
-				ColorUtilities.getDefaultIconColorId(data.isNightMode())
-		);
-		textBox.setClearButton(iconActionRemove);
 		if (initialText != null) {
 			editText.setText(initialText);
 		}

@@ -9,6 +9,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.widget.EditText
 import android.widget.ProgressBar
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
@@ -30,7 +31,6 @@ import net.osmand.plus.utils.AndroidUtils
 import net.osmand.plus.widgets.dialogbutton.DialogButton
 import net.osmand.shared.gpx.filters.ListTrackFilter
 import net.osmand.shared.gpx.data.SmartFolder
-import studio.carbonylgroup.textfieldboxes.ExtendedEditText
 
 class FilterAllVariantsListFragment : BaseFullScreenDialogFragment(), SmartFolderUpdateListener {
 	companion object {
@@ -193,7 +193,7 @@ class FilterAllVariantsListFragment : BaseFullScreenDialogFragment(), SmartFolde
 	}
 
 	private fun setupQuery(view: View) {
-		val queryInput: ExtendedEditText = view.findViewById(R.id.query_et)
+		val queryInput: EditText = view.findViewById(R.id.query_et)
 		queryInput.addTextChangedListener(textWatcher)
 	}
 

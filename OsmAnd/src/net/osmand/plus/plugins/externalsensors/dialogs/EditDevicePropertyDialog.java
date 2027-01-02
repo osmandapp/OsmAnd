@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -16,6 +17,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
+import com.google.android.material.textfield.TextInputLayout;
 
 import net.osmand.plus.R;
 import net.osmand.plus.base.BaseFullScreenDialogFragment;
@@ -26,12 +28,10 @@ import net.osmand.plus.plugins.externalsensors.devices.AbstractDevice;
 import net.osmand.plus.plugins.externalsensors.devices.sensors.DeviceChangeableProperty;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.plus.utils.ColorUtilities;
-import net.osmand.plus.widgets.OsmandTextFieldBoxes;
 import net.osmand.plus.widgets.alert.AlertDialogData;
 import net.osmand.plus.widgets.alert.CustomAlert;
 import net.osmand.util.Algorithms;
 
-import studio.carbonylgroup.textfieldboxes.ExtendedEditText;
 
 public class EditDevicePropertyDialog extends BaseFullScreenDialogFragment {
 
@@ -40,8 +40,8 @@ public class EditDevicePropertyDialog extends BaseFullScreenDialogFragment {
 	private static final String PROPERTY_ID_KEY = "name_key";
 	private static final String DEVICE_ID_KEY = "content_key";
 
-	private OsmandTextFieldBoxes propertyValueView;
-	private ExtendedEditText textInput;
+	private TextInputLayout propertyValueView;
+	private EditText textInput;
 	private TextView propertyName;
 	private String propertyOldValueValue;
 	private DeviceChangeableProperty property;
@@ -58,7 +58,6 @@ public class EditDevicePropertyDialog extends BaseFullScreenDialogFragment {
 		textInput.requestFocus();
 
 		propertyValueView = view.findViewById(R.id.property_value);
-		propertyValueView.setClearButton(getContentIcon(R.drawable.ic_action_cancel));
 
 		view.findViewById(R.id.btn_close).setOnClickListener(v -> {
 			if (shouldClose()) {
@@ -77,17 +76,14 @@ public class EditDevicePropertyDialog extends BaseFullScreenDialogFragment {
 			property = DeviceChangeableProperty.values()[propertyId];
 			textInput.setInputType(property.getInputType());
 			propertyName.setText(property.getDisplayNameResId());
-			propertyValueView.setHasClearButton(property == DeviceChangeableProperty.NAME);
+			if (property != DeviceChangeableProperty.NAME) {
+				propertyValueView.setEndIconMode(TextInputLayout.END_ICON_NONE);
+			}
 			ExternalSensorsPlugin plugin = PluginsHelper.getPlugin(ExternalSensorsPlugin.class);
 			if (plugin != null) {
 				int unitsId = property.getUnitsResId(app, false);
 				if (unitsId != 0) {
-					if (AndroidUtils.isLayoutRtl(view.getContext())) {
-						textInput.setPrefix(app.getString(unitsId));
-					} else {
-						textInput.setSuffix(app.getString(unitsId));
-					}
-
+					propertyValueView.setSuffixText(app.getString(unitsId));
 				}
 				AbstractDevice<?> device = plugin.getDevice(deviceId);
 				if (device != null) {

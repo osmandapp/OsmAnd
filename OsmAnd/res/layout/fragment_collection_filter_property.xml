@@ -29,19 +29,18 @@
 
 		</com.google.android.material.appbar.AppBarLayout>
 
-		<net.osmand.plus.widgets.OsmandTextFieldBoxes
+		<com.google.android.material.textfield.TextInputLayout
+			style="@style/Widget.App.TextInputLayout.FilledBox"
 			android:id="@+id/query"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:layout_margin="@dimen/list_content_padding"
-			android:focusable="true"
-			android:focusableInTouchMode="true"
-			app:hasClearButton="true"
-			app:labelText="@string/filter_by_name"
-			app:primaryColor="@color/active_color_primary_dark"
-			app:secondaryColor="?android:textColorSecondary">
+			android:hint="@string/filter_by_name"
+			app:endIconContentDescription="@string/shared_string_clear"
+			app:endIconDrawable="@drawable/ic_action_clear_field"
+			app:endIconMode="clear_text">
 
-			<studio.carbonylgroup.textfieldboxes.ExtendedEditText
+			<com.google.android.material.textfield.TextInputEditText
 				android:id="@+id/query_et"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
@@ -49,7 +48,7 @@
 				android:maxLines="1"
 				android:scrollHorizontally="true" />
 
-		</net.osmand.plus.widgets.OsmandTextFieldBoxes>
+		</com.google.android.material.textfield.TextInputLayout>
 
 
 		<androidx.recyclerview.widget.RecyclerView
