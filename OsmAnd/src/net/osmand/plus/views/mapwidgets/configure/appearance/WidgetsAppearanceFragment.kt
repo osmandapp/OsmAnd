@@ -31,7 +31,6 @@ import net.osmand.plus.utils.InsetTarget
 import net.osmand.plus.utils.InsetTargetsCollection
 import net.osmand.plus.utils.InsetsUtils
 import net.osmand.plus.views.controls.MapHudLayout
-import net.osmand.plus.views.mapwidgets.TopToolbarController.TopToolbarControllerType
 import net.osmand.plus.views.mapwidgets.WidgetsPanel
 import net.osmand.plus.views.mapwidgets.configure.WidgetsSettingsHelper
 import net.osmand.plus.views.mapwidgets.configure.dialogs.ConfigureScreenFragment.SCREEN_LAYOUT_MODE
@@ -138,7 +137,6 @@ class WidgetsAppearanceFragment : BaseFullScreenFragment(), CopyAppModePrefsList
 		val mapActivity = activity as? MapActivity ?: return
 		previewActive = true
 		mapActivity.disableDrawer()
-		mapActivity.hideTopToolbar(TopToolbarControllerType.SUGGEST_MAP)
 		view?.findViewById<View>(R.id.map_preview_area)?.post {
 			refreshPreview(true)
 		}

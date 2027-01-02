@@ -51,6 +51,7 @@ import net.osmand.plus.utils.NativeUtilities;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.layers.ContextMenuLayer.IContextMenuProvider;
 import net.osmand.plus.views.layers.ContextMenuLayer.IContextMenuProviderSelection;
+import net.osmand.plus.views.layers.MapSuggestionController.RegionsInBox;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.util.Algorithms;
 import net.osmand.util.MapUtils;
@@ -110,6 +111,7 @@ public class DownloadedRegionsLayer extends OsmandMapLayer implements IContextMe
 	List<WorldRegion> outdatedRegions;
 	List<WorldRegion> backupedRegions;
 	private MapSuggestionController mapSuggestionController;
+	private volatile RegionsInBox regionsInBox;
 
 	public static class DownloadMapObject {
 		private final BinaryMapDataObject dataObject;
@@ -242,6 +244,14 @@ public class DownloadedRegionsLayer extends OsmandMapLayer implements IContextMe
 		return paint;
 	}
 
+	public void onDownloadProgress() {
+		mapSuggestionController.onDownloadProgress();
+	}
+
+	public void onDownloadsChanged() {
+		mapSuggestionController.onMapsChanged();
+	}
+
 	@Override
 	public void onPrepareBufferImage(Canvas canvas, RotatedTileBox tileBox, DrawSettings settings) {
 		super.onPrepareBufferImage(canvas, tileBox, settings);
@@ -249,8 +259,6 @@ public class DownloadedRegionsLayer extends OsmandMapLayer implements IContextMe
 		if (zoom < ZOOM_TO_SHOW_SELECTION_ST || !indexRegionBoundaries) {
 			return;
 		}
-		// Check whether there are no active or downloaded maps for the location
-		mapSuggestionController.updateSuggestion(tileBox, data.getResults());
 		// draw objects
 		if (osmandRegions.isInitialized() && zoom >= ZOOM_TO_SHOW_SELECTION_ST && zoom < ZOOM_TO_SHOW_SELECTION) {
 			MapRendererView mapRenderer = getMapRenderer();
@@ -373,6 +381,7 @@ public class DownloadedRegionsLayer extends OsmandMapLayer implements IContextMe
 		try {
 			List<BinaryMapDataObject> result = osmandRegions.query(left, right, top, bottom, false);
 			if (zoom >= ZOOM_TO_SHOW_SELECTION) {
+				regionsInBox = new RegionsInBox(result, left, top, right, bottom);
 				return osmandRegions.filterQueryResultsByPoint(result, left / 2 + right / 2, top / 2 + bottom / 2);
 			}
 			return result;
@@ -413,6 +422,9 @@ public class DownloadedRegionsLayer extends OsmandMapLayer implements IContextMe
 		}
 		// query from UI thread because of Android AsyncTask bug (Handler init)
 		data.queryNewData(tileBox);
+		if (indexRegionBoundaries) {
+			mapSuggestionController.onMapDrawn(tileBox, regionsInBox);
+		}
 	}
 
 	public String getFilter(StringBuilder btnName) {

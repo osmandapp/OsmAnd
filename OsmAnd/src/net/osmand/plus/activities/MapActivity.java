@@ -1647,6 +1647,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		if (dashboardOnMap.isVisible()) {
 			dashboardOnMap.onNewDownloadIndexes();
 		}
+		getMapLayers().getDownloadedRegionsLayer().onDownloadsChanged();
 		refreshMap();
 	}
 
@@ -1660,6 +1661,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		if (dashboardOnMap.isVisible()) {
 			dashboardOnMap.onDownloadInProgress();
 		}
+		getMapLayers().getDownloadedRegionsLayer().onDownloadProgress();
 	}
 
 	@Override
@@ -1679,6 +1681,7 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		if (dashboardOnMap.isVisible()) {
 			dashboardOnMap.onDownloadHasFinished();
 		}
+		getMapLayers().getDownloadedRegionsLayer().onDownloadsChanged();
 		refreshMapComplete();
 	}
 
