@@ -19,6 +19,7 @@ import net.osmand.StateChangedListener;
 import net.osmand.core.android.MapRendererView;
 import net.osmand.map.ITileSource;
 import net.osmand.map.TileSourceManager.TileSourceTemplate;
+import net.osmand.plus.configmap.MapSourceBottomSheet;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -35,28 +36,24 @@ import net.osmand.plus.search.ShowQuickSearchMode;
 import net.osmand.plus.settings.backend.ApplicationMode;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
+import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.ThemeUsageContext;
-import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.utils.UiUtilities;
 import net.osmand.plus.views.layers.*;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
 import net.osmand.plus.views.mapwidgets.MapWidgetRegistry;
-import net.osmand.plus.widgets.alert.AlertDialogData;
-import net.osmand.plus.widgets.alert.CustomAlert;
 import net.osmand.plus.widgets.ctxmenu.ContextMenuAdapter;
 import net.osmand.plus.widgets.ctxmenu.ContextMenuListAdapter;
 import net.osmand.plus.widgets.ctxmenu.ViewCreator;
 import net.osmand.plus.widgets.ctxmenu.callback.ItemClickListener;
 import net.osmand.plus.widgets.ctxmenu.callback.OnDataChangeUiAdapter;
 import net.osmand.plus.widgets.ctxmenu.data.ContextMenuItem;
-import net.osmand.shared.palette.data.PaletteChangeEvent;
 import net.osmand.shared.palette.data.PaletteRepositoryListener;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 
 /**
  * Object is responsible to maintain layers using by map activity
@@ -490,64 +487,70 @@ public class MapLayers {
 			entriesMap.put(LAYER_OSM_VECTOR, app.getString(R.string.vector_data));
 		}
 		entriesMap.putAll(settings.getTileSourceEntriesSortedByTitle());
-		entriesMap.put(LAYER_INSTALL_MORE, app.getString(R.string.install_more));
-		entriesMap.put(LAYER_ADD, app.getString(R.string.shared_string_add_manually));
-		List<Entry<String, String>> entriesMapList = new ArrayList<>(entriesMap.entrySet());
 
-		String selectedTileSourceKey = targetLayer.get();
-		int selectedItem = -1;
-		if (!settings.MAP_ONLINE_DATA.get() && targetLayer == settings.MAP_TILE_SOURCES) {
-			selectedItem = 0;
-		} else {
-			Entry<String, String> selectedEntry = null;
-			for (Entry<String, String> entry : entriesMap.entrySet()) {
-				if (entry.getKey().equals(selectedTileSourceKey)) {
-					selectedEntry = entry;
-					break;
-				}
-			}
-			if (selectedEntry != null) {
-				selectedItem = 0;
-				entriesMapList.remove(selectedEntry);
-				entriesMapList.add(0, selectedEntry);
-			}
-		}
-		String[] items = new String[entriesMapList.size()];
-		int i = 0;
-		for (Entry<String, String> entry : entriesMapList) {
-			items[i++] = entry.getValue();
-		}
+		Map<String, String> actions = new LinkedHashMap<>();
+		actions.put(LAYER_INSTALL_MORE, app.getString(R.string.install_more));
+		actions.put(LAYER_ADD, app.getString(R.string.shared_string_add_manually));
 
-		boolean nightMode = isNightMode();
-		AlertDialogData dialogData = new AlertDialogData(mapActivity, nightMode)
-				.setControlsColor(ColorUtilities.getAppModeColor(app, nightMode))
-				.setNegativeButton(R.string.shared_string_dismiss, null);
+		boolean mainSource = targetLayer == settings.MAP_TILE_SOURCES;
+		MapSourceBottomSheet.showInstance(mapActivity.getSupportFragmentManager(), R.string.map_source,
+				entriesMap, actions, null, new MapSourceBottomSheet.SourceListener() {
+					@NonNull
+					@Override
+					public List<OsmandPreference<?>> getPreferences() {
+						return mainSource ? List.of(targetLayer, settings.MAP_ONLINE_DATA) : List.of(targetLayer);
+					}
 
-		CustomAlert.showSingleSelection(dialogData, items, selectedItem, v -> {
-			int which = (int) v.getTag();
-			String layerKey = entriesMapList.get(which).getKey();
-			onMapLayerSelected(mapActivity, includeOfflineMaps, targetLayer, callback, layerKey);
-		});
+					@Nullable
+					@Override
+					public String getSelectedKey() {
+						return mainSource && !settings.MAP_ONLINE_DATA.get() ? LAYER_OSM_VECTOR : targetLayer.get();
+					}
+
+					@Override
+					public void selectSource(@NonNull String key) {
+						boolean vector = LAYER_OSM_VECTOR.equals(key);
+						if (!vector) {
+							targetLayer.set(key);
+						}
+						if (mainSource) {
+							settings.MAP_ONLINE_DATA.set(!vector);
+						}
+					}
+
+					@Override
+					public void refreshLayers(@NonNull MapActivity activity) {
+						updateLayers(activity);
+					}
+
+					@Override
+					public void onSourceApplied(@NonNull MapActivity activity) {
+						if (callback != null) {
+							String key = getSelectedKey();
+							callback.processResult(key == null || LAYER_OSM_VECTOR.equals(key)
+									? null : key.replace(IndexConstants.SQLITE_EXT, ""));
+						}
+					}
+
+					@Override
+					public void onActionClicked(@NonNull MapActivity activity, @NonNull String key) {
+						onMapLayerActionClicked(activity, includeOfflineMaps, targetLayer, callback, key);
+					}
+
+					@Override
+					public void onClosed() {
+					}
+				});
 	}
 
-	private void onMapLayerSelected(
+	private void onMapLayerActionClicked(
 			@NonNull MapActivity mapActivity, boolean includeOfflineMaps,
 			@NonNull CommonPreference<String> targetLayer,
 			@Nullable CallbackWithObject<String> callback,
-			@NonNull String layerKey
+			@NonNull String actionKey
 	) {
-		OsmandApplication app = mapActivity.getApp();
 		OsmandSettings settings = app.getSettings();
-		switch (layerKey) {
-			case LAYER_OSM_VECTOR:
-				if (targetLayer == settings.MAP_TILE_SOURCES) {
-					settings.MAP_ONLINE_DATA.set(false);
-				}
-				updateLayers(mapActivity);
-				if (callback != null) {
-					callback.processResult(null);
-				}
-				break;
+		switch (actionKey) {
 			case LAYER_ADD:
 				OsmandRasterMapsPlugin.defineNewEditLayer(mapActivity, null, null);
 				break;
@@ -583,16 +586,6 @@ public class MapLayers {
 						return false;
 					}
 				});
-				break;
-			default:
-				targetLayer.set(layerKey);
-				if (targetLayer == settings.MAP_TILE_SOURCES) {
-					settings.MAP_ONLINE_DATA.set(true);
-				}
-				updateLayers(mapActivity);
-				if (callback != null) {
-					callback.processResult(layerKey.replace(IndexConstants.SQLITE_EXT, ""));
-				}
 				break;
 		}
 	}

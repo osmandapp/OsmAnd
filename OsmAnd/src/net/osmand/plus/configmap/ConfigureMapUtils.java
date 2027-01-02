@@ -1,7 +1,5 @@
 package net.osmand.plus.configmap;
 
-import static net.osmand.plus.dialogs.DetailsBottomSheet.STREET_LIGHTING;
-import static net.osmand.plus.dialogs.DetailsBottomSheet.STREET_LIGHTING_NIGHT;
 import static net.osmand.plus.settings.backend.OsmandSettings.RENDERER_PREFERENCE_PREFIX;
 
 import android.util.Pair;
@@ -32,6 +30,9 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 public class ConfigureMapUtils {
+
+	public static final String STREET_LIGHTING = "streetLighting";
+	public static final String STREET_LIGHTING_NIGHT = "streetLightingNight";
 
 	public static final String[] MAP_LANGUAGES_IDS = {"", "en", "af", "als", "ar", "az", "be", "ber", "bg", "bn", "bpy", "br", "bs", "ca", "ceb", "ckb", "crh", "cs", "cy", "da", "de", "el", "eo", "es", "et", "eu", "fa", "fi", "fr", "fy", "ga", "gl", "he", "hi", "hsb", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "ka", "kab", "kk", "kn", "ko", "ku", "la", "lb", "lo", "lt", "lv", "mi", "mk", "ml", "mr", "ms", "nds", "new", "nl", "nn", "no", "nv", "oc", "os", "pl", "pms", "pt", "ro", "ru", "sat", "sc", "sh", "sk", "sl", "sq", "sr", "sr-latn", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "vi", "vo", "zh", "zh-hans", "zh-hant"};
 

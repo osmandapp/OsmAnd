@@ -44,6 +44,7 @@ import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.configmap.ConfigureMapFragment;
+import net.osmand.plus.configmap.MapDragListener;
 import net.osmand.plus.configmap.CoordinatesGridController;
 import net.osmand.plus.configmap.CoordinatesGridFragment;
 import net.osmand.plus.configmap.routes.MapRoutesFragment;
@@ -248,6 +249,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 			// This is required to disable header's list selector effect
 			paddingView.setClickable(true);
 			paddingView.setOnClickListener(listener);
+			paddingView.setOnTouchListener(new MapDragListener(mapActivity, true));
 
 			FrameLayout shadowContainer = new FrameLayout(mapActivity);
 			FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
@@ -266,6 +268,7 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 		}
 		dashboardView.findViewById(R.id.animateContent).setOnClickListener(listener);
 		dashboardView.findViewById(R.id.map_part_dashboard).setOnClickListener(listener);
+		dashboardView.findViewById(R.id.map_part_dashboard).setOnTouchListener(new MapDragListener(mapActivity, true));
 
 		View pbContainer = LayoutInflater.from(mapActivity).inflate(R.layout.plan_route_progress_bar, null);
 		planRouteProgressBar = pbContainer.findViewById(R.id.progress_bar);
@@ -1021,6 +1024,12 @@ public class DashboardOnMap implements ObservableScrollViewCallbacks, IRouteInfo
 
 	public boolean isVisible() {
 		return visible;
+	}
+
+	public void setCoveredByPreview(boolean covered) {
+		if (visible) {
+			dashboardView.setVisibility(covered ? View.INVISIBLE : View.VISIBLE);
+		}
 	}
 
 	public boolean isCurrentType(@NonNull DashboardType... types) {

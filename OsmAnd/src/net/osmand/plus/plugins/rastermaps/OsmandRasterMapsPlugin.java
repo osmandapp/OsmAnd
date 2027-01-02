@@ -12,12 +12,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask;
-import android.view.ContextThemeWrapper;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
@@ -33,6 +31,8 @@ import net.osmand.plus.R;
 import net.osmand.plus.Version;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.configmap.ConfigureMapFragment;
+import net.osmand.plus.configmap.InstallMapSourcesBottomSheet;
+import net.osmand.plus.configmap.MapSourceBottomSheet;
 import net.osmand.plus.dashboard.DashboardType;
 import net.osmand.plus.mapsource.EditMapSourceDialogFragment;
 import net.osmand.plus.plugins.OsmandPlugin;
@@ -40,16 +40,13 @@ import net.osmand.plus.quickaction.QuickActionType;
 import net.osmand.plus.resources.SQLiteTileSource;
 import net.osmand.plus.settings.backend.OsmandSettings;
 import net.osmand.plus.settings.backend.preferences.CommonPreference;
+import net.osmand.plus.settings.backend.preferences.OsmandPreference;
 import net.osmand.plus.settings.enums.MapLayerType;
-import net.osmand.plus.settings.enums.ThemeUsageContext;
 import net.osmand.plus.utils.AndroidUtils;
-import net.osmand.plus.utils.ColorUtilities;
 import net.osmand.plus.views.MapLayers;
 import net.osmand.plus.views.OsmandMapTileView;
 import net.osmand.plus.views.layers.MapTileLayer;
 import net.osmand.plus.views.layers.base.OsmandMapLayer;
-import net.osmand.plus.widgets.alert.AlertDialogData;
-import net.osmand.plus.widgets.alert.CustomAlert;
 import net.osmand.plus.widgets.ctxmenu.ContextMenuAdapter;
 import net.osmand.plus.widgets.ctxmenu.callback.ItemClickListener;
 import net.osmand.plus.widgets.ctxmenu.callback.OnDataChangeUiAdapter;
@@ -64,6 +61,8 @@ import java.util.List;
 import java.util.Map;
 
 public class OsmandRasterMapsPlugin extends OsmandPlugin {
+
+	private static final String LAYER_INSTALL_MORE = "LAYER_INSTALL_MORE";
 
 	public static final String NO_POLYGONS_ATTR = "noPolygons";
 	public static final String HIDE_WATER_POLYGONS_ATTR = "hideWaterPolygons";
@@ -257,27 +256,45 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 		}
 		OsmandSettings settings = app.getSettings();
 		Map<String, String> entriesMap = settings.getTileSourceEntriesSortedByTitle();
-		ArrayList<String> keys = new ArrayList<>(entriesMap.keySet());
-		String selectedKey = mapPref.get();
-		int selectedItem = -1;
-		if (keys.remove(selectedKey)) {
-			keys.add(0, selectedKey);
-			selectedItem = 0;
-		}
-		AlertDialog.Builder builder = new AlertDialog.Builder(new ContextThemeWrapper(mapActivity, getThemeRes(mapActivity)));
-		String[] items = new String[entriesMap.size() + 1];
-		int i = 0;
-		for (String key : keys) {
-			items[i++] = entriesMap.get(key);
-		}
-
-		items[i] = app.getString(R.string.install_more);
-		builder.setSingleChoiceItems(items, selectedItem, (dialog, which) -> {
-					MapActivity activity = mapActivityRef.get();
-					if (activity == null || activity.isFinishing()) {
-						return;
+		Map<String, String> actions = Map.of(LAYER_INSTALL_MORE, app.getString(R.string.install_more));
+		boolean overlay = mapPref == settings.MAP_OVERLAY;
+		MapSourceBottomSheet.showInstance(mapActivity.getSupportFragmentManager(),
+				overlay ? R.string.map_overlay : R.string.map_underlay, entriesMap, actions,
+				overlay ? settings.MAP_OVERLAY_TRANSPARENCY : settings.MAP_TRANSPARENCY,
+				new MapSourceBottomSheet.SourceListener() {
+					@NonNull
+					@Override
+					public List<OsmandPreference<?>> getPreferences() {
+						return List.of(mapPref, exMapPref);
 					}
-					if (which == items.length - 1) {
+
+					@Nullable
+					@Override
+					public String getSelectedKey() {
+						return mapPref.get();
+					}
+
+					@Override
+					public void selectSource(@NonNull String key) {
+						mapPref.set(key);
+						exMapPref.set(key);
+					}
+
+					@Override
+					public void refreshLayers(@NonNull MapActivity activity) {
+						updateMapLayers(activity, activity, mapPref);
+						activity.refreshMapComplete();
+					}
+
+					@Override
+					public void onSourceApplied(@NonNull MapActivity activity) {
+						if (callback != null) {
+							callback.onMapSelected(false);
+						}
+					}
+
+					@Override
+					public void onActionClicked(@NonNull MapActivity activity, @NonNull String key) {
 						installMapLayers(activity, new ResultMatcher<TileSourceTemplate>() {
 							TileSourceTemplate template;
 							int count;
@@ -299,7 +316,7 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 											callback.onMapSelected(false);
 										}
 									} else {
-										selectMapOverlayLayer(mapPref, exMapPref, false, mapActv, null);
+										selectMapOverlayLayer(mapPref, exMapPref, true, mapActv, callback);
 									}
 								} else {
 									count++;
@@ -313,23 +330,15 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 								return cancel;
 							}
 						});
-					} else {
-						mapPref.set(keys.get(which));
-						exMapPref.set(keys.get(which));
-						updateMapLayers(activity, activity, mapPref);
+					}
+
+					@Override
+					public void onClosed() {
 						if (callback != null) {
-							callback.onMapSelected(false);
+							callback.onMapSelected(true);
 						}
 					}
-					dialog.dismiss();
-				})
-				.setNegativeButton(R.string.shared_string_cancel, null)
-				.setOnDismissListener(dialog -> {
-					if (callback != null) {
-						callback.onMapSelected(true);
-					}
 				});
-		builder.show();
 	}
 
 	@Override
@@ -528,8 +537,8 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 		return overlayLayerMapSource != null && overlayLayerMapSource.couldBeDownloadedFromInternet();
 	}
 
-	public static void installMapLayers(@NonNull Activity activity, ResultMatcher<TileSourceTemplate> result) {
-		WeakReference<Activity> activityRef = new WeakReference<>(activity);
+	public static void installMapLayers(@NonNull FragmentActivity activity, ResultMatcher<TileSourceTemplate> result) {
+		WeakReference<FragmentActivity> activityRef = new WeakReference<>(activity);
 		OsmandApplication app = (OsmandApplication) activity.getApplication();
 		OsmandSettings settings = app.getSettings();
 		if (!settings.isInternetConnectionAvailable(true)) {
@@ -543,60 +552,16 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 			}
 
 			protected void onPostExecute(java.util.List<TileSourceTemplate> downloaded) {
-				Activity activity = activityRef.get();
+				FragmentActivity activity = activityRef.get();
 				if (activity == null || activity.isFinishing()) {
 					return;
 				}
 				OsmandApplication app = (OsmandApplication) activity.getApplication();
 				if (downloaded == null || downloaded.isEmpty()) {
-					app.showShortToastMessage(R.string.shared_string_io_error);
+					app.showToastMessage(R.string.internet_not_available);
 					return;
 				}
-				String[] names = new String[downloaded.size()];
-				for (int i = 0; i < names.length; i++) {
-					names[i] = downloaded.get(i).getName();
-				}
-				boolean[] selected = new boolean[downloaded.size()];
-				boolean nightMode = isNightMode(activity);
-
-				AlertDialogData dialogData = new AlertDialogData(activity, nightMode)
-						.setTitle(R.string.select_tile_source_to_install)
-						.setControlsColor(ColorUtilities.getAppModeColor(app, nightMode))
-						.setNegativeButton(R.string.shared_string_cancel, null)
-						.setPositiveButton(R.string.shared_string_apply, (dialog, which) -> {
-							Activity _activity = activityRef.get();
-							if (_activity != null && !_activity.isFinishing()) {
-								List<TileSourceTemplate> toInstall = new ArrayList<>();
-								for (int i = 0; i < selected.length; i++) {
-									if (selected[i]) {
-										toInstall.add(downloaded.get(i));
-									}
-								}
-								for (TileSourceTemplate ts : toInstall) {
-									if (settings.installTileSource(ts)) {
-										if (result != null) {
-											result.publish(ts);
-										}
-									}
-								}
-								// at the end publish null to show end of process
-								if (!toInstall.isEmpty() && result != null) {
-									result.publish(null);
-								}
-							}
-						});
-
-				CustomAlert.showMultiSelection(dialogData, names, selected, v -> {
-					Activity _activity = activityRef.get();
-					if (_activity != null && !_activity.isFinishing()) {
-						Map<String, String> entriesMap = settings.getTileSourceEntries();
-						int which = (int) v.getTag();
-						selected[which] = !selected[which];
-						if (entriesMap.containsKey(downloaded.get(which).getName()) && selected[which]) {
-							app.showShortToastMessage(R.string.tile_source_already_installed);
-						}
-					}
-				});
+				InstallMapSourcesBottomSheet.showInstance(activity.getSupportFragmentManager(), downloaded, result);
 			}
 		};
 		OsmAndTaskManager.executeTask(task);
@@ -653,19 +618,6 @@ public class OsmandRasterMapsPlugin extends OsmandPlugin {
 			settings.LAYER_TRANSPARENCY_SEEKBAR_MODE.set(currentMapTypeSeekbarMode);
 			selectMapOverlayLayer(mapTypePreference, exMapTypePreference, false, mapActivity, callback);
 		}
-	}
-
-	private static boolean isNightMode(Context context) {
-		if (context == null) {
-			return false;
-		}
-		OsmandApplication app = (OsmandApplication) context.getApplicationContext();
-		boolean usedOnMap = context instanceof MapActivity;
-		return app.getDaynightHelper().isNightMode(ThemeUsageContext.valueOf(usedOnMap));
-	}
-
-	private static int getThemeRes(Context context) {
-		return isNightMode(context) ? R.style.OsmandDarkTheme : R.style.OsmandLightTheme;
 	}
 
 	public enum RasterMapType {

@@ -45,7 +45,6 @@ import net.osmand.plus.configmap.routes.RouteLayersHelper;
 import net.osmand.plus.configmap.routes.RouteUtils;
 import net.osmand.plus.configmap.routes.MapRoutesFragment;
 import net.osmand.plus.dashboard.DashboardType;
-import net.osmand.plus.dialogs.DetailsBottomSheet;
 import net.osmand.plus.dialogs.SelectMapStyleBottomSheetDialogFragment;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.poi.PoiFiltersHelper;
@@ -393,9 +392,9 @@ public class ConfigureMapMenu {
 				.setIcon(ConfigureMapUtils.getDayNightIcon(activity))
 				.setListener((uiAdapter, view, item, isChecked) -> {
 					if (AndroidUtils.isActivityNotDestroyed(activity)) {
-						MapModeController.showDialog(activity);
+						MapModeBottomSheet.showInstance(activity.getSupportFragmentManager());
 					}
-					return true;
+					return false;
 				})
 				.setItemDeleteAction(settings.DAYNIGHT_MODE));
 
@@ -407,7 +406,7 @@ public class ConfigureMapMenu {
 				.setIcon(R.drawable.ic_action_map_magnifier)
 				.setListener((uiAdapter, view, item, isChecked) -> {
 					if (AndroidUtils.isActivityNotDestroyed(activity)) {
-						ConfigureMapDialogs.showMapMagnifierDialog(activity, nightMode, item, uiAdapter);
+						MapMagnifierBottomSheet.showInstance(activity.getSupportFragmentManager());
 					}
 					return false;
 				})
@@ -426,7 +425,7 @@ public class ConfigureMapMenu {
 				.setIcon(R.drawable.ic_action_map_text_size)
 				.setListener((uiAdapter, view, item, isChecked) -> {
 					if (AndroidUtils.isActivityNotDestroyed(activity)) {
-						ConfigureMapDialogs.showTextSizeDialog(activity, nightMode, item, uiAdapter);
+						MapTextSizeBottomSheet.showInstance(activity.getSupportFragmentManager());
 					}
 					return false;
 				})
@@ -441,7 +440,7 @@ public class ConfigureMapMenu {
 				.setIcon(R.drawable.ic_action_map_language)
 				.setListener((uiAdapter, view, item, isChecked) -> {
 					if (AndroidUtils.isActivityNotDestroyed(activity)) {
-						ConfigureMapDialogs.showMapLanguageDialog(activity, nightMode, item, uiAdapter);
+						MapLanguageBottomSheet.showInstance(activity.getSupportFragmentManager());
 					}
 					return false;
 				})
@@ -488,12 +487,7 @@ public class ConfigureMapMenu {
 		}
 		if (!preferences.isEmpty()) {
 			ItemClickListener clickListener = (uiAdapter, view, item, isChecked) -> {
-				if (UI_CATEGORY_DETAILS.equals(category)) {
-					DetailsBottomSheet.showInstance(activity.getSupportFragmentManager(), properties, preferences, uiAdapter, item);
-				} else {
-					ConfigureMapDialogs.showPreferencesDialog(uiAdapter, item, activity,
-							activity.getString(strId), properties, preferences, nightMode);
-				}
+				RenderingCategoryBottomSheet.showInstance(activity.getSupportFragmentManager(), category, strId);
 				return false;
 			};
 			ContextMenuItem item = new ContextMenuItem(id)
@@ -594,7 +588,7 @@ public class ConfigureMapMenu {
 					.setTitle(propertyName)
 					.setListener((uiAdapter, view, _item, isChecked) -> {
 						if (AndroidUtils.isActivityNotDestroyed(activity)) {
-							ConfigureMapDialogs.showRenderingPropertyDialog(activity, p, pref, _item, uiAdapter, nightMode);
+							RenderingPropertyBottomSheet.showInstance(activity.getSupportFragmentManager(), p);
 						}
 						return false;
 					})
