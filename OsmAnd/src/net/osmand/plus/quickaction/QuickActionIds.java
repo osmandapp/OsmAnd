@@ -81,4 +81,10 @@ public class QuickActionIds {
 	public static final int SHOW_HIDE_WIND_ANIMATION_LAYER = 81;
 	public static final int SHOW_HIDE_TRACKS_ACTION_ID = 82;
 	public static final int SHOW_HIDE_PANORAMAX_ACTION_ID = 83;
+	public static final int SHOW_HIDE_MAP_DETAILS_ACTION_ID = 84;
+	public static final int SHOW_HIDE_MAP_OBJECTS_ACTION_ID = 85;
+	public static final int CHANGE_ROAD_STYLE_ACTION_ID = 86;
+	public static final int CHANGE_MAP_LANGUAGE_ACTION_ID = 87;
+	public static final int CHANGE_TEXT_SIZE_ACTION_ID = 88;
+	public static final int MAP_FOCUS_ACTION_ID = 89;
 }

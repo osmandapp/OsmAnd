@@ -47,6 +47,8 @@ public class AddQuickActionsAdapter extends RecyclerView.Adapter<RecyclerView.Vi
 
 	@QuickActionAdapterMode
 	private int mode;
+	@QuickActionAdapterMode
+	private int baseMode;
 
 	public AddQuickActionsAdapter(@NonNull OsmandApplication app, @NonNull Context context, @Nullable ItemClickListener listener, boolean nightMode) {
 		this.app = app;
@@ -61,17 +63,9 @@ public class AddQuickActionsAdapter extends RecyclerView.Adapter<RecyclerView.Vi
 		setItemsFromMap();
 	}
 
-	public void setItems(@NonNull List<QuickActionType> actionItems) {
-		this.items.clear();
-		actionItems.sort((o1, o2) -> app.getMapButtonsHelper().compareNames(o1.getFullName(app), o2.getFullName(app)));
-		if (!actionItems.isEmpty()) {
-			items.add(new ListItem(ItemType.LIST_DIVIDER));
-		}
-		fillItems(actionItems);
-	}
-
 	public void setAdapterMode(@QuickActionAdapterMode int mode){
 		this.mode = mode;
+		this.baseMode = mode;
 	}
 
 	private void fillItems(@NonNull List<QuickActionType> typeActions) {
@@ -82,14 +76,14 @@ public class AddQuickActionsAdapter extends RecyclerView.Adapter<RecyclerView.Vi
 
 	private void setItemsFromMap() {
 		items.clear();
-		if (mode == SEARCH_MODE) {
+		if (mode != DEFAULT_MODE) {
 			List<QuickActionType> sortedActions = new ArrayList<>();
 			for (List<QuickActionType> typeActions : quickActionsMap.values()) {
 				if (Algorithms.isEmpty(filterQuery)) {
 					sortedActions.addAll(typeActions);
 				} else {
 					for (QuickActionType action : typeActions) {
-						if (action.getFullName(app).toLowerCase().contains(filterQuery.toLowerCase())) {
+						if (matchesQuery(action)) {
 							sortedActions.add(action);
 						}
 					}
@@ -103,6 +97,12 @@ public class AddQuickActionsAdapter extends RecyclerView.Adapter<RecyclerView.Vi
 					.sorted((o1, o2) -> app.getMapButtonsHelper().compareNames(o1.getFullName(app), o2.getFullName(app)))
 					.forEach(quickActionType -> items.add(new ListItem(ItemType.ACTION, quickActionType)));
 		}
+	}
+
+	private boolean matchesQuery(@NonNull QuickActionType type) {
+		String query = filterQuery.toLowerCase();
+		return type.getFullName(app).toLowerCase().contains(query)
+				|| type.createNew().getNestedNames(app).stream().anyMatch(name -> name.toLowerCase().contains(query));
 	}
 
 	public void filter(@Nullable String query) {
@@ -167,7 +167,7 @@ public class AddQuickActionsAdapter extends RecyclerView.Adapter<RecyclerView.Vi
 	}
 
 	public void setSearchMode(boolean searchMode) {
-		mode = searchMode ? SEARCH_MODE : DEFAULT_MODE;
+		mode = searchMode ? SEARCH_MODE : baseMode;
 		setItemsFromMap();
 		notifyDataSetChanged();
 	}

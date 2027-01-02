@@ -104,6 +104,8 @@ public class TrackFolderOptionsController extends BaseDialogController
 			showDetails();
 		} else if (option == TrackFolderOption.SHOW_ALL_TRACKS) {
 			showFolderTracksOnMap(trackFolder);
+		} else if (option == TrackFolderOption.SHOW_ONLY_THIS) {
+			showOnlyFolder(trackFolder);
 		} else if (option == TrackFolderOption.shared_string_rename) {
 			showRenameDialog();
 		} else if (option == TrackFolderOption.CHANGE_APPEARANCE) {
@@ -127,6 +129,15 @@ public class TrackFolderOptionsController extends BaseDialogController
 
 		if (optionsListener != null) {
 			optionsListener.showFolderTracksOnMap(folder);
+		}
+	}
+
+	@Override
+	public void showOnlyFolder(@NonNull TrackFolder folder) {
+		dialogManager.askDismissDialog(PROCESS_ID);
+
+		if (optionsListener != null) {
+			optionsListener.showOnlyFolder(folder);
 		}
 	}
 

@@ -13,6 +13,9 @@ public interface SmartFolderOptionsListener {
 	default void showSmartFolderTracksOnMap(@NonNull SmartFolder folder) {
 	}
 
+	default void showOnlySmartFolder(@NonNull SmartFolder folder) {
+	}
+
 	default void showExportDialog(@NonNull SmartFolder folder) {
 	}
 
