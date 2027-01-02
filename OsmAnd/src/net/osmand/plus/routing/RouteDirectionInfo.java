@@ -158,11 +158,8 @@ public class RouteDirectionInfo {
 		String[] destinations = {destinationRef, destinationName};
 		String res = "";
 		for (String s : destinations) {
-			if (!res.isEmpty()) {
-				res += ", ";
-			}
 			if (!Algorithms.isEmpty(s)) {
-				res += s;
+				res += res.isEmpty() ? s : ", " + s;
 			}
 		}
 		return res;
