@@ -60,6 +60,11 @@ public class RouteResultPreparation {
 	
 	protected static final Log LOG = PlatformUtil.getLog(RouteResultPreparation.class);
 	public static final String UNMATCHED_HIGHWAY_TYPE = "unmatched";
+	// copies of the via ways of a multi-via restriction: F - lead - copy instead of F - V1
+	private static final String VIA_COPY_TAG = "osmand_via_copy";
+	private static final long VIA_COPY_LEAD_ID_BIT = 1L << (39 + ObfConstants.SHIFT_ID);
+	// a copy is shifted 1-2 m aside, so the direction of a shorter one says nothing
+	private static final float VIA_COPY_MIN_DIST = 3;
 	
 	private static class CombineAreaRoutePoint {
 		int x31;
@@ -266,7 +271,11 @@ public class RouteResultPreparation {
 		return seg;
 	}
 
-	public void prepareTurnResults(RoutingContext ctx, List<RouteSegmentResult> result) {
+	public void prepareTurnResults(RoutingContext ctx, List<RouteSegmentResult> route) {
+		// the side shift onto a copy is not a turn: F is followed by the copy itself
+		List<RouteSegmentResult> result = new ArrayList<>(route);
+		result.removeIf(s -> isViaCopyLead(s.getObject())
+				|| isViaCopy(s.getObject()) && s.getDistance() < VIA_COPY_MIN_DIST);
 		for (int i = 0; i < result.size(); i ++) {
 			TurnType turnType = getTurnInfo(result, i, ctx.leftSideNavigation);
 			result.get(i).setTurnType(turnType);
@@ -277,7 +286,7 @@ public class RouteResultPreparation {
 		justifyUTurns(ctx.leftSideNavigation, result);
 		avoidKeepForThroughMoving(result);
 		muteAndRemoveTurns(result, ctx);
-		addTurnInfoDescriptions(result);
+		addTurnInfoDescriptions(route);
 	}
 
 	protected void ignorePrecedingStraightsOnSameIntersection(boolean leftside, List<RouteSegmentResult> result) {
@@ -2252,6 +2261,20 @@ public class RouteResultPreparation {
 				}
 			}
 		}
+		int x = road.getPoint31XTile(pointInd);
+		int y = road.getPoint31YTile(pointInd);
+		long viaEnd = -1;
+		if (previousResult != null && routeInd > 1 && isViaCopyLead(previousResult.getObject())) {
+			// the route passes by the junction F / V1, the next point of F: attach its roads to the copy, except V1
+			RouteSegmentResult from = result.get(routeInd - 2);
+			int junction = from.getEndPointIndex() + (from.isForwardDirection() ? 1 : -1);
+			if (junction >= 0 && junction < from.getObject().getPointsLength()) {
+				x = from.getObject().getPoint31XTile(junction);
+				y = from.getObject().getPoint31YTile(junction);
+				prevL = getPoint(from.getObject(), from.getEndPointIndex());
+				viaEnd = getPoint(road, road.getPointsLength() - 1);
+			}
+		}
 		Iterator<RouteSegment> it;
 		if (rr.getPreAttachedRoutes(pointInd) != null) {
 			final RouteSegmentResult[] list = rr.getPreAttachedRoutes(pointInd);
@@ -2273,7 +2296,7 @@ public class RouteResultPreparation {
 				}
 			};	
 		} else if (ctx.nativeLib == null) {
-			RouteSegment rt = ctx.loadRouteSegment(road.getPoint31XTile(pointInd), road.getPoint31YTile(pointInd), ctx.config.memoryLimitation);
+			RouteSegment rt = ctx.loadRouteSegment(x, y, ctx.config.memoryLimitation);
 			it = rt == null ? null : rt.getIterator();
 		} else {
 			// Here we assume that all segments should be attached by native
@@ -2282,14 +2305,15 @@ public class RouteResultPreparation {
 		// try to attach all segments except with current id
 		while (it != null && it.hasNext()) {
 			RouteSegment routeSegment = it.next();
-			if (routeSegment.road.getId() != road.getId() && routeSegment.road.getId() != previousRoadId) {
+			if (routeSegment.road.getId() != road.getId() && routeSegment.road.getId() != previousRoadId
+					&& !isViaCopy(routeSegment.road)) {
 				RouteDataObject addRoad = routeSegment.road;
 				checkAndInitRouteRegion(ctx, addRoad);
 				// Future: restrictions can be considered as well
 				int oneWay = ctx.getRouter().isOneWay(addRoad);
 				if (oneWay >= 0 && routeSegment.getSegmentStart() < addRoad.getPointsLength() - 1) {
 					long pointL = getPoint(addRoad, routeSegment.getSegmentStart() + 1);
-					if(pointL != nextL && pointL != prevL) {
+					if(pointL != nextL && pointL != prevL && getPoint(addRoad, addRoad.getPointsLength() - 1) != viaEnd) {
 						// if way contains same segment (nodes) as different way (do not attach it)
 						rr.attachRoute(pointInd, new RouteSegmentResult(addRoad, routeSegment.getSegmentStart(), addRoad.getPointsLength() - 1));
 					}
@@ -2297,7 +2321,7 @@ public class RouteResultPreparation {
 				if (oneWay <= 0 && routeSegment.getSegmentStart() > 0) {
 					long pointL = getPoint(addRoad, routeSegment.getSegmentStart() - 1);
 					// if way contains same segment (nodes) as different way (do not attach it)
-					if(pointL != nextL && pointL != prevL) {
+					if(pointL != nextL && pointL != prevL && getPoint(addRoad, 0) != viaEnd) {
 						rr.attachRoute(pointInd, new RouteSegmentResult(addRoad, routeSegment.getSegmentStart(), 0));
 					}
 				}
@@ -2305,6 +2329,14 @@ public class RouteResultPreparation {
 		}
 	}
 	
+	private static boolean isViaCopy(RouteDataObject road) {
+		return "yes".equals(road.getValue(VIA_COPY_TAG));
+	}
+
+	private static boolean isViaCopyLead(RouteDataObject road) {
+		return isViaCopy(road) && (road.getId() & VIA_COPY_LEAD_ID_BIT) != 0;
+	}
+
 	private static void println(String logMsg) {
 //		log.info(logMsg);
 		if (PRINT_TO_CONSOLE_ROUTE_INFORMATION || PRINT_TO_CONSOLE_ROUTE_INFORMATION_TO_TEST) {

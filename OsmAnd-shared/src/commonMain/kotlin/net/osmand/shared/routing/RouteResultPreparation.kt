@@ -311,7 +311,7 @@ object RouteResultPreparation {
 		val rr = result[routeInd]
 		val road = rr.getObject()
 		val nextL = if (pointInd < road.getPointsLength() - 1) getPoint(road, pointInd + 1) else 0L
-		val prevL = if (pointInd > 0) getPoint(road, pointInd - 1) else 0L
+		var prevL = if (pointInd > 0) getPoint(road, pointInd - 1) else 0L
 
 		// attach additional roads to represent more information about the route
 		var previousResult: RouteSegmentResult? = null
@@ -338,6 +338,20 @@ object RouteResultPreparation {
 				}
 			}
 		}
+		var x = road.getPoint31XTile(pointInd)
+		var y = road.getPoint31YTile(pointInd)
+		var viaEnd = -1L
+		if (previousResult != null && routeInd > 1 && TurnPreparation.isViaCopyLead(previousResult.getObject())) {
+			// the route passes by the junction F / V1, the next point of F: attach its roads to the copy, except V1
+			val from = result[routeInd - 2]
+			val junction = from.getEndPointIndex() + if (from.isForwardDirection()) 1 else -1
+			if (junction >= 0 && junction < from.getObject().getPointsLength()) {
+				x = from.getObject().getPoint31XTile(junction)
+				y = from.getObject().getPoint31YTile(junction)
+				prevL = getPoint(from.getObject(), from.getEndPointIndex())
+				viaEnd = getPoint(road, road.getPointsLength() - 1)
+			}
+		}
 		val it: Iterator<RouteSegment>?
 		val preAttached = rr.getPreAttachedRoutes(pointInd)
 		if (preAttached != null) {
@@ -352,20 +366,20 @@ object RouteResultPreparation {
 				}
 			}
 		} else {
-			val rt = ctx.loadRouteSegment(road.getPoint31XTile(pointInd), road.getPoint31YTile(pointInd), ctx.config.memoryLimitation)
+			val rt = ctx.loadRouteSegment(x, y, ctx.config.memoryLimitation)
 			it = rt?.getIterator()
 		}
 		// try to attach all segments except with current id
 		while (it != null && it.hasNext()) {
 			val routeSegment = it.next()
 			val addRoad = routeSegment.getRoad()
-			if (addRoad.getId() != road.getId() && addRoad.getId() != previousRoadId) {
+			if (addRoad.getId() != road.getId() && addRoad.getId() != previousRoadId && !TurnPreparation.isViaCopy(addRoad)) {
 				checkAndInitRouteRegion(ctx, addRoad)
 				// Future: restrictions can be considered as well
 				val oneWay = ctx.getRouter().isOneWay(addRoad)
 				if (oneWay >= 0 && routeSegment.getSegmentStart() < addRoad.getPointsLength() - 1) {
 					val pointL = getPoint(addRoad, routeSegment.getSegmentStart() + 1)
-					if (pointL != nextL && pointL != prevL) {
+					if (pointL != nextL && pointL != prevL && getPoint(addRoad, addRoad.getPointsLength() - 1) != viaEnd) {
 						// if way contains same segment (nodes) as different way (do not attach it)
 						rr.attachRoute(pointInd, RouteSegmentResult(addRoad, routeSegment.getSegmentStart().toInt(), addRoad.getPointsLength() - 1))
 					}
@@ -373,7 +387,7 @@ object RouteResultPreparation {
 				if (oneWay <= 0 && routeSegment.getSegmentStart() > 0) {
 					val pointL = getPoint(addRoad, routeSegment.getSegmentStart() - 1)
 					// if way contains same segment (nodes) as different way (do not attach it)
-					if (pointL != nextL && pointL != prevL) {
+					if (pointL != nextL && pointL != prevL && getPoint(addRoad, 0) != viaEnd) {
 						rr.attachRoute(pointInd, RouteSegmentResult(addRoad, routeSegment.getSegmentStart().toInt(), 0))
 					}
 				}
