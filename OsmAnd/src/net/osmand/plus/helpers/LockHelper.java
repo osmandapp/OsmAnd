@@ -43,6 +43,7 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 	private static final int KEEP_SCREEN_ON_MESSAGE = OsmAndConstants.UI_HANDLER_MAP_VIEW + 9;
 
 	private static final int SENSOR_SENSITIVITY = 4;
+	private static final long MAP_STOPPED_LOCK_DELAY = 2000;
 
 	private static boolean lockScreen = false;
 
@@ -62,6 +63,7 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 	@Nullable
 	private LockUIAdapter lockUIAdapter;
 	private final Runnable lockRunnable;
+	private final Runnable mapStoppedRunnable;
 	private final VoiceMessageListener voiceMessageListener;
 	private LockGestureDetector gestureDetector;
 
@@ -86,6 +88,7 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 
 		settings.APPLICATION_MODE.addListener(this);
 		lockRunnable = this::lock;
+		mapStoppedRunnable = this::lock;
 
 		voiceMessageListener = (listCommands, played) -> {
 			if (turnScreenOnNavigationInstructions.get()) {
@@ -149,9 +152,11 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 
 	private void timedUnlock(long millis) {
 		uiHandler.removeCallbacks(lockRunnable);
-		if (wakeLock == null) {
+		uiHandler.removeCallbacks(mapStoppedRunnable);
+		if (wakeLock == null || !isScreenOn()) {
 			uiHandler.post(() -> {
-				if (wakeLock == null) {
+				if (wakeLock == null || !isScreenOn()) {
+					releaseWakeLocks();
 					unlock();
 				}
 			});
@@ -215,6 +220,16 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 		return useSystemScreenTimeout.get() ? 0 : turnScreenOnTime.get();
 	}
 
+	/**
+	 * Keeps the screen turned on by a navigation instruction until the announced turn is passed,
+	 * the usual timeout runs out after that. Never turns the screen on by itself.
+	 */
+	public void onTurnAhead() {
+		if (turnScreenOnNavigationInstructions.get()) {
+			uiHandler.post(this::resetLockTimerIfNeeded);
+		}
+	}
+
 	private void resetLockTimerIfNeeded() {
 		if (uiHandler.hasMessages(LOCK_SCREEN_MESSAGE)) {
 			uiHandler.removeCallbacks(lockRunnable);
@@ -273,14 +288,28 @@ public class LockHelper implements SensorEventListener, StateChangedListener<App
 	}
 
 	public void onStart() {
+		uiHandler.removeCallbacks(mapStoppedRunnable);
 		switchSensor(false);
 	}
 
+	/**
+	 * Android 10 stops the map for a moment when a wake-up shows it above a secure lock screen,
+	 * so with the screen on the wake-up ends only if the map does not start again.
+	 */
 	public void onStop(@NonNull Activity activity) {
-		lock();
+		if (!activity.isFinishing() && wakeLock != null && isScreenOn()) {
+			uiHandler.postDelayed(mapStoppedRunnable, MAP_STOPPED_LOCK_DELAY);
+		} else {
+			lock();
+		}
 		if (!activity.isFinishing() && turnScreenOnSensor.get()) {
 			switchSensor(true);
 		}
+	}
+
+	private boolean isScreenOn() {
+		PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
+		return pm != null && pm.isInteractive();
 	}
 
 	public void setLockUIAdapter(@Nullable LockUIAdapter adapter) {
