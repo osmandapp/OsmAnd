@@ -1,6 +1,7 @@
 package net.osmand.plus.mapcontextmenu.builders;
 
 import static net.osmand.data.Amenity.DESCRIPTION;
+import static net.osmand.data.Amenity.SHORT_DESCRIPTION;
 import static net.osmand.data.Amenity.WIKIDATA;
 import static net.osmand.plus.myplaces.MyPlacesActivity.FAV_TAB;
 import static net.osmand.plus.myplaces.MyPlacesActivity.TAB_ID;
@@ -9,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.text.Html;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -123,7 +125,7 @@ public class FavouritePointMenuBuilder extends MenuBuilder {
 	@Override
 	protected void buildDescription(View view) {
 		buildFavoriteDescription(view);
-		AmenityDescriptionBuilder descriptionBuilder = createSourceAmenityDescriptionBuilder();
+		AmenityDescriptionBuilder descriptionBuilder = createAmenityDescriptionBuilder();
 		if (descriptionBuilder == null) {
 			return;
 		}
@@ -143,12 +145,47 @@ public class FavouritePointMenuBuilder extends MenuBuilder {
 	}
 
 	@Nullable
-	private AmenityDescriptionBuilder createSourceAmenityDescriptionBuilder() {
-		if (amenity != null) {
-			AdditionalInfoBundle bundle = new AdditionalInfoBundle(app.getKPoiTypes(), sourceAmenityExtensions);
-			return new AmenityDescriptionBuilder(this, amenity, bundle, isLightContent());
+	private AmenityDescriptionBuilder createAmenityDescriptionBuilder() {
+		AdditionalInfoBundle bundle = new AdditionalInfoBundle(app.getKPoiTypes(), sourceAmenityExtensions);
+		if (AmenityUIHelper.getDescriptionWithPreferredLang(app, amenity, SHORT_DESCRIPTION,
+				bundle.getFilteredLocalizedInfo()) == null) {
+			// The downloaded maps have no Wikipedia text for this place, use the one saved in the favorite
+			Map<String, String> savedDescriptions = getSavedWikiDescriptions();
+			if (!savedDescriptions.isEmpty()) {
+				Map<String, String> extensions = new HashMap<>(mergedAmenityExtensions);
+				extensions.putAll(savedDescriptions);
+				bundle = new AdditionalInfoBundle(app.getKPoiTypes(), extensions);
+			} else if (amenity == null) {
+				return null;
+			}
 		}
-		return null;
+		return new AmenityDescriptionBuilder(this, amenity, bundle, isLightContent());
+	}
+
+	@NonNull
+	private Map<String, String> getSavedWikiDescriptions() {
+		Map<String, String> descriptions = new HashMap<>();
+		// Saved tags only: mergedAmenityExtensions also holds the texts of the found place
+		Map<String, String> savedExtensions = new AmenityExtensionsHelper(app)
+				.getUpdatedAmenityExtensions(point.getAmenityExtensions(), null);
+		for (Map.Entry<String, String> entry : savedExtensions.entrySet()) {
+			String key = entry.getKey();
+			if (key.equals(SHORT_DESCRIPTION) || key.startsWith(SHORT_DESCRIPTION + ":")) {
+				String text = entry.getValue();
+				if (Algorithms.isHtmlText(text)) {
+					// The web map saves an edited text as HTML
+					text = Html.fromHtml(text).toString().trim();
+				}
+				if (!Algorithms.isEmpty(text)) {
+					descriptions.put(key, text);
+				}
+			}
+		}
+		if (!descriptions.isEmpty()) {
+			// Like the web map: without a text in the app language or in English show any saved one
+			descriptions.putIfAbsent(SHORT_DESCRIPTION, descriptions.values().iterator().next());
+		}
+		return descriptions;
 	}
 
 	@Override
